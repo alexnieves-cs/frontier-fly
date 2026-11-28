@@ -13,7 +13,7 @@ export const AUTHOR = {
   site: 'https://alexnieves.me',
 } as const;
 
-export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'outdoor' | 'mission' | 'px4';
+export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'joint';
 
 /**
  * Named for what a visitor does there. Pages with `tryIt` sit in the "Try it" menu, so the bar keeps five page
@@ -31,6 +31,8 @@ const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: s
   { id: 'outdoor', href: './outdoor.html', label: 'Fly outdoors', title: 'Fly the procedural forest site', tryIt: true },
   { id: 'mission', href: './mission.html', label: 'Plan', title: 'Plan a mission and export it', tryIt: true },
   { id: 'px4', href: './px4.html', label: 'PX4', title: 'PX4 SITL flies this simulator', tryIt: true },
+  { id: 'swarm', href: './swarm.html', label: 'Swarm', title: 'Four PX4 drones search one building, replayed in 3D', tryIt: true },
+  { id: 'joint', href: './joint.html', label: 'Ingress', title: 'The GNSS-denied outdoor leg of the joint mission, in 3D', tryIt: true },
   { id: 'atlas', href: './atlas.html', label: 'Safety', title: 'How often it fails, how, and the flights to prove it' },
 ];
 

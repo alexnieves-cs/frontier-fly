@@ -104,62 +104,61 @@ export class TeamBoard {
       if (!inner) m.set(b, (inner = new Map()));
       return inner;
     };
-    const board = this;
     return {
       name,
       lead,
-      standoffs: (b) => [...at(board.standoffBy, b)].filter(([n]) => n !== name).map(([n, pos]) => ({ name: n, pos })),
-      publishStandoff: (b, pos) => void at(board.standoffBy, b).set(name, [pos[0], pos[1], pos[2]]),
-      openings: (b) => [...at(board.openingBy, b).values()].filter((o) => o.name !== name),
+      standoffs: (b) => [...at(this.standoffBy, b)].filter(([n]) => n !== name).map(([n, pos]) => ({ name: n, pos })),
+      publishStandoff: (b, pos) => void at(this.standoffBy, b).set(name, [pos[0], pos[1], pos[2]]),
+      openings: (b) => [...at(this.openingBy, b).values()].filter((o) => o.name !== name),
       shareOpening: (b, opening) => {
-        const known = at(board.openingBy, b);
+        const known = at(this.openingBy, b);
         // First measurement of an opening stands: whoever saw it first owns the shared copy.
         if (!known.has(opening.id)) known.set(opening.id, { name, opening });
       },
       surveyDone: (b) => {
-        const done = board.surveyed.get(b) ?? new Set<string>();
-        return [...at(board.standoffBy, b).keys()].every((n) => n === name || done.has(n));
+        const done = this.surveyed.get(b) ?? new Set<string>();
+        return [...at(this.standoffBy, b).keys()].every((n) => n === name || done.has(n));
       },
       finishSurvey: (b) => {
-        let done = board.surveyed.get(b);
-        if (!done) board.surveyed.set(b, (done = new Set()));
+        let done = this.surveyed.get(b);
+        if (!done) this.surveyed.set(b, (done = new Set()));
         done.add(name);
       },
       claimedBy: (b, id) => {
-        for (const [n, claimed] of at(board.claims, b)) if (n !== name && claimed === id) return n;
+        for (const [n, claimed] of at(this.claims, b)) if (n !== name && claimed === id) return n;
         return null;
       },
       claim: (b, id) => {
-        if (id === null) at(board.claims, b).delete(name);
-        else at(board.claims, b).set(name, id);
+        if (id === null) at(this.claims, b).delete(name);
+        else at(this.claims, b).set(name, id);
       },
       looked: (b) => {
-        for (const [n, arr] of at(board.lookedBy, b)) if (n !== name) return arr;
+        for (const [n, arr] of at(this.lookedBy, b)) if (n !== name) return arr;
         return null;
       },
-      shareLooked: (b, looked) => void at(board.lookedBy, b).set(name, looked),
-      teamConfirmed: () => board.confirmed.filter((c) => c.name !== name),
-      publishConfirmed: (contact) => void board.confirmed.push({ name, contact }),
+      shareLooked: (b, looked) => void at(this.lookedBy, b).set(name, looked),
+      teamConfirmed: () => this.confirmed.filter((c) => c.name !== name),
+      publishConfirmed: (contact) => void this.confirmed.push({ name, contact }),
       nearest: (pos) => {
         let best: { name: string; pos: V3; phase: string | null } | null = null;
         let bestD = Infinity;
-        for (const [n, p] of board.pos) {
+        for (const [n, p] of this.pos) {
           if (n === name) continue;
           const d = Math.hypot(p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]);
           if (d < bestD) {
             bestD = d;
-            best = { name: n, pos: p, phase: board.phase.get(n) ?? null };
+            best = { name: n, pos: p, phase: this.phase.get(n) ?? null };
           }
         }
         return best;
       },
-      confirming: () => [...board.confirmingBy].filter(([n]) => n !== name).map(([n, estimate]) => ({ name: n, estimate })),
+      confirming: () => [...this.confirmingBy].filter(([n]) => n !== name).map(([n, estimate]) => ({ name: n, estimate })),
       setConfirming: (estimate) => {
-        if (estimate) board.confirmingBy.set(name, [estimate[0], estimate[1], estimate[2]]);
-        else board.confirmingBy.delete(name);
+        if (estimate) this.confirmingBy.set(name, [estimate[0], estimate[1], estimate[2]]);
+        else this.confirmingBy.delete(name);
       },
       separate: (pos, vel) => {
-        const others = [...board.pos].filter(([n]) => n !== name).map(([, p]) => p);
+        const others = [...this.pos].filter(([n]) => n !== name).map(([, p]) => p);
         if (!others.length) return vel;
         const [vx, vy] = separateKinematic(vel[0], vel[1], pos, others);
         return [vx, vy, vel[2]];
