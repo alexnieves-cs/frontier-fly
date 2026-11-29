@@ -54,6 +54,12 @@ Score your own pilot on any track with `npm run bench:hard -- --pilot bench/entr
 
 Every number comes from report-only seed blocks that no model or setting was tuned on, with 95% intervals, and is regenerated from the study's JSON by `npm run docs`. The blocks are re-flown when the code changes, so they are held out, not unseen. Read the first two rows together: staged scenarios go well, and a realistic mix of conditions does not. The false-clear rate is the next one to read: it is why this is a research simulator and not a product. The learned policy is the one to read second: nine further training runs did not get it past the planner on the quadrotor ([QUAD_POLICY.md](docs/QUAD_POLICY.md)); a new network trained on the quadrotor itself does, by one point, behind a braking shield ([QUAD_STUDENT.md](docs/QUAD_STUDENT.md)). The [project guide](docs/GUIDE.md#honest-limits) lists the other limits.
 
+Newer studies, outside the table above:
+
+- **PX4 flying every drone.** PX4 v1.15.4 in software-in-the-loop flies the search itself, one copy per drone, on frontier-fly's physics, with GNSS cut indoors. Four PX4 drones search 95.0% of the 30 hard 20 m test buildings and 70.8% of the 30 large 40 m ones, with no crashes in 600 drone flights; frontier-fly's own quadrotor model reaches 95.1% and 81.5% on the same buildings ([report](docs/REPORT.md#px4-flying-every-drone), [3D replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).
+- **Joint GPS-denied mission.** The [Denied Signal Stack](https://github.com/alexnieves-cs/denied-signal-stack) flies a vision-only ingress over real aerial imagery and hands its position to the indoor search. Its 3.3 m median handoff error alone ends only 2.5% of missions as expected; re-referencing on the building's facade, which is modelled rather than simulated, brings that to 72.5% ([JOINT_MISSION.md](docs/JOINT_MISSION.md)).
+- **Two ways in.** Two linked drones that split the outside survey and share what they measured find the person in a median 119 s, against 145 s for one drone, over 60 seeds, with one collision in 60 missions; two drones that share nothing are no faster ([page](https://alexnieves-cs.github.io/frontier-fly/duo.html), [data](docs/two-ways-in.json)).
+
 ## Run it
 
 Everything runs in a browser tab, on desktop or phone. Pick the way that suits you:
