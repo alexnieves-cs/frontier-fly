@@ -5,6 +5,40 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### PX4 flies the search, PX4 teams and the swarm replay (2026-11-27 to 11-28)
+
+- `scripts/px4/mission.ts`: PX4 v1.15.4 SITL flies a whole mission (woods, approach, entry, indoor search, return)
+  on frontier-fly's physics in lockstep, with EKF2 on external vision once GNSS is cut indoors. Three presets fly with
+  0 collisions. `film.html?px4=<url>` replays a flight with PX4's side of it.
+- `scripts/px4/team.ts`: up to four PX4 instances fly one building, one per drone. On the test buildings four PX4
+  drones search 95.0% of the hard 20 m ones and 70.8% of the large 40 m ones, with 0 crashes in 600 drone flights,
+  against 95.1% and 81.5% for the quadrotor model ([REPORT.md](docs/REPORT.md#px4-flying-every-drone)).
+- `swarm.html` replays three of the PX4 team flights in 3D, with a chase camera and close-pass cues.
+
+### Joint mission with the Denied Signal Stack (2026-11-27)
+
+- `docs/JOINT_MISSION.md`: a vision-only DSS ingress over real PNOA imagery hands its position to the indoor search.
+  The handoff error alone ends 2.5% of 120 missions as expected; a modelled facade re-anchor brings it to 72.5%, with
+  no false clears in any arm. A 3D replay page was built and then left out, because its leg data is generated rather
+  than committed; the write-up says how to restore it.
+
+### Two ways in (2026-11-28)
+
+- `duo.html` and `docs/two-ways-in.json`: two drones split the outside survey of a cabin and each can take its own
+  opening. Over 60 seeds the linked pair finds the person in a median 119 s against 145 s for one drone, with one
+  collision in 60 missions; a pair that shares nothing is no faster.
+
+### False-clear variants (2026-11-27)
+
+- `scripts/study/falseclear-variants.ts`: a thermal camera and a lower floor for dropping doubtful tracks, alone and
+  together, against the shipped planner. Letting a doubtful track block a clear removes false clears on the 40-case
+  block but leaves most empty buildings for a person. Defaults unchanged.
+
+### Tests (2026-11-29)
+
+- 128 unit tests for the PX4 link, the swarm replay, the flight log, the team relay and the site header. Line
+  coverage is 60.2%, over the 60% floor.
+
 ### View-first rows re-scored on main's code (2026-11-27)
 
 - The view-first planner's hard, return, drift and FrontierBench v3 test rows had been flown without main's
