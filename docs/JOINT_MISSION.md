@@ -60,9 +60,11 @@ What it says:
 
 ## Watch it
 
-`joint.html` replays a DSS ingress leg in 3D over the 2013 imagery: the drone, what the camera sees, its map match,
-the protection level, and a ghost that trusts GPS while it is spoofed. Each frame is a pure function of time, so
-`?record=1` exposes `window.__joint.render(i)` for frame-exact capture. The leg data is generated, not committed:
+A 3D replay page for a DSS ingress leg (the drone, what the camera sees, its map match, the protection level, and a
+ghost that trusts GPS while it is spoofed) was built in 327cd4f and 6b40b8e, then taken out of the site: its leg data
+(about 15 MB a leg, rendered from the PNOA 2013 orthophotos) is generated, not committed, so the page could not load
+on the deployed site or in CI. To bring it back, restore `joint.html` and `src/joint/` from 6b40b8e, add it to the
+`vite.config.ts` inputs and the site nav, and commit the leg data with a PNOA credit in `CREDITS.md`. The data comes from:
 
 ```
 # in DSS
@@ -70,8 +72,6 @@ PYTHONPATH=src python tools/footage/export_leg.py runs/0582_15-03 pairs/0582_15-
     --out ../frontier-fly/public/joint/0582_15-03
 # optional: the 24 tiles around it, dimmed, so wide shots see real ground to the horizon
 PYTHONPATH=src python tools/footage/pnoa_context.py ../frontier-fly/public/joint/0582_15-03 --tile 0582_15-03
-# in frontier-fly
-npx vite --open /joint.html?leg=0582_15-03
 ```
 
 ## Reproduce
