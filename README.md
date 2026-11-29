@@ -56,6 +56,11 @@ Every number comes from report-only seed blocks that no model or setting was tun
 
 Newer studies, outside the table above:
 
+<p align="center">
+  <img src="docs/media/swarm-px4.jpg" alt="Four drones, each flown by its own PX4, search a 20 by 20 m building; the panels show each drone's share of the floor and the map relayed to the base station" width="720"><br>
+  <sub>The <a href="https://alexnieves-cs.github.io/frontier-fly/swarm.html">PX4 swarm replay</a>, 18 s in: four PX4 SITL drones search a 20 m building they never trained on, with no GNSS indoors. Simulation, not a flight test.</sub>
+</p>
+
 - **PX4 flying every drone.** PX4 v1.15.4 in software-in-the-loop flies the search itself, one copy per drone, on frontier-fly's physics, with GNSS cut indoors. Four PX4 drones search 95.0% of the 30 hard 20 m test buildings and 70.8% of the 30 large 40 m ones, with no crashes in 600 drone flights; frontier-fly's own quadrotor model reaches 95.1% and 81.5% on the same buildings ([report](docs/REPORT.md#px4-flying-every-drone), [3D replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).
 - **Joint GPS-denied mission.** The [Denied Signal Stack](https://github.com/alexnieves-cs/denied-signal-stack) flies a vision-only ingress over real aerial imagery and hands its position to the indoor search. Its 3.3 m median handoff error alone ends only 2.5% of missions as expected; re-referencing on the building's facade, which is modelled rather than simulated, brings that to 72.5% ([JOINT_MISSION.md](docs/JOINT_MISSION.md)).
 - **Two ways in.** Two linked drones that split the outside survey and share what they measured find the person in a median 119 s, against 145 s for one drone, over 60 seeds, with one collision in 60 missions; two drones that share nothing are no faster ([page](https://alexnieves-cs.github.io/frontier-fly/duo.html), [data](docs/two-ways-in.json)).
