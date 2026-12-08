@@ -44,7 +44,8 @@ export function watchLayer(e: Explorer, c: BenchContext): Explorer {
  */
 /**
  * Options: `monitor` reports a protection level (integrity track); `stairs` climbs with STAIR_CLIMB and
- * flies the shared shaft search between floors (multi-floor round 2, docs/MULTI_FLOOR.md).
+ * flies the shared shaft search between floors (multi-floor round 2, docs/MULTI_FLOOR.md). A task that sets
+ * `stairs` (FrontierBench Hard's floors-quad) turns it on for every explorer pilot.
  */
 export function explorerPilot(
   name: string,
@@ -89,7 +90,7 @@ export function explorerPilot(
         if (homer.homing) return commandToAction(homer.act(frame), f.yaw, out, ctx.speedH).slice();
       }
       if (f.floors > 1) {
-        climber ??= new Climber(explorer, { floorSteps: (0.8 * ctx.maxSteps) / f.floors, ...(opts.stairs ? { ...STAIR_CLIMB, searcher: () => shaftSearcher(ctx) } : {}) });
+        climber ??= new Climber(explorer, { floorSteps: (0.8 * ctx.maxSteps) / f.floors, ...(opts.stairs || ctx.stairs ? { ...STAIR_CLIMB, searcher: () => shaftSearcher(ctx) } : {}) });
         return commandToAction(climber.act(frame, obs[OBS.ceil]! * f.floorHeight), f.yaw, out, ctx.speedH).slice();
       }
       const cmd = explorer.act(frame);
