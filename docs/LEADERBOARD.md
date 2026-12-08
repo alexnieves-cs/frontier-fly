@@ -234,7 +234,7 @@ Every pilot above flies on its pose estimate and says nothing about how good it 
 | # | Pilot | Integrity score | pl-tof-large-quad | pl-tof-dark-quad | pl-failing-quad | pl-quad | Reports | Available | Hazardously misleading | Bad-pose steps | Bad pose flagged | Camera | Integrity vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **81.5%** | 60.7% | 95.1% | 75.8% | 94.2% | Nothing (claims 0) | 92.0% | 1.05% | 1.7% | 0.0% | 55.2% | — | `de30789` |
-| 2 | Sensor-only planner, view first (baseline) | **76.1%** | 66.6% | 60.4% | 77.5% | 100.0% | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | −5.4 (−15.5 to +6.3), tied | `dd2b220` |
+| 2 | Sensor-only planner, view first (baseline) | **76.1%** | 66.6% | 60.4% | 77.5% | 100.0% | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | −5.4 (−15.5 to +6.3), tied | `fa0fc65` |
 | 3 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **72.3%** | 78.0% | 63.0% | 54.4% | 93.5% | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | −3.8 (−14.1 to +5.6), tied | `de30789` |
 | 4 | Random walk (baseline) | **66.2%** | 68.9% | 59.1% | 45.3% | 91.5% | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | −6.1 (−22.1 to +9.0), tied | `de30789` |
 | 5 | Nearest frontier (Yamauchi 1997) (baseline) | **59.5%** | 36.7% | 59.1% | 53.9% | 88.1% | Nothing (claims 0) | 77.4% | 1.79% | 2.5% | 0.0% | 67.3% | −6.7 (−24.1 to +11.2), tied | `de30789` |

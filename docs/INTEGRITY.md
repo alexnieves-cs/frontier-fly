@@ -122,6 +122,14 @@ A monitor that reads only the estimator's 1σ and state cannot see this failure,
 | Learned monitor, conformal, α = 0.03 (hazardous share) | 75.3% | 86.9% | 1.16% | 2.43% |
 | The estimator’s 1σ, conformal, α = 0.05 (hazardous share) | 44.4% | 82.0% | 3.76% | 4.56% |
 | Learned monitor, conformal, α = 0.05 (hazardous share) | 56.7% | 94.5% | 3.79% | 4.94% |
+| The estimator’s 1σ, conformal, α = 0.01 (miscoverage) | 0.0% | 0.0% | 0.00% | 0.00% |
+| Learned monitor, conformal, α = 0.01 (miscoverage) | 27.5% | 29.2% | 0.17% | 0.24% |
+| The estimator’s 1σ, conformal, α = 0.02 (miscoverage) | 0.0% | 0.0% | 0.00% | 0.00% |
+| Learned monitor, conformal, α = 0.02 (miscoverage) | 55.1% | 58.3% | 0.32% | 0.48% |
+| The estimator’s 1σ, conformal, α = 0.03 (miscoverage) | 36.7% | 47.1% | 1.04% | 1.40% |
+| Learned monitor, conformal, α = 0.03 (miscoverage) | 57.6% | 61.2% | 0.36% | 0.54% |
+| The estimator’s 1σ, conformal, α = 0.05 (miscoverage) | 40.3% | 57.6% | 1.73% | 2.01% |
+| Learned monitor, conformal, α = 0.05 (miscoverage) | 62.2% | 66.2% | 0.40% | 0.68% |
 
 **Test.** 400 fresh flights (seeds 192001+, 100 per task), scored once. The estimator's 1σ is shown as is and also calibrated the same way at the same α, so the comparison separates the calibration from the learning. Boustrophedon coverage (BA*, Viet et al. 2013), the board's leader, flew the same seeds:
 
@@ -137,7 +145,7 @@ A monitor that reads only the estimator's 1σ and state cannot see this failure,
 - **It beats every estimator-only monitor.** 76.7% against 49.2% for 1 × 1σ (+27.5 points, 95% interval +21.7 to +33.8), 45.2% for the 1σ calibrated to the same guarantee (+31.5 points, 95% interval +26.8 to +36.4), and 51.5% for claiming nothing (+25.2 points, 95% interval +16.7 to +34.3). Calibration alone does not help the 1σ: to meet the bound it has to give up availability everywhere. The learning is what buys the score.
 - **It sees the mid-flight failure.** On `pl-failing-quad` it scores 81.4% against 47.6% and flags 84.4% of the bad-pose steps against 2.7%. On the 40 m building it is available 80.0% of the time and scores 65.2% against 14.5%.
 - **Against the board's leader** on the same seeds: 76.7% against 72.9% (+3.8 points, 95% interval −3.6 to +13.2, a tie).
-- **What the guarantee is not.** The level is calibrated for the alert-limit event, not as a radius: the true error was over the claimed level on 13.7% of steps, mostly steps where both are well under 1.5 m. A level calibrated for coverage of the radius itself (also in [`integrityModel.ts`](../src/bench/integrityModel.ts), loss `cover`) gave up much more availability on validation.
+- **What the guarantee is not.** The level is calibrated for the alert-limit event, not as a radius: the true error was over the claimed level on 13.7% of steps. A level calibrated to cover the radius itself (loss `cover` in [`integrityModel.ts`](../src/bench/integrityModel.ts), the same bound on the share of steps with error over the level) is in the validation table: it gives up much more availability for the same α.
 
 ## Limits
 
