@@ -15,6 +15,7 @@
 import * as C from '../shared/constants';
 import { defaultEstimatorOptions, PoseEstimator, type EstimatorOptions } from '../loc/estimator';
 import { between, compose, LoopCloser, type LoopClosureOptions, type LoopClosureStats, type Pose2 } from '../loc/graph';
+import { IntegrityFeatures, INTEGRITY_FEATURE_COUNT } from '../loc/integrity';
 import { LocSensors, locNoise, type LocNoise, type TruthSample } from '../loc/sensors';
 import type { PoseEstimate } from '../loc/types';
 import { RNG } from '../shared/rng';
@@ -104,6 +105,8 @@ export class DriftFrames {
   private readonly sector0: number;
   private readonly failStep: number;
   private lost = 0;
+  private readonly integrity = new IntegrityFeatures();
+  private features: Float32Array = new Float32Array(INTEGRITY_FEATURE_COUNT);
 
   constructor(
     private readonly env: ExplorerEnv,
@@ -172,6 +175,7 @@ export class DriftFrames {
         }
       }
       this.current = this.est.step(lf);
+      this.features = this.integrity.update(this.est, lf, dt);
       if (this.closer && lf.scan) {
         const front: Pose2 = [this.current.pos[0], this.current.pos[1], this.current.yaw];
         this.closer.add(front, lf.scan.ranges);
@@ -216,7 +220,7 @@ export class DriftFrames {
       alt: obs[C.OBS.alt]! * this.floorHeight,
       vel: measuredVelocity(obs, e.yaw),
       timeLeft: obs[C.OBS.time]!,
-      health: e.health,
+      health: { ...e.health, features: this.features.slice() },
     };
   }
 

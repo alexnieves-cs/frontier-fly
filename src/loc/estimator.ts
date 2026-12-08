@@ -121,6 +121,12 @@ export interface EstimatorStats {
   headingFixes: number;
   lastInlierShare: number;
   lastConflictShare: number;
+  /** Returns in the last sweep, and how many of them the matcher used. */
+  lastPoints: number;
+  lastUsed: number;
+  /** Horizontal correction the last accepted match applied, m, and its normalized innovation (d^T P^-1 d over x, y). */
+  lastJumpM: number;
+  lastJumpNis: number;
 }
 
 const N = 4;
@@ -173,6 +179,10 @@ export class PoseEstimator {
     headingFixes: 0,
     lastInlierShare: 0,
     lastConflictShare: 0,
+    lastPoints: 0,
+    lastUsed: 0,
+    lastJumpM: 0,
+    lastJumpNis: 0,
   };
 
   constructor(opts: EstimatorOptions) {
@@ -369,6 +379,8 @@ export class PoseEstimator {
     const inlierShare = m.used ? m.inliers / m.used : 0;
     this.stats.lastInlierShare = inlierShare;
     this.stats.lastConflictShare = conflictShare;
+    this.stats.lastPoints = pts.n;
+    this.stats.lastUsed = m.used;
     const good = m.used >= o.minUsed && inlierShare >= o.minInlierShare && conflictShare < 0.15;
 
     if (good) {
@@ -530,6 +542,15 @@ export class PoseEstimator {
     const pb = [P[12]!, P[13]!, P[14]!];
     const L = [0, 1, 2].map((c) => pb[0]! * Pinv[c]! + pb[1]! * Pinv[3 + c]! + pb[2]! * Pinv[6 + c]!);
     const d = [mx - this.x, my - this.y, wrap(myaw - this.yaw)];
+    this.stats.lastJumpM = Math.hypot(d[0]!, d[1]!);
+    {
+      // Normalized innovation over x, y: how surprising the match was to the filter.
+      const a = Pxx[0]!;
+      const b = Pxx[1]!;
+      const c = Pxx[4]!;
+      const det = a * c - b * b;
+      this.stats.lastJumpNis = det > 0 ? (c * d[0]! * d[0]! - 2 * b * d[0]! * d[1]! + a * d[1]! * d[1]!) / det : 0;
+    }
     this.bias += L[0]! * d[0]! + L[1]! * d[1]! + L[2]! * d[2]!;
     this.x = mx;
     this.y = my;
@@ -560,6 +581,16 @@ export class PoseEstimator {
     this.kfYaw = this.yaw;
     this.kfFloor = floor;
     this.stats.keyframes += 1;
+  }
+
+  /** Variance of the body-velocity filter, (m/s)^2: grows while the flow sensor is silent. */
+  get velocityVariance(): number {
+    return this.vVar;
+  }
+
+  /** Sweeps in a row that contradicted the map (the lost counter). */
+  get inconsistentSweeps(): number {
+    return this.inconsistent;
   }
 
   sigmaXY(): number {
