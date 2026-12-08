@@ -34,8 +34,33 @@ export const PICK_FEATURES = [
   'speed', // context: measured speed / 2 m/s
   'nCand', // context: candidates / MAX_CANDIDATES
   'bias', // 1
+  // View-first features (learned explorer, docs/LEARNED_EXPLORER.md). Zero when the planner has no view mode.
+  'viewNear', // share of known-free voxels within 3 m of the candidate its lidar view mask has not had in sight
+  'camNear', // share of known-free voxels within 3 m of the candidate the forward camera has not had in view
+  'phase', // the view planner's phase / 2 (0 unviewed, 0.5 edge of unknown, 1 sweep)
+  'homeCand', // straight distance from the candidate to the take-off voxel, m / 20 (0 off the take-off floor)
+  'homeNow', // context: straight distance from the drone to the take-off voxel, m / 20
+  'returnTask', // context: 1 when the flight only counts if the drone comes home
 ] as const;
 export const PICK_DIM = PICK_FEATURES.length;
+/** Feature count of the quad picker study (2026-11-11); weights of that length are zero-padded to PICK_DIM. */
+export const PICK_BASE_DIM = 18;
+
+/** Zero-pad a weight vector of PICK_BASE_DIM (or PICK_DIM) features to PICK_DIM. */
+export function padWeights(w: ArrayLike<number>): number[] {
+  if (w.length !== PICK_DIM && w.length !== PICK_BASE_DIM) throw new Error(`picker weights need ${PICK_BASE_DIM} or ${PICK_DIM} features, got ${w.length}`);
+  return Array.from({ length: PICK_DIM }, (_, i) => (i < w.length ? w[i]! : 0));
+}
+
+/** MLP weights with PICK_BASE_DIM inputs widened to PICK_DIM (new inputs get zero weight, so scores are unchanged). */
+export function padMlp(m: MlpWeights): MlpWeights {
+  const din = m.lin.length;
+  if (din === PICK_DIM) return m;
+  if (din !== PICK_BASE_DIM || m.w1.length !== m.hidden * din) throw new Error('MlpPicker: weights do not match PICK_DIM');
+  const w1: number[] = [];
+  for (let j = 0; j < m.hidden; j++) for (let d = 0; d < PICK_DIM; d++) w1.push(d < din ? m.w1[j * din + d]! : 0);
+  return { ...m, lin: padWeights(m.lin), w1 };
+}
 export const MAX_CANDIDATES = 13;
 
 export interface PickCandidates {
@@ -72,8 +97,7 @@ export class LinearPicker implements GoalPicker {
   temperature: number;
   private rand: () => number;
   constructor(w: ArrayLike<number>, temperature = 0, rand: () => number = Math.random) {
-    if (w.length !== PICK_DIM) throw new Error(`LinearPicker needs ${PICK_DIM} weights, got ${w.length}`);
-    this.w = Float64Array.from(w);
+    this.w = Float64Array.from(padWeights(w));
     this.temperature = temperature;
     this.rand = rand;
   }
@@ -173,8 +197,7 @@ export class MlpPicker implements GoalPicker {
   private s = new Float64Array(MAX_CANDIDATES);
   private rec: { step: number; cov: number; steps: number[]; coverage: number[]; n: number[]; feats: number[]; chosen: number[]; logp: number[] } | null = null;
   constructor(m: MlpWeights, temperature = 0, rand: () => number = Math.random) {
-    if (m.w1.length !== m.hidden * PICK_DIM || m.lin.length !== PICK_DIM) throw new Error('MlpPicker: w1 size does not match PICK_DIM');
-    this.m = m;
+    this.m = padMlp(m);
     this.temperature = temperature;
     this.rand = rand;
     this.h = new Float64Array(m.hidden);

@@ -121,6 +121,8 @@ export interface SensorPlannerOptions {
    * one candidate per frontier cluster. Path search, filters and tracker are unchanged.
    */
   picker?: GoalPicker;
+  /** Tell the picker the flight only counts if the drone comes home (its `returnTask` feature). */
+  returnTask?: boolean;
   /**
    * View-first exploration: a voxel stops being a goal once the
    * drone's own lidar ring has had it in line of sight within `radius` meters, not only once the
@@ -231,6 +233,7 @@ export class SensorPlanner {
   penalty: CandidatePenalty | null;
   readonly tracker: ResolvedTracker | null;
   readonly picker: GoalPicker | null;
+  private readonly returnTask: boolean;
   readonly view: Required<ViewOptions> | null;
   private readonly lanes: boolean;
   /** Own-map line-of-sight view mask (SeenMap layout), when `view` is set. */
@@ -292,6 +295,7 @@ export class SensorPlanner {
     this.penalty = opts.penalty ?? null;
     this.tracker = opts.tracker ? resolveTracker(opts.tracker) : null;
     this.picker = opts.picker ?? null;
+    this.returnTask = opts.returnTask ?? false;
     this.lanes = opts.lanes ?? false;
     this.view = opts.view
       ? { radius: opts.view.radius ?? 3, rays: opts.view.rays ?? 72, sweep: opts.view.sweep ?? true, look: opts.view.look ?? 0, lookMin: opts.view.lookMin ?? 4, lookYawRate: opts.view.lookYawRate ?? 0, frontiers: opts.view.frontiers ?? false }
@@ -812,6 +816,36 @@ export class SensorPlanner {
     out[o + 15] = vmag / 2;
     out[o + 16] = c.n / MAX_CANDIDATES;
     out[o + 17] = 1;
+    // View-first features: what is left to see around the candidate, the phase, and the way home.
+    let vLeft = 0;
+    let cLeft = 0;
+    let free = 0;
+    if (this.view) {
+      const vm = this.viewed;
+      const cm = this.camViewed;
+      for (let dy = -6; dy <= 6; dy++) {
+        for (let dx = -6; dx <= 6; dx++) {
+          if (dx * dx + dy * dy > 36) continue;
+          const x = cx + dx;
+          const y = cy + dy;
+          if (x < 0 || y < 0 || x >= vw || y >= f.vd) continue;
+          const kk = base + y * vw + x;
+          if (f.seen[kk] !== 1 && f.visited[kk] !== 1) continue;
+          free++;
+          if (vm[kk] !== 1) vLeft++;
+          if (cm.length && cm[kk] !== 1) cLeft++;
+        }
+      }
+    }
+    const h = this.homeOn(f);
+    const hx = h >= 0 ? ((h % vw) + 0.5) * VOXEL : 0;
+    const hy = h >= 0 ? (Math.floor(h / vw) + 0.5) * VOXEL : 0;
+    out[o + 18] = free ? vLeft / free : 0;
+    out[o + 19] = free ? cLeft / free : 0;
+    out[o + 20] = this.view ? this.phase / 2 : 0;
+    out[o + 21] = h >= 0 ? Math.hypot(gx - hx, gy - hy) / 20 : 0;
+    out[o + 22] = h >= 0 ? Math.hypot(f.pos[0] - hx, f.pos[1] - hy) / 20 : 0;
+    out[o + 23] = this.returnTask ? 1 : 0;
   }
 
   /** Neighbours of k (8-connected) that are flown or not traversable. */

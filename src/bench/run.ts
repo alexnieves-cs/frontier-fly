@@ -142,6 +142,15 @@ export class BenchEpisodeRecorder {
     this.cam.fp.observe(world, s.pos[0], s.pos[1], s.pos[2], s.yaw);
   }
 
+  /**
+   * The running score signal a learner can be rewarded on: on overwatch tasks the share of the step budget
+   * the person has been in view so far, on camera tasks the camera footprint so far, else flown coverage.
+   */
+  progress(): number {
+    if (this.overwatch) return this.overwatch.watchedSteps / Math.max(1, this.ctx.maxSteps);
+    return this.cam ? this.cam.fp.coverage(0) : this.info.coverage;
+  }
+
   /** Record one env step; true when the episode is over. */
   record(s: StepResult): boolean {
     if (this.over) throw new Error('bench episode already over');
@@ -200,14 +209,16 @@ export class BenchEpisodeRecorder {
   }
 }
 
-export function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot): BenchEpisode {
+/** `beforeAct`, if given, sees the episode before each pilot step (a learner reads `rec.progress()` there). */
+export function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder) => void): BenchEpisode {
   const rec = new BenchEpisodeRecorder(env, task, run);
   pilot.reset(rec.ctx);
   let obs = rec.obs;
   const drift = task.drift ? new DriftFrames(env, run.seed, task.lighting !== 'day', task.faults ?? null, task.driftProfile) : null;
   const meter = task.integrity && drift ? new IntegrityMeter() : null;
   let first = true;
-  for (;;) {
+  for (let step = 0; ; step++) {
+    beforeAct?.(step, rec);
     const action = pilot.act(obs, rec.decorate(drift ? drift.frame(obs, first) : sensorFrame(env, obs)));
     if (meter) meter.step(drift!.error(), pilot.protectionLevel?.() ?? 0);
     const s = env.step(action);

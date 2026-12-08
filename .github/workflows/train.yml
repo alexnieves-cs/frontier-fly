@@ -17,6 +17,7 @@ name: train
 #
 # With script=train:picker each line is one goal-picker search (scripts/train-picker.ts).
 # With script=train:quad each line is one quad-student run (scripts/train-quad.ts, docs/QUAD_STUDENT.md).
+# With script=train:view each line is one learned-explorer PPO run (scripts/train-view-picker.ts, docs/LEARNED_EXPLORER.md).
 #
 #   gh workflow run train -f script=train:picker -f runs='--mode cma --arm planner --seed 1|--mode cma --arm linear --seed 1'
 #
@@ -31,7 +32,7 @@ on:
       script:
         description: Trainer each line runs
         type: choice
-        options: ['train:ppo', 'train:indoor', 'train:picker', 'train:quad']
+        options: ['train:ppo', 'train:indoor', 'train:picker', 'train:quad', 'train:view']
         default: 'train:ppo'
       ref_note:
         description: Free text recorded in each result commit (what this sweep is testing)
@@ -116,6 +117,10 @@ jobs:
             # Goal-picker search on the quad (docs/QUAD_PICKER.md): log.jsonl and best.json per run.
             # shellcheck disable=SC2086
             npm run train:picker -- --out-dir train-out $line 2>&1 | tee train-out/train.log
+          elif [ "$SCRIPT" = "train:view" ]; then
+            # Learned explorer (docs/LEARNED_EXPLORER.md): log.jsonl, best.json and iter-*.json per run.
+            # shellcheck disable=SC2086
+            npm run train:view -- --mode ppo --out-dir train-out $line 2>&1 | grep --line-buffered -v "already registered" | tee train-out/train.log
           else
             # shellcheck disable=SC2086
             npm run train:ppo -- --out train-out/ppo.bin $line 2>&1 | tee train-out/train.log

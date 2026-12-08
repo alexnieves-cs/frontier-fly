@@ -292,6 +292,11 @@ export class Overwatch {
     this.inView = watched;
   }
 
+  /** Steps so far with the person in view from the standoff or further. */
+  get watchedSteps(): number {
+    return this.watched;
+  }
+
   /** Whether the last observed step counted: the person in view from the standoff or further. */
   get watching(): boolean {
     return this.inView;

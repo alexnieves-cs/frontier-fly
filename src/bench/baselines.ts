@@ -14,6 +14,7 @@ import { InformationGainExplorer } from '../sim/explorers/informationGain';
 import { RandomWalkExplorer } from '../sim/explorers/randomWalk';
 import { RapidFrontierExplorer } from '../sim/explorers/rapidFrontier';
 import { WatchExplorer } from '../sim/explorers/watch';
+import type { GoalPicker } from '../sim/picker';
 import { HOUSE_MONITOR, MONITORS, type IntegrityMonitor } from './integrity';
 import type { BenchContext, BenchPilot } from './pilot';
 
@@ -152,6 +153,42 @@ export const VIEW_QUAD_MARGIN = 0.3;
 /** View-first options on the quadrotor: aim a 90° forward camera, yawing at up to 0.8 rad/s. */
 export const VIEW_LOOK = { look: Math.PI / 2, lookYawRate: 0.8 } as const;
 
+/** The view-first planner's options for a flight (planner-view below says why each is there). */
+export function viewPlannerOptions(c: BenchContext): SensorPlannerOptions {
+  return { speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }) };
+}
+
+/**
+ * The view-first planner as a bench pilot. With `picker`, a goal picker (sim/picker.ts) makes its goal choice
+ * instead of the hand-written rule, and the planner is told the flight's time left and whether it has to come
+ * home (picker features); everything else (paths, camera aim, braking, tracker, watch layer, return supervisor,
+ * monitor) is planner-view's. `picker` is called once per flight.
+ */
+export function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs = false): BenchPilot {
+  const inner = explorerPilot(
+    name,
+    (c) => new WatchExplorer(new SensorPlanner({ ...viewPlannerOptions(c), ...(picker ? { picker: picker(), returnTask: !!c.home } : {}) }), airframe(c)),
+    { monitor: MONITORS[HOUSE_MONITOR.id]!.make(HOUSE_MONITOR.k), stairs },
+  );
+  if (!picker) return inner;
+  let steps = 0;
+  let max = 2400;
+  return {
+    name,
+    reset(c) {
+      steps = 0;
+      max = c.maxSteps;
+      inner.reset(c);
+    },
+    protectionLevel: inner.protectionLevel,
+    act(obs, f) {
+      const a = inner.act(obs, { ...f, timeLeft: Math.max(0, 1 - steps / max) });
+      steps += 1;
+      return a;
+    },
+  };
+}
+
 /**
  * The baselines. With `stairs`, explorer pilots climb with STAIR_CLIMB and fly the shaft search between floors
  * (multi-floor round 2, docs/MULTI_FLOOR.md); without it they fly as scored on the leaderboard.
@@ -179,16 +216,7 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
     // other track) the watch layer passes the planner's command through untouched, so those results stand.
     // On the integrity track (round 6) it reports the estimator's own 1σ as its protection level
     // (HOUSE_MONITOR, chosen on dev 160001+); the level is only reported, so no flight changes.
-    'planner-view': () =>
-      explorerPilot(
-        'Sensor-only planner, view first',
-        (c) =>
-          new WatchExplorer(
-            new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }) }),
-            airframe(c),
-          ),
-        { monitor: MONITORS[HOUSE_MONITOR.id]!.make(HOUSE_MONITOR.k), stairs },
-      ),
+    'planner-view': () => viewPilot('Sensor-only planner, view first', null, stairs),
     waypoint: () => statelessPilot('Frontier waypoint follower', waypointAction),
     heuristic: () => statelessPilot('Lidar wall-follower', heuristicAction),
     // Published exploration methods (src/sim/explorers), on the same maps, flight layer and safety filter.
