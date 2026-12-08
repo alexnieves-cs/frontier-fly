@@ -127,4 +127,4 @@ export function conformalOffset(losses: (c: number) => number[], grid: readonly 
 }
 
 /** Offsets the calibration searches, log scale: PL multiplied by e^-3 .. e^6 in steps of 1%. */
-export const OFFSET_GRID: readonly number[] = Array.from({ length: 901 }, (_, i) => -3 + i * 0.01);
+export const OFFSET_GRID: readonly number[] = Array.from({ length: 901 }, (_, i) => Math.round(-300 + i) / 100);

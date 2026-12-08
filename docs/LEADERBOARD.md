@@ -234,12 +234,12 @@ Every pilot above flies on its pose estimate and says nothing about how good it 
 | # | Pilot | Integrity score | pl-tof-large-quad | pl-tof-dark-quad | pl-failing-quad | pl-quad | Reports | Available | Hazardously misleading | Bad-pose steps | Bad pose flagged | Camera | Integrity vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **81.5%** | 60.7% | 95.1% | 75.8% | 94.2% | Nothing (claims 0) | 92.0% | 1.05% | 1.7% | 0.0% | 55.2% | — | `de30789` |
-| 2 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **72.3%** | 78.0% | 63.0% | 54.4% | 93.5% | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | −9.2 (−21.0 to +3.2), tied | `de30789` |
-| 3 | Random walk (baseline) | **66.2%** | 68.9% | 59.1% | 45.3% | 91.5% | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | −6.1 (−22.1 to +9.0), tied | `de30789` |
-| 4 | Nearest frontier (Yamauchi 1997) (baseline) | **59.5%** | 36.7% | 59.1% | 53.9% | 88.1% | Nothing (claims 0) | 77.4% | 1.79% | 2.5% | 0.0% | 67.3% | −6.7 (−24.1 to +11.2), tied | `de30789` |
-| 5 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **56.9%** | 35.0% | 51.3% | 52.5% | 88.9% | Nothing (claims 0) | 77.4% | 2.05% | 2.9% | 0.0% | 73.3% | −2.5 (−20.1 to +12.9), tied | `de30789` |
-| 6 | Sensor-only planner, view first (baseline) | **55.7%** | 18.4% | 59.2% | 45.4% | 100.0% | A protection level | 72.1% | 1.63% | 5.9% | 52.7% | 87.1% | −1.2 (−18.0 to +18.3), tied | `de30789` |
-| 7 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **52.7%** | 35.9% | 35.1% | 56.6% | 83.4% | Nothing (claims 0) | 77.6% | 2.48% | 3.4% | 0.0% | 68.9% | −3.0 (−22.0 to +14.3), tied | `de30789` |
+| 2 | Sensor-only planner, view first (baseline) | **76.1%** | 66.6% | 60.4% | 77.5% | 100.0% | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | −5.4 (−15.5 to +6.3), tied | `dd2b220` |
+| 3 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **72.3%** | 78.0% | 63.0% | 54.4% | 93.5% | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | −3.8 (−14.1 to +5.6), tied | `de30789` |
+| 4 | Random walk (baseline) | **66.2%** | 68.9% | 59.1% | 45.3% | 91.5% | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | −6.1 (−22.1 to +9.0), tied | `de30789` |
+| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **59.5%** | 36.7% | 59.1% | 53.9% | 88.1% | Nothing (claims 0) | 77.4% | 1.79% | 2.5% | 0.0% | 67.3% | −6.7 (−24.1 to +11.2), tied | `de30789` |
+| 6 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **56.9%** | 35.0% | 51.3% | 52.5% | 88.9% | Nothing (claims 0) | 77.4% | 2.05% | 2.9% | 0.0% | 73.3% | −2.5 (−20.1 to +12.9), tied | `de30789` |
+| 7 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **52.7%** | 35.9% | 35.1% | 56.6% | 83.4% | Nothing (claims 0) | 77.6% | 2.48% | 3.4% | 0.0% | 68.9% | −4.2 (−25.9 to +16.7), tied | `de30789` |
 | 8 | Sensor-only planner + quad tracker (baseline) | **−7.9%** | −86.8% | −52.6% | 13.9% | 93.9% | Nothing (claims 0) | 88.3% | 9.62% | 11.2% | 0.0% | 43.0% | −60.6 (−94.0 to −28.0) | `de30789` |
 
 | Task | What | Airframe | Lighting | Budget |
@@ -249,7 +249,7 @@ Every pilot above flies on its pose estimate and says nothing about how good it 
 | `pl-failing-quad` | Report pose integrity, rooms, 120° of lidar and flow fail at 20-60 s, quadrotor, 120 s | Quadrotor, randomized | Day | 120 s |
 | `pl-quad` | Report pose integrity, rooms, healthy sensors, quadrotor, 120 s | Quadrotor, randomized | Day | 120 s |
 
-Only the view-first planner reports a level: its estimator's own 1σ, picked on dev from twelve monitors that read only the estimator's health ([INTEGRITY.md](INTEGRITY.md)). It ranks 6th of 8 at 55.7%. Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, leads without reporting anything: its pose is bad on only 1.7% of steps, against 5.9% for the view-first planner, which sees the most of the building. The score is about the pose as flown, so a pilot that is never lost scores as well as one that knows when it is. The 1σ is the weak part. When lidar and optical flow fail mid-flight it stays near 0.18 m while the true error grows to 36 m, and the house monitor flags 0.0% of those bad steps. A monitor with a check of its own is the open entry. [INTEGRITY.md](INTEGRITY.md) has the monitor study, the drift costs and the limits. Nothing was tuned on test.
+Only the view-first planner reports a level: since 2026-12-08 a learned monitor, a small network over the estimator's internals whose margin is set by conformal risk control so that the expected share of hazardous steps is at most 2.0% ([INTEGRITY.md](INTEGRITY.md#4-a-learned-monitor-with-a-stated-guarantee)). It ranks 2nd of 8 at 76.1%, up from 55.7% (6th) with the estimator's own 1σ on the same flights. Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, leads without reporting anything: its pose is bad on only 1.7% of steps, against 5.9% for the view-first planner, which sees the most of the building. The score is about the pose as flown, so a pilot that is never lost scores as well as one that knows when it is. On 400 fresh flights (seeds 192001+) the learned monitor scores 76.7% against 49.2% for the 1σ, with 1.56% of steps hazardous, and the leader on the same seeds scores 72.9%. [INTEGRITY.md](INTEGRITY.md) has the monitor study, the guarantee, the drift costs and the limits. Nothing was tuned on test or calibration seeds.
 
 
 ## Team track

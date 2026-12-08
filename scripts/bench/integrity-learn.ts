@@ -310,8 +310,8 @@ if (cmd === 'train') {
   const qSig = sigmaOutputs(flights);
   const alphas = arg('alpha', '0.002,0.005,0.01,0.02').split(',').map(Number);
   const losses = arg('loss', 'hazard,cover').split(',') as Array<'hazard' | 'cover'>;
-  show(scoreLevels('always', 'claim 0', flights, () => 0));
-  show(scoreLevels('sigma-1', '1σ (house)', flights, (fi, i) => flights[fi]!.sigma[i]!));
+  const vrows: Row[] = [scoreLevels('always', 'Always confident (level 0)', flights, () => 0), scoreLevels('sigma-1', '1 × the estimator’s 1σ', flights, (fi, i) => flights[fi]!.sigma[i]!)];
+  vrows.forEach(show);
   for (const loss of losses) {
     for (const alpha of alphas) {
       for (const [name, q] of [
@@ -325,10 +325,15 @@ if (cmd === 'train') {
           const r = calibrate(cal.map((i) => q[i]!), cal.map((i) => flights[i]!), alpha, loss);
           for (const i of flights.keys()) if (flights[i]!.seed % 2 !== fold) off.set(i, r.offset);
         }
-        show(scoreLevels(`${name}-${loss}-${alpha}`, '', flights, (fi, i) => levelFromLog(q[fi]![i]! + off.get(fi)!)));
+        const label = `${name === 'net' ? 'Learned monitor' : 'The estimator’s 1σ'}, conformal, α = ${alpha} (${loss === 'hazard' ? 'hazardous share' : 'miscoverage'})`;
+        const r = scoreLevels(`${name}-${loss}-${alpha}`, label, flights, (fi, i) => levelFromLog(q[fi]![i]! + off.get(fi)!));
+        show(r);
+        vrows.push(r);
       }
     }
   }
+  const out = arg('out', '');
+  if (out) writeFileSync(out, `${JSON.stringify({ study: 'integrity-learned-validation', flights: flights.length, commit, model: { tau: model.tau, hidden: model.trained.hidden, trained: model.trained.seeds }, folds: 'two, by seed parity: calibrate on one half, score the other', rows: vrows.map((r) => ({ ...r, perFlight: undefined })) }, null, 1)}\n`);
 } else if (cmd === 'calibrate') {
   const { flights, seeds } = readLogs(dataPaths);
   const path = arg('model', '');
@@ -352,13 +357,23 @@ if (cmd === 'train') {
     scoreLevels('sigma-conformal', `The estimator’s 1σ, conformally calibrated (same α)`, flights, (fi, i) => levelFromLog(Math.log(flights[fi]!.sigma[i]! + ERR_EPS) + sigmaCal.offset)),
     scoreLevels('learned', 'Learned monitor, conformally calibrated', flights, (fi, i) => levelFromLog(q[fi]![i]! + model.calibration.offset)),
   ];
+  // --rival: another pilot's flights on the same seeds (it claims a level of 0, as every baseline does).
+  const rivalPaths = arg('rival', '').split(',').filter(Boolean);
+  if (rivalPaths.length) {
+    const rival = readLogs(rivalPaths).flights;
+    const key = (f: Flight) => `${f.task}/${f.seed}`;
+    const at = new Map(rival.map((f) => [key(f), f]));
+    const paired = flights.map((f) => at.get(key(f)));
+    if (paired.some((f) => !f)) throw new Error('--rival must fly the same task/seed pairs');
+    rows.push(scoreLevels('rival', `${arg('rival-name', 'rival')} (claims 0)`, paired as Flight[], () => 0));
+  }
   for (const r of rows) show(r);
   const learned = rows[3]!;
   const paired = (other: Row) => {
     const d = learned.perFlight.map((x, i) => x - other.perFlight[i]!);
     return { mean: mean(d), ci: bootstrapCi(d) };
   };
-  const vs = Object.fromEntries(rows.slice(0, 3).map((r) => [r.id, paired(r)]));
+  const vs = Object.fromEntries(rows.filter((r) => r !== learned).map((r) => [r.id, paired(r)]));
   // Per-flight hazardous share with a bootstrap interval: the quantity the guarantee bounds.
   const hazardFlights = flights.map((f, fi) => flightLoss(q[fi]!, f.err, f.budget, model.calibration.offset, 'hazard'));
   const coverFlights = flights.map((f, fi) => flightLoss(q[fi]!, f.err, f.budget, model.calibration.offset, 'cover'));

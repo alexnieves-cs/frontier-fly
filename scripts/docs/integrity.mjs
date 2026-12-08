@@ -235,3 +235,85 @@ export function integritySection(root, dev, test, house) {
     ...calibrationValues(test),
   };
 }
+
+/** "+27.5 points (95% interval +21.7 to +33.8)" from a study's {mean, ci} pair. */
+const pairText = (p) => (p ? `${pts(p.mean)} points, 95% interval ${pts(p.ci[0])} to ${pts(p.ci[1])}${p.ci[0] <= 0 && p.ci[1] >= 0 ? ', a tie' : ''}` : '—');
+const pct2 = (v) => `${(v * 100).toFixed(2)}%`;
+
+/**
+ * Values for section 4 (the learned monitor): `dev` is docs/integrity-learned-dev.json (validation,
+ * two-fold), `test` is docs/integrity-learned.json (calibrated once, scored once on fresh seeds).
+ */
+export function learnedSection(dev, test) {
+  if (!test) return { INT_L_TABLE: '_Run `npm run bench:integrity-learn -- score ...` (docs/INTEGRITY.md, Reproduce)._', INT_L_DEV_TABLE: '—' };
+  const by = (id) => test.rows.find((r) => r.id === id);
+  const l = by('learned');
+  const s = by('sigma-1');
+  const sc = by('sigma-conformal');
+  const a = by('always');
+  const rival = by('rival');
+  const tasks = l.tasks.map((t) => t.task);
+  const taskCell = (r, task) => pct(r.tasks.find((t) => t.task === task).score);
+  const testTable = table(
+    ['Monitor', 'Integrity score', 'Available', 'Hazardously misleading', 'Hazardous steps (what α bounds)', 'Bad pose flagged', ...tasks.map((t) => `\`${t}\``)],
+    test.rows.map((r) => {
+      const name = r.id === 'learned' ? `**${r.label}**` : r.label;
+      return [name, r.id === 'learned' ? `**${pct(r.score)}**` : pct(r.score), pct(r.availability), pct2(r.hmiRate), pct2(r.hazardRate), r.caught === null ? '—' : pct(r.caught), ...tasks.map((t) => taskCell(r, t))];
+    }),
+  );
+  const devTable = dev
+    ? table(
+        ['Monitor (validation)', 'Integrity score', 'Available', 'Hazardously misleading', 'Hazardous steps'],
+        dev.rows.map((r) => {
+          const pick = r.id === `net-${test.model.calibration.loss}-${test.model.calibration.alpha}`;
+          return [pick ? `**${r.label}** (pick)` : r.label, pick ? `**${pct(r.score)}**` : pct(r.score), pct(r.availability), pct2(r.hmiRate), pct2(r.hazardRate)];
+        }),
+      )
+    : '—';
+  const fail = (r) => r.tasks.find((t) => t.task === 'pl-failing-quad');
+  const large = (r) => r.tasks.find((t) => t.task === 'pl-tof-large-quad');
+  const g = test.guarantee;
+  const devPick = dev?.rows.find((r) => r.id === `net-${test.model.calibration.loss}-${test.model.calibration.alpha}`);
+  return {
+    INT_L_TABLE: testTable,
+    INT_L_DEV_TABLE: devTable,
+    INT_L_DEV_FLIGHTS: dev ? `${dev.flights}` : '—',
+    INT_L_DEV_PICK: devPick ? pct(devPick.score) : '—',
+    INT_L_DEV_SIGMA: dev ? pct(dev.rows.find((r) => r.id === 'sigma-1').score) : '—',
+    INT_L_SEEDS: test.seeds,
+    INT_L_FLIGHTS: `${test.flights}`,
+    INT_L_TRAIN: test.model.trained,
+    INT_L_SAMPLES: test.model.samples.toLocaleString('en-US'),
+    INT_L_HIDDEN: test.model.hidden.join(' × '),
+    INT_L_TAU: `${test.model.tau}`,
+    INT_L_ALPHA: `${test.model.calibration.alpha}`,
+    INT_L_ALPHA_PCT: pct(test.model.calibration.alpha),
+    INT_L_CAL_SEEDS: test.model.calibration.seeds,
+    INT_L_CAL_FLIGHTS: `${test.model.calibration.flights}`,
+    INT_L_CAL_RISK: pct2(test.model.calibration.risk),
+    INT_L_SCORE: pct(l.score),
+    INT_L_SIGMA: pct(s.score),
+    INT_L_SIGMA_CONF: pct(sc.score),
+    INT_L_ALWAYS: pct(a.score),
+    INT_L_GAP_SIGMA: pairText(test.paired['sigma-1']),
+    INT_L_GAP_SIGMA_CONF: pairText(test.paired['sigma-conformal']),
+    INT_L_GAP_ALWAYS: pairText(test.paired.always),
+    INT_L_RIVAL: rival ? rival.label.replace(/ \(claims 0\)$/, '') : '—',
+    INT_L_RIVAL_SCORE: rival ? pct(rival.score) : '—',
+    INT_L_GAP_RIVAL: pairText(test.paired.rival),
+    INT_L_HAZ: g ? pct2(g.hazard.mean) : '—',
+    INT_L_HAZ_CI: g ? `95% interval ${pct2(g.hazard.ci[0])} to ${pct2(g.hazard.ci[1])}` : '—',
+    INT_L_MISS: g ? pct(g.cover.mean) : '—',
+    INT_L_AVAIL: pct(l.availability),
+    INT_L_HMI: pct2(l.hmiRate),
+    INT_L_CAUGHT: l.caught === null ? '—' : pct(l.caught),
+    INT_L_SIGMA_CAUGHT: s.caught === null ? '—' : pct(s.caught),
+    INT_L_FAIL: pct(fail(l).score),
+    INT_L_FAIL_SIGMA: pct(fail(s).score),
+    INT_L_FAIL_CAUGHT: fail(l).caught === null ? '—' : pct(fail(l).caught),
+    INT_L_FAIL_SIGMA_CAUGHT: fail(s).caught === null ? '—' : pct(fail(s).caught),
+    INT_L_LARGE: pct(large(l).score),
+    INT_L_LARGE_SIGMA: pct(large(s).score),
+    INT_L_LARGE_AVAIL: pct(large(l).availability),
+  };
+}

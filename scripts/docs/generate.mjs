@@ -17,7 +17,7 @@ import { px4TeamSection } from './px4team.mjs';
 import { speedSection } from './speed.mjs';
 import { footprintSection } from './footprint.mjs';
 import { benchPair, benchSection } from './bench.mjs';
-import { integritySection } from './integrity.mjs';
+import { integritySection, learnedSection } from './integrity.mjs';
 import { scoreboard, scoreboardMarkdown } from './scoreboard.mjs';
 import { visionSection } from './vision.mjs';
 import { floorsBudgetNote, hazardsSection } from './hazards.mjs';
@@ -1445,6 +1445,7 @@ const values = {
   ...footprint.values,
   ...benchSection(ROOT),
   ...integritySection(ROOT, readJson('docs/integrity-dev.json'), readJson('docs/integrity.json'), houseMonitor()),
+  ...learnedSection(readJson('docs/integrity-learned-dev.json'), readJson('docs/integrity-learned.json')),
   ...visionSection(readJson('docs/vision-detector.json'), readJson('docs/vision-bench.json')).values,
   ...localizationTables(readJson('docs/localization.json')),
   ...rl.values,
