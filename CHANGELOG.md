@@ -10,6 +10,32 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - The view-first planner now reports a protection level from a learned monitor: a 22-32-32-1 network over the estimator's internals (`src/loc/integrity.ts`, `src/bench/integrityModel.ts`) whose margin is set by conformal risk control over flights, so the expected share of hazardous steps is at most 2%. Trained on 190001+, chosen on validation 160001+, calibrated once on 191001+, scored once on fresh 192001+ (400 flights): 76.7% against 49.2% for the estimator's 1σ (+27.5, 95% CI +21.7 to +33.8), 1.56% hazardous. BA* on the same seeds: 72.9% (tie). Integrity board 161001+ (same flights, new level, scored once): 55.7% → 76.1%, 6th → 2nd. `docs/INTEGRITY.md` section 4.
 - The estimator records its last sweep's returns, used points and match correction (`EstimatorStats`), read-only.
 
+## 1.3.0 (2026-12-08)
+
+FrontierBench becomes the front door: a scoreboard of eight tracks and eight pilots on the homepage, five
+published exploration baselines, and new tracks for drift, degraded sensors, overwatch and integrity. PX4 now
+flies the whole search and drone teams, a learned student flies the quadrotor end to end, and multi-floor flight
+reaches every floor of real multi-storey homes. The sections below are in reverse order of landing.
+
+### Scoreboard and stair-shaft re-score (2026-12-08)
+
+- **The `floors-quad` cells of FrontierBench Hard are re-scored with the same stair supervisor for every pilot.**
+  The task sets `stairs`, so every explorer pilot climbs with `STAIR_CLIMB` and flies the shared shaft search
+  between floors, which multi-floor round 2 had left opt-in. Nothing was tuned; the test flights 93401-93430 were
+  flown again once per pilot at `fdb1432`. The published methods gain the most: information gain 44.9% -> 75.6%,
+  NBVP 62.5% -> 81.3%, nearest frontier 38.8% -> 72.0%; the view-first planner 87.0% -> 87.9%. On the whole Hard
+  track the view-first planner's lead over the strongest published method (information gain) is now 13.8 points
+  (87.9% vs 74.1%), down from 19.8. A fresh report-only block flown once (100401-100430,
+  `bench/results/hard-100001-floors/`) agrees. No other track changed.
+- **Homepage scoreboard.** The legacy FrontierBench v3 row, which scores flown share and where a random walk beats
+  NBVP, moves to the bottom under a "legacy metric, not ranked" divider and no longer counts in the column order or
+  in who leads. The two house pilots read "View-first planner" and "Mission planner". The headline no longer
+  promises speed, a still of the drone sits beside it above the fold, and on phones the table becomes one card per
+  track, pilots best first.
+- **README.** The learned-policy row splits in two (the original policy loses on the quadrotor; the quad student
+  ties the planner and trails its teacher), and the project status says the same.
+- Dev tooling bumped (#147). Unit tests for the scoreboard layout and the stair flag.
+
 ### PX4 flies the search, PX4 teams and the swarm replay (2026-11-27 to 11-28)
 
 - `scripts/px4/mission.ts`: PX4 v1.15.4 SITL flies a whole mission (woods, approach, entry, indoor search, return)

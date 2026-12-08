@@ -24,6 +24,20 @@ describe('FrontierBench Hard', () => {
     }
   });
 
+  it('every explorer pilot shares the stair supervisor on floors-quad, and only there', () => {
+    expect(HARD_TASKS.filter((t) => t.stairs).map((t) => t.id)).toEqual(['floors-quad']);
+    const climb = (stairs: boolean) => {
+      const pilot = explorerPilot('test', () => new SensorPlanner({ speed: 2 }));
+      pilot.reset({ speedH: 2, maxSteps: 400, dynamics: 'quad', ...(stairs ? { stairs: true } : {}) });
+      const frame = { pos: [1, 1, 0.8], yaw: 0, lidar: new Float32Array(8).fill(5), vw: 4, vd: 4, floors: 2, floorHeight: 3, seen: new Uint8Array(32), visited: new Uint8Array(32), occupied: new Uint8Array(32) };
+      pilot.act(new Float32Array(64), frame as never);
+      return pilot.climberRef()!;
+    };
+    expect(climb(true).enclosedCentre).toBe(true);
+    expect(climb(true).keepViews).toBe(true);
+    expect(climb(false).enclosedCentre).toBe(false);
+  });
+
   it('flies the 40 m building with the 120 s budget and scores a camera footprint inside the ring', async () => {
     const task = HARD_TASKS.find((t) => t.id === 'large')!;
     const { spec, cfg } = benchEpisodeSetup(task, { seed: 92001 });

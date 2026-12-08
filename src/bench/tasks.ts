@@ -56,6 +56,11 @@ export interface BenchTask {
   person?: boolean;
   /** Integrity task: also score the pilot's protection level against its true pose error (bench/integrity.ts). Needs `drift`. */
   integrity?: boolean;
+  /**
+   * Multi-floor task: every explorer pilot climbs with STAIR_CLIMB and flies the shared shaft search between
+   * floors (bench/baselines.ts, docs/MULTI_FLOOR.md), so the task compares exploration, not stair finding.
+   */
+  stairs?: boolean;
 }
 
 export const BENCH_TASKS: readonly BenchTask[] = [

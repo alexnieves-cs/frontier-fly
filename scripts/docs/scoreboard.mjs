@@ -8,8 +8,8 @@ import { mulberry32, readResults } from './bench.mjs';
 
 /** The pilots across the top. `cite` is the paper a baseline reimplements; `house` marks this repository's own. */
 export const SCOREBOARD_PILOTS = [
-  { id: 'planner-view', short: 'View-first planner', house: true },
-  { id: 'planner-tracker', short: 'Sensor-only planner', house: true },
+  { id: 'planner-view', short: 'View-first planner', tag: 'this repo, the camera planner', house: true },
+  { id: 'planner-tracker', short: 'Mission planner', tag: 'this repo, flies the missions', house: true },
   { id: 'info-gain', short: 'Information gain', cite: 'Gonzalez-Banos & Latombe 2002' },
   { id: 'nbvp', short: 'NBVP', cite: 'Bircher et al. 2016' },
   { id: 'rapid-frontier', short: 'Rapid frontier', cite: 'Cieslewski et al. 2017' },
@@ -21,20 +21,9 @@ export const SCOREBOARD_PILOTS = [
 /**
  * The tracks down the side. `value` is the per-flight number the row scores (a track's score is the mean over
  * its tasks of the per-task mean), `score` the result field that holds it; `unit` says what a cell means.
+ * A `legacy` row is shown last, under its own divider, and counts neither in the mean rank nor in who leads.
  */
 export const SCOREBOARD_TRACKS = [
-  {
-    id: 'v3',
-    label: 'FrontierBench v3',
-    what: 'Seven indoor tasks: one room, hard buildings, lights off, fast, multi-floor, quadrotor, apartments',
-    dir: 'bench/results',
-    keep: (r) => r.bench === 3,
-    score: 'score',
-    value: (e) => e.coverage,
-    unit: 'share of the building flown through',
-    note: 'v3 scores the share flown through; the frontier and next-best-view methods stop once their lidar has mapped every room, so they rank low there (judge them on the camera tracks).',
-    flag: 'npm run bench:board -- --only',
-  },
   {
     id: 'hard',
     label: 'Hard',
@@ -107,6 +96,19 @@ export const SCOREBOARD_TRACKS = [
     value: (e) => e.integrity.score,
     unit: 'integrity score (availability, with false confidence penalized)',
     flag: 'npm run bench:hard -- --track integrity --split test --only',
+  },
+  {
+    id: 'v3',
+    label: 'Legacy: FrontierBench v3',
+    legacy: true,
+    what: 'Seven indoor tasks: one room, hard buildings, lights off, fast, multi-floor, quadrotor, apartments',
+    dir: 'bench/results',
+    keep: (r) => r.bench === 3,
+    score: 'score',
+    value: (e) => e.coverage,
+    unit: 'share of the building flown through',
+    note: 'The first version of the bench, kept for history and not counted in the ranking. It scores the share flown through, not what the camera saw, so the frontier and next-best-view methods, which stop once their lidar has mapped every room, rank low and a random walk beats NBVP; judge pilots on the camera tracks above.',
+    flag: 'npm run bench:board -- --only',
   },
 ];
 
@@ -189,6 +191,7 @@ export function scoreboard(root) {
       what: track.what,
       unit: track.unit,
       ...(track.note ? { note: track.note } : {}),
+      ...(track.legacy ? { legacy: true } : {}),
       tasks: tasks.map((t) => t.id),
       seeds,
       split: 'test',
@@ -199,7 +202,7 @@ export function scoreboard(root) {
   // Columns in the order of their mean rank over the rows they appear in, so the board reads left to right.
   const rank = (id) => {
     const ranks = tracks
-      .filter((t) => cells[t.id][id])
+      .filter((t) => !t.legacy && cells[t.id][id])
       .map((t) => {
         const vals = Object.values(cells[t.id]).map((c) => c.value);
         return vals.filter((v) => v > cells[t.id][id].value).length + 1;
@@ -248,25 +251,25 @@ export function scoreboardMarkdown(board) {
   const rows = board.tracks.map((t) => {
     const seeds = `${t.seeds.base}+, ${t.seeds.count} per task × ${t.tasks.length}`;
     return line([
-      `**${t.label}** (${seeds})`,
+      t.legacy ? `*${t.label}* (${seeds})` : `**${t.label}** (${seeds})`,
       ...board.pilots.map((p) => {
         const c = board.cells[t.id][p.id];
         if (!c) return '—';
         const v = pct(c.value);
-        return c.best ? `**${v}**` : v;
+        return c.best && !t.legacy ? `**${v}**` : v;
       }),
     ]);
   });
   const notes = board.tracks.filter((t) => t.note).map((t) => ` ${t.note[0].toUpperCase()}${t.note.slice(1)}`).join('');
   const cite = board.pilots
     .filter((p) => p.cite || p.house || p.floor)
-    .map((p) => `${p.short}: ${p.house ? 'this repository' : p.floor ? 'the floor, no map and no plan' : p.cite}`)
+    .map((p) => `${p.short}: ${p.house ? `this repository (${p.id === 'planner-view' ? 'the camera-first planner' : 'the planner the missions fly'})` : p.floor ? 'the floor, no map and no plan' : p.cite}`)
     .join('; ');
   return [
     line(head),
     line(head.map(() => '---')),
     ...rows,
     '',
-    `Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row.${notes} ${cite}. Columns are ordered by mean rank. Intervals, crashes, the control runs and the commit of every cell are in [docs/scoreboard.json](docs/scoreboard.json) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md).`,
+    `Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row. Columns are ordered by mean rank over every row but the legacy one, which is last and in italics.${notes} ${cite}. Intervals, crashes, the control runs and the commit of every cell are in [docs/scoreboard.json](docs/scoreboard.json) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md).`,
   ].join('\n');
 }
