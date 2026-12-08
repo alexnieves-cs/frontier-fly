@@ -64,7 +64,7 @@ function markup(): string {
             its position had gone bad. Every cell is read from the bench's result files; none is typed by hand. ${leadLine}
           </p>
         </div>
-        <a class="board-shot" href="./film.html" aria-label="Watch the drone's full search mission">
+        <a class="board-shot" href="./film.html">
           <img src="./hero/poster.webp" width="960" height="540" alt="The search drone flying through a cabin in the simulator, its lidar map drawn over the rooms it has searched" decoding="async" fetchpriority="high" />
           <span class="board-shot-cap">The drone, mid-search · watch the mission</span>
         </a>
