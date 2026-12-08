@@ -63,6 +63,11 @@ export interface PoseHealth {
   sigmaMapM: number;
   sigmaYawRad: number;
   state: TrackState;
+  /**
+   * The estimator's internals as a fixed vector (loc/integrity.ts INTEGRITY_FEATURES), for a learned
+   * integrity monitor. Set by the drift track's frame builder; absent elsewhere.
+   */
+  features?: Float32Array;
 }
 
 export interface PoseEstimate {

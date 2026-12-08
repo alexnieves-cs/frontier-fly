@@ -5,7 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
-Nothing yet.
+### Learned integrity monitor with a conformal guarantee (2026-12-08)
+
+- The view-first planner now reports a protection level from a learned monitor: a 22-32-32-1 network over the estimator's internals (`src/loc/integrity.ts`, `src/bench/integrityModel.ts`) whose margin is set by conformal risk control over flights, so the expected share of hazardous steps is at most 2%. Trained on 190001+, chosen on validation 160001+, calibrated once on 191001+, scored once on fresh 192001+ (400 flights): 76.7% against 49.2% for the estimator's 1σ (+27.5, 95% CI +21.7 to +33.8), 1.56% hazardous. BA* on the same seeds: 72.9% (tie). Integrity board 161001+ (same flights, new level, scored once): 55.7% → 76.1%, 6th → 2nd. `docs/INTEGRITY.md` section 4.
+- The estimator records its last sweep's returns, used points and match correction (`EstimatorStats`), read-only.
 
 ## 1.3.0 (2026-12-08)
 

@@ -100,7 +100,10 @@ export class IntegrityMeter {
 /** How a pilot turns the estimator's own health (SensorFrame.health) into a protection level. */
 export type IntegrityMonitor = (health: PoseHealth | undefined) => number;
 
-/** The house pilot's monitor (planner-view): the estimator's own 1σ, chosen on dev 160001+ (docs/INTEGRITY.md). */
+/**
+ * The estimator-only monitor the house pilot reported until 2026-12-08: its own 1σ, chosen on dev 160001+
+ * (docs/INTEGRITY.md section 3). The house pilot now reports the learned monitor (integrityModel.ts).
+ */
 export const HOUSE_MONITOR = { id: 'sigma', k: 1 } as const;
 
 /** The monitors the integrity study compares (docs/INTEGRITY.md), all on the estimator's own health. */

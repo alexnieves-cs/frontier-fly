@@ -14,7 +14,9 @@ import { InformationGainExplorer } from '../sim/explorers/informationGain';
 import { RandomWalkExplorer } from '../sim/explorers/randomWalk';
 import { RapidFrontierExplorer } from '../sim/explorers/rapidFrontier';
 import { WatchExplorer } from '../sim/explorers/watch';
-import { HOUSE_MONITOR, MONITORS, type IntegrityMonitor } from './integrity';
+import { type IntegrityMonitor } from './integrity';
+import { learnedMonitor, type IntegrityModelFile } from './integrityModel';
+import INTEGRITY_MODEL from './integrity-monitor.json';
 import type { BenchContext, BenchPilot } from './pilot';
 
 /**
@@ -178,8 +180,10 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
     // lost person it holds 3.5 m from them with the camera on them, looks where they were heading when they
     // leave the view, and explores again after 10 s without a sighting. With no sighting in the frame (every
     // other track) the watch layer passes the planner's command through untouched, so those results stand.
-    // On the integrity track (round 6) it reports the estimator's own 1σ as its protection level
-    // (HOUSE_MONITOR, chosen on dev 160001+); the level is only reported, so no flight changes.
+    // On the integrity track (round 6) it reports a protection level from the learned monitor
+    // (bench/integrityModel.ts: a network over the estimator's internals, trained on 190001+, offset by
+    // conformal risk control on 191001+; docs/INTEGRITY.md section 4). Until 2026-12-08 it reported the
+    // estimator's own 1σ. The level is only reported, so no flight changes.
     'planner-view': () =>
       explorerPilot(
         'Sensor-only planner, view first',
@@ -188,7 +192,7 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
             new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }) }),
             airframe(c),
           ),
-        { monitor: MONITORS[HOUSE_MONITOR.id]!.make(HOUSE_MONITOR.k), stairs },
+        { monitor: learnedMonitor(INTEGRITY_MODEL as IntegrityModelFile), stairs },
       ),
     waypoint: () => statelessPilot('Frontier waypoint follower', waypointAction),
     heuristic: () => statelessPilot('Lidar wall-follower', heuristicAction),
