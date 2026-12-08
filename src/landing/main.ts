@@ -34,13 +34,15 @@ function markup(): string {
     .join('');
   const replay = scoreboard.replays[0];
   // Who leads how many rows, from the cells themselves, so the pitch cannot overstate the house pilot.
+  // The legacy row is shown but not counted.
+  const ranked = scoreboard.tracks.filter((t) => !t.legacy);
   const wins = scoreboard.pilots
-    .map((p) => ({ p, n: scoreboard.tracks.filter((t) => scoreboard.cells[t.id]?.[p.id]?.best).length }))
+    .map((p) => ({ p, n: ranked.filter((t) => scoreboard.cells[t.id]?.[p.id]?.best).length }))
     .filter((w) => w.n > 0)
     .sort((a, b) => b.n - a.n);
   const others = wins.slice(1).map((w) => w.p.short);
   const leadLine = wins[0]
-    ? `${wins[0].p.short} leads ${wins[0].n} of ${scoreboard.tracks.length} rows today${others.length ? `; ${others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others.at(-1)}`} ${others.length === 1 && wins[1]!.n === 1 ? 'leads' : 'lead'} the rest` : ''}. Beat it.`
+    ? `${wins[0].p.short} leads ${wins[0].n} of ${ranked.length} tracks today${others.length ? `; ${others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others.at(-1)}`} ${others.length === 1 && wins[1]!.n === 1 ? 'leads' : 'lead'} the rest` : ''}. Beat it.`
     : '';
   const tabs =
     scoreboard.replays.length > 1
@@ -53,14 +55,19 @@ function markup(): string {
     ${siteHeader('home', { heading: false })}
     <section class="board" id="scoreboard" aria-labelledby="board-title">
       <div class="board-head">
-        <p class="kicker">FRONTIERBENCH · AN OPEN BENCHMARK, IN SIMULATION</p>
-        <h1 id="board-title">Can your planner search a building faster?</h1>
-        <p class="board-pitch">
-          Exploration planners for indoor search drones, flown on the same seeded buildings in simulation and scored on what a
-          search needs: how much of each building their camera has in view, whether they keep a lost person in view once found,
-          and whether they know when their own position estimate has gone bad. Every cell is a measured number read from the
-          bench's result files at build time; none is typed by hand. ${leadLine}
-        </p>
+        <div class="board-copy">
+          <p class="kicker">FRONTIERBENCH · AN OPEN BENCHMARK, IN SIMULATION</p>
+          <h1 id="board-title">Can your planner search a building better?</h1>
+          <p class="board-pitch">
+            Eight exploration planners for indoor search drones fly the same seeded buildings. Each track scores what a search
+            needs: how much of the building the camera saw, whether the drone came home, held a lost person in view, or knew
+            its position had gone bad. Every cell is read from the bench's result files; none is typed by hand. ${leadLine}
+          </p>
+        </div>
+        <a class="board-shot" href="./film.html">
+          <img src="./hero/poster.webp" width="960" height="540" alt="The search drone flying through a cabin in the simulator, its lidar map drawn over the rooms it has searched" decoding="async" fetchpriority="high" />
+          <span class="board-shot-cap">The drone, mid-search · watch the mission</span>
+        </a>
       </div>
       ${scoreboardTable(REPO)}
       <p class="board-foot">
