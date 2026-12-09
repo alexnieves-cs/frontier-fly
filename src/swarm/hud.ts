@@ -124,6 +124,8 @@ export class SwarmHud {
       this.covSoloValue = el('b', '', this.covSolo);
     }
     this.chart = el('canvas', 'sw-chart', cov);
+    this.chart.setAttribute('role', 'img');
+    this.chart.setAttribute('aria-label', `Floor searched over time: ${n} drones together${b.solo ? ' against one drone alone' : ''}`);
     this.chart.width = 560 * 2;
     this.chart.height = 170 * 2;
     const legend = el('div', 'sw-cov-legend', cov);

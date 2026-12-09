@@ -79,8 +79,15 @@ async function start(root: HTMLElement): Promise<void> {
   stage.style.width = `${STAGE_W}px`;
   stage.style.height = `${STAGE_H}px`;
   root.appendChild(stage);
+  // The page's heading for assistive tech; the film draws its own title on screen.
+  const h1 = document.createElement('h1');
+  h1.className = 'sw-sr-only';
+  h1.textContent = 'Drone swarm, PX4 in the loop';
+  root.appendChild(h1);
   const canvas = document.createElement('canvas');
   canvas.className = 'sw-canvas';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `Replay of a PX4 team flight in 3D: ${FILMS.find((f) => f.id === filmId)!.label}`);
   stage.appendChild(canvas);
   // The 40 m film is a 1 MB replay and a software-GL browser can take many seconds to compile the
   // scene, so the loader says which step it is on and how much of the replay has arrived. Only the
