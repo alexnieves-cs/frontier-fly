@@ -9,6 +9,7 @@ import { mulberry32, readResults } from './bench.mjs';
 /** The pilots across the top. `cite` is the paper a baseline reimplements; `house` marks this repository's own. */
 export const SCOREBOARD_PILOTS = [
   { id: 'planner-view', short: 'View-first planner', tag: 'this repo, the camera planner', house: true },
+  { id: 'learned-view', short: 'Learned explorer', tag: 'this repo, view-first + learned goal choice', house: true, learned: true },
   { id: 'planner-tracker', short: 'Mission planner', tag: 'this repo, flies the missions', house: true },
   { id: 'info-gain', short: 'Information gain', cite: 'Gonzalez-Banos & Latombe 2002' },
   { id: 'nbvp', short: 'NBVP', cite: 'Bircher et al. 2016' },
