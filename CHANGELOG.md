@@ -5,6 +5,11 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The Python package scores the scoreboard tracks (2026-12-09)
+
+- `python -m frontierfly.bench --track <id>` and `evaluate(..., track=...)` score all eight FrontierBench Hard tracks (hard, return, drift, sensor, drift-hard, overwatch, integrity, dynamic), the same flights as `frontier-fly bench --track`. Drift tracks run the pose estimator every step whether or not the pilot reads its frame; `env.sensor_frame()` returns the estimate (`estimated`, `health`) there and the lost person's sighting on overwatch; an integrity pilot reports a protection level with `protection_level()` or `env.step(action, protection_level=r)`. `--list-tracks` prints the tasks.
+- Checked against `bench/results/hard*`: planner-view's full test split on every track, flown in Python, matches the committed flights bit for bit (pytest checks one flight per track in CI). Bridge protocol 2.
+
 ### A learned explorer on the scoreboard (2026-12-09)
 
 - New pilot `learned-view` (docs/LEARNED_EXPLORER.md): the view-first planner with its goal choice made by a small network (`MlpPicker`, 24 features, 6 of them new view-first features) trained with decision-level PPO on the score the board counts (camera footprint, zero for a return flight that misses home, overwatch time in view). `npm run train:view`, `train.yml` script `train:view`. Before training it flies exactly planner-view's flights; the quad picker's 18-feature weights are zero-padded and fly bit-identically.
