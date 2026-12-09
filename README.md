@@ -44,7 +44,7 @@ Score your own pilot on any track with `npm run bench:hard -- --pilot bench/entr
 | Question | Measured | On |
 | --- | --- | --- |
 | Do staged missions end the right way? | 98.3% (94.1–99.5%) found the target or correctly cleared | 120 missions on the quadrotor: four fixed scenarios, calm air, no faults, any person lying still |
-| **And over a realistic mix of conditions?** | **41.2%** (40.0–42.5%) end as expected, 53.4% with no fault injected. Most of the rest end *incomplete* and hand back to a person; an empty site is correctly cleared in 37.7% of sweeps | 6,000 flights drawn from the failure atlas's declared mix of missions, people who walk or hide, wind, and a fault on 40% of flights |
+| **And over a realistic mix of conditions?** | **41.2%** (40.0–42.5%) end as expected, 53.4% with no fault injected; an empty site is correctly cleared in 37.7% of sweeps. Most of the rest end *incomplete* and hand back to a person | 6,000 flights drawn from the failure atlas's declared mix of missions, people who walk or hide, wind, and a fault on 40% of flights |
 | **How often does it call a building clear with someone inside?** | **0.25% per flight** (0.16–0.35%); a plain draw gives 0.20% (12 of 6,000). It was 4.05% before unconfirmed people blocked a clear (0.30% after, both versions on the same 2,000 seeds) | 2,000 importance-sampled flights over the same mix |
 | How often does it hit something? | 1.22% per flight (0.97–1.53%) | 6,000 flights drawn from the same mix |
 | Does it end safely when something breaks? | 98.6% (97.7–99.2%) of faulted flights end safely: 395 finished the mission, 495 flew home, 64 landed where they were, 6 crashed | 960 flights with sensor, motor, battery, link, GNSS or wind faults |
