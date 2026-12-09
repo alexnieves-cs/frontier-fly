@@ -939,7 +939,7 @@ function readmeMissions(mb, control) {
  * The false-clear and collision rates come from the failure atlas, which samples a declared mix of
  * missions, light, wind and faults; the mission bench beside it uses fixed scenarios.
  */
-function readmeHeadline(study, mb, atlas, faults, tracking, mc) {
+function readmeHeadline(study, mb, atlas, faults, tracking, mc, mcControl) {
   const qs = quadStudentValues();
   if (!study || !mb || !atlas || !faults) return '_Not measured yet. Run the studies behind docs/REPORT.md._';
   const ci1 = ([lo, hi]) => `${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}%`;
@@ -963,7 +963,7 @@ function readmeHeadline(study, mb, atlas, faults, tracking, mc) {
   const quadOf = (pilot) => study.cells.find((c) => c.condition === 'quad' && c.lighting === 'day' && c.pilot === pilot);
   const quadPlanner = quadOf('classicalBrakeTrack');
   const quadPolicy = quadOf('policy');
-  const mix = atlasMix(atlas, mc);
+  const mix = atlasMix(atlas, mc, mcControl);
   return table(
     ['Question', 'Measured', 'On'],
     [
@@ -976,7 +976,7 @@ function readmeHeadline(study, mb, atlas, faults, tracking, mc) {
         ? [
             [
               '**And over a realistic mix of conditions?**',
-              `**${pct(mix.all.p)}** (${ci1(mix.all.ci)}) end as expected, ${pct(mix.noFault.p)} with no fault injected. Most of the rest end *incomplete* and hand back to a person; an empty site is correctly cleared in ${pct(mix.emptySweep.p)} of sweeps`,
+              `**${pct(mix.all.p)}** (${ci1(mix.all.ci)}) end as expected${mix.control ? ` (${pct(mix.control.p)} on the same seeds before missions waited out passing faults on the pad; ${fmt(mix.resumed)} flights took off again)` : ''}, ${pct(mix.noFault.p)} with no fault injected; an empty site is correctly cleared in ${pct(mix.emptySweep.p)} of sweeps. ${mix.causes ? `The rest hand back to a person: wind over the 3 m/s limit sent ${pct(mix.causes.wind)} of all flights home, a fault that did not pass ${pct(mix.causes.fault)}, ${pct(mix.causes.missedTarget)} searched everything and missed the target, ${pct(mix.causes.budget)} ran out of time or battery, ${pct(mix.causes.crashed)} crashed and ${pct(mix.causes.other)} ended another way (most left a building undecided)` : 'Most of the rest end *incomplete* and hand back to a person'}`,
               `${fmt(mix.all.n)} flights drawn from the failure atlas's declared mix of missions, people who walk or hide, wind, and a fault on 40% of flights`,
             ],
           ]
@@ -1026,10 +1026,12 @@ function wilsonCi(k, n) {
 }
 
 /**
- * How missions end over the failure atlas's declared mix (docs/atlas/mc.json, plain draws from the
- * nominal distribution at the shipped code): all flights, flights with no fault, and empty sweeps.
+ * How missions end over the failure atlas's declared mix (docs/atlas/mc-mix.json, plain draws from the
+ * nominal distribution at the shipped code; docs/atlas/mc.json before it): all flights, flights with no
+ * fault, and empty sweeps. With the paired control (mc-mix-control.json, the code before the pad
+ * wait-out on the same seeds) and the flights' firstStop, also the before figure and why the rest stopped.
  */
-function atlasMix(atlas, mc) {
+function atlasMix(atlas, mc, control = null) {
   if (!atlas || !mc?.results?.length) return null;
   const dim = (id) => atlas.dims.findIndex((d) => d.id === id);
   const mi = dim('mission');
@@ -1041,10 +1043,34 @@ function atlasMix(atlas, mc) {
     const k = rows.filter((r) => r.expected).length;
     return { k, n: rows.length, p: k / rows.length, ci: wilsonCi(k, rows.length) };
   };
+  const missed = mc.results.filter((r) => !r.expected);
+  const n = mc.results.length;
+  const share = (pred) => missed.filter(pred).length / n;
+  const stop = (r) => r.firstStop ?? '';
+  // Each flight that did not end as expected goes to the first of these its stop matches.
+  const bucket = (r) => {
+    const why = r.firstStop ?? '';
+    if (r.outcome === 'crashed') return 'crashed';
+    if (/wind/i.test(why)) return 'wind';
+    if (r.outcome === 'not_found') return 'missedTarget';
+    if (/^(time budget|battery)/i.test(why) || /Battery reserve/.test(why)) return 'budget';
+    if (/^safety|^Landing in place/.test(why)) return 'fault';
+    return 'other';
+  };
+  let causes = null;
+  if (!missed.every((r) => r.firstStop === undefined)) {
+    causes = { crashed: 0, wind: 0, missedTarget: 0, budget: 0, fault: 0, other: 0 };
+    for (const r of missed) causes[bucket(r)] += 1 / n;
+  }
+  const same = control?.results?.length === n && control.seedBase === mc.seedBase;
   return {
     all: rate(mc.results),
     noFault: rate(mc.results.filter((r) => r.case.k[fi] === none)),
     emptySweep: rate(mc.results.filter((r) => r.case.k[mi] === empty)),
+    resumed: mc.results.filter((r) => (r.faultResumes ?? 0) > 0).length,
+    causes,
+    control: same ? rate(control.results) : null,
+    seedBase: mc.seedBase,
   };
 }
 
@@ -1494,7 +1520,7 @@ const board = scoreboard(ROOT);
 outputs['docs/scoreboard.json'] = `${JSON.stringify(board, null, 2)}\n`;
 let readme = read('README.md');
 readme = replaceBlock(readme, 'scoreboard', scoreboardMarkdown(board));
-readme = replaceBlock(readme, 'headline', readmeHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/fault-bench.json'), trackingRuns(), readJson('docs/atlas/mc.json')));
+readme = replaceBlock(readme, 'headline', readmeHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/fault-bench.json'), trackingRuns(), readJson('docs/atlas/mc-mix.json') ?? readJson('docs/atlas/mc.json'), readJson('docs/atlas/mc-mix-control.json')));
 outputs['README.md'] = readme;
 // The full tables live in the project guide, one directory down, so their links drop the docs/ prefix.
 const fromDocs = (text) => text.replaceAll('](docs/', '](');

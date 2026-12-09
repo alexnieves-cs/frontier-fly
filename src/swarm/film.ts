@@ -60,7 +60,7 @@ export interface SwarmBundle {
 export async function fetchSwarm(url: string, onProgress?: (loaded: number, total: number | null) => void): Promise<SwarmBundle> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const b = JSON.parse(await readBody(res, onProgress)) as SwarmBundle;
+  const b = (onProgress ? JSON.parse(await readBody(res, onProgress)) : await res.json()) as SwarmBundle;
   // The packager writes typed arrays as plain arrays.
   for (const f of b.spec.floors) {
     f.cells = Uint8Array.from(f.cells as unknown as number[]);
