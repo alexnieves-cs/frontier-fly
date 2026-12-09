@@ -33,9 +33,14 @@ export const TRAIN_TASKS: { track: HardTrack; task: string }[] = TRAIN_TRACKS.fl
 export const TRAIN_SEEDS = [186001, 186999] as const;
 export const PRACTICE_BASE = 187001;
 
-/** The practice block: task i flies PRACTICE_BASE + 50 i + j, j < count (at most 50). */
-export function practiceSet(count = num('practice-count', 20)): ViewEpisode[] {
-  return TRAIN_TASKS.flatMap(({ track, task }, i) => Array.from({ length: count }, (_, j) => ({ track, task, seed: PRACTICE_BASE + 50 * i + j })));
+/**
+ * The practice block: task i flies PRACTICE_BASE + 50 i + j, offset <= j < offset + count (j < 50). Training runs
+ * pick checkpoints on j < 20; choosing among finished runs uses j = 20-49 (--practice-offset 20 --practice-count 30),
+ * so that choice is not the maximum of noisy scores it was already picked on.
+ */
+export function practiceSet(count = num('practice-count', 20), offset = num('practice-offset', 0)): ViewEpisode[] {
+  if (offset + count > 50) throw new Error('the practice block holds 50 flights per task');
+  return TRAIN_TASKS.flatMap(({ track, task }, i) => Array.from({ length: count }, (_, j) => ({ track, task, seed: PRACTICE_BASE + 50 * i + offset + j })));
 }
 
 export function trainBatch(rng: RNG, perTask: number): ViewEpisode[] {
