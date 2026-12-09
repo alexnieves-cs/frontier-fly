@@ -13,6 +13,7 @@
 import type { PlanRecord, PlanSet } from '../plans';
 import type { LightingPreset } from '../sim/lighting';
 import type { DriftProfile, SensorFaults } from './drift';
+import type { DynamicParams } from './dynamic';
 
 /**
  * v2 added the real-apartments task. v3 flies under the crash rule (a contact faster than
@@ -61,6 +62,8 @@ export interface BenchTask {
    * floors (bench/baselines.ts, docs/MULTI_FLOOR.md), so the task compares exploration, not stair finding.
    */
   stairs?: boolean;
+  /** Dynamic-hazards task: people walking through the building and doors that shut mid-flight (bench/dynamic.ts). */
+  dynamic?: DynamicParams;
 }
 
 export const BENCH_TASKS: readonly BenchTask[] = [

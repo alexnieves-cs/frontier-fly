@@ -199,6 +199,7 @@ function hardBoard(root) {
     ...trackBoard(root, 'bench/results/hard-sensor', 'BENCH_SENSOR', ' --track sensor', 'bench/results/hard-sensor-healthy', 'Same flights, healthy sensors'),
     ...watchBoard(root),
     ...integrityBoard(root),
+    ...trackBoard(root, 'bench/results/hard-dynamic', 'BENCH_DYNAMIC', ' --track dynamic', 'bench/results/hard-dynamic-still', 'Same flights, nothing moving'),
   };
 }
 
@@ -315,6 +316,12 @@ function trackBoard(root, dir, key, flag, control, controlLabel = 'Same flights 
   const tasks = cur[0].taskDefs;
   const cam = (e) => e.camera.footprint;
   const home = tasks.some((t) => t.home);
+  const drifty = tasks.some((t) => t.drift);
+  const dyn = tasks.some((t) => t.dynamic);
+  const near = (r) => {
+    const eps = (r.episodes ?? []).filter((e) => e.dynamic);
+    return eps.length ? seconds(eps.reduce((a, e) => a + e.dynamic.closePassS, 0) / eps.length) : '—';
+  };
   const ctl = control ? readResults(root, control).filter((r) => r.split === 'test' && r.cameraScore !== undefined) : [];
   const onTruth = (r) => {
     // A loop-closure row (bench:hard --loop) shares its pilot's true-pose control.
@@ -331,14 +338,15 @@ function trackBoard(root, dir, key, flag, control, controlLabel = 'Same flights 
   };
   return {
     [key]: table(
-      ['#', 'Pilot', 'Camera score', ...tasks.map((t) => t.id), ...(home ? ['Came home'] : []), ...(control ? [controlLabel, 'Mean pose error'] : []), '360° footprint', 'Flown', 'Flights ended by a crash', 'Camera vs the row above (95% CI)', 'Commit'],
+      ['#', 'Pilot', 'Camera score', ...tasks.map((t) => t.id), ...(home ? ['Came home'] : []), ...(control ? [controlLabel, ...(drifty ? ['Mean pose error'] : [])] : []), ...(dyn ? ['Within 1 m of a person'] : []), '360° footprint', 'Flown', 'Flights ended by a crash', 'Camera vs the row above (95% CI)', 'Commit'],
       cur.map((r, i) => [
         String(i + 1),
         r.baseline ? `${r.name} (baseline)` : `[${plain(r.name)}](../${r.path})`,
         `**${pct(r.cameraScore)}**`,
         ...tasks.map((t) => (r.tasks[t.id]?.camera !== undefined ? pct(r.tasks[t.id].camera) : '—')),
         ...(home ? [back(r)] : []),
-        ...(control ? [onTruth(r), poseErr(r)] : []),
+        ...(control ? [onTruth(r), ...(drifty ? [poseErr(r)] : [])] : []),
+        ...(dyn ? [near(r)] : []),
         r.footprintScore === undefined ? '—' : pct(r.footprintScore),
         pct(r.score),
         crashes(r),
