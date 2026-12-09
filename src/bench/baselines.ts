@@ -14,7 +14,8 @@ import { InformationGainExplorer } from '../sim/explorers/informationGain';
 import { RandomWalkExplorer } from '../sim/explorers/randomWalk';
 import { RapidFrontierExplorer } from '../sim/explorers/rapidFrontier';
 import { WatchExplorer } from '../sim/explorers/watch';
-import type { GoalPicker } from '../sim/picker';
+import { MlpPicker, type GoalPicker, type MlpWeights } from '../sim/picker';
+import LEARNED_EXPLORER from './learnedExplorer.json';
 import { HOUSE_MONITOR, MONITORS, type IntegrityMonitor } from './integrity';
 import type { BenchContext, BenchPilot } from './pilot';
 
@@ -217,6 +218,9 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
     // On the integrity track (round 6) it reports the estimator's own 1σ as its protection level
     // (HOUSE_MONITOR, chosen on dev 160001+); the level is only reported, so no flight changes.
     'planner-view': () => viewPilot('Sensor-only planner, view first', null, stairs),
+    // The learned explorer (docs/LEARNED_EXPLORER.md): planner-view with its goal choice made by a small network
+    // trained with PPO on the camera and overwatch scores of the Hard, return and overwatch training tasks.
+    'learned-view': () => viewPilot('Learned explorer (view-first planner + learned goal picker)', () => new MlpPicker(LEARNED_EXPLORER.weights as MlpWeights, 0), stairs),
     waypoint: () => statelessPilot('Frontier waypoint follower', waypointAction),
     heuristic: () => statelessPilot('Lidar wall-follower', heuristicAction),
     // Published exploration methods (src/sim/explorers), on the same maps, flight layer and safety filter.
