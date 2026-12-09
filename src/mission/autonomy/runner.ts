@@ -61,6 +61,8 @@ const RESUME_WAIT_SEC = 120;
 const RESUME_MIN_PCT = 50;
 /** The faults worth waiting out: outages that pass. A failed motor, a blind lidar arc, a sagging pack or wind end the mission on the pad. */
 const PASSING_FAULTS: ReadonlySet<HealthFlag> = new Set(['link_lost', 'camera_lost', 'gnss_lost']);
+/** The failsafe's reasons for those outages (failsafe.ts offers). */
+const PASSING_REASON = /^(GNSS lost|Camera lost|Operator link lost)/;
 /**
  * Usable % of a pack one building search is assumed to take before any has been flown on this
  * mission; after that, the most any visit took. A building search that would not fit in what is
@@ -121,6 +123,8 @@ class Runner implements MissionRunner {
   private resumes = 0;
   /** Wind sent the drone home, or blew over the limit on the way: it does not wait on the pad to fly again. */
   private windReturn = false;
+  /** The safety return was for a passing outage (PASSING_REASON). */
+  private passingReturn = false;
   /**
    * Every health flag raised since the safety return began. Some monitors only run in flight or indoors
    * (the lidar checks compare the ring with the building map), so a flag that is quiet on the pad is not
@@ -599,6 +603,7 @@ class Runner implements MissionRunner {
     this.c.landedHome = false;
     this.safetyReturn = false;
     this.windReturn = false;
+    this.passingReturn = false;
     this.c.log('action', 'Taking off to resume the search.');
     const climb = this.pilot.climbToCruise();
     if (climb.length) this.c.setJob(this.pilot.followJob('coverage', climb, () => this.search.continueMission(), 0.6));
@@ -614,6 +619,7 @@ class Runner implements MissionRunner {
     // Wind that sent the drone home rarely drops for good within minutes, and a drone holding over the pad
     // in gusts can be pushed into whatever stands beside it: no waiting in wind.
     if (this.windReturn || this.windy()) return false;
+    if (this.safetyReturn && !this.passingReturn) return false;
     if (!this.passing() || ![...this.returnFlags].every((f) => PASSING_FAULTS.has(f))) return false;
     if (this.c.t + RESUME_WAIT_SEC + SWAP_SEC + SWAP_MIN_FLIGHT_SEC >= this.c.maxSim) return false;
     if (this.c.batterySwaps >= SPARE_PACKS && this.c.battery.remainingPct() < RESUME_MIN_PCT) return false;
@@ -831,6 +837,8 @@ class Runner implements MissionRunner {
         this.returnFlags.clear();
         for (const f of this.c.health?.flags ?? []) this.returnFlags.add(f);
         if (/wind/i.test(action.reason) || this.windy()) this.windReturn = true;
+        // Only a return for an outage that can pass may end in a wait on the pad: not one for collisions or a no-fly zone.
+        this.passingReturn = PASSING_REASON.test(action.reason);
         this.interrupted = this.unfinishedVisit() ?? this.search.confirmingBuilding();
         this.home.startReturn(`safety (${action.reason})`);
       }
