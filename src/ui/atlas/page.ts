@@ -2,7 +2,7 @@
 // distribution, where the failures concentrate, what the search learned, and every failing flight
 // with a link that replays it on the Missions page. Data: docs/atlas.json (scripts/study/atlas-report.ts).
 import atlas from '../../../docs/atlas.json';
-import { siteHeader } from '../siteNav';
+import { REPO_URL, siteFooter, siteHeader } from '../siteNav';
 
 type Event = 'falseClear' | 'collision';
 const EVENTS: Event[] = ['falseClear', 'collision'];
@@ -118,7 +118,7 @@ export function startAtlas(root: HTMLElement): void {
           <div class="atlas-tabs" role="tablist" aria-label="Event">${EVENTS.map((e, i) => `<button type="button" role="tab" data-list="${e}" aria-selected="${i === 0}">${EVENT_LABEL[e]} <span>${data.failures.filter((f) => f.event === e).length}</span></button>`).join('')}</div>
         </div>
         <p class="atlas-sub">Every failure among the ${data.flights.mc.toLocaleString()} randomly drawn missions, the ones a real deployment of this mix would meet. Replay rebuilds the same site, people, light, wind and fault from the flight's seeds and flies it live on the Missions page.</p>
-        <div class="atlas-table-wrap"><table class="atlas-table" data-testid="atlas-failures"><thead></thead><tbody></tbody></table></div>
+        <div class="atlas-table-wrap" tabindex="0" role="region" aria-label="Failing flights"><table class="atlas-table" data-testid="atlas-failures"><thead></thead><tbody></tbody></table></div>
         <button type="button" class="atlas-more" data-testid="atlas-more" hidden>Show more</button>
       </section>
       <section class="atlas-section atlas-method" aria-labelledby="method-title">
@@ -129,9 +129,10 @@ export function startAtlas(root: HTMLElement): void {
           <li><b>The search.</b> The cross-entropy method climbs a score that reaches 1 exactly on the failure: for a false clear, a target the drone saw but never confirmed, plus how many buildings it declared clear; for a collision, how close the drone came to a solid. Each kept flight is weighted by how much likelier it is under the declared mix than under the search's own odds. A first false-clear search rewarded never seeing the target at all and wandered off toward camera dropouts and strong wind, so it was re-run with the score above. ${data.flights.search.toLocaleString()} flights, seeds ${[...new Set(Object.values(data.seeds.search))].join(' and ')}+.</li>
           <li><b>The estimate.</b> Fresh flights drawn ${Math.round((data.settings.alpha ?? 0.3) * 100)}% from the declared mix and the rest from what the search learned, each weighted back to the declared mix (no weight above ${(1 / (data.settings.alpha ?? 0.3)).toFixed(1)}). Plain Monte Carlo on its own seeds (${data.seeds.mc}+) checks it. No seed block was used for anything else, and nothing was tuned on them.</li>
         </ul>
-        <p><a href="https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/ATLAS.md">docs/ATLAS.md</a> has the tables; <a href="https://github.com/alexnieves-cs/frontier-fly/tree/main/src/eval/atlas">src/eval/atlas</a> has the code.</p>
+        <p><a href="${REPO_URL}/blob/main/docs/ATLAS.md" rel="noopener">docs/ATLAS.md</a> has the tables; <a href="${REPO_URL}/tree/main/src/eval/atlas" rel="noopener">src/eval/atlas</a> has the code.</p>
       </section>
-    </main>`;
+    </main>
+    ${siteFooter()}`;
 
   let event: Event = 'falseClear';
   let dim = data.dims[0]!.id;
@@ -163,8 +164,9 @@ export function startAtlas(root: HTMLElement): void {
     const rows = data.failures.filter((f) => f.event === list);
     const head =
       list === 'falseClear'
-        ? ['Seed', 'Mission', 'Target', 'Fault', 'Wind', 'Time', 'Lights', 'Outcome', 'Best look', '']
-        : ['Seed', 'Mission', 'Buildings', 'Fault', 'Wind', 'Time', 'Where', 'Hit', '', ''];
+        ? ['Seed', 'Mission', 'Target', 'Fault', 'Wind', 'Time', 'Lights', 'Outcome', 'Best look']
+        : ['Seed', 'Mission', 'Buildings', 'Fault', 'Wind', 'Time', 'Where', 'Hit'];
+    head.push('<span class="sr-only">Replay</span>');
     table.tHead!.innerHTML = `<tr>${head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr>`;
     table.tBodies[0]!.innerHTML = rows
       .slice(0, shown)
@@ -173,7 +175,7 @@ export function startAtlas(root: HTMLElement): void {
         const cells =
           list === 'falseClear'
             ? [f.seed, MISSION_LABEL[f.mission] ?? f.mission, f.personState ? `person, ${f.personState}` : (f.object ?? '—'), words(f.fault), `${f.windMps} m/s`, time, f.lights, words(f.outcome), f.targetConf === null ? '—' : f.targetConf === 0 ? 'never seen' : pct(f.targetConf)]
-            : [f.seed, MISSION_LABEL[f.mission] ?? f.mission, f.buildings, words(f.fault), `${f.windMps} m/s`, time, f.where ? words(f.where) : '—', f.tag ?? '—', ''];
+            : [f.seed, MISSION_LABEL[f.mission] ?? f.mission, f.buildings, words(f.fault), `${f.windMps} m/s`, time, f.where ? words(f.where) : '—', f.tag ?? '—'];
         return `<tr>${cells.map((c) => `<td>${esc(String(c))}</td>`).join('')}<td><a class="atlas-replay" href="${replayHref(f.code)}">Replay</a></td></tr>`;
       })
       .join('');

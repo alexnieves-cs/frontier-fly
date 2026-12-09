@@ -68,12 +68,12 @@ export function inspectorMarkup(): string {
       </figure>
       <div class="ins-card ins-out">
         <div class="ins-section">
-          <h4>Command <span class="ins-who"></span></h4>
+          <h3>Command <span class="ins-who"></span></h3>
           <div class="ins-gauges">${gauges}</div>
           <p class="ins-ghost-note" hidden><span class="ins-ghost-swatch"></span>The learned policy would command this from the same view.</p>
         </div>
         <div class="ins-section ins-infl-wrap">
-          <h4>What it is acting on</h4>
+          <h3>What it is acting on</h3>
           <div class="ins-infls">${blocks}</div>
           <p class="ins-note ins-infl-note">Blank one input at a time and re-run the network: the bigger the change in command, the more it is relying on that input right now.</p>
         </div>

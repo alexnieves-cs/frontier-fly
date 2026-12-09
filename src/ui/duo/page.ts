@@ -292,7 +292,7 @@ class DuoPage {
     return `
       ${siteHeader('duo', { page: 'Two ways in' })}
       <main class="duo">
-        <canvas class="duo-canvas" data-canvas aria-label="Two drones searching a cabin in the simulator"></canvas>
+        <canvas class="duo-canvas" data-canvas role="img" aria-label="Two drones searching a cabin in the simulator"></canvas>
         <div class="duo-intro">
           <p class="duo-kicker">Two drones · one cabin · seed <span data-seed></span></p>
           <p class="duo-lede">They split the outside survey, share what they measured, and each takes its own way in.</p>
@@ -312,9 +312,9 @@ class DuoPage {
         </aside>
         <ol class="duo-log" data-log aria-live="polite"></ol>
         <div class="duo-controls" role="toolbar" aria-label="Playback">
-          <div class="duo-group" aria-label="Speed">${SPEEDS.map((s) => `<button data-speed="${s}">${s}×</button>`).join('')}</div>
-          <div class="duo-group" aria-label="Camera">${CAMERAS.map((c) => `<button data-camera="${c.id}">${c.label}</button>`).join('')}</div>
-          <div class="duo-group"><button data-pause>Pause</button><button data-restart>Restart</button><button data-next>Next seed</button></div>
+          <div class="duo-group" role="group" aria-label="Speed">${SPEEDS.map((s) => `<button type="button" data-speed="${s}">${s}×</button>`).join('')}</div>
+          <div class="duo-group" role="group" aria-label="Camera">${CAMERAS.map((c) => `<button type="button" data-camera="${c.id}">${c.label}</button>`).join('')}</div>
+          <div class="duo-group" role="group" aria-label="Run"><button type="button" data-pause>Pause</button><button type="button" data-restart>Restart</button><button type="button" data-next>Next seed</button></div>
         </div>
         <p class="duo-status" data-status hidden></p>
       </main>`;

@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (350 files, 72,614 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (349 files, 72,510 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -212,7 +212,7 @@ flowchart LR
   vision -->|7| targets
   vision -->|3| world_outdoor
   viz -->|2| gen
-  viz -->|23| shared
+  viz -->|22| shared
   viz -->|2| sim
   viz -->|4| world_outdoor
   workers -->|2| gen
@@ -233,28 +233,28 @@ flowchart LR
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/bench` | 12 | 2,170 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 752 | `shared`, `sim` | — | — |
-| `src/eval` | 18 | 2,995 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
-| `src/film` | 8 | 2,386 | `eval`, `mission`, `rl`, `targets`, `ui`, `viz` | Three.js | — |
-| `src/gen` | 8 | 1,680 | `shared` | — | — |
-| `src/landing` | 4 | 930 | `film`, `ui` | — | — |
+| `src/eval` | 18 | 2,986 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
+| `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `targets`, `ui`, `viz` | Three.js | — |
+| `src/gen` | 8 | 1,659 | `shared` | — | — |
+| `src/landing` | 4 | 928 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,044 | `shared` | — | — |
-| `src/mission` | 65 | 16,173 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
+| `src/mission` | 65 | 16,140 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
 | `src/perception` | 8 | 865 | `gen`, `shared`, `sim`, `targets` | — | — |
 | `src/plans` | 5 | 925 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,432 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | 3,763 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
 | `src/shared` | 7 | 766 | `mission` | — | — |
-| `src/sim` | 39 | 8,468 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
+| `src/sim` | 39 | 8,452 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 5 | 1,761 | `shared`, `team`, `viz` | Three.js | — |
 | `src/targets` | 10 | 1,321 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,198 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 9 | 2,468 | `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 47 | 7,561 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
+| `src/ui` | 47 | 7,579 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | 2,265 | `mission`, `rl`, `ui` | — | — |
 | `src/vision` | 9 | 1,874 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
-| `src/viz` | 20 | 3,221 | `gen`, `shared`, `sim`, `world/outdoor` | Three.js | — |
+| `src/viz` | 19 | 3,191 | `gen`, `shared`, `sim`, `world/outdoor` | Three.js | — |
 | `src/workers` | 5 | 889 | `gen`, `rl`, `shared`, `sim` | TF.js | `src/workers/env.worker.ts`, `src/workers/learner.worker.ts` |
-| `src/world/outdoor` | 14 | 2,110 | `gen`, `shared` | Rapier | — |
+| `src/world/outdoor` | 14 | 2,097 | `gen`, `shared` | Rapier | — |
 | `src/world/outdoor/viz` | 3 | 590 | `shared`, `sim`, `ui`, `viz`, `world/outdoor` | Three.js | — |
 
 ## Headless boundary

@@ -1,7 +1,7 @@
 // The closing card's numbers. None is typed in: coverage comes from the same code as the homepage
-// (src/landing/results.ts), failure rates from the failure atlas (docs/atlas.json), each with the conditions
-// it was measured under.
-import { conditional, rates } from '../../../docs/atlas.json';
+// (src/landing/results.ts), failure rates from the failure atlas (docs/atlas.json, by way of the small extract
+// in docs/headline.json that npm run docs writes), each with the conditions it was measured under.
+import { atlas } from '../../../docs/headline.json';
 import { pct, results, type Results } from '../../landing/results';
 
 export interface Claim {
@@ -22,12 +22,8 @@ const pct2 = (v: number): string => `${(v * 100).toFixed(2)}%`;
 const range = (ci: number[]): string => `${pct2(ci[0] ?? NaN)} to ${pct2(ci[1] ?? NaN)}`;
 
 export function atlasRates(): AtlasRates {
-  return {
-    falseClear: rates.falseClear.importance,
-    // The collision search never left the nominal mix, so the larger plain Monte Carlo run is quoted.
-    collision: rates.collision.monteCarlo,
-    occupiedSweep: conditional.falseClearSweepOccupied,
-  };
+  if (!atlas) throw new Error('docs/headline.json has no atlas rates; run npm run docs');
+  return atlas;
 }
 
 export function buildClaims(r: Results = results(), a: AtlasRates = atlasRates()): Claim[] {

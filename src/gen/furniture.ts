@@ -186,22 +186,6 @@ export function withoutProps(spec: BuildingSpec, plan: FurniturePlan, drop: Set<
   return { props, boxes };
 }
 
-/** Exact sphere vs oriented-box overlap (strict, like the grid contact test). */
-export function sphereHitsBox(box: FurnitureBox, x: number, y: number, z: number, r: number): boolean {
-  const dz = Math.abs(z - box.cz) - box.hz;
-  if (dz >= r) return false;
-  const c = Math.cos(box.yaw);
-  const s = Math.sin(box.yaw);
-  const dx = x - box.cx;
-  const dy = y - box.cy;
-  const lx = Math.abs(dx * c + dy * s) - box.hx;
-  const ly = Math.abs(-dx * s + dy * c) - box.hy;
-  const ex = lx > 0 ? lx : 0;
-  const ey = ly > 0 ? ly : 0;
-  const ez = dz > 0 ? dz : 0;
-  return ex * ex + ey * ey + ez * ez < r * r;
-}
-
 /**
  * Cell-bucketed furniture lookup. Each box is registered in every grid cell its
  * world-axis rectangle touches, so a query only tests boxes near the point.

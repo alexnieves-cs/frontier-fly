@@ -70,6 +70,22 @@ describe('frontier-fly CLI', () => {
     for (const e of ours.episodes) expect(e).toEqual(published.find((p) => p.task === e.task && p.seed === e.seed));
   });
 
+  it('scores a scoreboard track on the same flights as bench:hard (bench/results/hard)', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ff-cli-'));
+    const out = join(dir, 'h.json');
+    expect(await main(['bench', '--track', 'hard', '--pilot', 'planner-view', '--split', 'test', '--tasks', 'sprint', '--limit', '2', '--out', out])).toBe(0);
+    type Ep = { task: string; seed: number; coverage: number; camera: { footprint: number } };
+    const ours = JSON.parse(readFileSync(out, 'utf8')) as { hard: number; partial: boolean; episodes: Ep[] };
+    expect(ours).toMatchObject({ hard: 1, partial: true });
+    const published = (JSON.parse(readFileSync('bench/results/hard/planner-view.json', 'utf8')) as { episodes: Ep[] }).episodes;
+    expect(ours.episodes).toHaveLength(2);
+    for (const e of ours.episodes) {
+      const p = published.find((x) => x.task === e.task && x.seed === e.seed)!;
+      expect([e.coverage, e.camera.footprint]).toEqual([p.coverage, p.camera.footprint]);
+    }
+    expect(await main(['bench', '--track', 'nope'])).toBe(2);
+  });
+
   it('exports a QGroundControl plan', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'ff-cli-'));
     expect(await main(['plan', '--seed', '4242', '--out', join(dir, 'w.plan')])).toBe(0);
