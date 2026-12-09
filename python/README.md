@@ -63,10 +63,14 @@ random actions, and four async envs together about 2,500.
 
 ### Built-in pilots and imitation data
 
-The repository's baselines run inside the simulator: `planner` (the sensor-only
-frontier planner, the strongest), `planner-momentum`, `waypoint`, `heuristic`
-(lidar wall-follower), `policy` (the shipped DAgger + PPO network) and `guarded`
-(that network under the lidar safety filter).
+The repository's baselines run inside the simulator (`env.pilots` lists them):
+`planner-view` (the view-first planner, the strongest), `learned-view` (it with a
+goal picker trained by PPO), `planner` and `planner-tracker` (the sensor-only
+frontier planner, plain and with the quadrotor tracker), the published methods
+`yamauchi`, `nbvp`, `info-gain`, `rapid-frontier` and `boustrophedon`,
+`random-walk`, `waypoint`, `heuristic` (lidar wall-follower), `policy` (the
+shipped DAgger + PPO network) and `guarded` (that network under the lidar safety
+filter).
 
 ```python
 env.step_pilot("planner")          # the planner flies one step; info["action"] is what it chose
@@ -79,7 +83,7 @@ dataset from the planner's flights.
 
 ## Benchmark
 
-FrontierBench is 7 frozen tasks with fixed seeds: a dev split (tune freely) and a
+FrontierBench v3 is 7 frozen tasks with fixed seeds: a dev split (tune freely) and a
 test split (score once). The score is mean flown coverage over tasks; `safeShare`
 is the share of flights that touched nothing. Current standings are in
 [`docs/LEADERBOARD.md`](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/LEADERBOARD.md).
@@ -88,6 +92,38 @@ is the share of flights that touched nothing. Current standings are in
 python -m frontierfly.bench --pilot planner --split dev
 python -m frontierfly.bench --policy my_module:MyPolicy --split test --out result.json
 ```
+
+### FrontierBench Hard scoreboard tracks
+
+`--track` (or `evaluate(..., track=...)`) scores one of the eight harder tracks of the
+[scoreboard](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/LEADERBOARD.md#frontierbench-hard),
+the same flights as `npm run cli -- bench --track` (the test suite checks they match
+`bench/results/hard*` bit for bit). Each has its own dev and test seeds.
+
+| Track | What it asks | Ranked by |
+| --- | --- | --- |
+| `hard` | 40 x 40 m buildings in 120 s, 30 s sprints, the quadrotor in the dark, several floors | `cameraScore` |
+| `return` | the same, and back within 1.5 m of take-off or the flight scores 0 | `cameraScore` |
+| `drift` | return flights on the drone's own pose estimate, never the truth | `cameraScore` |
+| `sensor` | drift flights with a dead lidar sector, a dead flow sensor, sparse lidar, or failures mid-flight | `cameraScore` |
+| `drift-hard` | drift flights with a short-range time-of-flight ring (24 beams to 4 m), up to 240 s | `cameraScore` |
+| `overwatch` | find a lost person and keep them in the camera's view from at least 2 m | `watchScore` |
+| `integrity` | drift flights where the pilot reports a protection level each step | `integrityScore` |
+| `dynamic` | people walking and doors shutting mid-flight | `cameraScore` |
+
+`cameraScore` is the share of the building a forward 90° camera had within 3 m,
+so a pilot has to turn to look. `python -m frontierfly.bench --list-tracks` prints
+every track's tasks.
+
+```bash
+python -m frontierfly.bench --track hard --pilot planner-view --split dev
+python -m frontierfly.bench --track return --policy my_module:MyPolicy --split dev --tasks return-sprint
+```
+
+On drift tracks `env.sensor_frame()` gives the onboard estimate (`estimated` is
+True, `health` is the estimator's report); on overwatch it carries the camera's
+`person` sighting. An integrity pilot reports its level with a
+`protection_level()` method, or `env.step(action, protection_level=r)`.
 
 ```python
 from frontierfly.bench import evaluate

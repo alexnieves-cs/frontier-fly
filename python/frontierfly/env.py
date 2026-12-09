@@ -101,11 +101,24 @@ class FrontierFlyEnv(gym.Env):
         reply, payload = self._bridge.call("reset", seed=building, **self._episode)
         return Bridge.floats(payload), _snake(reply["info"])
 
-    def step(self, action):
+    def step(self, action, *, protection_level: float | None = None):
+        """One 50 ms step.
+
+        ``protection_level`` matters only on the integrity track's flights: the horizontal
+        radius, meters, you claim holds your true position this step (``math.inf`` when
+        you do not trust your pose). Left out, the claim is 0: a pose taken as exact.
+        """
         a = np.asarray(action, dtype="<f4").reshape(-1)
         if a.shape[0] != self.action_space.shape[0]:
             raise ValueError(f"action must have {self.action_space.shape[0]} values, got {a.shape[0]}")
-        return self._unpack(*self._bridge.call("step", a.tobytes()))
+        extra: dict[str, Any] = {}
+        if protection_level is not None:
+            level = float(protection_level)
+            if np.isnan(level) or level < 0:
+                raise ValueError("protection_level must be a number >= 0 (math.inf for no trust)")
+            # JSON has no Infinity: the server reads a negative level as "no trust".
+            extra["protectionLevel"] = -1.0 if np.isinf(level) else level
+        return self._unpack(*self._bridge.call("step", a.tobytes(), **extra))
 
     def close(self) -> None:
         self._bridge.close()
@@ -135,6 +148,12 @@ class FrontierFlyEnv(gym.Env):
         Pose, measured velocity, the 32 horizontal lidar ranges in meters, and two
         voxel grids (0.5 m cells, shape ``floors x vd x vw``): ``seen`` (free space the
         lidar has swept) and ``visited`` (space the drone has flown). Never the floor plan.
+
+        On the drift, sensor, hard drift and integrity tracks the pose is the onboard
+        estimator's, not the truth, and the grids are painted from it (``estimated`` is
+        True, ``health`` is the estimator's own report). On the overwatch track,
+        ``person`` is the camera's sighting of the lost person this step (``pos``,
+        ``range``, ``bearing``), or None.
         """
         head, payload = self._bridge.call("frame")
         n = head["lidarRays"] * 4
@@ -150,11 +169,19 @@ class FrontierFlyEnv(gym.Env):
             "seen": grids[:size].reshape(shape).copy(),
             "visited": grids[size : 2 * size].reshape(shape).copy(),
             "floor_height": float(head["floorHeight"]),
+            "estimated": bool(head.get("estimated", False)),
+            **({"person": head["person"]} if "person" in head else {}),
+            **({"health": head["health"]} if "health" in head else {}),
         }
 
-    def bench_reset(self, task: str, split: str, index: int):
-        """Start flight ``index`` of a FrontierBench split; the last step's ``info['episode']`` is its score."""
-        reply, payload = self._bridge.call("bench_reset", task=task, split=split, index=int(index))
+    def bench_reset(self, task: str, split: str, index: int, track: str | None = None):
+        """Start flight ``index`` of a FrontierBench split; the last step's ``info['episode']`` is its score.
+
+        ``track`` picks a FrontierBench Hard scoreboard track (``frontierfly.bench.TRACKS``);
+        left out, ``task`` is a FrontierBench v3 task.
+        """
+        extra = {} if track is None else {"track": track}
+        reply, payload = self._bridge.call("bench_reset", task=task, split=split, index=int(index), **extra)
         return Bridge.floats(payload), _snake(reply["info"])
 
     def _unpack(self, reply: dict[str, Any], payload: bytes):

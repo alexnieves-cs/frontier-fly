@@ -9,18 +9,25 @@
 // so a Python user needs Node 22+ on PATH and nothing from npm.
 //
 // Commands
-//   hello                                      versions, sizes, the FrontierBench tasks and seeds
+//   hello                                      versions, sizes, the FrontierBench tasks, seeds and scoreboard tracks
 //   reset  {seed, task? | stage, lighting, dynamics, speedH, dr, maxSteps?}   training episode
-//   bench_reset {task, split, index}           flight `index` of a FrontierBench split, scored
-//   step   {pilot?} + 4 float32 action         one policy step (20 Hz); `pilot` lets a baseline act
+//   bench_reset {task, split, index, track?}   flight `index` of a FrontierBench split (or a scoreboard track's), scored
+//   step   {pilot?, protectionLevel?} + 4 float32 action   one policy step (20 Hz); `pilot` lets a baseline act
 //   act    {pilot}                             the baseline's action for the current observation
 //   frame                                      the bench sensor frame (pose, lidar, seen/visited grids)
-//   summarize {episodes}                       the leaderboard summary of scored episodes
+//   summarize {episodes, track?}               the leaderboard summary of scored episodes
 //   close
+//
+// A scoreboard track's flight runs the loop runBenchEpisode runs (src/bench/run.ts): on drift tasks the
+// pilot's frame comes from the pose estimator, which takes one sensor update per step whether or not
+// anyone reads the frame, and integrity tasks meter the protection level the pilot reports each step.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASELINES, policyPilot } from '../../src/bench/baselines';
 import type { BenchContext, BenchPilot } from '../../src/bench/pilot';
+import { DriftFrames } from '../../src/bench/drift';
+import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
+import { IntegrityMeter } from '../../src/bench/integrity';
 import { BenchEpisodeRecorder, benchEpisodeSetup, type BenchEpisode } from '../../src/bench/run';
 import { BENCH_SEEDS, BENCH_TASKS, BENCH_VERSION, benchRuns, type BenchSplit, type BenchTask } from '../../src/bench/tasks';
 import { parsePlanSet, type PlanSet } from '../../src/plans';
@@ -31,11 +38,11 @@ import { ACT_DIM, FLOOR_HEIGHT, OBS, OBS_DIM, OBS_VERSION } from '../../src/shar
 import type { StepResult } from '../../src/shared/types';
 import { createEnv, type ExplorerEnv } from '../../src/sim/env';
 import { LIGHTING_PRESETS, type LightingPreset } from '../../src/sim/lighting';
-import { sensorFrame } from '../../src/sim/sensorPlanner';
+import { sensorFrame, type SensorFrame } from '../../src/sim/sensorPlanner';
 import { summarize } from '../bench/lib';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
-const PROTOCOL = 1;
+const PROTOCOL = 2;
 
 const assetsArg = process.argv.indexOf('--assets');
 const ASSETS = assetsArg >= 0 ? process.argv[assetsArg + 1]! : 'public';
@@ -77,6 +84,24 @@ function findTask(id: unknown): { task: BenchTask; index: number } {
   return { task: BENCH_TASKS[index]!, index };
 }
 
+function findTrack(id: unknown): HardTrack | null {
+  if (id === undefined || id === null) return null;
+  if (!HARD_TRACKS.includes(id as HardTrack)) throw new Error(`unknown track "${String(id)}"; known: ${HARD_TRACKS.join(', ')}`);
+  return id as HardTrack;
+}
+
+function findTrackTask(track: HardTrack, id: unknown): { task: BenchTask; index: number } {
+  const tasks = trackTasks(track);
+  const index = tasks.findIndex((t) => t.id === id);
+  if (index < 0) throw new Error(`unknown task "${String(id)}" on track ${track}; known: ${tasks.map((t) => t.id).join(', ')}`);
+  return { task: tasks[index]!, index };
+}
+
+/** Each scoreboard track's tasks and flights per split, for hello. */
+function trackInfo() {
+  return Object.fromEntries(HARD_TRACKS.map((track) => [track, { tasks: trackTasks(track), flights: { dev: trackRuns(track, 'dev', 0).length, test: trackRuns(track, 'test', 0).length } }]));
+}
+
 function num(h: Header, key: string, fallback: number): number {
   const v = h[key];
   if (v === undefined || v === null) return fallback;
@@ -104,6 +129,12 @@ class Session {
   private steps = 0;
   private bench: BenchEpisodeRecorder | null = null;
   private pilots = new Map<string, BenchPilot>();
+  /** Drift tasks: the estimator the pilot flies on; integrity tasks: the meter of its protection levels. */
+  private drift: DriftFrames | null = null;
+  private meter: IntegrityMeter | null = null;
+  /** This step's sensor frame, built once: a drift frame advances the estimator. */
+  private frameNow: SensorFrame | null = null;
+  private firstFrame = true;
 
   async init(): Promise<void> {
     this.env = await createEnv();
@@ -115,6 +146,19 @@ class Session {
     this.maxSteps = ctx.maxSteps;
     this.steps = 0;
     this.pilots.clear();
+    this.frameNow = null;
+    this.firstFrame = true;
+  }
+
+  /** The pilot's frame for the current observation, as runBenchEpisode builds it. */
+  private frame(): SensorFrame {
+    const obs = this.requireEpisode();
+    if (!this.frameNow) {
+      const raw = this.drift ? this.drift.frame(obs, this.firstFrame) : sensorFrame(this.env, obs);
+      this.frameNow = this.bench ? this.bench.decorate(raw) : raw;
+      this.firstFrame = false;
+    }
+    return this.frameNow;
   }
 
   private pilot(id: string): BenchPilot {
@@ -134,7 +178,7 @@ class Session {
 
   private pilotAction(id: string): Float32Array {
     const obs = this.requireEpisode();
-    return this.pilot(id).act(obs, sensorFrame(this.env, obs));
+    return this.pilot(id).act(obs, this.frame());
   }
 
   private episodeInfo() {
@@ -162,6 +206,8 @@ class Session {
             actDim: ACT_DIM,
             benchVersion: BENCH_VERSION,
             tasks: BENCH_TASKS,
+            hardVersion: HARD_VERSION,
+            tracks: trackInfo(),
             seeds: BENCH_SEEDS,
             lighting: LIGHTING_PRESETS,
             pilots: [...Object.keys(BASELINES), 'policy', 'guarded'],
@@ -175,28 +221,44 @@ class Session {
         const { spec, envSeed, cfg } = benchEpisodeSetup(task, { seed });
         if (h.maxSteps !== undefined && h.maxSteps !== null) cfg.maxSteps = num(h, 'maxSteps', cfg.maxSteps);
         this.bench = null;
+        this.drift = null;
+        this.meter = null;
         const obs = this.env.reset(spec, envSeed, cfg);
         this.startEpisode(obs, { speedH: task.speedH, maxSteps: cfg.maxSteps, dynamics: task.dynamics });
         return [{ info: { task: task.id, seed, ...this.episodeInfo() } }, f32(obs)];
       }
       case 'bench_reset': {
-        const { task, index: ti } = findTask(h.task);
+        const track = findTrack(h.track);
+        const { task, index: ti } = track ? findTrackTask(track, h.task) : findTask(h.task);
         const split = h.split as BenchSplit;
         if (split !== 'dev' && split !== 'test') throw new Error('split must be "dev" or "test"');
-        const runs = benchRuns(split, ti, task.plans ? plans() : undefined);
+        const runs = track ? trackRuns(track, split, ti) : benchRuns(split, ti, task.plans ? plans() : undefined);
         const i = num(h, 'index', 0);
         if (!Number.isInteger(i) || i < 0 || i >= runs.length) throw new Error(`index must be in [0, ${runs.length})`);
         const run = runs[i]!;
         this.bench = new BenchEpisodeRecorder(this.env, task, run);
+        this.drift = task.drift ? new DriftFrames(this.env, run.seed, task.lighting !== 'day', task.faults ?? null, task.driftProfile) : null;
+        this.meter = task.integrity && this.drift ? new IntegrityMeter() : null;
         this.startEpisode(this.bench.obs, this.bench.ctx);
-        const info = { task: task.id, split, index: i, flights: runs.length, seed: run.seed, ...(run.plan ? { plan: run.plan.record.id } : {}), ...this.episodeInfo() };
+        const info = { task: task.id, ...(track ? { track } : {}), split, index: i, flights: runs.length, seed: run.seed, ...(run.plan ? { plan: run.plan.record.id } : {}), ...this.episodeInfo() };
         return [{ info }, f32(this.bench.obs)];
       }
       case 'step': {
         this.requireEpisode();
+        // The estimator takes this step's sensor update even when nobody reads the frame.
+        if (this.drift) this.frame();
         let action: Float32Array;
-        if (typeof h.pilot === 'string') action = this.pilotAction(h.pilot);
-        else {
+        let level = 0;
+        if (typeof h.pilot === 'string') {
+          action = this.pilotAction(h.pilot);
+          level = this.pilot(h.pilot).protectionLevel?.() ?? 0;
+        } else {
+          if (h.protectionLevel !== undefined && h.protectionLevel !== null) {
+            // Infinity (no trust in the pose) does not survive JSON, so a negative level means it.
+            const v = h.protectionLevel;
+            if (typeof v !== 'number' || Number.isNaN(v)) throw new Error('protectionLevel must be a number');
+            level = v < 0 ? Infinity : v;
+          }
           if (payload.byteLength !== ACT_DIM * 4) throw new Error(`step needs ${ACT_DIM} float32 actions`);
           action = new Float32Array(ACT_DIM);
           for (let k = 0; k < ACT_DIM; k++) {
@@ -206,7 +268,9 @@ class Session {
             action[k] = Math.max(-1, Math.min(1, v));
           }
         }
+        if (this.meter) this.meter.step(this.drift!.error(), level);
         const s: StepResult = this.env.step(action);
+        this.frameNow = null;
         this.steps += 1;
         this.obs = s.obs;
         // Gymnasium: truncated = cut short (stall limit or out of time), terminated = an end state (covered, crashed, left the building).
@@ -226,8 +290,11 @@ class Session {
         if (this.bench) {
           over = this.bench.record(s) || over;
           if (over) {
-            info.episode = this.bench.finish();
+            const ep = this.bench.finish();
+            info.episode = this.drift ? { ...ep, drift: this.drift.stats(), ...(this.meter ? { integrity: this.meter.stats(this.bench.ctx.maxSteps) } : {}) } : ep;
             this.bench = null;
+            this.drift = null;
+            this.meter = null;
           }
         }
         if (over) this.obs = null;
@@ -237,18 +304,32 @@ class Session {
         if (typeof h.pilot !== 'string') throw new Error('act needs a pilot id');
         return [{}, f32(this.pilotAction(h.pilot))];
       case 'frame': {
-        const obs = this.requireEpisode();
-        const f = sensorFrame(this.env, obs);
+        const f = this.frame();
         const lidar = Float32Array.from(f.lidar);
-        const head = { vw: f.vw, vd: f.vd, floors: f.floors, floorHeight: f.floorHeight, pos: Array.from(f.pos), yaw: f.yaw, alt: f.alt, vel: f.vel, lidarRays: lidar.length };
+        const head = {
+          vw: f.vw,
+          vd: f.vd,
+          floors: f.floors,
+          floorHeight: f.floorHeight,
+          pos: Array.from(f.pos),
+          yaw: f.yaw,
+          alt: f.alt,
+          vel: f.vel,
+          lidarRays: lidar.length,
+          estimated: this.drift !== null,
+          ...(f.person !== undefined ? { person: f.person } : {}),
+          ...(f.health ? { health: f.health } : {}),
+        };
         const out = new Uint8Array(lidar.byteLength + f.seen.byteLength + f.visited.byteLength);
         out.set(new Uint8Array(lidar.buffer), 0);
         out.set(f.seen, lidar.byteLength);
         out.set(f.visited, lidar.byteLength + f.seen.byteLength);
         return [head, out];
       }
-      case 'summarize':
-        return [{ summary: summarize(h.episodes as BenchEpisode[]) }];
+      case 'summarize': {
+        const track = findTrack(h.track);
+        return [{ summary: track ? summarize(h.episodes as BenchEpisode[], trackTasks(track)) : summarize(h.episodes as BenchEpisode[]) }];
+      }
       default:
         throw new Error(`unknown command "${h.cmd}"`);
     }
