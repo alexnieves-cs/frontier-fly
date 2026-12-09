@@ -98,6 +98,17 @@ export const SCOREBOARD_TRACKS = [
     flag: 'npm run bench:hard -- --track integrity --split test --only',
   },
   {
+    id: 'dynamic',
+    label: 'Dynamic hazards',
+    what: 'People walking through the building and doors that swing shut mid-flight; no pilot is told what moved',
+    dir: 'bench/results/hard-dynamic',
+    control: 'bench/results/hard-dynamic-still',
+    score: 'cameraScore',
+    value: (e) => e.camera.footprint,
+    unit: 'camera footprint with people and doors moving',
+    flag: 'npm run bench:hard -- --track dynamic --split test --only',
+  },
+  {
     id: 'v3',
     label: 'Legacy: FrontierBench v3',
     legacy: true,
@@ -195,7 +206,7 @@ export function scoreboard(root) {
       tasks: tasks.map((t) => t.id),
       seeds,
       split: 'test',
-      ...(track.control ? { controlLabel: track.id === 'sensor' ? 'same flights, healthy sensors' : 'same flights, true pose' } : {}),
+      ...(track.control ? { controlLabel: { sensor: 'same flights, healthy sensors', dynamic: 'same flights, nothing moving' }[track.id] ?? 'same flights, true pose' } : {}),
       run: track.flag,
     });
   }
