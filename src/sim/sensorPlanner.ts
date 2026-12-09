@@ -267,6 +267,13 @@ export class SensorPlanner {
   private home = -1;
   /** Fly back to the take-off voxel instead of exploring (FrontierBench Hard's return tasks). */
   homing = false;
+  /**
+   * On a drifting pose estimate (bench/drift.ts), walls painted at a drifted pose can close the doorway
+   * the drone came through, leaving no known path home. With this set, a home plan that finds no path
+   * plans again over every voxel seen free or flown, ignoring lidar hits; the safety layer still flies it.
+   */
+  relaxHome = false;
+  private ignoreOccupied = false;
   /** Plan toward this voxel (SeenMap index) instead of frontier goals, or -1. */
   private target = -1;
   private sinceReplan = 0;
@@ -487,7 +494,7 @@ export class SensorPlanner {
   }
 
   private traversable(f: SensorFrame, base: number, k: number): boolean {
-    return f.visited[base + k] === 1 || (f.seen[base + k] === 1 && !(f.occupied && f.occupied[base + k] === 1));
+    return f.visited[base + k] === 1 || (f.seen[base + k] === 1 && (this.ignoreOccupied || !(f.occupied && f.occupied[base + k] === 1)));
   }
 
   /** Voxel distance (0..3) from each traversable voxel to the nearest non-traversable one, on one floor. */
@@ -509,6 +516,18 @@ export class SensorPlanner {
           if (near) c[k] = level;
         }
       }
+    }
+  }
+
+  /** Plan to `target` (home); with `relaxHome`, again ignoring lidar hits when the first plan finds no path. */
+  private planHome(f: SensorFrame, floor: number): number {
+    const g = this.plan(f, floor);
+    if (g >= 0 || !this.relaxHome) return g;
+    this.ignoreOccupied = true;
+    try {
+      return this.plan(f, floor);
+    } finally {
+      this.ignoreOccupied = false;
     }
   }
 
@@ -858,6 +877,24 @@ export class SensorPlanner {
     return Math.floor(this.home / this.plane) === this.floorOf(f) ? this.home % this.plane : -1;
   }
 
+  /** The take-off voxel's centre when the drone is on the take-off floor, else null. */
+  homePoint(f: SensorFrame): [number, number] | null {
+    this.ensure(f);
+    const h = this.homeOn(f);
+    return h < 0 ? null : [((h % f.vw) + 0.5) * VOXEL, (Math.floor(h / f.vw) + 0.5) * VOXEL];
+  }
+
+  /**
+   * Move the home goal to (x, y) on the take-off floor (a re-anchored take-off point, sim/homeAnchor.ts).
+   * Before the first frame the take-off floor is not known yet, so this does nothing.
+   */
+  setHome(f: SensorFrame, x: number, y: number): void {
+    if (this.home < 0) return;
+    const hx = clamp(Math.floor(x / VOXEL), 0, f.vw - 1);
+    const hy = clamp(Math.floor(y / VOXEL), 0, f.vd - 1);
+    this.home = Math.floor(this.home / this.plane) * this.plane + hy * f.vw + hx;
+  }
+
   /**
    * Meters of known-free path from the drone back to its take-off voxel (Infinity when there is none on
    * this floor). Plans on the current maps and leaves the goal being flown alone.
@@ -872,7 +909,7 @@ export class SensorPlanner {
     const floor = this.floorOf(f);
     const flying = this.path;
     this.target = floor * this.plane + h;
-    const g = this.plan(f, floor);
+    const g = this.planHome(f, floor);
     this.target = -1;
     const back = this.path;
     this.path = flying;
@@ -916,7 +953,7 @@ export class SensorPlanner {
       : this.goal >= 0 && this.goalFloor === floor && !this.covered(f, this.goal) && this.traversable(f, 0, this.goal) && !this.banned[this.goal];
     if (homing && (!goalValid || this.sinceReplan >= this.replanEvery)) {
       this.target = base + h;
-      const g = this.plan(f, floor);
+      const g = this.planHome(f, floor);
       this.target = -1;
       this.goal = g >= 0 ? base + g : -1;
       this.goalFloor = floor;
