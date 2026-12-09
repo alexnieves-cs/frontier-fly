@@ -38,7 +38,7 @@ export function hardRuns(split: 'dev' | 'test' | { base: number; count: number }
 /**
  * The return track (round 2): a search drone that does not come back loses the flight, so each
  * task's camera footprint counts only if the drone ends within HOME_RADIUS of take-off (bench/run.ts).
- * Every explorer pilot gets the same return supervisor (baselines.ts HOME_RETURN), so the tasks
+ * Every explorer pilot gets the same return supervisor (bench/homeReturn.ts), so the tasks
  * compare how much each sees in the time it can afford to be away. Same crash rule and camera.
  */
 export const RETURN_TASKS: readonly BenchTask[] = [

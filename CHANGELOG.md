@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Own-pose return: closing most of the hard drift gap (2026-12-09)
+
+- The shared return supervisor (`src/bench/homeReturn.ts`, version 2) gains three things on a pose estimate, none reading the truth: it turns back earlier once the estimator has doubted itself for 5 s; it re-anchors on the take-off room (`src/sim/homeAnchor.ts`: the first seconds of lidar kept as a frozen map, matched near home, home moved by at most 3σ); and it gets unstuck (a no-path home plan retried over all seen-free space, a 1.5 s move along the open beam nearest home after 2 s without progress, an explorer stuck for 10 s sent home). On the true pose nothing changes.
+- Hard drift board (111001+, all pilots re-scored): view-first 48.1% → 58.9% on its own estimate (+10.8, 95% CI +4.6 to +17.1), 77 → 104 of 120 home; the cost of drift against the true pose falls from 29.0 to 18.2 points. Every baseline gains 2 to 8 points. Drift and degraded-sensor boards re-scored with it: no pilot moves more than 0.4 points.
+- Designed on dev only; three fresh blocks, each flown once with both supervisors: 112001+ (+8.0, but 13 crashes from an unstuck move that skipped the safety filter, fixed), 113001+ (+8.9), and the final version on 280001+ (+8.4, CI +2.8 to +14.4; 100 vs 82 home, 4 crashes each). `scripts/study/drift-return-diag.ts` shows per-flight return outcomes on dev seeds.
+
 ### Learned integrity monitor with a conformal guarantee (2026-12-08)
 
 - The view-first planner now reports a protection level from a learned monitor: a 22-32-32-1 network over the estimator's internals (`src/loc/integrity.ts`, `src/bench/integrityModel.ts`) whose margin is set by conformal risk control over flights, so the expected share of hazardous steps is at most 2%. Trained on 190001+, chosen on validation 160001+, calibrated once on 191001+, scored once on fresh 192001+ (400 flights): 76.7% against 49.2% for the estimator's 1σ (+27.5, 95% CI +21.7 to +33.8), 1.56% hazardous. BA* on the same seeds: 72.9% (tie). Integrity board 161001+ (same flights, new level, scored once): 55.7% → 76.1%, 6th → 2nd. `docs/INTEGRITY.md` section 4.
