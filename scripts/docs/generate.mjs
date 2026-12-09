@@ -1045,8 +1045,6 @@ function atlasMix(atlas, mc, control = null) {
   };
   const missed = mc.results.filter((r) => !r.expected);
   const n = mc.results.length;
-  const share = (pred) => missed.filter(pred).length / n;
-  const stop = (r) => r.firstStop ?? '';
   // Each flight that did not end as expected goes to the first of these its stop matches.
   const bucket = (r) => {
     const why = r.firstStop ?? '';
