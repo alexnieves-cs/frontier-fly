@@ -26,7 +26,7 @@ export function shell(): string {
       </div>`,
     })}
     <main class="workspace">
-      <aside class="rail">
+      <aside class="rail" aria-label="Simulator controls">
         <div class="group">
           <p class="kicker">Environment</p>
           <div class="row"><span>Day / Night</span><span id="day-label">Day</span></div>
@@ -111,7 +111,8 @@ export function shell(): string {
               <div class="metric"><span>Best</span><strong id="best-num">0</strong></div>
               <div class="metric"><span>Steps/s</span><strong id="rate-num">0</strong></div>
             </div>
-            <div class="charts">
+            <div class="charts" id="charts" data-empty="1">
+              <p class="charts-empty"><span>Press <b>Train</b> (or T) to run reinforcement learning in this tab. Return, coverage and entropy plot here after each update.</span></p>
               <div class="chart-box"><p>Return</p><div id="chart-return"></div></div>
               <div class="chart-box"><p>Coverage % · entropy</p><div id="chart-cover"></div><div id="chart-entropy"></div></div>
             </div>
@@ -130,7 +131,7 @@ export function shell(): string {
           </section>
         </div>
       </section>
-      <aside class="side">
+      <aside class="side" aria-label="Drone camera, detections and map">
         <div class="pip-wrap">
           <canvas id="pip" role="img" aria-label="Drone camera feed"></canvas>
           <canvas id="pip-hud" aria-hidden="true"></canvas>

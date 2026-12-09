@@ -18,6 +18,7 @@ import type { HazardParams, SensorMode } from '../../shared/types';
 import type { ObjectId, PersonState, TargetCategory, TargetClass, TargetScene } from '../../targets/types';
 import type { BuildingShell, Opening, OutdoorWorld } from '../../world/outdoor/types';
 import type { Mission, MissionType, Point } from '../types';
+import type { FailsafeConfig } from './failsafe';
 import type { Fault, FaultTransition } from './faults';
 import type { PlannerConfig } from './sar/planner';
 import type { LocVisitRecord } from './localizer';
@@ -318,6 +319,8 @@ export interface RunRecord {
   /** Packs swapped at home mid-mission, and the usable % drawn from them before they came out. */
   batterySwaps?: number;
   swappedUsedPct?: number;
+  /** Take-offs after waiting out a fault on the pad (runner.ts RESUME_CLEAR_SEC). */
+  faultResumes?: number;
   /** True when the drone landed within 1.5 m of home. */
   landedHome: boolean;
   indoorExplorer: 'policy' | 'frontier' | 'oracle' | null;
@@ -367,6 +370,8 @@ export interface RunnerSnapshot {
 export interface RunnerOptions {
   /** Control tick, seconds. Default 0.05. */
   dt?: number;
+  /** Overrides of the fault failsafe's thresholds (failsafe.ts DEFAULT_FAILSAFE). Studies only. */
+  failsafe?: Partial<FailsafeConfig>;
   /** Hard stop on simulated time. Default mission.budgets.timeSec. */
   maxSimSec?: number;
   /**

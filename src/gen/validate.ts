@@ -352,11 +352,6 @@ export function flightMap(spec: BuildingSpec): FlightMap {
   return map;
 }
 
-/** Coverage denominator (BuildingSpec.reachableVoxels). See computeFlightMap for the rule. */
-export function countReachableVoxels(spec: BuildingSpec): number {
-  return flightMap(spec).count;
-}
-
 /** Every room on every floor still has a cell the drone can reach at flight altitude. */
 export function isFullyReachable(spec: BuildingSpec, map = flightMap(spec)): boolean {
   const floor0 = spec.floors[0]!;

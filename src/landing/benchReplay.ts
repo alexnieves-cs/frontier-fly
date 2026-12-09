@@ -337,6 +337,10 @@ export function mountBenchReplay(host: HTMLElement, entry: ReplayEntry, repo: st
       setPlaying(true);
     }
   };
+  // Until the recording loads (it waits for the section to come near the screen), one empty frame per lane holds its place.
+  host.innerHTML = `<div class="rp-lanes rp-skeleton" role="status" aria-label="Loading the recorded flights">${entry.flights
+    .map(() => '<div class="rp-lane"><span class="rp-skel-line"></span><span class="rp-skel-map"></span></div>')
+    .join('')}</div>`;
   const io = new IntersectionObserver(
     (entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;

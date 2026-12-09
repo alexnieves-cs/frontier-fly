@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ceUpdate, chiSquareQuantile, importanceRate, monteCarloRate } from '../../src/eval/atlas/estimate';
-import { collisionScore, falseClearScore, flyCase, type AtlasFlight } from '../../src/eval/atlas/flight';
+import { collisionScore, falseClearScore, firstStop, flyCase, type AtlasFlight } from '../../src/eval/atlas/flight';
 import { BINS, caseSetup, DIM_INDEX, DIMS, decode, mixtureWeight, nominalProposal, sampleCase, sampleMixture, weight, type AtlasCase, type Proposal } from '../../src/eval/atlas/space';
 import { buildMissionWorld } from '../../src/mission/autonomy/world';
 
@@ -150,5 +150,37 @@ describe('atlas replay links', () => {
     const loaded = loadAtlasCase(back!);
     expect(loaded.world.buildings.length).toBe(decode(c).buildings);
     expect(loaded.options.vehicle).toBe('quad');
+  });
+
+  it('names the first reason a flight headed home or put down', () => {
+    expect(firstStop([{ message: 'Takeoff.' }, { message: 'Returning home: safety (GNSS lost 5 s).' }, { message: 'Returning home: sweep complete.' }])).toBe('safety (GNSS lost 5 s)');
+    expect(firstStop([{ message: 'Landing in place: Motor degraded to 50%.' }])).toBe('Landing in place: Motor degraded to 50%');
+    expect(firstStop([{ message: 'Mission found.' }])).toBeNull();
+  });
+
+  it('waits out a GNSS outage on the pad and finishes the sweep (dev case 268001 + 153)', async () => {
+    const c = sampleCase(nominalProposal(), 268001, 153);
+    expect(decode(c).fault).toBe('gnss-loss');
+    const f = await flyCase(c);
+    expect(f.firstStop).toMatch(/^safety \(GNSS lost/);
+    expect(f.faultResumes).toBe(1);
+    expect(f.expected).toBe(true);
+    expect(f.collision).toBe(false);
+  });
+
+  it('does not wait out wind on the pad (dev case 268001 + 18, 5 m/s mean)', async () => {
+    const f = await flyCase(sampleCase(nominalProposal(), 268001, 18));
+    expect(f.firstStop).toMatch(/Wind/);
+    expect(f.faultResumes).toBe(0);
+    expect(f.outcome).toBe('incomplete');
+    expect(f.collision).toBe(false);
+  });
+
+  it('does not take off again with a blind lidar arc, though the lidar monitor is quiet on the pad (dev case 268001 + 16)', async () => {
+    const c = sampleCase(nominalProposal(), 268001, 16);
+    expect(decode(c).fault).toMatch(/^lidar/);
+    const f = await flyCase(c);
+    expect(f.firstStop).toMatch(/Lidar blind arc/);
+    expect(f.faultResumes).toBe(0);
   });
 });

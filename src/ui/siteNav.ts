@@ -105,6 +105,21 @@ export function siteHeader(current: SitePage, opts: SiteHeaderOptions = {}): str
   </header>`;
 }
 
+/**
+ * The shared footer for the scrolling pages: who built it, what it is for, and where the source and report live.
+ * Full-screen tools (the sims, the film, the editor) have no room for one and leave it out.
+ */
+export function siteFooter(): string {
+  return `<footer class="site-footer">
+    <span>frontier-fly · built by <a href="${AUTHOR.site}" rel="noopener">${AUTHOR.name}</a> · civilian search, inspection and confirm-clear only · MIT</span>
+    <span class="site-footer-links">
+      <a href="${REPO_URL}/blob/main/docs/REPORT.md" rel="noopener">Research report</a>
+      <a href="${REPO_URL}/blob/main/docs/ARCHITECTURE.md" rel="noopener">Architecture</a>
+      <a href="${REPO_URL}" rel="noopener">Source</a>
+    </span>
+  </footer>`;
+}
+
 /** True when the visitor asked the system for less motion. */
 export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

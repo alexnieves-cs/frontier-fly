@@ -121,16 +121,3 @@ function hitsDoor(pose: DoorPose, u: number, v: number, radius: number): boolean
   const limit = Math.max(0, radius - 1e-4);
   return dx * dx + dy * dy + dz * dz < limit * limit;
 }
-
-export function sphereHitsObb(px: number, py: number, pz: number, radius: number, pose: DoorPose): boolean {
-  const dx0 = px - pose.center[0];
-  const dy0 = py - pose.center[1];
-  const dz0 = pz - pose.center[2];
-  const lx = dx0 * pose.axisX[0] + dy0 * pose.axisX[1] + dz0 * pose.axisX[2];
-  const ly = dx0 * pose.axisY[0] + dy0 * pose.axisY[1] + dz0 * pose.axisY[2];
-  const lz = dx0 * pose.axisZ[0] + dy0 * pose.axisZ[1] + dz0 * pose.axisZ[2];
-  const dx = Math.max(Math.abs(lx) - pose.hx, 0);
-  const dy = Math.max(Math.abs(ly) - pose.hy, 0);
-  const dz = Math.max(Math.abs(lz) - pose.hz, 0);
-  return dx * dx + dy * dy + dz * dz < radius * radius;
-}

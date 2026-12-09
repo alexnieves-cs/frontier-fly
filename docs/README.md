@@ -19,6 +19,8 @@ policy is trained and the project's honest limits. The pages below go deeper on 
 | [LEADERBOARD.md](LEADERBOARD.md) | FrontierBench: the baselines, the tasks and how to submit an entry |
 | [SAFETY_CASE.md](SAFETY_CASE.md) | False clears, collisions and fault recovery, with the runs behind them |
 | [ATLAS.md](ATLAS.md) | The failure atlas: importance-sampled searches for rare mistakes |
+| [MISSION_MIX.md](MISSION_MIX.md) | Missions over the realistic mix: why they stop, and waiting out passing faults on the pad |
+| [INTEGRITY.md](INTEGRITY.md) | What a drifting pose costs each pilot, and a learned monitor that says when the pose has gone bad |
 | [REAL_PLANS.md](REAL_PLANS.md) | The pilots on 60 real apartment floor plans |
 | [MULTI_FLOOR.md](MULTI_FLOOR.md) | Multi-floor flight on generated buildings and 60 real multi-storey homes, under the 120 s budget and on a battery |
 | [JOINT_MISSION.md](JOINT_MISSION.md) | A joint mission with the Denied Signal Stack: a GPS-denied ingress handed to the indoor search |

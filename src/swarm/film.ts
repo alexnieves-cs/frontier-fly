@@ -52,16 +52,46 @@ export interface SwarmBundle {
   study: { split: string; buildings: number; rows: StudyRow[] };
 }
 
-export async function fetchSwarm(url: string): Promise<SwarmBundle> {
+/**
+ * Downloads a film bundle. `onProgress` hears the bytes read so far and the total when the server
+ * sends one (a gzipped response reports its compressed length, so the share is approximate and is
+ * clamped below 1 until the body ends).
+ */
+export async function fetchSwarm(url: string, onProgress?: (loaded: number, total: number | null) => void): Promise<SwarmBundle> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const b = (await res.json()) as SwarmBundle;
+  const b = (onProgress ? JSON.parse(await readBody(res, onProgress)) : await res.json()) as SwarmBundle;
   // The packager writes typed arrays as plain arrays.
   for (const f of b.spec.floors) {
     f.cells = Uint8Array.from(f.cells as unknown as number[]);
     if (f.surfaces) f.surfaces = Uint8Array.from(f.surfaces as unknown as number[]);
   }
   return b;
+}
+
+/** Reads a response body as text, reporting progress per chunk when the body can be streamed. */
+export async function readBody(res: Response, onProgress?: (loaded: number, total: number | null) => void): Promise<string> {
+  const header = Number(res.headers.get('content-length'));
+  const total = Number.isFinite(header) && header > 0 ? header : null;
+  if (!onProgress || !res.body) return res.text();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  onProgress(0, total);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onProgress(loaded, total);
+  }
+  const all = new Uint8Array(loaded);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
 }
 
 const PER = 18;

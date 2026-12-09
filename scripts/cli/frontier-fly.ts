@@ -3,6 +3,7 @@
 //
 //   npm run cli -- mission --scenario cabin-day
 //   npm run cli -- bench --pilot guarded --split dev --tasks room,hard
+//   npm run cli -- bench --track hard --pilot planner-view --limit 3
 //   npm run cli -- plan --seed 4242 --out woods.plan
 //   docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission --scenario backpack-night
 //
@@ -12,6 +13,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASELINES, policyPilot } from '../../src/bench/baselines';
+import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
 import type { BenchPilot } from '../../src/bench/pilot';
 import { runBenchEpisode, type BenchEpisode } from '../../src/bench/run';
 import { BENCH_SEEDS, BENCH_TASKS, BENCH_VERSION, benchRuns, SAFE_COLLISIONS, type BenchSplit } from '../../src/bench/tasks';
@@ -51,10 +53,11 @@ Commands
             --report <file>   write the report as Markdown
             --track <file>    write the flown track as CSV (t, x, y, z, phase)
             --log             print the mission log as it was recorded
-  bench     Score a pilot on FrontierBench v${BENCH_VERSION} (indoor exploration tasks).
+  bench     Score a pilot on FrontierBench: a scoreboard track, or the legacy v${BENCH_VERSION} tasks.
+            --track <id>      ${HARD_TRACKS.join(', ')}; leave out for v${BENCH_VERSION}
             --pilot <id>      ${[...Object.keys(BASELINES), 'policy', 'guarded'].join(', ')} (default planner)
             --split <split>   dev or test (default dev)
-            --tasks <a,b>     only these tasks: ${BENCH_TASKS.map((t) => t.id).join(', ')}
+            --tasks <a,b>     only these tasks (frontier-fly list names them)
             --limit <n>       only the first n flights of each task (a smoke run, not a score)
             --out <file>      write the result JSON (same shape as npm run bench:score)
   plan      Export the woods coverage sweep as a QGroundControl .plan (PX4 or ArduPilot).
@@ -186,10 +189,20 @@ function benchPilot(args: ParsedArgs, id: string): BenchPilot {
   return make();
 }
 
+/** The number a scoreboard track ranks pilots by (scripts/bench/board.ts): what the camera saw, unless the track scores something else. */
+function trackScore(track: HardTrack, r: { cameraScore?: number; watchScore?: number; integrityScore?: number; score: number }): { label: string; value: number } {
+  if (track === 'overwatch') return { label: 'overwatch score', value: r.watchScore ?? 0 };
+  if (track === 'integrity') return { label: 'integrity score', value: r.integrityScore ?? 0 };
+  return { label: 'camera score', value: r.cameraScore ?? 0 };
+}
+
 async function bench(args: ParsedArgs): Promise<number> {
-  const split = oneOf(args.string('split') ?? 'dev', Object.keys(BENCH_SEEDS) as BenchSplit[], 'split');
+  const trackArg = args.string('track');
+  const track = trackArg === undefined ? null : oneOf(trackArg, HARD_TRACKS, 'track');
+  const split = track ? oneOf(args.string('split') ?? 'dev', ['dev', 'test'] as const, 'split') : oneOf(args.string('split') ?? 'dev', Object.keys(BENCH_SEEDS) as BenchSplit[], 'split');
+  const taskList = track ? trackTasks(track) : BENCH_TASKS;
   const only = (args.string('tasks') ?? '').split(',').filter(Boolean);
-  for (const t of only) oneOf(t, BENCH_TASKS.map((x) => x.id), 'task');
+  for (const t of only) oneOf(t, taskList.map((x) => x.id), 'task');
   const limit = args.int('limit');
   if (limit !== undefined && limit < 1) throw new UsageError('--limit must be at least 1');
   const pilotId = args.string('pilot') ?? 'planner';
@@ -199,26 +212,40 @@ async function bench(args: ParsedArgs): Promise<number> {
   const t0 = performance.now();
   const episodes: BenchEpisode[] = [];
   try {
-    BENCH_TASKS.forEach((task, ti) => {
+    taskList.forEach((task, ti) => {
       if (only.length && !only.includes(task.id)) return;
       if (task.plans) plans ??= parsePlanSet(JSON.parse(readAsset(args, PLAN_SET_FILE).toString('utf8')));
-      const runs = benchRuns(split, ti, task.plans ? plans! : undefined).slice(0, limit);
+      const runs = (track ? trackRuns(track, split as 'dev' | 'test', ti) : benchRuns(split as BenchSplit, ti, task.plans ? plans! : undefined)).slice(0, limit);
       const mine = runs.map((run) => runBenchEpisode(env, task, run, pilot));
       episodes.push(...mine);
-      const cov = mine.reduce((a, e) => a + e.coverage, 0) / mine.length;
-      progress(`${task.id.padEnd(10)} ${(cov * 100).toFixed(1).padStart(5)}% over ${mine.length} flights (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
+      const mean = (f: (e: BenchEpisode) => number) => mine.reduce((a, e) => a + f(e), 0) / mine.length;
+      const value = track ? mean((e) => (track === 'overwatch' ? e.watch!.score : track === 'integrity' ? e.integrity!.score : e.camera!.footprint)) : mean((e) => e.coverage);
+      progress(`${task.id.padEnd(12)} ${(value * 100).toFixed(1).padStart(5)}% over ${mine.length} flights, ${mine.filter((e) => e.crashed).length} crashed (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
     });
   } finally {
     env.dispose();
   }
-  const result = { bench: BENCH_VERSION, name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, frontierFly: VERSION, taskDefs: BENCH_TASKS, ...summarize(episodes), episodes };
-  out(`${pilot.name}: score ${(result.score * 100).toFixed(1)}%, ${(result.safeShare * 100).toFixed(0)}% of flights touched nothing (${episodes.filter((e) => e.collisions <= SAFE_COLLISIONS).length}/${episodes.length})${limit !== undefined ? ' [partial run: not comparable to the leaderboard]' : ''}`);
-  const file = args.string('out');
-  if (file) {
-    writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
-    progress(`wrote ${file}`);
+  const partial = limit !== undefined ? ' [partial run: not comparable to the leaderboard]' : '';
+  const crashes = `${episodes.filter((e) => e.crashed).length}/${episodes.length} crashed`;
+  if (track) {
+    const tasks = taskList.filter((t) => !only.length || only.includes(t.id));
+    const result = { hard: HARD_VERSION, ...(track !== 'hard' ? { track } : {}), name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, frontierFly: VERSION, taskDefs: tasks, ...summarize(episodes, tasks), episodes };
+    const s = trackScore(track, result);
+    out(`${pilot.name}: ${track} track ${s.label} ${(s.value * 100).toFixed(1)}%, ${crashes}${partial}`);
+    writeResult(args, result);
+    return 0;
   }
+  const result = { bench: BENCH_VERSION, name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, frontierFly: VERSION, taskDefs: BENCH_TASKS, ...summarize(episodes), episodes };
+  out(`${pilot.name}: score ${(result.score * 100).toFixed(1)}%, ${(result.safeShare * 100).toFixed(0)}% of flights touched nothing (${episodes.filter((e) => e.collisions <= SAFE_COLLISIONS).length}/${episodes.length})${partial}`);
+  writeResult(args, result);
   return 0;
+}
+
+function writeResult(args: ParsedArgs, result: unknown): void {
+  const file = args.string('out');
+  if (!file) return;
+  writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
+  progress(`wrote ${file}`);
 }
 
 function plan(args: ParsedArgs): number {
@@ -247,9 +274,11 @@ function list(): number {
     const s = MISSION_MODE_SPECS[m];
     out(`  ${m.padEnd(18)} ${s.explorer} explorer, ${s.vehicle} airframe, ${s.localization === 'truth' ? 'true pose' : 'estimated pose'}`);
   }
-  out(`\nFrontierBench v${BENCH_VERSION} pilots (frontier-fly bench --pilot <id>)`);
+  out('\nFrontierBench pilots (frontier-fly bench --pilot <id>)');
   out(`  ${[...Object.keys(BASELINES), 'policy', 'guarded'].join(', ')}`);
-  out('\nFrontierBench tasks (frontier-fly bench --tasks <a,b>)');
+  out('\nFrontierBench scoreboard tracks and their tasks (frontier-fly bench --track <id> --tasks <a,b>)');
+  for (const track of HARD_TRACKS) out(`  ${track.padEnd(18)} ${trackTasks(track).map((t) => t.id).join(', ')}`);
+  out(`\nFrontierBench v${BENCH_VERSION} tasks, the legacy board (frontier-fly bench --tasks <a,b>)`);
   for (const t of BENCH_TASKS) out(`  ${t.id.padEnd(18)} ${t.label}`);
   return 0;
 }
@@ -257,7 +286,7 @@ function list(): number {
 const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag' };
 const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args: ParsedArgs) => number | Promise<number> }> = {
   mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', log: 'flag' }, run: mission },
-  bench: { options: { pilot: 'value', split: 'value', tasks: 'value', limit: 'int', out: 'value' }, run: bench },
+  bench: { options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', out: 'value' }, run: bench },
   plan: { options: { seed: 'int', home: 'value', firmware: 'value', finish: 'value', out: 'value' }, run: plan },
   list: { options: {}, run: list },
 };
