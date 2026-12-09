@@ -123,3 +123,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .duo-intro { left: 8px; right: 8px; max-width: none; }
   .duo-controls { left: 8px; right: 8px; bottom: 8px; }
 }
+
+/* Phones: the scene gets the top of the screen to itself and the panels stack under it, so nothing covers the drones. */
+@media (max-width: 640px) {
+  #app { height: auto; min-height: 100vh; display: block; }
+  html, body { height: auto; }
+  .duo { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 16px; overflow: visible; }
+  .duo-canvas { position: relative; order: 1; height: min(62vh, 120vw); margin: 0 -10px; width: calc(100% + 20px); }
+  .duo-intro, .duo-side, .duo-controls, .duo-status { position: static; width: auto; max-width: none; transform: none; }
+  .duo-intro { order: 3; padding: 12px 14px; }
+  .duo-controls { order: 2; justify-content: space-between; gap: 4px; }
+  .duo-group button { min-height: 40px; padding: 6px 10px; }
+  .duo-side { order: 4; grid-template-columns: minmax(0, 1fr); }
+  .duo-card dl div { flex-wrap: wrap; }
+  .duo-line { min-height: 0; }
+  .duo-status { order: 1; }
+}

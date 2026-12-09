@@ -26,7 +26,7 @@ export function shell(): string {
       </div>`,
     })}
     <main class="workspace">
-      <aside class="rail">
+      <aside class="rail" aria-label="Simulator controls">
         <div class="group">
           <p class="kicker">Environment</p>
           <div class="row"><span>Day / Night</span><span id="day-label">Day</span></div>
@@ -130,7 +130,7 @@ export function shell(): string {
           </section>
         </div>
       </section>
-      <aside class="side">
+      <aside class="side" aria-label="Drone camera, detections and map">
         <div class="pip-wrap">
           <canvas id="pip" role="img" aria-label="Drone camera feed"></canvas>
           <canvas id="pip-hud" aria-hidden="true"></canvas>

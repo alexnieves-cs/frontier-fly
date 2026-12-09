@@ -15,7 +15,7 @@ test('the homepage scrolls to its results and footer once the hero film has load
   await page.evaluate(() => document.getElementById('results-title')!.scrollIntoView({ block: 'center' }));
   await expect(page.locator('#results-title')).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.locator('.foot')).toBeInViewport();
+  await expect(page.locator('.site-footer')).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 

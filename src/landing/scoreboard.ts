@@ -145,7 +145,7 @@ function scoreboardCards(repo: string): string {
           return `<li class="sbc-row${best ? ' sb-best' : ''}${p.house ? ' sb-house' : ''}${p.floor ? ' sb-floor' : ''}" title="${esc(cellTitle(p, t, c))}"><span class="sbc-name"><span class="sb-pilot-name">${esc(p.short)}</span>${p.house ? ' <small>this repo</small>' : ''}</span><span class="sbc-bar" style="--v:${Math.max(0, Math.min(1, c.value)).toFixed(3)}" aria-hidden="true"></span><span class="sb-num">${pct(c.value)}</span>${c.crashes ? `<small class="sb-crash">${crashText(c)}</small>` : ''}</li>`;
         })
         .join('');
-      return `<li class="sbc-card${t.legacy ? ' sb-legacy' : ''}">${t.legacy ? '<p class="sbc-divider">Legacy metric, not ranked</p>' : ''}<h3><a href="${repo}/blob/main/docs/LEADERBOARD.md" rel="noopener">${esc(t.label)}</a></h3><p class="sb-what">${esc(t.what)}</p>${t.note ? `<p class="sb-what sb-note">${esc(t.note)}</p>` : ''}<ol class="sbc-list">${items}</ol></li>`;
+      return `<li class="sbc-card${t.legacy ? ' sb-legacy' : ''}">${t.legacy ? '<p class="sbc-divider">Legacy metric, not ranked</p>' : ''}<h2><a href="${repo}/blob/main/docs/LEADERBOARD.md" rel="noopener">${esc(t.label)}</a></h2><p class="sb-what">${esc(t.what)}</p>${t.note ? `<p class="sb-what sb-note">${esc(t.note)}</p>` : ''}<ol class="sbc-list">${items}</ol></li>`;
     })
     .join('');
   return `<ul class="sb-cards" aria-label="FrontierBench scoreboard, one card per track">${cards}</ul>`;

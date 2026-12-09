@@ -6,7 +6,7 @@ import { arms as ablationArms } from '../../../docs/ablations.json';
 import { hardPooled } from '../../../docs/rl-finetune.json';
 import { conditional, rates, slices } from '../../../docs/atlas.json';
 import { HIDDEN, OBS_DIM } from '../../shared/constants';
-import { prefersReducedMotion, REPO_URL, siteHeader } from '../siteNav';
+import { prefersReducedMotion, REPO_URL, siteFooter, siteHeader } from '../siteNav';
 import { Explorer, SEEN, STAGES, VOXEL_SIZE } from './explore';
 
 const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
@@ -264,6 +264,7 @@ function markup(): string {
         </div>
       </section>
     </main>
+    ${siteFooter()}
   </div>`;
 }
 

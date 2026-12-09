@@ -13,6 +13,9 @@ export default defineConfig({
     ...(process.env.CI ? {} : { channel: 'chrome' as const }),
     viewport: { width: 1440, height: 900 },
     launchOptions: {
+      // A Chromium other than the one this Playwright version downloads (a container's preinstalled build, say),
+      // the same variable `npm run check:pages` reads.
+      ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
       args: [
         '--enable-webgl',
         '--ignore-gpu-blocklist',

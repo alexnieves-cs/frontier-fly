@@ -2,7 +2,7 @@ import '../film/film.css';
 import './landing.css';
 import type { FilmStatus } from '../film/page';
 import { savingData } from '../ui/network';
-import { AUTHOR, prefersReducedMotion, REPO_URL as REPO, siteHeader } from '../ui/siteNav';
+import { AUTHOR, prefersReducedMotion, REPO_URL as REPO, siteFooter, siteHeader } from '../ui/siteNav';
 import { isWebglError } from '../ui/startError';
 import { atlasRates } from '../ui/tour/claims';
 import { pct, results, type PilotResult } from './results';
@@ -53,6 +53,7 @@ function markup(): string {
   return `
   <div class="landing">
     ${siteHeader('home', { heading: false })}
+    <main class="landing-main">
     <section class="board" id="scoreboard" aria-labelledby="board-title">
       <div class="board-head">
         <div class="board-copy">
@@ -192,15 +193,8 @@ function markup(): string {
       </ul>
     </section>
 
-    <footer class="foot">
-      <span>frontier-fly · built by <a class="foot-author" href="${AUTHOR.site}" rel="noopener">${AUTHOR.name}</a> · civilian search, inspection, and confirm-clear only · MIT</span>
-      <span class="foot-links">
-        <a href="./mission.html">Plan a mission</a>
-        <a href="./px4.html">PX4 in the loop</a>
-        <a href="${REPO}/blob/main/docs/ARCHITECTURE.md" rel="noopener">Architecture</a>
-        <a href="${REPO}" rel="noopener">Source</a>
-      </span>
-    </footer>
+    </main>
+    ${siteFooter()}
   </div>`;
 }
 

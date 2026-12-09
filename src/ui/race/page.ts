@@ -18,7 +18,7 @@ import {
 } from './pilots';
 import type { FromWorker, LaneFrame, ToWorker } from './protocol';
 import { matchesStudy, STUDY_COMMIT, studyCell, studyEpisode, type StudyEpisode } from './study';
-import { prefersReducedMotion, REPO_URL as REPO, siteHeader } from '../siteNav';
+import { prefersReducedMotion, siteFooter, siteHeader } from '../siteNav';
 
 const SPEEDS = [
   { id: '1', label: '1×', rate: 20 },
@@ -91,6 +91,7 @@ function markup(): string {
   <div class="race">
     ${siteHeader('race', { heading: false, className: 'race-top' })}
 
+    <main class="race-body">
     <section class="race-intro">
       <p class="kicker">LIVE PILOT RACE · RUNNING IN YOUR TAB</p>
       <h1>Four pilots, one building. Who searches more of it?</h1>
@@ -132,9 +133,9 @@ function markup(): string {
 
     <p class="race-banner" id="race-banner" hidden></p>
 
-    <main class="race-main">
+    <section class="race-main" aria-label="Race lanes">
       <div class="race-lanes" id="race-lanes" data-tour="race-lanes"></div>
-    </main>
+    </section>
 
     <section class="race-result" id="race-result" hidden aria-live="polite"></section>
 
@@ -172,18 +173,16 @@ function markup(): string {
         <div><h3>Reproducible</h3><p>Same building, same seed, same result, in any browser. The study numbers come from <code>npm run study:coverage</code> at commit <code>${esc(STUDY_COMMIT)}</code>.</p></div>
       </div>
     </section>
+    </main>
 
-    <footer class="race-foot">
-      <span>frontier-fly · civilian search and rescue research · MIT</span>
-      <span><a href="${REPO}/blob/main/docs/REPORT.md" rel="noopener">Research report</a> · <a href="${REPO}" rel="noopener">Source</a></span>
-    </footer>
+    ${siteFooter()}
   </div>`;
 }
 
 function laneMarkup(pilot: RacePilot, index: number): string {
   const info = PILOT_INFO[pilot];
   return `
-    <article class="lane" data-lane="${index}" style="--lane:${info.color}" tabindex="0" role="button" title="Inspect the ${esc(info.name)}" aria-pressed="false">
+    <div class="lane" data-lane="${index}" style="--lane:${info.color}" tabindex="0" role="button" title="Inspect the ${esc(info.name)}" aria-pressed="false">
       <header class="lane-head">
         <span class="lane-dot" aria-hidden="true"></span>
         <span class="lane-name"><span class="long">${esc(info.name)}</span><span class="short">${esc(info.short)}</span></span>
@@ -198,7 +197,7 @@ function laneMarkup(pilot: RacePilot, index: number): string {
         <span class="lane-knows">${esc(info.knows)}</span>
         <span class="lane-coll" data-f="coll">0 hits</span>
       </footer>
-    </article>`;
+    </div>`;
 }
 
 class RacePage {
