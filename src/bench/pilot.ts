@@ -23,6 +23,16 @@ export interface BenchContext {
    * (SensorFrame.person), and the score is the time they are in view from a standoff.
    */
   person?: boolean;
+  /**
+   * A multi-floor task on which every explorer pilot shares the stair supervisor (BenchTask.stairs): the
+   * faster climb and the shaft search between floors (bench/baselines.ts).
+   */
+  stairs?: boolean;
+  /**
+   * A dynamic-hazards task (bench/dynamic.ts): people walk through the building and doors may shut. The pilot is
+   * told only that things move, not what or where.
+   */
+  dynamic?: boolean;
 }
 
 export interface BenchPilot {

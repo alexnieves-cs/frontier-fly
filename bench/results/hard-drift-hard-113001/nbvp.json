@@ -1,0 +1,3704 @@
+{
+  "hard": 1,
+  "track": "drift-hard",
+  "name": "Next-best-view RRT (NBVP, Bircher et al. 2016)",
+  "source": "baseline:nbvp",
+  "split": "report",
+  "block": {
+    "base": 113001,
+    "count": 30
+  },
+  "commit": "26a8bca",
+  "baseline": true,
+  "taskDefs": [
+    {
+      "id": "tof-large-quad",
+      "label": "40 x 40 m and back, short-range ToF ring, quadrotor, 120 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "large": true,
+      "maxSteps": 2400,
+      "camera": true,
+      "home": true,
+      "drift": true,
+      "driftProfile": {
+        "lidarRange": 4,
+        "noise": {
+          "beams": 24
+        }
+      }
+    },
+    {
+      "id": "tof-long-quad",
+      "label": "40 x 40 m and back, short-range ToF ring, quadrotor, 240 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "large": true,
+      "maxSteps": 4800,
+      "camera": true,
+      "home": true,
+      "drift": true,
+      "driftProfile": {
+        "lidarRange": 4,
+        "noise": {
+          "beams": 24
+        }
+      }
+    },
+    {
+      "id": "tof-wind-quad",
+      "label": "40 x 40 m and back, short-range ToF ring, quadrotor, 1 m/s wind, 120 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "large": true,
+      "maxSteps": 2400,
+      "camera": true,
+      "home": true,
+      "wind": 1,
+      "drift": true,
+      "driftProfile": {
+        "lidarRange": 4,
+        "noise": {
+          "beams": 24
+        }
+      }
+    },
+    {
+      "id": "tof-dark-quad",
+      "label": "Rooms and back, short-range ToF ring, quadrotor, lights off, 40 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "night-dark",
+      "speedH": 2,
+      "dr": 1,
+      "maxSteps": 800,
+      "camera": true,
+      "home": true,
+      "drift": true,
+      "driftProfile": {
+        "lidarRange": 4,
+        "noise": {
+          "beams": 24
+        }
+      }
+    }
+  ],
+  "score": 0.12081863678588182,
+  "footprintScore": 0.48458083333333335,
+  "cameraScore": 0.3637260552289878,
+  "safeShare": 0.725,
+  "crashShare": 0.21666666666666667,
+  "tasks": {
+    "tof-large-quad": {
+      "episodes": 30,
+      "coverage": 0.09458658833413011,
+      "coverageCi": [
+        0.08147148602925186,
+        0.10722382741938898
+      ],
+      "collisionsPerEpisode": 0.2,
+      "safeFlights": 24,
+      "crashedFlights": 5,
+      "energyWh": 3.369079664837708,
+      "halfS": null,
+      "footprint": 0.3705333333333333,
+      "footprintCi": [
+        0.32583666666666666,
+        0.41478000000000004
+      ],
+      "area": {
+        "flown": 0.060401333333333335,
+        "footprint": 0.2834663333333332
+      },
+      "footprintHalfS": 75.56056210795217,
+      "camera": 0.310235645088189,
+      "cameraCi": [
+        0.24511351643460197,
+        0.37329762889931933
+      ],
+      "cameraArea": 0.25210135307929443,
+      "cameraHalfS": 75.4186046511628
+    },
+    "tof-long-quad": {
+      "episodes": 30,
+      "coverage": 0.13522781716713003,
+      "coverageCi": [
+        0.1123796026817174,
+        0.15879390193676157
+      ],
+      "collisionsPerEpisode": 0.4666666666666667,
+      "safeFlights": 17,
+      "crashedFlights": 9,
+      "energyWh": 6.1406938783686895,
+      "halfS": null,
+      "footprint": 0.4656933333333333,
+      "footprintCi": [
+        0.39790333333333316,
+        0.53553
+      ],
+      "area": {
+        "flown": 0.09200666666666667,
+        "footprint": 0.3687235000000001
+      },
+      "footprintHalfS": 138.8163314052339,
+      "camera": 0.2407699155068727,
+      "cameraCi": [
+        0.13777559043833723,
+        0.34747568389347566
+      ],
+      "cameraArea": 0.33668460406380857,
+      "cameraHalfS": 144.04888311438913
+    },
+    "tof-wind-quad": {
+      "episodes": 30,
+      "coverage": 0.08283417508370956,
+      "coverageCi": [
+        0.06971572548088148,
+        0.09519383849401489
+      ],
+      "collisionsPerEpisode": 0.5,
+      "safeFlights": 17,
+      "crashedFlights": 11,
+      "energyWh": 2.935592150068817,
+      "halfS": null,
+      "footprint": 0.32693,
+      "footprintCi": [
+        0.28268666666666664,
+        0.3685133333333333
+      ],
+      "area": {
+        "flown": 0.05503899999999999,
+        "footprint": 0.25604499999999997
+      },
+      "footprintHalfS": null,
+      "camera": 0.24318810465776378,
+      "cameraCi": [
+        0.17166719556812446,
+        0.3093093807760788
+      ],
+      "cameraArea": 0.22856647198620458,
+      "cameraHalfS": null
+    },
+    "tof-dark-quad": {
+      "episodes": 30,
+      "coverage": 0.1706259665585576,
+      "coverageCi": [
+        0.15383430063136586,
+        0.18660591782332173
+      ],
+      "collisionsPerEpisode": 0.03333333333333333,
+      "safeFlights": 29,
+      "crashedFlights": 1,
+      "energyWh": 1.2605625788090267,
+      "halfS": null,
+      "footprint": 0.7751666666666668,
+      "footprintCi": [
+        0.7171466666666665,
+        0.83335
+      ],
+      "area": {
+        "flown": 0.10721099999999999,
+        "footprint": 0.6153136666666665
+      },
+      "footprintHalfS": 11.767758155578584,
+      "camera": 0.6607105556631258,
+      "cameraCi": [
+        0.5637488131292887,
+        0.747797675758107
+      ],
+      "cameraArea": 0.524383300994739,
+      "cameraHalfS": 17.300823492082806
+    }
+  },
+  "episodes": [
+    {
+      "task": "tof-large-quad",
+      "seed": 113001,
+      "coverage": 0.12381703470031545,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.9021384372056227,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4882,
+      "area": {
+        "flown": 0.07699499999999998,
+        "footprint": 0.34525
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.45662460567823343,
+        "area": 0.2984818611987382,
+        "halfS": null,
+        "seen": 0.45662460567823343
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.18145567955272562,
+        "max": 0.45178607527890574,
+        "final": 0.1383211243735841,
+        "lostTicks": 176
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113002,
+      "coverage": 0.12348024316109422,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.932196635289103,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4198,
+      "area": {
+        "flown": 0.07121,
+        "footprint": 0.2836900000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.395516717325228,
+        "area": 0.2649126139817629,
+        "halfS": null,
+        "seen": 0.395516717325228
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.3389688481032891,
+        "max": 0.8126692039789956,
+        "final": 0.37147607455874176,
+        "lostTicks": 2348
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113003,
+      "coverage": 0.11353550295857988,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7966576605314164,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.5266,
+      "area": {
+        "flown": 0.07241,
+        "footprint": 0.39578499999999994
+      },
+      "footprintHalfS": 65.48427672955975,
+      "camera": {
+        "footprint": 0.47596153846153844,
+        "area": 0.35062869822485204,
+        "halfS": null,
+        "seen": 0.47596153846153844
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.500199747844319,
+        "max": 0.8153181857797165,
+        "final": 0.585285286525872,
+        "lostTicks": 2343
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113004,
+      "coverage": 0.11135057471264367,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.818405588166545,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4432,
+      "area": {
+        "flown": 0.06706499999999999,
+        "footprint": 0.30762999999999996
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4141522988505747,
+        "area": 0.2827586206896552,
+        "halfS": null,
+        "seen": 0.4141522988505747
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.263546473644489,
+        "max": 0.6350818447795225,
+        "final": 0.06643727337480664,
+        "lostTicks": 672
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113005,
+      "coverage": 0.1297923322683706,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.872409409851594,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.482,
+      "area": {
+        "flown": 0.07889499999999999,
+        "footprint": 0.3566700000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.472444089456869,
+        "area": 0.33925718849840253,
+        "halfS": null,
+        "seen": 0.472444089456869
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.22763090765576166,
+        "max": 0.7321312045560304,
+        "final": 0.05311944335876579,
+        "lostTicks": 1466
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113006,
+      "coverage": 0.024572649572649572,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.6133494392593978,
+      "halfS": null,
+      "steps": 368,
+      "footprint": 0.1517,
+      "area": {
+        "flown": 0.023295000000000007,
+        "footprint": 0.14612999999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.11198361823361824,
+        "halfS": null,
+        "seen": 0.1168091168091168
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.29365540153306613,
+        "max": 0.584245103099437,
+        "final": 0.584245103099437,
+        "lostTicks": 75
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113007,
+      "coverage": 0.08994878361075544,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8603598995071735,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3953,
+      "area": {
+        "flown": 0.05952000000000002,
+        "footprint": 0.29304
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.36907810499359794,
+        "area": 0.25686619718309855,
+        "halfS": null,
+        "seen": 0.36907810499359794
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5067579965916275,
+        "max": 1.1555612956816008,
+        "final": 1.0068666161350044,
+        "lostTicks": 2353
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113008,
+      "coverage": 0.08804204993429698,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8882222568830804,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3334,
+      "area": {
+        "flown": 0.05697000000000001,
+        "footprint": 0.28230500000000003
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.30814717477003944,
+        "area": 0.2388961892247043,
+        "halfS": null,
+        "seen": 0.30814717477003944
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6738803106709811,
+        "max": 1.277221998298061,
+        "final": 0.17420229102811452,
+        "lostTicks": 2090
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113009,
+      "coverage": 0.054707379134860054,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.97829759557783,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.2036,
+      "area": {
+        "flown": 0.033745,
+        "footprint": 0.16322000000000006
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.13304707379134859,
+        "halfS": null,
+        "seen": 0.15394402035623408
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.0761564954417373,
+        "max": 8.029426313349965,
+        "final": 8.029426313349965,
+        "lostTicks": 2258
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113010,
+      "coverage": 0.02403846153846154,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.5825785449544824,
+      "halfS": null,
+      "steps": 344,
+      "footprint": 0.1322,
+      "area": {
+        "flown": 0.022780000000000005,
+        "footprint": 0.12803500000000007
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.10847355769230768,
+        "halfS": null,
+        "seen": 0.11258012820512821
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.19930052583839028,
+        "max": 0.279294901336754,
+        "final": 0.18266567360346034,
+        "lostTicks": 292
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113011,
+      "coverage": 0.10805722891566265,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8288998578854274,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.445,
+      "area": {
+        "flown": 0.07063500000000002,
+        "footprint": 0.36297
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4141566265060241,
+        "area": 0.31993599397590367,
+        "halfS": null,
+        "seen": 0.4141566265060241
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.9382072037224515,
+        "max": 1.7072006889460816,
+        "final": 0.1377710586091599,
+        "lostTicks": 2037
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113012,
+      "coverage": 0.08090277777777778,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8863711838079236,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.2701,
+      "area": {
+        "flown": 0.053505000000000004,
+        "footprint": 0.23117000000000004
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.2545138888888889,
+        "area": 0.19682291666666668,
+        "halfS": null,
+        "seen": 0.2545138888888889
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6600413468476388,
+        "max": 1.2468166658127244,
+        "final": 0.38573004405573885,
+        "lostTicks": 2343
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113013,
+      "coverage": 0.08954248366013072,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8938633165645733,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3167,
+      "area": {
+        "flown": 0.057600000000000005,
+        "footprint": 0.263935
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.296078431372549,
+        "area": 0.22473856209150322,
+        "halfS": null,
+        "seen": 0.296078431372549
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.4599718829493917,
+        "max": 2.5743213125617688,
+        "final": 0.09746971599571828,
+        "lostTicks": 1935
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113014,
+      "coverage": 0.13375,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.785052243862126,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4721,
+      "area": {
+        "flown": 0.08196499999999998,
+        "footprint": 0.345635
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.45666666666666667,
+        "area": 0.31387500000000007,
+        "halfS": null,
+        "seen": 0.45666666666666667
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.4271837274685302,
+        "max": 0.9975442415010969,
+        "final": 0.1989153952411793,
+        "lostTicks": 1172
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113015,
+      "coverage": 0.09421921921921922,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8862352841789187,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.348,
+      "area": {
+        "flown": 0.06320500000000001,
+        "footprint": 0.29284000000000004
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.32882882882882886,
+        "area": 0.24872372372372373,
+        "halfS": null,
+        "seen": 0.32882882882882886
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6808977018079796,
+        "max": 1.141827023527284,
+        "final": 0.8224580987205931,
+        "lostTicks": 2353
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113016,
+      "coverage": 0.07816804407713498,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 2.5233129720567873,
+      "halfS": null,
+      "steps": 1517,
+      "footprint": 0.3144,
+      "area": {
+        "flown": 0.057840000000000016,
+        "footprint": 0.26597499999999996
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.234641873278237,
+        "halfS": null,
+        "seen": 0.2840909090909091
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.8485884569936808,
+        "max": 1.5336505456332994,
+        "final": 1.046882155267167,
+        "lostTicks": 1451
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113017,
+      "coverage": 0.12745098039215685,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8838567780254936,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4551,
+      "area": {
+        "flown": 0.080375,
+        "footprint": 0.34263000000000005
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.43995098039215685,
+        "area": 0.30430964052287585,
+        "halfS": null,
+        "seen": 0.43995098039215685
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.1853292372026374,
+        "max": 1.9267762571561313,
+        "final": 0.26877203981869857,
+        "lostTicks": 1
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113018,
+      "coverage": 0.08321529745042493,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.883139164249482,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3293,
+      "area": {
+        "flown": 0.057965,
+        "footprint": 0.28406999999999993
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3024079320113314,
+        "area": 0.24033286118980174,
+        "halfS": null,
+        "seen": 0.3024079320113314
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5026680671759755,
+        "max": 1.0204758016654303,
+        "final": 0.08898354386522415,
+        "lostTicks": 1876
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113019,
+      "coverage": 0.08794910179640719,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.9027860051170222,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3641,
+      "area": {
+        "flown": 0.05600000000000001,
+        "footprint": 0.27980499999999997
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.344311377245509,
+        "area": 0.25239520958083833,
+        "halfS": null,
+        "seen": 0.344311377245509
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.930380420243203,
+        "max": 2.1633246797265646,
+        "final": 0.13441690396217112,
+        "lostTicks": 1926
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113020,
+      "coverage": 0.12823275862068967,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8663839422103066,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.5431,
+      "area": {
+        "flown": 0.07893000000000003,
+        "footprint": 0.387125
+      },
+      "footprintHalfS": 71.53307392996109,
+      "camera": {
+        "footprint": 0.5233477011494253,
+        "area": 0.3670617816091954,
+        "halfS": 75.4186046511628,
+        "seen": 0.5233477011494253
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.2607463355558666,
+        "max": 0.5861362539306147,
+        "final": 0.2773775896647943,
+        "lostTicks": 749
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113021,
+      "coverage": 0.007060333761232349,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.20778223718510783,
+      "halfS": null,
+      "steps": 124,
+      "footprint": 0.0671,
+      "area": {
+        "flown": 0.007099999999999998,
+        "footprint": 0.0671
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.04813863928112963,
+        "halfS": null,
+        "seen": 0.04813863928112965
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.2617893882020239,
+        "max": 0.28581735935202207,
+        "final": 0.2544260231740217,
+        "lostTicks": 0
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113022,
+      "coverage": 0.12939882697947214,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8907616355914287,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4725,
+      "area": {
+        "flown": 0.07613999999999999,
+        "footprint": 0.34891500000000003
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.45564516129032256,
+        "area": 0.2980021994134898,
+        "halfS": null,
+        "seen": 0.45564516129032256
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5830123057649894,
+        "max": 1.3042146513770536,
+        "final": 0.5497587318672399,
+        "lostTicks": 2353
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113023,
+      "coverage": 0.10666167664670659,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7937996099032305,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4719,
+      "area": {
+        "flown": 0.06846,
+        "footprint": 0.36151999999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4468562874251497,
+        "area": 0.32103293413173656,
+        "halfS": null,
+        "seen": 0.4468562874251497
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.8479499747811139,
+        "max": 1.4137246792195224,
+        "final": 0.9120621753320314,
+        "lostTicks": 2352
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113024,
+      "coverage": 0.08430232558139535,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 4.021127261615933,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3107,
+      "area": {
+        "flown": 0.05633500000000001,
+        "footprint": 0.253575
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.2361918604651163,
+        "halfS": null,
+        "seen": 0.2917877906976744
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.314137726487401,
+        "max": 2.092360838335685,
+        "final": 1.5064145158977305,
+        "lostTicks": 2337
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113025,
+      "coverage": 0.012108262108262107,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.27701209527542514,
+      "halfS": null,
+      "steps": 164,
+      "footprint": 0.1022,
+      "area": {
+        "flown": 0.01192,
+        "footprint": 0.10173500000000002
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.09357193732193736,
+        "halfS": null,
+        "seen": 0.09401709401709402
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.15938667860975234,
+        "max": 0.3431044385391019,
+        "final": 0.2588412945563613,
+        "lostTicks": 112
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113026,
+      "coverage": 0.13538338658146964,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8521845399198074,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4653,
+      "area": {
+        "flown": 0.08175000000000002,
+        "footprint": 0.31924
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4488817891373802,
+        "area": 0.3069888178913739,
+        "halfS": null,
+        "seen": 0.4488817891373802
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.20288543003189322,
+        "max": 0.4264333376103502,
+        "final": 0.24756109308970572,
+        "lostTicks": 2272
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113027,
+      "coverage": 0.11787974683544304,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.847472076503447,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4335,
+      "area": {
+        "flown": 0.07282000000000002,
+        "footprint": 0.3037300000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.41218354430379744,
+        "area": 0.2883504746835443,
+        "halfS": null,
+        "seen": 0.41218354430379744
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.31672122549079035,
+        "max": 0.7867651089505757,
+        "final": 0.05899728827072204,
+        "lostTicks": 704
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113028,
+      "coverage": 0.11473607038123167,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8716307282287277,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4692,
+      "area": {
+        "flown": 0.065985,
+        "footprint": 0.30860999999999994
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.44611436950146627,
+        "area": 0.2764479472140763,
+        "halfS": null,
+        "seen": 0.44611436950146627
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.41735209401051726,
+        "max": 1.2369201183084193,
+        "final": 0.14769606502426627,
+        "lostTicks": 2348
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113029,
+      "coverage": 0.12074303405572756,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8494301059243425,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.5077,
+      "area": {
+        "flown": 0.07495500000000001,
+        "footprint": 0.36702499999999993
+      },
+      "footprintHalfS": 89.66433566433565,
+      "camera": {
+        "footprint": 0.48335913312693496,
+        "area": 0.32697368421052636,
+        "halfS": null,
+        "seen": 0.48335913312693496
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.2765334451250197,
+        "max": 0.6070479192863112,
+        "final": 0.14170894026243536,
+        "lostTicks": 1914
+      }
+    },
+    {
+      "task": "tof-large-quad",
+      "seed": 113030,
+      "coverage": 0.11455108359133127,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8766734397995024,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.382,
+      "area": {
+        "flown": 0.07567,
+        "footprint": 0.31463
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3618421052631579,
+        "area": 0.27919891640866873,
+        "halfS": null,
+        "seen": 0.3618421052631579
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5238894062814676,
+        "max": 0.9800674517053745,
+        "final": 0.5140062916716249,
+        "lostTicks": 1882
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113101,
+      "coverage": 0.1783582089552239,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 5.715808963139682,
+      "halfS": null,
+      "steps": 3413,
+      "footprint": 0.7026,
+      "area": {
+        "flown": 0.13130999999999998,
+        "footprint": 0.5599950000000001
+      },
+      "footprintHalfS": 79.42346938775509,
+      "camera": {
+        "footprint": 0,
+        "area": 0.5059141791044776,
+        "halfS": 94.42105263157896,
+        "seen": 0.6481343283582089
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.40978053924865354,
+        "max": 0.6261281421709497,
+        "final": 0.5938794032695076,
+        "lostTicks": 3361
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113102,
+      "coverage": 0.021350931677018632,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.6056055646345517,
+      "halfS": null,
+      "steps": 361,
+      "footprint": 0.1809,
+      "area": {
+        "flown": 0.02098999999999999,
+        "footprint": 0.17825999999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.1432841614906833,
+        "halfS": null,
+        "seen": 0.1455745341614907
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.2322598109639335,
+        "max": 0.4914255303976108,
+        "final": 0.42301838881489817,
+        "lostTicks": 311
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113103,
+      "coverage": 0.08346774193548387,
+      "collisions": 2,
+      "crashed": true,
+      "energyWh": 2.3591922986639093,
+      "halfS": null,
+      "steps": 1415,
+      "footprint": 0.3444,
+      "area": {
+        "flown": 0.07362999999999999,
+        "footprint": 0.31063500000000005
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.2929637096774194,
+        "halfS": null,
+        "seen": 0.3270161290322581
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.33280661280989654,
+        "max": 0.5679510934066041,
+        "final": 0.32363598765853036,
+        "lostTicks": 185
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113104,
+      "coverage": 0.17198275862068965,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.86856256709943,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.475,
+      "area": {
+        "flown": 0.110685,
+        "footprint": 0.35941499999999993
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.44396551724137934,
+        "area": 0.33133620689655174,
+        "halfS": null,
+        "seen": 0.44396551724137934
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.9342337191841148,
+        "max": 1.2835640595198339,
+        "final": 0.11963408855478859,
+        "lostTicks": 3465
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113105,
+      "coverage": 0.2023076923076923,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.894273698614401,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.6262,
+      "area": {
+        "flown": 0.13213999999999998,
+        "footprint": 0.5165750000000001
+      },
+      "footprintHalfS": 84.23076923076923,
+      "camera": {
+        "footprint": 0.6107692307692307,
+        "area": 0.4976153846153847,
+        "halfS": 87.46308724832215,
+        "seen": 0.6107692307692307
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6126357361843217,
+        "max": 1.5177878215529692,
+        "final": 1.1295085223061194,
+        "lostTicks": 4753
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113106,
+      "coverage": 0.12337662337662338,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.890776222453664,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.4716,
+      "area": {
+        "flown": 0.101355,
+        "footprint": 0.4254550000000002
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.3788758116883116,
+        "halfS": null,
+        "seen": 0.4253246753246753
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.2261136171125206,
+        "max": 2.2519089258361666,
+        "final": 2.1301547054529117,
+        "lostTicks": 4747
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113107,
+      "coverage": 0.025978915662650603,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.6898890158393981,
+      "halfS": null,
+      "steps": 413,
+      "footprint": 0.1615,
+      "area": {
+        "flown": 0.025455000000000005,
+        "footprint": 0.15851000000000007
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.12699548192771087,
+        "halfS": null,
+        "seen": 0.12989457831325302
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.20740825520649217,
+        "max": 0.3554937944472177,
+        "final": 0.272796980534542,
+        "lostTicks": 364
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113108,
+      "coverage": 0.2159090909090909,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.928797632379707,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.7464,
+      "area": {
+        "flown": 0.12824,
+        "footprint": 0.5287050000000001
+      },
+      "footprintHalfS": 103.0848,
+      "camera": {
+        "footprint": 0,
+        "area": 0.4935724431818181,
+        "halfS": 112.67924528301887,
+        "seen": 0.7098721590909091
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.930300777910972,
+        "max": 3.500748669813241,
+        "final": 2.0182388010563246,
+        "lostTicks": 4744
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113109,
+      "coverage": 0.14421669106881405,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.838090099569676,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.4795,
+      "area": {
+        "flown": 0.07338499999999999,
+        "footprint": 0.25034
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.45571010248901905,
+        "area": 0.22307833089311857,
+        "halfS": null,
+        "seen": 0.45571010248901905
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.8437199307595216,
+        "max": 1.6868161109279374,
+        "final": 1.3390765597352412,
+        "lostTicks": 4755
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113110,
+      "coverage": 0.19599184782608695,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 7.830439581498795,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.6253,
+      "area": {
+        "flown": 0.11321000000000003,
+        "footprint": 0.42038000000000003
+      },
+      "footprintHalfS": 175.9345335515548,
+      "camera": {
+        "footprint": 0.6066576086956522,
+        "area": 0.39271399456521733,
+        "halfS": 178.89017341040463,
+        "seen": 0.6066576086956522
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.402387855563014,
+        "max": 0.8532494443966503,
+        "final": 0.14693833415959953,
+        "lostTicks": 3883
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113111,
+      "coverage": 0.2044776119402985,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 7.843669708119227,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.6657,
+      "area": {
+        "flown": 0.12421,
+        "footprint": 0.47337999999999986
+      },
+      "footprintHalfS": 145.36757624398075,
+      "camera": {
+        "footprint": 0.6220149253731343,
+        "area": 0.42675373134328354,
+        "halfS": 155.37254901960785,
+        "seen": 0.6220149253731343
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.25415141994817797,
+        "max": 0.7176036406896172,
+        "final": 0.3293972226868062,
+        "lostTicks": 4748
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113112,
+      "coverage": 0.2035590277777778,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.8011311299167945,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.569,
+      "area": {
+        "flown": 0.121555,
+        "footprint": 0.39245500000000005
+      },
+      "footprintHalfS": 190.28239845261123,
+      "camera": {
+        "footprint": 0.5256076388888888,
+        "area": 0.3671223958333334,
+        "halfS": 194.9142857142857,
+        "seen": 0.5256076388888888
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.9409077314350767,
+        "max": 1.7748134206054538,
+        "final": 0.7824372159563205,
+        "lostTicks": 4753
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113113,
+      "coverage": 0.17182539682539683,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.88062374187231,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.5079,
+      "area": {
+        "flown": 0.11332,
+        "footprint": 0.38187000000000015
+      },
+      "footprintHalfS": 224.32558139534882,
+      "camera": {
+        "footprint": 0.4873015873015873,
+        "area": 0.3585317460317461,
+        "halfS": null,
+        "seen": 0.4873015873015873
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.44170152630906595,
+        "max": 1.6291682055846077,
+        "final": 0.24442979217395489,
+        "lostTicks": 4754
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113114,
+      "coverage": 0.21607669616519173,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.7977152748561815,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.802,
+      "area": {
+        "flown": 0.135565,
+        "footprint": 0.6203099999999999
+      },
+      "footprintHalfS": 69.27123287671233,
+      "camera": {
+        "footprint": 0.7588495575221239,
+        "area": 0.5583886430678465,
+        "halfS": 79.43891402714931,
+        "seen": 0.7588495575221239
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.603178960035642,
+        "max": 1.3338032676062577,
+        "final": 0.18038567012159293,
+        "lostTicks": 4314
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113115,
+      "coverage": 0.18333333333333332,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.90563037762148,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.6563,
+      "area": {
+        "flown": 0.108945,
+        "footprint": 0.4311000000000001
+      },
+      "footprintHalfS": 180.44766839378238,
+      "camera": {
+        "footprint": 0.6341269841269841,
+        "area": 0.3921626984126984,
+        "halfS": 186.0952380952381,
+        "seen": 0.6341269841269841
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.0941782874889505,
+        "max": 1.6243822200067595,
+        "final": 0.14380271538327163,
+        "lostTicks": 321
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113116,
+      "coverage": 0.10091145833333333,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.859782412373652,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.3519,
+      "area": {
+        "flown": 0.077115,
+        "footprint": 0.32585499999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.30478515625,
+        "halfS": null,
+        "seen": 0.33203125
+      },
+      "returned": false,
+      "drift": {
+        "mean": 2.4702768638415367,
+        "max": 17.07787774805786,
+        "final": 14.240200914978162,
+        "lostTicks": 4040
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113117,
+      "coverage": 0.06896551724137931,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.888350516447538,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.2394,
+      "area": {
+        "flown": 0.05764499999999999,
+        "footprint": 0.2280099999999999
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.1884796238244515,
+        "halfS": null,
+        "seen": 0.19984326018808776
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.0600618599912428,
+        "max": 3.063276018645788,
+        "final": 0.8297029608596713,
+        "lostTicks": 4738
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113118,
+      "coverage": 0.093,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 8.005562776884949,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.3333,
+      "area": {
+        "flown": 0.06973499999999999,
+        "footprint": 0.30001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.31766666666666665,
+        "area": 0.2703666666666667,
+        "halfS": null,
+        "seen": 0.31766666666666665
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.5837955143284534,
+        "max": 2.4717323499903685,
+        "final": 0.2992965437957683,
+        "lostTicks": 8
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113119,
+      "coverage": 0.24415204678362573,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.910620081708418,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.807,
+      "area": {
+        "flown": 0.1479,
+        "footprint": 0.5512300000000001
+      },
+      "footprintHalfS": 111.08000000000001,
+      "camera": {
+        "footprint": 0.7744883040935673,
+        "area": 0.5232456140350877,
+        "halfS": 116.57142857142857,
+        "seen": 0.7744883040935673
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6586928005814084,
+        "max": 1.419078245353262,
+        "final": 0.430348804781039,
+        "lostTicks": 4665
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113120,
+      "coverage": 0.12679597701149425,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.870159265978109,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.4788,
+      "area": {
+        "flown": 0.096125,
+        "footprint": 0.4154349999999999
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.35960847701149434,
+        "halfS": null,
+        "seen": 0.42169540229885055
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.3351878430082362,
+        "max": 2.667210170196972,
+        "final": 2.557080864125921,
+        "lostTicks": 4745
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113121,
+      "coverage": 0.05571847507331378,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 1.5046195541620637,
+      "halfS": null,
+      "steps": 902,
+      "footprint": 0.2427,
+      "area": {
+        "flown": 0.05225999999999999,
+        "footprint": 0.23520000000000008
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.20967741935483866,
+        "halfS": null,
+        "seen": 0.21737536656891496
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.2147693123627355,
+        "max": 0.5574925475844132,
+        "final": 0.49964565592249843,
+        "lostTicks": 802
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113122,
+      "coverage": 0.1141826923076923,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.904536305799793,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.3582,
+      "area": {
+        "flown": 0.08509000000000001,
+        "footprint": 0.33182500000000004
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.3245592948717949,
+        "halfS": null,
+        "seen": 0.3505608974358974
+      },
+      "returned": false,
+      "drift": {
+        "mean": 2.00684638445436,
+        "max": 4.721905665994784,
+        "final": 4.580630043102471,
+        "lostTicks": 4724
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113123,
+      "coverage": 0.03275109170305677,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.9883086391678639,
+      "halfS": null,
+      "steps": 597,
+      "footprint": 0.1961,
+      "area": {
+        "flown": 0.031575000000000006,
+        "footprint": 0.19213499999999994
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.1531113537117903,
+        "halfS": null,
+        "seen": 0.15756914119359533
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.653567583652937,
+        "max": 1.548288254446679,
+        "final": 1.470892205801383,
+        "lostTicks": 552
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113124,
+      "coverage": 0.18169398907103826,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.829432302848915,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.4901,
+      "area": {
+        "flown": 0.11274000000000002,
+        "footprint": 0.378285
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4774590163934426,
+        "area": 0.35268101092896176,
+        "halfS": null,
+        "seen": 0.4774590163934426
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.7282797613135105,
+        "max": 1.6297212493127815,
+        "final": 0.08931285302153613,
+        "lostTicks": 1484
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113125,
+      "coverage": 0.11955040871934605,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 7.844251792326142,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.4322,
+      "area": {
+        "flown": 0.09004,
+        "footprint": 0.38275
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.3519754768392371,
+        "halfS": null,
+        "seen": 0.40224795640326977
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.4930644789903043,
+        "max": 3.638465680554112,
+        "final": 3.4387201833798833,
+        "lostTicks": 4748
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113126,
+      "coverage": 0.09954604409857327,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 3.152991449933349,
+      "halfS": null,
+      "steps": 1912,
+      "footprint": 0.4115,
+      "area": {
+        "flown": 0.08321999999999999,
+        "footprint": 0.3560450000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.3282101167315176,
+        "halfS": null,
+        "seen": 0.3829442282749676
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.5412833468934983,
+        "max": 1.0374620937352843,
+        "final": 0.4479669113784794,
+        "lostTicks": 304
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113127,
+      "coverage": 0.10708841463414634,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 3.041970952678068,
+      "halfS": null,
+      "steps": 1799,
+      "footprint": 0.4398,
+      "area": {
+        "flown": 0.09179499999999999,
+        "footprint": 0.399055
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.35232469512195114,
+        "halfS": null,
+        "seen": 0.39291158536585363
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.47774643276799794,
+        "max": 0.7424580176392043,
+        "final": 0.7424580176392043,
+        "lostTicks": 1744
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113128,
+      "coverage": 0.030405405405405407,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.7250422938375872,
+      "halfS": null,
+      "steps": 444,
+      "footprint": 0.1677,
+      "area": {
+        "flown": 0.029534999999999995,
+        "footprint": 0.16533499999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.15945945945945955,
+        "halfS": null,
+        "seen": 0.16216216216216217
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.1843170551722416,
+        "max": 0.27535556893205165,
+        "final": 0.23472115087044612,
+        "lostTicks": 5
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113129,
+      "coverage": 0.1919945725915875,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 7.991231536135645,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.5204,
+      "area": {
+        "flown": 0.11971000000000001,
+        "footprint": 0.40741500000000014
+      },
+      "footprintHalfS": 163.53161592505853,
+      "camera": {
+        "footprint": 0.5084803256445047,
+        "area": 0.37662822252374484,
+        "halfS": 234.64285714285714,
+        "seen": 0.5084803256445047
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.3944968828031167,
+        "max": 0.9931326065368118,
+        "final": 0.10984221565712002,
+        "lostTicks": 2717
+      }
+    },
+    {
+      "task": "tof-long-quad",
+      "seed": 113130,
+      "coverage": 0.14786585365853658,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 7.853750594499386,
+      "halfS": null,
+      "steps": 4800,
+      "footprint": 0.4874,
+      "area": {
+        "flown": 0.10171999999999999,
+        "footprint": 0.38573500000000005
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.3561166158536585,
+        "halfS": null,
+        "seen": 0.4573170731707317
+      },
+      "returned": false,
+      "drift": {
+        "mean": 2.263372706554818,
+        "max": 5.088857732235018,
+        "final": 3.5979624100957732,
+        "lostTicks": 4612
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113201,
+      "coverage": 0.10968660968660969,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.9479884305558324,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4783,
+      "area": {
+        "flown": 0.06883999999999998,
+        "footprint": 0.34243999999999997
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.46652421652421655,
+        "area": 0.30681980056980057,
+        "halfS": null,
+        "seen": 0.46652421652421655
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.7597282660370761,
+        "max": 1.374994649600626,
+        "final": 0.15072198488917835,
+        "lostTicks": 2088
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113202,
+      "coverage": 0.12552301255230125,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8971443771720065,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4449,
+      "area": {
+        "flown": 0.07394500000000001,
+        "footprint": 0.317315
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4215481171548117,
+        "area": 0.2786087866108786,
+        "halfS": null,
+        "seen": 0.4215481171548117
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6385502196501038,
+        "max": 1.307824248053435,
+        "final": 0.33174815465994983,
+        "lostTicks": 2114
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113203,
+      "coverage": 0.1212797619047619,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8567135389510794,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4275,
+      "area": {
+        "flown": 0.07403,
+        "footprint": 0.30273000000000005
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4174107142857143,
+        "area": 0.280859375,
+        "halfS": null,
+        "seen": 0.4174107142857143
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.7363876627429593,
+        "max": 1.493518400870256,
+        "final": 0.20956572702778656,
+        "lostTicks": 375
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113204,
+      "coverage": 0.09434713375796179,
+      "collisions": 2,
+      "crashed": true,
+      "energyWh": 3.0443863764945984,
+      "halfS": null,
+      "steps": 1864,
+      "footprint": 0.3615,
+      "area": {
+        "flown": 0.06528,
+        "footprint": 0.2950600000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.25238853503184705,
+        "halfS": null,
+        "seen": 0.32046178343949044
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.3625539318167793,
+        "max": 0.8619450258963828,
+        "final": 0.5910092107189387,
+        "lostTicks": 1720
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113205,
+      "coverage": 0.1049168975069252,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8558763247290844,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3757,
+      "area": {
+        "flown": 0.062325,
+        "footprint": 0.256645
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.34729916897506924,
+        "area": 0.2263157894736842,
+        "halfS": null,
+        "seen": 0.34729916897506924
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.28549479177709675,
+        "max": 0.6610732134597089,
+        "final": 0.2215251260156372,
+        "lostTicks": 2345
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113206,
+      "coverage": 0.016544117647058824,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.39697929336464777,
+      "halfS": null,
+      "steps": 244,
+      "footprint": 0.1294,
+      "area": {
+        "flown": 0.016065000000000006,
+        "footprint": 0.12717499999999998
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.10224264705882355,
+        "halfS": null,
+        "seen": 0.10441176470588236
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.529546649758596,
+        "max": 0.8102406555209485,
+        "final": 0.7941161921040853,
+        "lostTicks": 0
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113207,
+      "coverage": 0.03741496598639456,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.8789711465867024,
+      "halfS": null,
+      "steps": 524,
+      "footprint": 0.1926,
+      "area": {
+        "flown": 0.03423999999999999,
+        "footprint": 0.18246000000000007
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.15484693877551015,
+        "halfS": null,
+        "seen": 0.1649659863945578
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.3503712972995006,
+        "max": 0.6564735737429621,
+        "final": 0.6220294292816811,
+        "lostTicks": 470
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113208,
+      "coverage": 0.11160714285714286,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.836008033246132,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4602,
+      "area": {
+        "flown": 0.07063,
+        "footprint": 0.35361000000000004
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4348958333333333,
+        "area": 0.3214657738095238,
+        "halfS": null,
+        "seen": 0.4348958333333333
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.39035850686106005,
+        "max": 0.8649722106488088,
+        "final": 0.33756999476189053,
+        "lostTicks": 2349
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113209,
+      "coverage": 0.09672619047619048,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8767478723591657,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3534,
+      "area": {
+        "flown": 0.065195,
+        "footprint": 0.29277499999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3430059523809524,
+        "area": 0.26478794642857145,
+        "halfS": null,
+        "seen": 0.3430059523809524
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.9541954353104766,
+        "max": 1.835216641601445,
+        "final": 0.17408114401804434,
+        "lostTicks": 1295
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113210,
+      "coverage": 0.06576923076923077,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 2.328984440361367,
+      "halfS": null,
+      "steps": 1415,
+      "footprint": 0.2835,
+      "area": {
+        "flown": 0.054055,
+        "footprint": 0.25483
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.23909615384615385,
+        "halfS": null,
+        "seen": 0.2684615384615385
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.4266052955660595,
+        "max": 2.1012464814648513,
+        "final": 1.8938212786024906,
+        "lostTicks": 1360
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113211,
+      "coverage": 0.03489159891598916,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.9207783366501091,
+      "halfS": null,
+      "steps": 557,
+      "footprint": 0.2378,
+      "area": {
+        "flown": 0.031509999999999996,
+        "footprint": 0.22118500000000002
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.18572154471544713,
+        "halfS": null,
+        "seen": 0.20155826558265583
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.32933324670162506,
+        "max": 0.5686955971561434,
+        "final": 0.5602953213570824,
+        "lostTicks": 508
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113212,
+      "coverage": 0.09876543209876543,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8825295722666486,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3492,
+      "area": {
+        "flown": 0.06777000000000001,
+        "footprint": 0.2955649999999999
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.34066358024691357,
+        "area": 0.2731095679012346,
+        "halfS": null,
+        "seen": 0.34066358024691357
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.9720725017927627,
+        "max": 2.0530507467215755,
+        "final": 0.22250326225959727,
+        "lostTicks": 1680
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113213,
+      "coverage": 0.04358108108108108,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 1.4693822686794393,
+      "halfS": null,
+      "steps": 888,
+      "footprint": 0.1932,
+      "area": {
+        "flown": 0.03661499999999999,
+        "footprint": 0.17370000000000002
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.13591216216216223,
+        "halfS": null,
+        "seen": 0.15743243243243243
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.48199352062660794,
+        "max": 0.8313755975382091,
+        "final": 0.4295879087810257,
+        "lostTicks": 737
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113214,
+      "coverage": 0.09618380062305296,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.910353574795025,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3431,
+      "area": {
+        "flown": 0.065405,
+        "footprint": 0.27677
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.33216510903426794,
+        "area": 0.2542250778816199,
+        "halfS": null,
+        "seen": 0.33216510903426794
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6477410457211881,
+        "max": 1.251686753313779,
+        "final": 0.1554497568727551,
+        "lostTicks": 803
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113215,
+      "coverage": 0.0858160621761658,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.918916237885575,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.2477,
+      "area": {
+        "flown": 0.055625000000000015,
+        "footprint": 0.220465
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.23996113989637305,
+        "area": 0.20090673575129533,
+        "halfS": null,
+        "seen": 0.23996113989637305
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6834760582037221,
+        "max": 2.197991350556976,
+        "final": 0.23511458563709356,
+        "lostTicks": 836
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113216,
+      "coverage": 0.09933035714285714,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.803044400459802,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4449,
+      "area": {
+        "flown": 0.06702,
+        "footprint": 0.34720500000000004
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4211309523809524,
+        "area": 0.30686383928571426,
+        "halfS": null,
+        "seen": 0.4211309523809524
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.8208700296179914,
+        "max": 1.1704835038196009,
+        "final": 0.8538522172720404,
+        "lostTicks": 2344
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113217,
+      "coverage": 0.08519553072625698,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 2.8273720253802455,
+      "halfS": null,
+      "steps": 1709,
+      "footprint": 0.287,
+      "area": {
+        "flown": 0.058814999999999985,
+        "footprint": 0.23686499999999996
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.22726955307262572,
+        "halfS": null,
+        "seen": 0.2810754189944134
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.5646314399506227,
+        "max": 1.8599615442987547,
+        "final": 0.3688724819340685,
+        "lostTicks": 1657
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113218,
+      "coverage": 0.10450268817204302,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.848534941242979,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4563,
+      "area": {
+        "flown": 0.062795,
+        "footprint": 0.30811999999999995
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4368279569892473,
+        "area": 0.2931115591397849,
+        "halfS": null,
+        "seen": 0.4368279569892473
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.7455760503562646,
+        "max": 1.1735153403069662,
+        "final": 0.9441470580205371,
+        "lostTicks": 2353
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113219,
+      "coverage": 0.10518292682926829,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8401687049592033,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3975,
+      "area": {
+        "flown": 0.06915999999999999,
+        "footprint": 0.29104
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.38871951219512196,
+        "area": 0.2783727134146341,
+        "halfS": null,
+        "seen": 0.38871951219512196
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5211822785749867,
+        "max": 1.2844354977222578,
+        "final": 0.13255448387779817,
+        "lostTicks": 1422
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113220,
+      "coverage": 0.10132311977715877,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.960565121528663,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3809,
+      "area": {
+        "flown": 0.06526499999999999,
+        "footprint": 0.285715
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.36629526462395545,
+        "area": 0.27228412256267415,
+        "halfS": null,
+        "seen": 0.36629526462395545
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.0533980243047025,
+        "max": 1.866949400647514,
+        "final": 0.7444361662418022,
+        "lostTicks": 2260
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113221,
+      "coverage": 0.01203416149068323,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.283137542872332,
+      "halfS": null,
+      "steps": 168,
+      "footprint": 0.099,
+      "area": {
+        "flown": 0.011865000000000004,
+        "footprint": 0.09868999999999999
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.07420419254658384,
+        "halfS": null,
+        "seen": 0.07453416149068323
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.062074067438465455,
+        "max": 0.13562362115600216,
+        "final": 0.08661493685378772,
+        "lostTicks": 116
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113222,
+      "coverage": 0.10893854748603352,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.8390759987333603,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4434,
+      "area": {
+        "flown": 0.06548000000000001,
+        "footprint": 0.30155000000000004
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4231843575418994,
+        "area": 0.2755935754189944,
+        "halfS": null,
+        "seen": 0.4231843575418994
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.34379602291704275,
+        "max": 0.9071681384069916,
+        "final": 0.10205461215592254,
+        "lostTicks": 1123
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113223,
+      "coverage": 0.0053104575163398695,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.12012933572663767,
+      "halfS": null,
+      "steps": 70,
+      "footprint": 0.0474,
+      "area": {
+        "flown": 0.0053,
+        "footprint": 0.0474
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.036764705882352935,
+        "halfS": null,
+        "seen": 0.03676470588235294
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.1609833042293419,
+        "max": 0.20594700206461575,
+        "final": 0.13384176010651028,
+        "lostTicks": 13
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113224,
+      "coverage": 0.03418803418803419,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 1.0131530721776112,
+      "halfS": null,
+      "steps": 612,
+      "footprint": 0.1905,
+      "area": {
+        "flown": 0.03129,
+        "footprint": 0.17969500000000008
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.15534188034188037,
+        "halfS": null,
+        "seen": 0.16631054131054132
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.8215866776850679,
+        "max": 1.3890827802461283,
+        "final": 0.7068010560334864,
+        "lostTicks": 568
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113225,
+      "coverage": 0.10163710777626193,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 3.890836182268589,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3745,
+      "area": {
+        "flown": 0.06622499999999999,
+        "footprint": 0.28302
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3581173260572988,
+        "area": 0.2488403819918144,
+        "halfS": null,
+        "seen": 0.3581173260572988
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5213365393822688,
+        "max": 1.1866858598936652,
+        "final": 0.09845074302684248,
+        "lostTicks": 811
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113226,
+      "coverage": 0.11593655589123868,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.899469548772768,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4505,
+      "area": {
+        "flown": 0.07146999999999999,
+        "footprint": 0.34793
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.40370090634441086,
+        "area": 0.3012839879154079,
+        "halfS": null,
+        "seen": 0.40370090634441086
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.26990864044702595,
+        "max": 0.5224070384032458,
+        "final": 0.13159599112665454,
+        "lostTicks": 1924
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113227,
+      "coverage": 0.10227272727272728,
+      "collisions": 1,
+      "crashed": false,
+      "energyWh": 3.927687431163336,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3402,
+      "area": {
+        "flown": 0.06155500000000001,
+        "footprint": 0.238645
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3303030303030303,
+        "area": 0.22236742424242423,
+        "halfS": null,
+        "seen": 0.3303030303030303
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.17583627588344347,
+        "max": 0.6300004568212545,
+        "final": 0.19819813218009374,
+        "lostTicks": 921
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113228,
+      "coverage": 0.11743515850144093,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.824821266553,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.4683,
+      "area": {
+        "flown": 0.07503,
+        "footprint": 0.35481
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4510086455331412,
+        "area": 0.32082132564841503,
+        "halfS": null,
+        "seen": 0.4510086455331412
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5492301442280216,
+        "max": 1.2297533085879773,
+        "final": 0.10668817123357517,
+        "lostTicks": 645
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113229,
+      "coverage": 0.1137005649717514,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.922540017580165,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.3958,
+      "area": {
+        "flown": 0.06653999999999999,
+        "footprint": 0.29964500000000005
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3728813559322034,
+        "area": 0.25642655367231637,
+        "halfS": null,
+        "seen": 0.3728813559322034
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.157517663986417,
+        "max": 1.742400414456517,
+        "final": 1.1614602880491767,
+        "lostTicks": 2343
+      }
+    },
+    {
+      "task": "tof-wind-quad",
+      "seed": 113230,
+      "coverage": 0.03498427672955975,
+      "collisions": 2,
+      "crashed": true,
+      "energyWh": 1.0454690885484186,
+      "halfS": null,
+      "steps": 620,
+      "footprint": 0.1537,
+      "area": {
+        "flown": 0.03183000000000002,
+        "footprint": 0.148295
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.11014150943396231,
+        "halfS": null,
+        "seen": 0.11595911949685535
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.46607564509285415,
+        "max": 0.808568365352431,
+        "final": 0.5191316158929853,
+        "lostTicks": 564
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113301,
+      "coverage": 0.1324404761904762,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.277377925793708,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6027,
+      "area": {
+        "flown": 0.08972500000000003,
+        "footprint": 0.5090050000000002
+      },
+      "footprintHalfS": 12.892703862660944,
+      "camera": {
+        "footprint": 0.5505952380952381,
+        "area": 0.44590773809523815,
+        "halfS": 17.375,
+        "seen": 0.5505952380952381
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.2995738594467738,
+        "max": 0.9380444258737378,
+        "final": 0.23548882122545492,
+        "lostTicks": 208
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113302,
+      "coverage": 0.2196969696969697,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3168641596588406,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9981,
+      "area": {
+        "flown": 0.13769,
+        "footprint": 0.7855100000000002
+      },
+      "footprintHalfS": 5.849035187287174,
+      "camera": {
+        "footprint": 0.8768939393939394,
+        "area": 0.6177083333333333,
+        "halfS": 15.032258064516128,
+        "seen": 0.8768939393939394
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.36964566418014355,
+        "max": 0.8204541066702139,
+        "final": 0.09939857492823784,
+        "lostTicks": 425
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113303,
+      "coverage": 0.17229729729729729,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2733166667629827,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.723,
+      "area": {
+        "flown": 0.11106999999999997,
+        "footprint": 0.6325200000000002
+      },
+      "footprintHalfS": 7.13886606409203,
+      "camera": {
+        "footprint": 0.706081081081081,
+        "area": 0.5820101351351351,
+        "halfS": 10.75,
+        "seen": 0.706081081081081
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5568777599120434,
+        "max": 0.9317707458676204,
+        "final": 0.6549619848427117,
+        "lostTicks": 752
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113304,
+      "coverage": 0.13736263736263737,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2950590648718168,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6717,
+      "area": {
+        "flown": 0.090735,
+        "footprint": 0.573225
+      },
+      "footprintHalfS": 10,
+      "camera": {
+        "footprint": 0.6346153846153846,
+        "area": 0.46291208791208793,
+        "halfS": 22,
+        "seen": 0.6346153846153846
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6080653657369158,
+        "max": 1.157346185113608,
+        "final": 1.157346185113608,
+        "lostTicks": 750
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113305,
+      "coverage": 0.22678571428571428,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2980189013223256,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9768,
+      "area": {
+        "flown": 0.137685,
+        "footprint": 0.7151799999999999
+      },
+      "footprintHalfS": 9.94321766561514,
+      "camera": {
+        "footprint": 0,
+        "area": 0.6066964285714285,
+        "halfS": 14.370370370370372,
+        "seen": 0.8857142857142857
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.8143720792572786,
+        "max": 2.735223934248731,
+        "final": 2.735223934248731,
+        "lostTicks": 172
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113306,
+      "coverage": 0.26136363636363635,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3174375420818312,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9905,
+      "area": {
+        "flown": 0.149815,
+        "footprint": 0.7833450000000003
+      },
+      "footprintHalfS": 6.510112359550561,
+      "camera": {
+        "footprint": 0.9621212121212122,
+        "area": 0.6359848484848486,
+        "halfS": 13.870967741935484,
+        "seen": 0.9621212121212122
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5208595591130054,
+        "max": 0.9521399009657047,
+        "final": 0.944426057408098,
+        "lostTicks": 755
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113307,
+      "coverage": 0.1875,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2916483883698602,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9802,
+      "area": {
+        "flown": 0.114555,
+        "footprint": 0.714255
+      },
+      "footprintHalfS": 11.292349726775956,
+      "camera": {
+        "footprint": 0.9359756097560976,
+        "area": 0.6205030487804877,
+        "halfS": 16.28,
+        "seen": 0.9359756097560976
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.7370757396827252,
+        "max": 1.3898015519524767,
+        "final": 0.9156788535612521,
+        "lostTicks": 290
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113308,
+      "coverage": 0.125,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2938395279552581,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7213,
+      "area": {
+        "flown": 0.08183499999999999,
+        "footprint": 0.5503399999999998
+      },
+      "footprintHalfS": 16.622222222222224,
+      "camera": {
+        "footprint": 0,
+        "area": 0.5041385135135136,
+        "halfS": 17.466666666666665,
+        "seen": 0.6807432432432432
+      },
+      "returned": false,
+      "drift": {
+        "mean": 1.1784213628354154,
+        "max": 2.0845246516292315,
+        "final": 1.9555349853686648,
+        "lostTicks": 746
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113309,
+      "coverage": 0.17261904761904762,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.301471140092919,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.747,
+      "area": {
+        "flown": 0.09962499999999999,
+        "footprint": 0.5441149999999999
+      },
+      "footprintHalfS": 17.537467700258397,
+      "camera": {
+        "footprint": 0.7113095238095238,
+        "area": 0.4694196428571429,
+        "halfS": 21.25581395348837,
+        "seen": 0.7113095238095238
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.857633370412633,
+        "max": 2.1382213289484375,
+        "final": 0.11205874737149031,
+        "lostTicks": 39
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113310,
+      "coverage": 0.0260989010989011,
+      "collisions": 1,
+      "crashed": true,
+      "energyWh": 0.28288284222861215,
+      "halfS": null,
+      "steps": 129,
+      "footprint": 0.3255,
+      "area": {
+        "flown": 0.024520000000000007,
+        "footprint": 0.32001499999999994
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0,
+        "area": 0.1983516483516484,
+        "halfS": null,
+        "seen": 0.20604395604395603
+      },
+      "returned": false,
+      "drift": {
+        "mean": 0.29494868593742646,
+        "max": 0.5389111780971501,
+        "final": 0.5389111780971501,
+        "lostTicks": 71
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113311,
+      "coverage": 0.23674242424242425,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3030426845823204,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9962,
+      "area": {
+        "flown": 0.14232999999999998,
+        "footprint": 0.764385
+      },
+      "footprintHalfS": 9.118012422360248,
+      "camera": {
+        "footprint": 0.9696969696969697,
+        "area": 0.6983901515151514,
+        "halfS": 10.76923076923077,
+        "seen": 0.9696969696969697
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.2994370739066489,
+        "max": 0.5855393758193306,
+        "final": 0.09354106321285777,
+        "lostTicks": 0
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113312,
+      "coverage": 0.15033783783783783,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2658931580678316,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7551,
+      "area": {
+        "flown": 0.10404500000000001,
+        "footprint": 0.6502550000000002
+      },
+      "footprintHalfS": 7.567010309278352,
+      "camera": {
+        "footprint": 0.722972972972973,
+        "area": 0.591722972972973,
+        "halfS": 9.333333333333334,
+        "seen": 0.722972972972973
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.3889947376691152,
+        "max": 0.9128604844777103,
+        "final": 0.86513644375046,
+        "lostTicks": 753
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113313,
+      "coverage": 0.18074324324324326,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3045893513903453,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8581,
+      "area": {
+        "flown": 0.10902000000000003,
+        "footprint": 0.6736500000000001
+      },
+      "footprintHalfS": 12.419847328244275,
+      "camera": {
+        "footprint": 0.839527027027027,
+        "area": 0.6392736486486484,
+        "halfS": 12.631578947368421,
+        "seen": 0.839527027027027
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.4412411120495372,
+        "max": 0.8235920432441179,
+        "final": 0.6535556917050975,
+        "lostTicks": 747
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113314,
+      "coverage": 0.1323529411764706,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2664281604093717,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7059,
+      "area": {
+        "flown": 0.09060000000000001,
+        "footprint": 0.6027199999999999
+      },
+      "footprintHalfS": 8.364760432766614,
+      "camera": {
+        "footprint": 0.538235294117647,
+        "area": 0.44948529411764715,
+        "halfS": 17.400000000000002,
+        "seen": 0.538235294117647
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.1184533355261266,
+        "max": 2.1691029208649972,
+        "final": 0.17653580918176173,
+        "lostTicks": 508
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113315,
+      "coverage": 0.15548780487804878,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2751254210258978,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.625,
+      "area": {
+        "flown": 0.100075,
+        "footprint": 0.478275
+      },
+      "footprintHalfS": 19.419491525423727,
+      "camera": {
+        "footprint": 0.6158536585365854,
+        "area": 0.4495426829268293,
+        "halfS": 19.806451612903228,
+        "seen": 0.6158536585365854
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6163163215259548,
+        "max": 1.2919551684921051,
+        "final": 0.2594467680697163,
+        "lostTicks": 0
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113316,
+      "coverage": 0.17229729729729729,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2888915255856102,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7078,
+      "area": {
+        "flown": 0.11401999999999998,
+        "footprint": 0.6167149999999999
+      },
+      "footprintHalfS": 7.539162112932605,
+      "camera": {
+        "footprint": 0.6385135135135135,
+        "area": 0.5140202702702703,
+        "halfS": 16.666666666666668,
+        "seen": 0.6385135135135135
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.4631015544654171,
+        "max": 1.3981972325643703,
+        "final": 1.1921897521181342,
+        "lostTicks": 751
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113317,
+      "coverage": 0.2178030303030303,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3097711200076347,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9848,
+      "area": {
+        "flown": 0.11951,
+        "footprint": 0.700955
+      },
+      "footprintHalfS": 7.623762376237622,
+      "camera": {
+        "footprint": 0.8693181818181818,
+        "area": 0.5218749999999999,
+        "halfS": 20.074074074074073,
+        "seen": 0.8693181818181818
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.172883842700875,
+        "max": 1.9342000038076526,
+        "final": 1.7583609599174286,
+        "lostTicks": 748
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113318,
+      "coverage": 0.1856060606060606,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.258581226602673,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7936,
+      "area": {
+        "flown": 0.122065,
+        "footprint": 0.6646049999999999
+      },
+      "footprintHalfS": 7.7191129883843725,
+      "camera": {
+        "footprint": 0.7329545454545454,
+        "area": 0.5421401515151515,
+        "halfS": 13.906976744186046,
+        "seen": 0.7329545454545454
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.34279155052602484,
+        "max": 0.5408960353694415,
+        "final": 0.29309311901580787,
+        "lostTicks": 0
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113319,
+      "coverage": 0.14864864864864866,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3060639072882356,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6757,
+      "area": {
+        "flown": 0.10108500000000001,
+        "footprint": 0.5789599999999998
+      },
+      "footprintHalfS": 9.5136,
+      "camera": {
+        "footprint": 0.5591216216216216,
+        "area": 0.47440878378378376,
+        "halfS": 17.500000000000007,
+        "seen": 0.5591216216216216
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.4313997954099213,
+        "max": 2.0742154700429754,
+        "final": 1.629072455204825,
+        "lostTicks": 743
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113320,
+      "coverage": 0.1856060606060606,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2708913242178388,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7386,
+      "area": {
+        "flown": 0.129545,
+        "footprint": 0.62708
+      },
+      "footprintHalfS": 10.460704607046072,
+      "camera": {
+        "footprint": 0.7329545454545454,
+        "area": 0.5583333333333332,
+        "halfS": 13.586206896551724,
+        "seen": 0.7329545454545454
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.280601879622032,
+        "max": 0.45184878202906564,
+        "final": 0.07090311205797872,
+        "lostTicks": 0
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113321,
+      "coverage": 0.21232876712328766,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3184687353906104,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9521,
+      "area": {
+        "flown": 0.11867000000000001,
+        "footprint": 0.67981
+      },
+      "footprintHalfS": 11.741580756013745,
+      "camera": {
+        "footprint": 0.898972602739726,
+        "area": 0.6160102739726027,
+        "halfS": 14.210526315789474,
+        "seen": 0.898972602739726
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.0804716490590338,
+        "max": 1.9678038517662877,
+        "final": 1.819941318882972,
+        "lostTicks": 748
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113322,
+      "coverage": 0.11897590361445783,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.30821989731897,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6295,
+      "area": {
+        "flown": 0.07944,
+        "footprint": 0.5262
+      },
+      "footprintHalfS": 14.14760147601476,
+      "camera": {
+        "footprint": 0.5557228915662651,
+        "area": 0.40609939759036146,
+        "halfS": 30.666666666666668,
+        "seen": 0.5557228915662651
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6736843503577131,
+        "max": 1.6030524964204296,
+        "final": 0.10099829484579421,
+        "lostTicks": 476
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113323,
+      "coverage": 0.17736486486486486,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3197088106447425,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8024,
+      "area": {
+        "flown": 0.111995,
+        "footprint": 0.63411
+      },
+      "footprintHalfS": 12,
+      "camera": {
+        "footprint": 0.7652027027027027,
+        "area": 0.5893581081081082,
+        "halfS": 13.583333333333334,
+        "seen": 0.7652027027027027
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6309863735946454,
+        "max": 1.4406738261926813,
+        "final": 0.49345031968134423,
+        "lostTicks": 750
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113324,
+      "coverage": 0.16385135135135134,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2898946202683812,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7213,
+      "area": {
+        "flown": 0.10566499999999998,
+        "footprint": 0.5872299999999998
+      },
+      "footprintHalfS": 11.474852071005918,
+      "camera": {
+        "footprint": 0.668918918918919,
+        "area": 0.4692567567567568,
+        "halfS": 22.7,
+        "seen": 0.668918918918919
+      },
+      "returned": true,
+      "drift": {
+        "mean": 1.102998660167834,
+        "max": 1.785905218830431,
+        "final": 1.0779702717568649,
+        "lostTicks": 743
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113325,
+      "coverage": 0.1891891891891892,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2918006834121563,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8007,
+      "area": {
+        "flown": 0.119675,
+        "footprint": 0.6147049999999998
+      },
+      "footprintHalfS": 16.030035335689046,
+      "camera": {
+        "footprint": 0.7550675675675675,
+        "area": 0.5331081081081083,
+        "halfS": 17.451612903225808,
+        "seen": 0.7550675675675675
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5101127895756813,
+        "max": 0.9331958830734011,
+        "final": 0.2013353680150314,
+        "lostTicks": 659
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113326,
+      "coverage": 0.23295454545454544,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3070798492387599,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9943,
+      "area": {
+        "flown": 0.132575,
+        "footprint": 0.7613449999999998
+      },
+      "footprintHalfS": 8.261467889908255,
+      "camera": {
+        "footprint": 0.9564393939393939,
+        "area": 0.6752840909090911,
+        "halfS": 14.377358490566037,
+        "seen": 0.9564393939393939
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.2507984001965443,
+        "max": 0.674534960304764,
+        "final": 0.18046196766642233,
+        "lostTicks": 597
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113327,
+      "coverage": 0.15104166666666666,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.306111139313664,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6992,
+      "area": {
+        "flown": 0.094525,
+        "footprint": 0.5261099999999999
+      },
+      "footprintHalfS": 16.18705035971223,
+      "camera": {
+        "footprint": 0.6145833333333334,
+        "area": 0.4234375,
+        "halfS": 21.728813559322035,
+        "seen": 0.6145833333333334
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.5991341939118516,
+        "max": 1.3438864441673162,
+        "final": 0.1285672472285484,
+        "lostTicks": 556
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113328,
+      "coverage": 0.1527777777777778,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2863328043489275,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6639,
+      "area": {
+        "flown": 0.09653,
+        "footprint": 0.49952500000000005
+      },
+      "footprintHalfS": 17.481795088907706,
+      "camera": {
+        "footprint": 0.6555555555555556,
+        "area": 0.47972222222222227,
+        "halfS": 17.833333333333336,
+        "seen": 0.6555555555555556
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.28992337171994637,
+        "max": 1.2566745046441745,
+        "final": 0.2827180634078224,
+        "lostTicks": 350
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113329,
+      "coverage": 0.15625,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2911539563764038,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8736,
+      "area": {
+        "flown": 0.098795,
+        "footprint": 0.6830799999999999
+      },
+      "footprintHalfS": 11.553133514986378,
+      "camera": {
+        "footprint": 0.8369565217391305,
+        "area": 0.5696331521739131,
+        "halfS": 15.674418604651162,
+        "seen": 0.8369565217391305
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.7412580738383648,
+        "max": 1.2423202109402756,
+        "final": 0.5292522765190745,
+        "lostTicks": 751
+      }
+    },
+    {
+      "task": "tof-dark-quad",
+      "seed": 113330,
+      "coverage": 0.13725490196078433,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.300912829642265,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.5404,
+      "area": {
+        "flown": 0.08890999999999999,
+        "footprint": 0.462185
+      },
+      "footprintHalfS": 24.85603112840467,
+      "camera": {
+        "footprint": 0.5171568627450981,
+        "area": 0.386764705882353,
+        "halfS": 33.422222222222224,
+        "seen": 0.5171568627450981
+      },
+      "returned": true,
+      "drift": {
+        "mean": 0.6596793584223548,
+        "max": 1.3406095002042597,
+        "final": 0.6329436595403898,
+        "lostTicks": 751
+      }
+    }
+  ]
+}

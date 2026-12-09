@@ -2,12 +2,12 @@
 
 # Drift and integrity: what a bad pose costs, and who knows when theirs has gone bad
 
-_A writeup draft of two FrontierBench results. Every flight here is simulated in frontier-fly; nothing was flown on hardware. Every number is regenerated from bench output on each docs build: the drift tables from `bench/results/hard-drift*`, the pilot board from `bench/results/hard-integrity`, the monitor study from [`integrity-dev.json`](integrity-dev.json) and [`integrity.json`](integrity.json). Scoring code: [`src/bench/drift.ts`](../src/bench/drift.ts), [`src/bench/integrity.ts`](../src/bench/integrity.ts). Full boards: [LEADERBOARD.md](LEADERBOARD.md#frontierbench-hard)._
+_A writeup draft of two FrontierBench results. Every flight here is simulated in frontier-fly; nothing was flown on hardware. Every number is regenerated from bench output on each docs build: the drift tables from `bench/results/hard-drift*`, the pilot board from `bench/results/hard-integrity`, the estimator-only monitor study from [`integrity-dev.json`](integrity-dev.json) and [`integrity.json`](integrity.json), the learned monitor from [`integrity-learned-dev.json`](integrity-learned-dev.json) and [`integrity-learned.json`](integrity-learned.json). Scoring code: [`src/bench/drift.ts`](../src/bench/drift.ts), [`src/bench/integrity.ts`](../src/bench/integrity.ts), [`src/bench/integrityModel.ts`](../src/bench/integrityModel.ts). Full boards: [LEADERBOARD.md](LEADERBOARD.md#frontierbench-hard)._
 
-- **Drift only hurts with weak ranging.** With a 90-beam lidar to 8 m, flying on the pose estimate costs no pilot more than noise. With the 24-beam, 4 m ring a light drone carries, it costs the view-first planner 29.0 points (95% interval 22.7 to 35.5), mostly in getting home.
-- **The best integrity score goes to a pilot that reports nothing.** Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, rarely loses its pose. The view-first planner, the only pilot that reports a protection level, ranks 6th of 8 at 55.7%: it sees the most of the building and loses its pose the most.
+- **Drift only hurts with weak ranging.** With a 90-beam lidar to 8 m, flying on the pose estimate costs no pilot more than noise. With the 24-beam, 4 m ring a light drone carries, it costs the view-first planner 18.2 points (95% interval 13.3 to 23.5), mostly in getting home.
 - **The estimator's own 1σ is a poor integrity signal.** On the 40 m building with the short ring it sits over the alert limit whether the pose is good or bad. When sensors fail mid-flight it stays near 0.18 m while the true error reaches 36 m, so no multiple of it flags the failure reliably.
-- **Open problem:** a monitor that catches the mid-flight failure without giving up the healthy steps. The track is scored and open to entries.
+- **A learned monitor with a stated guarantee fixes most of that.** A small network reads the estimator's internals (how many returns each sweep had and how many matched, how long since a sweep was accepted, how long the flow sensor has been silent, how far the drone has flown on dead reckoning) and predicts how far off the pose may be. Conformal risk control on 400 separate calibration flights sets its margin so that the expected share of hazardous steps is at most 2.0%, whatever the network learned. On 400 fresh test flights it scores 76.7% against 49.2% for the 1σ (+27.5 points, 95% interval +21.7 to +33.8), and 1.56% of steps were hazardous, under the 2.0% bound.
+- **The board still goes to a pilot that rarely gets lost.** With the learned monitor the view-first planner rises to 76.1%, 2nd of 8; Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, reports nothing and rarely loses its pose. The view-first planner sees the most of the building and loses its pose the most.
 
 ## 1. What flying on an estimate costs
 
@@ -18,11 +18,11 @@ A drone indoors has no GPS. On the drift tracks nothing in the pilot's loop read
 | Pilot | On its estimate | Same flights, true pose | What the estimate costs (95% CI) | Home on the estimate | Home on the truth | Mean pose error | Worst pose error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sensor-only planner, view first | **78.0%** | 78.7% | −0.7 (−2.7 to +0.7), tied | 89 of 90 | 90 of 90 | 0.19 m | 0.8 m |
-| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **63.1%** | 64.4% | −1.4 (−6.3 to +3.5), tied | 73 of 90 | 78 of 90 | 0.18 m | 0.8 m |
+| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **63.0%** | 64.4% | −1.4 (−6.3 to +3.5), tied | 73 of 90 | 78 of 90 | 0.18 m | 0.8 m |
 | Next-best-view RRT (NBVP, Bircher et al. 2016) | **55.9%** | 54.5% | +1.4 (−3.6 to +6.4), tied | 73 of 90 | 73 of 90 | 0.16 m | 0.5 m |
-| Rapid frontier (Cieslewski et al. 2017) | **55.6%** | 52.2% | +3.4 (−0.1 to +7.1), tied | 83 of 90 | 83 of 90 | 0.18 m | 1.0 m |
+| Rapid frontier (Cieslewski et al. 2017) | **55.5%** | 52.2% | +3.3 (−0.2 to +6.9), tied | 83 of 90 | 83 of 90 | 0.17 m | 1.0 m |
 | Nearest frontier (Yamauchi 1997) | **51.0%** | 50.4% | +0.5 (−4.8 to +5.9), tied | 65 of 90 | 69 of 90 | 0.17 m | 0.5 m |
-| Random walk | **44.9%** | 45.3% | −0.4 (−2.5 to +1.6), tied | 86 of 90 | 87 of 90 | 0.15 m | 1.5 m |
+| Random walk | **44.9%** | 45.3% | −0.4 (−2.6 to +1.6), tied | 86 of 90 | 87 of 90 | 0.15 m | 1.5 m |
 | Boustrophedon coverage (BA*, Viet et al. 2013) | **41.5%** | 41.2% | +0.3 (−2.5 to +2.9), tied | 82 of 90 | 87 of 90 | 0.15 m | 0.5 m |
 | Sensor-only planner + quad tracker | **36.2%** | 32.8% | +3.4 (+2.0 to +4.8) | 88 of 90 | 89 of 90 | 0.14 m | 0.4 m |
 
@@ -32,16 +32,16 @@ With a good ranging sensor the estimate costs nothing measurable. Every pilot's 
 
 | Pilot | On its estimate | Same flights, true pose | What the estimate costs (95% CI) | Home on the estimate | Home on the truth | Mean pose error | Worst pose error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Sensor-only planner, view first | **48.1%** | 77.1% | −29.0 (−35.5 to −22.7) | 77 of 120 | 118 of 120 | 0.79 m | 5.7 m |
-| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **35.4%** | 62.2% | −26.7 (−33.7 to −19.7) | 61 of 120 | 98 of 120 | 0.73 m | 8.9 m |
-| Nearest frontier (Yamauchi 1997) | **34.0%** | 46.3% | −12.3 (−19.1 to −5.4) | 65 of 120 | 94 of 120 | 0.72 m | 9.0 m |
-| Rapid frontier (Cieslewski et al. 2017) | **32.9%** | 49.5% | −16.7 (−21.9 to −11.7) | 79 of 120 | 108 of 120 | 0.70 m | 11.4 m |
-| Next-best-view RRT (NBVP, Bircher et al. 2016) | **31.4%** | 47.4% | −16.0 (−21.5 to −10.4) | 68 of 120 | 93 of 120 | 0.75 m | 12.3 m |
-| Random walk | **27.5%** | 32.6% | −5.2 (−8.5 to −2.1) | 95 of 120 | 114 of 120 | 0.58 m | 11.3 m |
-| Boustrophedon coverage (BA*, Viet et al. 2013) | **23.1%** | 29.0% | −5.9 (−9.3 to −2.7) | 83 of 120 | 108 of 120 | 0.62 m | 15.1 m |
-| Sensor-only planner + quad tracker | **15.0%** | 22.4% | −7.4 (−9.8 to −5.0) | 73 of 120 | 116 of 120 | 0.76 m | 4.4 m |
+| Sensor-only planner, view first | **58.9%** | 77.1% | −18.2 (−23.5 to −13.3) | 104 of 120 | 118 of 120 | 0.74 m | 5.0 m |
+| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **43.6%** | 62.2% | −18.6 (−25.2 to −12.4) | 81 of 120 | 98 of 120 | 0.71 m | 8.7 m |
+| Nearest frontier (Yamauchi 1997) | **38.8%** | 46.3% | −7.5 (−14.0 to −0.8) | 80 of 120 | 94 of 120 | 0.71 m | 13.2 m |
+| Rapid frontier (Cieslewski et al. 2017) | **34.6%** | 49.5% | −14.9 (−19.6 to −10.1) | 88 of 120 | 108 of 120 | 0.67 m | 13.8 m |
+| Next-best-view RRT (NBVP, Bircher et al. 2016) | **33.9%** | 47.4% | −13.5 (−18.6 to −8.5) | 78 of 120 | 93 of 120 | 0.72 m | 12.3 m |
+| Random walk | **29.8%** | 32.6% | −2.8 (−5.6 to −0.2) | 103 of 120 | 114 of 120 | 0.55 m | 9.3 m |
+| Boustrophedon coverage (BA*, Viet et al. 2013) | **25.2%** | 29.0% | −3.7 (−6.9 to −0.8) | 93 of 120 | 108 of 120 | 0.62 m | 20.5 m |
+| Sensor-only planner + quad tracker | **20.1%** | 22.4% | −2.3 (−4.2 to −0.5) | 97 of 120 | 116 of 120 | 0.75 m | 4.4 m |
 
-Here the estimate hurts. The view-first planner scores 48.1% on its estimate against 77.1% on the true pose, a cost of 29.0 points (95% interval 22.7 to 35.5). Most of it is coming home: 77 of 120 on its estimate against 118 of 120 on the truth. The cost grows with how well a pilot does on the truth: the pilots that score highest on the true pose lose the most to the estimate, and the view-first planner still leads on its estimate.
+Here the estimate hurts. The view-first planner scores 58.9% on its estimate against 77.1% on the true pose, a cost of 18.2 points (95% interval 13.3 to 23.5). Most of it is coming home: 104 of 120 on its estimate against 118 of 120 on the truth. The cost grows with how well a pilot does on the truth: the pilots that score highest on the true pose lose the most to the estimate, and the view-first planner still leads on its estimate.
 
 ## 2. Does the pilot know when it is lost?
 
@@ -56,19 +56,19 @@ A pilot that reports nothing claims a level of 0: it flies as if its pose were e
 | Pilot | Integrity score | Reports | Available | Hazardously misleading | Bad-pose steps | Bad pose flagged | Camera | Flights ended by a crash |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Boustrophedon coverage (BA*, Viet et al. 2013) | **81.5%** | Nothing (claims 0) | 92.0% | 1.05% | 1.7% | 0.0% | 55.2% | 28 of 120 |
+| Sensor-only planner, view first | **76.1%** | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | 7 of 120 |
 | Rapid frontier (Cieslewski et al. 2017) | **72.3%** | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | 36 of 120 |
 | Random walk | **66.2%** | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | 34 of 120 |
 | Nearest frontier (Yamauchi 1997) | **59.5%** | Nothing (claims 0) | 77.4% | 1.79% | 2.5% | 0.0% | 67.3% | 41 of 120 |
 | Greedy information gain (Gonzalez-Banos & Latombe 2002) | **56.9%** | Nothing (claims 0) | 77.4% | 2.05% | 2.9% | 0.0% | 73.3% | 45 of 120 |
-| Sensor-only planner, view first | **55.7%** | A protection level | 72.1% | 1.63% | 5.9% | 52.7% | 87.1% | 7 of 120 |
 | Next-best-view RRT (NBVP, Bircher et al. 2016) | **52.7%** | Nothing (claims 0) | 77.6% | 2.48% | 3.4% | 0.0% | 68.9% | 44 of 120 |
 | Sensor-only planner + quad tracker | **−7.9%** | Nothing (claims 0) | 88.3% | 9.62% | 11.2% | 0.0% | 43.0% | 33 of 120 |
 
-The view-first planner is the only pilot that reports a level, and it ranks 6th of 8 at 55.7%. Against the leader, Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, which reports nothing, the paired gap is −25.7 points (95% interval −40.0 to −12.0). The score is about the pose as flown, so it rewards a pilot that is never lost as much as one that knows when it is. The leader's pose is bad on 1.7% of steps and its camera sees 55.2% of the building; the view-first planner's is bad on 5.9% of steps and it sees 87.1%, the most of any pilot. Its monitor beats claiming nothing on the same flights by +4.9 points (95% interval −9.5 to +21.5), an interval that includes zero.
+The view-first planner is the only pilot that reports a level: since 2026-12-08 the learned monitor of section 4 (before that the estimator's 1σ, which scored 55.7% here and ranked 6th). It ranks 2nd of 8 at 76.1%. Against the leader, Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, which reports nothing, the paired gap is −5.4 points (95% interval −15.5 to +6.3). The score is about the pose as flown, so it rewards a pilot that is never lost as much as one that knows when it is. The leader's pose is bad on 1.7% of steps and its camera sees 55.2% of the building; the view-first planner's is bad on 5.9% of steps and it sees 87.1%, the most of any pilot. The flights are the same as before; only the reported level changed, and this split was scored once with the frozen, calibrated monitor.
 
-## 3. Picking the monitor, and what it misses
+## 3. Monitors that read only the estimator's health
 
-A protection level does not change how the drone flies, so every candidate monitor can be scored exactly on one set of flights ([`scripts/bench/integrity-study.ts`](../scripts/bench/integrity-study.ts)). All candidates read only the estimator's own health: its 1σ position uncertainty and its tracking state. The house monitor was picked on dev seeds 160001+, 20 per task (80 flights) and is reported on test seeds 161001+, 30 per task (120 flights), the same flights as the pilot board above.
+A protection level does not change how the drone flies, so every candidate monitor can be scored exactly on one set of flights ([`scripts/bench/integrity-study.ts`](../scripts/bench/integrity-study.ts)). All candidates read only the estimator's own health: its 1σ position uncertainty and its tracking state. The house monitor until 2026-12-08 was picked from these on dev seeds 160001+, 20 per task (80 flights) and is reported on test seeds 161001+, 30 per task (120 flights), the same flights as the pilot board above.
 
 | Monitor | Dev score | Test score | Test: available | Test: hazardously misleading | Test: bad pose flagged |
 | --- | --- | --- | --- | --- | --- |
@@ -98,13 +98,61 @@ The monitor is the weak part, and the reason is the estimator's own uncertainty.
 
 Two failure modes show up, one per hard task. On the 40 m building with the short ring, the 1σ barely moves with the true error: its median is 2.25 m when the pose is good and 2.53 m when it is bad, both over the alert limit. The monitor flags most bad steps there, but only by saying "not sure" for most of the flight: it is available 24.5% of the time. When lidar and optical flow fail mid-flight, the opposite happens. The 1σ stays at a median of 0.18 m while the true error grows to 36 m, and the estimator still says it is tracking on 48.9% of those steps. The house monitor flags 0.0% of the bad steps there, and even eight times the 1σ flags 49.1%.
 
-A monitor that reads only the estimator's health cannot see this failure, because the estimator does not see it either. The obvious next entry is a monitor with an independent check, such as lidar returns that keep disagreeing with the drone's own map, the signal the view-first planner already uses to slow down on the degraded-sensor track. It is not used here: the house monitor was picked from the estimator-only candidates above, on dev, before the test flights were scored.
+A monitor that reads only the estimator's 1σ and state cannot see this failure, because the estimator's covariance does not see it either. The sensors do: the flow sensor goes silent and a third of the lidar returns vanish. Section 4 reads that.
+
+## 4. A learned monitor with a stated guarantee
+
+**What it reads.** [`src/loc/integrity.ts`](../src/loc/integrity.ts) turns the estimator's internals into 22 numbers per step, all things the drone has: the 1σ and tracking state, the share of lidar returns in the last sweeps and how far it has fallen from the flight's best, the share the matcher used, inlier and conflict shares, the share of sweeps rejected, seconds since a sweep was accepted, metres flown on dead reckoning since then, how far and how surprisingly each accepted match moved the pose, seconds since the flow sensor last reported and its quality, the velocity filter's variance, recoveries, speed and time. Nothing reads the truth.
+
+**What it predicts.** A 32 × 32 tanh network ([`src/bench/integrityModel.ts`](../src/bench/integrityModel.ts)) trained with the pinball loss to predict the 0.9 quantile of log(error + 5 cm), on 388,940 steps of 400 flights of the view-first planner (seeds 190001+, 100 per task). The protection level is exp(output + c) − 5 cm.
+
+**Where the guarantee comes from.** The offset c is set by conformal risk control (Angelopoulos, Bates, Fisch, Lei & Schuster 2024) on 400 calibration flights (seeds 191001+, never used for anything else). Each flight's loss is the share of its step budget that is hazardous: true error over the 1.5 m alert limit while the level is within it. That loss never grows with c, so with n calibration flights the smallest c with (n × mean loss + 1) / (n + 1) ≤ α gives, for a new flight drawn the same way, **expected hazardous share ≤ α = 0.02**. The guarantee needs no assumption about the network or the error distribution, only that calibration and test flights are exchangeable: the same pilot, estimator and task mix. It is marginal over flights and tasks, not per flight. The calibration flights' hazardous share at the chosen offset was 1.75%.
+
+**How it was chosen, without touching the test block.** Network settings and α were picked on 400 validation flights (the integrity dev split, extended to seeds 160001+, 100 per task), calibrating on half the flights and scoring the other half, both ways. Then the network and α were frozen and recorded in the seed ledger before a calibration or test flight was flown. On validation the pick scored 74.3% against 47.1% for the 1σ:
+
+| Monitor (validation) | Integrity score | Available | Hazardously misleading | Hazardous steps |
+| --- | --- | --- | --- | --- |
+| Always confident (level 0) | 41.0% | 97.7% | 5.67% | 6.71% |
+| 1 × the estimator’s 1σ | 47.1% | 73.4% | 2.63% | 3.18% |
+| The estimator’s 1σ, conformal, α = 0.01 (hazardous share) | 24.1% | 25.4% | 0.13% | 0.50% |
+| Learned monitor, conformal, α = 0.01 (hazardous share) | 55.9% | 59.1% | 0.32% | 0.54% |
+| The estimator’s 1σ, conformal, α = 0.02 (hazardous share) | 40.1% | 53.2% | 1.31% | 1.62% |
+| **Learned monitor, conformal, α = 0.02 (hazardous share)** (pick) | **74.3%** | 81.2% | 0.69% | 1.43% |
+| The estimator’s 1σ, conformal, α = 0.03 (hazardous share) | 44.5% | 64.7% | 2.02% | 2.39% |
+| Learned monitor, conformal, α = 0.03 (hazardous share) | 75.3% | 86.9% | 1.16% | 2.43% |
+| The estimator’s 1σ, conformal, α = 0.05 (hazardous share) | 44.4% | 82.0% | 3.76% | 4.56% |
+| Learned monitor, conformal, α = 0.05 (hazardous share) | 56.7% | 94.5% | 3.79% | 4.94% |
+| The estimator’s 1σ, conformal, α = 0.01 (miscoverage) | 0.0% | 0.0% | 0.00% | 0.00% |
+| Learned monitor, conformal, α = 0.01 (miscoverage) | 27.5% | 29.2% | 0.17% | 0.24% |
+| The estimator’s 1σ, conformal, α = 0.02 (miscoverage) | 0.0% | 0.0% | 0.00% | 0.00% |
+| Learned monitor, conformal, α = 0.02 (miscoverage) | 55.1% | 58.3% | 0.32% | 0.48% |
+| The estimator’s 1σ, conformal, α = 0.03 (miscoverage) | 36.7% | 47.1% | 1.04% | 1.40% |
+| Learned monitor, conformal, α = 0.03 (miscoverage) | 57.6% | 61.2% | 0.36% | 0.54% |
+| The estimator’s 1σ, conformal, α = 0.05 (miscoverage) | 40.3% | 57.6% | 1.73% | 2.01% |
+| Learned monitor, conformal, α = 0.05 (miscoverage) | 62.2% | 66.2% | 0.40% | 0.68% |
+
+**Test.** 400 fresh flights (seeds 192001+, 100 per task), scored once. The estimator's 1σ is shown as is and also calibrated the same way at the same α, so the comparison separates the calibration from the learning. Boustrophedon coverage (BA*, Viet et al. 2013), the board's leader, flew the same seeds:
+
+| Monitor | Integrity score | Available | Hazardously misleading | Hazardous steps (what α bounds) | Bad pose flagged | `pl-tof-large-quad` | `pl-tof-dark-quad` | `pl-failing-quad` | `pl-quad` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Always confident (level 0) | 51.5% | 97.9% | 4.64% | 5.78% | 0.0% | 32.0% | 29.9% | 44.9% | 99.0% |
+| 1 × the estimator’s 1σ (house until now) | 49.2% | 72.3% | 2.30% | 2.91% | 46.2% | 14.5% | 35.7% | 47.6% | 99.0% |
+| The estimator’s 1σ, conformally calibrated (same α) | 45.2% | 58.9% | 1.37% | 1.61% | 64.0% | 3.0% | 26.3% | 52.3% | 99.0% |
+| **Learned monitor, conformally calibrated** | **76.7%** | 83.5% | 0.69% | 1.56% | 72.8% | 65.2% | 61.1% | 81.4% | 99.0% |
+| Boustrophedon coverage (BA*, Viet et al. 2013) (claims 0) | 72.9% | 91.2% | 1.83% | 2.36% | 0.0% | 44.4% | 79.0% | 73.3% | 94.7% |
+
+- **The guarantee held.** Hazardous steps were 1.56% of the budget (95% interval 1.10% to 2.06%), against a bound of 2.0% on the expectation.
+- **It beats every estimator-only monitor.** 76.7% against 49.2% for 1 × 1σ (+27.5 points, 95% interval +21.7 to +33.8), 45.2% for the 1σ calibrated to the same guarantee (+31.5 points, 95% interval +26.8 to +36.4), and 51.5% for claiming nothing (+25.2 points, 95% interval +16.7 to +34.3). Calibration alone does not help the 1σ: to meet the bound it has to give up availability everywhere. The learning is what buys the score.
+- **It sees the mid-flight failure.** On `pl-failing-quad` it scores 81.4% against 47.6% and flags 84.4% of the bad-pose steps against 2.7%. On the 40 m building it is available 80.0% of the time and scores 65.2% against 14.5%.
+- **Against the board's leader** on the same seeds: 76.7% against 72.9% (+3.8 points, 95% interval −3.6 to +13.2, a tie).
+- **What the guarantee is not.** The level is calibrated for the alert-limit event, not as a radius: the true error was over the claimed level on 13.7% of steps. A level calibrated to cover the radius itself (loss `cover` in [`integrityModel.ts`](../src/bench/integrityModel.ts), the same bound on the share of steps with error over the level) is in the validation table: it gives up much more availability for the same α.
 
 ## Limits
 
 - Simulation only. The estimator, its sensors and their faults are frontier-fly's models; the result says how these pilots behave on these models, not how a real estimator fails.
 - One estimator. Every pilot shares [`src/loc`](../src/loc), so the integrity board compares what pilots do with the same health signal, not different estimators.
-- The house monitor was picked from twelve simple candidates on 80 dev flights. Nothing on these boards was tuned on test.
+- The estimator-only monitors were picked from twelve simple candidates on 80 dev flights; the learned monitor's settings on 400 validation flights. Nothing on these boards was tuned on test or calibration seeds.
+- The learned monitor's guarantee is for the view-first planner with this estimator on this task mix. A different pilot, estimator or task needs new calibration flights (they are cheap: 400 take about 15 minutes on four cores).
 - A crash leaves the rest of the budget unavailable, the same as an honest "not sure". On the sensor-failure task the other pilots crash in 17 to 25 of 30 flights and so are rarely confidently wrong, while the view-first planner flies on (6 of 30 crashes) with a pose it does not flag. Whether a crash should cost more than doubt is a scoring choice; at this setting, crashing never beats flagging.
 - The hazard weight (10) and time to alert (2 s) are choices, not standards. They are constants in [`src/bench/integrity.ts`](../src/bench/integrity.ts); a different weight would change the scores, and the per-step columns are published so a reader can rescore.
 
@@ -115,6 +163,16 @@ npm run bench:hard -- --track drift-hard --split test          # and again with 
 npm run bench:hard -- --track integrity --split test
 npm run bench:integrity -- --split dev                          # pick the monitor
 npm run bench:integrity -- --split test --out docs/integrity.json
+# The learned monitor (seed of flight i on task t: base + 100 t + i):
+npm run bench:integrity-data -- --base 190001 --count 100 --out train.bin       # train
+npm run bench:integrity-data -- --base 160001 --count 100 --out val.bin         # validation
+npm run bench:integrity-data -- --base 191001 --count 100 --out cal.bin         # calibration
+npm run bench:integrity-data -- --base 192001 --count 100 --out test.bin        # test
+npm run bench:integrity-data -- --base 192001 --count 100 --pilot boustrophedon --out rival.bin
+npm run bench:integrity-learn -- train --data train.bin --out src/bench/integrity-monitor.json --tau 0.9 --epochs 10
+npm run bench:integrity-learn -- validate --model src/bench/integrity-monitor.json --data val.bin --alpha 0.01,0.02,0.03,0.05 --loss hazard --out docs/integrity-learned-dev.json
+npm run bench:integrity-learn -- calibrate --model src/bench/integrity-monitor.json --data cal.bin --alpha 0.02 --loss hazard --sigma-out src/bench/integrity-sigma-calibration.json
+npm run bench:integrity-learn -- score --model src/bench/integrity-monitor.json --sigma-cal src/bench/integrity-sigma-calibration.json --data test.bin --rival rival.bin --rival-name "Boustrophedon coverage (BA*, Viet et al. 2013)" --out docs/integrity-learned.json
 npm run docs                                                    # regenerate this page
 ```
 

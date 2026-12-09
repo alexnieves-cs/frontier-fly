@@ -17,7 +17,7 @@ import { px4TeamSection } from './px4team.mjs';
 import { speedSection } from './speed.mjs';
 import { footprintSection } from './footprint.mjs';
 import { benchPair, benchSection } from './bench.mjs';
-import { integritySection } from './integrity.mjs';
+import { integritySection, learnedSection } from './integrity.mjs';
 import { scoreboard, scoreboardMarkdown } from './scoreboard.mjs';
 import { visionSection } from './vision.mjs';
 import { floorsBudgetNote, hazardsSection } from './hazards.mjs';
@@ -994,9 +994,18 @@ function readmeHeadline(study, mb, atlas, faults, tracking, mc) {
       ],
       [
         'What does the learned policy add?',
-        `On the simple airframe, more coverage: ${pct(day.coverage)} (${ci1(day.coverageCi)}) behind its lidar guard${crashed(day)}, against ${pct(cell('day', 'classical').coverage)} for the sensor-only planner, which touched nothing; alone it covers ${pct(alone.coverage)}${crashed(alone)} and ${touched(alone)} (contacts slower than ${study.crashSpeed ?? 0.5} m/s do not end a flight). On quadrotor dynamics it loses: the planner covers ${pct(quadPlanner.coverage)} with ${quadPlanner.crashes} crashes, the policy ${pct(quadPolicy.coverage)} and crashes in ${quadPolicy.crashes} of ${quadPolicy.episodes}.${qs.R_QS_SHIELD ? ` A second network trained on the quadrotor, the [quad student](docs/QUAD_STUDENT.md), flies it end to end: ${qs.R_QS_SHIELD} behind the braking shield with ${qs.R_QS_SHIELD_CRASHES} of ${qs.R_QS_N} crashed, against ${qs.R_QS_PLANNER} for the hand-built planner-only pilot and ${qs.R_QS_DEFAULT} for the default quad pilot that taught it` : ''}`,
-        `${day.episodes} hard buildings per airframe${qs.R_QS_N ? `; the quad student on ${qs.R_QS_N} report-only quad flights` : ''}`,
+        `On the simple airframe, more coverage: ${pct(day.coverage)} (${ci1(day.coverageCi)}) behind its lidar guard${crashed(day)}, against ${pct(cell('day', 'classical').coverage)} for the sensor-only planner, which touched nothing; alone it covers ${pct(alone.coverage)}${crashed(alone)} and ${touched(alone)} (contacts slower than ${study.crashSpeed ?? 0.5} m/s do not end a flight). On quadrotor dynamics this policy loses: the planner covers ${pct(quadPlanner.coverage)} with ${quadPlanner.crashes} crashes, the policy ${pct(quadPolicy.coverage)} and crashes in ${quadPolicy.crashes} of ${quadPolicy.episodes}`,
+        `${day.episodes} hard buildings per airframe`,
       ],
+      ...(qs.R_QS_SHIELD
+        ? [
+            [
+              'And a network trained on the quadrotor?',
+              `It ties the planner and trails its teacher: the [quad student](docs/QUAD_STUDENT.md) flies the quadrotor end to end, ${qs.R_QS_SHIELD} behind the braking shield with ${qs.R_QS_SHIELD_CRASHES} of ${qs.R_QS_N} crashed, against ${qs.R_QS_PLANNER} for the hand-built planner-only pilot and ${qs.R_QS_DEFAULT} for the default quad pilot that taught it`,
+              `${qs.R_QS_N} report-only quad flights, day and night`,
+            ],
+          ]
+        : []),
       [
         'Does it need light?',
         `No: it flies on lidar. With every room light off and its flashlight on it covers ${pct(night.coverage)} (guarded policy; the planner ${pct(cell('night-dark', 'classical').coverage)}). In this simulator darkness only adds 5% lidar dropout, so this checks the design, not a harder condition`,
@@ -1445,6 +1454,7 @@ const values = {
   ...footprint.values,
   ...benchSection(ROOT),
   ...integritySection(ROOT, readJson('docs/integrity-dev.json'), readJson('docs/integrity.json'), houseMonitor()),
+  ...learnedSection(readJson('docs/integrity-learned-dev.json'), readJson('docs/integrity-learned.json')),
   ...visionSection(readJson('docs/vision-detector.json'), readJson('docs/vision-bench.json')).values,
   ...localizationTables(readJson('docs/localization.json')),
   ...rl.values,

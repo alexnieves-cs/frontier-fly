@@ -21,6 +21,8 @@ export interface ScoreTrack {
   what: string;
   unit: string;
   note?: string;
+  /** Shown last under a divider; counts neither in the mean rank nor in who leads. */
+  legacy?: boolean;
   tasks: string[];
   seeds: { base: number; count: number; last: number; perTaskOffset: number };
   split: string;
@@ -31,6 +33,8 @@ export interface ScoreTrack {
 export interface ScorePilot {
   id: string;
   short: string;
+  /** What the column is, under its name: "this repo, ..." for the house pilots. */
+  tag?: string;
   name: string;
   cite?: string;
   house?: boolean;
@@ -84,12 +88,20 @@ function cellTitle(p: ScorePilot, t: ScoreTrack, c: ScoreCell): string {
   return parts.join('. ');
 }
 
-/** The board as an HTML table: tracks down the side, pilots across the top, each cell a measured score. */
+/** The line under a pilot's name: which paper it reimplements, or what it is. */
+const pilotTag = (p: ScorePilot): string => p.tag ?? (p.house ? 'this repo' : p.floor ? 'floor' : p.cite!);
+
+const crashText = (c: ScoreCell): string => (c.crashes ? `${c.crashes} crash${c.crashes === 1 ? '' : 'es'}` : '');
+
+/**
+ * The board as an HTML table (tracks down the side, pilots across the top, each cell a measured score), plus
+ * the same cells as one card per track for phones, where eight columns do not fit. CSS shows one or the other.
+ */
 export function scoreboardTable(repo: string): string {
   const { pilots, tracks, cells } = scoreboard;
   const head = pilots
     .map((p) => {
-      const tag = p.house ? 'this repo' : p.floor ? 'floor' : p.cite!;
+      const tag = pilotTag(p);
       return `<th scope="col" class="sb-pilot${p.house ? ' sb-house' : ''}${p.floor ? ' sb-floor' : ''}" title="${esc(p.name)}"><span class="sb-pilot-name">${esc(p.short)}</span><small>${esc(tag)}</small></th>`;
     })
     .join('');
@@ -100,10 +112,12 @@ export function scoreboardTable(repo: string): string {
           const c = cells[t.id]?.[p.id];
           if (!c) return '<td class="sb-cell sb-empty" title="not run on this track">—</td>';
           // The cell's shade follows its score, so the board reads as a heat map before the numbers do.
-          return `<td class="sb-cell${c.best ? ' sb-best' : ''}" style="--v:${Math.max(0, Math.min(1, c.value)).toFixed(3)}" title="${esc(cellTitle(p, t, c))}"><span class="sb-num">${pct(c.value)}</span>${c.crashes ? `<small class="sb-crash">${c.crashes} crash${c.crashes === 1 ? '' : 'es'}</small>` : ''}</td>`;
+          const best = c.best && !t.legacy;
+          return `<td class="sb-cell${best ? ' sb-best' : ''}" style="--v:${Math.max(0, Math.min(1, c.value)).toFixed(3)}" title="${esc(cellTitle(p, t, c))}"><span class="sb-num">${pct(c.value)}</span>${c.crashes ? `<small class="sb-crash">${crashText(c)}</small>` : ''}</td>`;
         })
         .join('');
-      return `<tr><th scope="row" class="sb-track"><a href="${repo}/blob/main/docs/LEADERBOARD.md" rel="noopener">${esc(t.label)}</a><span class="sb-what">${esc(t.what)}</span>${t.note ? `<span class="sb-what sb-note">${esc(t.note)}</span>` : ''}<span class="sb-seeds">${esc(seedText(t))}</span></th>${tds}</tr>`;
+      const divider = t.legacy ? `<tr class="sb-divider"><th scope="rowgroup" colspan="${pilots.length + 1}">Legacy metric, not ranked</th></tr>` : '';
+      return `${divider}<tr${t.legacy ? ' class="sb-legacy"' : ''}><th scope="row" class="sb-track"><a href="${repo}/blob/main/docs/LEADERBOARD.md" rel="noopener">${esc(t.label)}</a><span class="sb-what">${esc(t.what)}</span>${t.note ? `<span class="sb-what sb-note">${esc(t.note)}</span>` : ''}<span class="sb-seeds">${esc(seedText(t))}</span></th>${tds}</tr>`;
     })
     .join('');
   return `<div class="sb-scroll" role="region" aria-label="Scoreboard, scrolls sideways" tabindex="0">
@@ -112,5 +126,27 @@ export function scoreboardTable(repo: string): string {
         <thead><tr><th scope="col" class="sb-corner">Track</th>${head}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
-    </div>`;
+    </div>
+    ${scoreboardCards(repo)}`;
+}
+
+/** Phones: one card per track, its pilots best first, the house pilots marked. Hidden on wider screens. */
+function scoreboardCards(repo: string): string {
+  const { pilots, tracks, cells } = scoreboard;
+  const cards = tracks
+    .map((t) => {
+      const ranked = pilots
+        .map((p) => ({ p, c: cells[t.id]?.[p.id] }))
+        .filter((x): x is { p: ScorePilot; c: ScoreCell } => !!x.c)
+        .sort((a, b) => b.c.value - a.c.value);
+      const items = ranked
+        .map(({ p, c }) => {
+          const best = c.best && !t.legacy;
+          return `<li class="sbc-row${best ? ' sb-best' : ''}${p.house ? ' sb-house' : ''}${p.floor ? ' sb-floor' : ''}" title="${esc(cellTitle(p, t, c))}"><span class="sbc-name"><span class="sb-pilot-name">${esc(p.short)}</span>${p.house ? ' <small>this repo</small>' : ''}</span><span class="sbc-bar" style="--v:${Math.max(0, Math.min(1, c.value)).toFixed(3)}" aria-hidden="true"></span><span class="sb-num">${pct(c.value)}</span>${c.crashes ? `<small class="sb-crash">${crashText(c)}</small>` : ''}</li>`;
+        })
+        .join('');
+      return `<li class="sbc-card${t.legacy ? ' sb-legacy' : ''}">${t.legacy ? '<p class="sbc-divider">Legacy metric, not ranked</p>' : ''}<h3><a href="${repo}/blob/main/docs/LEADERBOARD.md" rel="noopener">${esc(t.label)}</a></h3><p class="sb-what">${esc(t.what)}</p>${t.note ? `<p class="sb-what sb-note">${esc(t.note)}</p>` : ''}<ol class="sbc-list">${items}</ol></li>`;
+    })
+    .join('');
+  return `<ul class="sb-cards" aria-label="FrontierBench scoreboard, one card per track">${cards}</ul>`;
 }

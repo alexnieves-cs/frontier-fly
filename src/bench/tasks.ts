@@ -13,6 +13,7 @@
 import type { PlanRecord, PlanSet } from '../plans';
 import type { LightingPreset } from '../sim/lighting';
 import type { DriftProfile, SensorFaults } from './drift';
+import type { DynamicParams } from './dynamic';
 
 /**
  * v2 added the real-apartments task. v3 flies under the crash rule (a contact faster than
@@ -56,6 +57,13 @@ export interface BenchTask {
   person?: boolean;
   /** Integrity task: also score the pilot's protection level against its true pose error (bench/integrity.ts). Needs `drift`. */
   integrity?: boolean;
+  /**
+   * Multi-floor task: every explorer pilot climbs with STAIR_CLIMB and flies the shared shaft search between
+   * floors (bench/baselines.ts, docs/MULTI_FLOOR.md), so the task compares exploration, not stair finding.
+   */
+  stairs?: boolean;
+  /** Dynamic-hazards task: people walking through the building and doors that shut mid-flight (bench/dynamic.ts). */
+  dynamic?: DynamicParams;
 }
 
 export const BENCH_TASKS: readonly BenchTask[] = [

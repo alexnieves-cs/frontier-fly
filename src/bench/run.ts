@@ -6,6 +6,7 @@ import { defaultEpisodeConfig, policyEpisodeLimits } from '../sim/env';
 import { lightingPreset } from '../sim/lighting';
 import { sensorFrame, type SensorFrame } from '../sim/sensorPlanner';
 import { DriftFrames, type DriftStats } from './drift';
+import { DynamicScene, type DynamicStats } from './dynamic';
 import { IntegrityMeter, type IntegrityStats } from './integrity';
 import { Overwatch, type WatchStats } from './overwatch';
 import { RNG } from '../shared/rng';
@@ -48,6 +49,8 @@ export interface BenchEpisode {
   watch?: WatchStats;
   /** Integrity tasks only: the pilot's protection levels against its true pose error (bench/integrity.ts). */
   integrity?: IntegrityStats;
+  /** Dynamic-hazard tasks only: people, doors and how close the drone came (bench/dynamic.ts). */
+  dynamic?: DynamicStats;
 }
 
 /** How close to the take-off point a return task's flight has to end, m (horizontal). */
@@ -114,6 +117,8 @@ export class BenchEpisodeRecorder {
   private start: [number, number, number] = [0, 0, 0];
   /** Overwatch tasks: the lost person and the scoring of the drone's view of them. */
   readonly overwatch: Overwatch | null;
+  /** Dynamic-hazard tasks: the people and doors that move during the flight. */
+  readonly scene: DynamicScene | null;
 
   constructor(
     private readonly env: ExplorerEnv,
@@ -121,11 +126,12 @@ export class BenchEpisodeRecorder {
     private readonly run: BenchRun,
   ) {
     const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
-    this.ctx = { speedH: task.speedH, maxSteps: cfg.maxSteps, dynamics: task.dynamics, ...(task.home ? { home: true } : {}), ...(task.person ? { person: true } : {}) };
+    this.ctx = { speedH: task.speedH, maxSteps: cfg.maxSteps, dynamics: task.dynamics, ...(task.home ? { home: true } : {}), ...(task.person ? { person: true } : {}), ...(task.stairs ? { stairs: true } : {}), ...(task.dynamic ? { dynamic: true } : {}) };
     this.obs = env.reset(spec, envSeed, cfg);
     const p0 = env.snapshot().pos;
     this.start = [p0[0], p0[1], p0[2]];
     this.overwatch = task.person ? new Overwatch(spec, run.seed, this.start) : null;
+    this.scene = task.dynamic && env.world ? new DynamicScene(env.world, spec, run.seed, this.start, task.dynamic, cfg.maxSteps) : null;
     if (this.overwatch) this.overwatch.observe(0, p0, env.snapshot().yaw);
     this.fp.start(env, spec, cfg.maxSteps);
     this.cam = task.camera ? { fp: new FootprintCoverage([FOOTPRINT_RADIUS], CAMERA_FOV), curve: new CoverageCurve(cfg.maxSteps) } : null;
@@ -167,10 +173,12 @@ export class BenchEpisodeRecorder {
       this.overwatch.observe(this.steps, snap.pos, snap.yaw);
     }
     this.over = s.done || this.steps >= this.ctx.maxSteps;
+    if (this.scene && !this.over) this.scene.advance(this.steps, this.env.snapshot().pos);
     return this.over;
   }
 
   finish(): BenchEpisode {
+    const dynamic = this.scene ? this.scene.finish() : undefined;
     const rec = this.fp.finish(this.info.coverage);
     let camera: BenchEpisode['camera'];
     let returned: boolean | undefined;
@@ -200,6 +208,7 @@ export class BenchEpisodeRecorder {
       ...(camera ? { camera } : {}),
       ...(returned === undefined ? {} : { returned }),
       ...(this.overwatch ? { watch: this.overwatch.stats(this.ctx.maxSteps) } : {}),
+      ...(dynamic ? { dynamic } : {}),
     };
   }
 

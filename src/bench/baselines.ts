@@ -3,6 +3,7 @@ import { OBS } from '../shared/constants';
 import { Climber, STAIR_CLIMB } from '../sim/climber';
 import { heuristicAction } from '../sim/heuristic';
 import { commandToAction, SensorPlanner, type SensorFrame, type SensorPlannerOptions } from '../sim/sensorPlanner';
+import { ReturnSupervisor } from './homeReturn';
 import { guardAction, QUAD_BRAKING } from '../sim/lidarSafety';
 import { OccupancyMap } from '../sim/sensorMap';
 import { waypointAction } from '../sim/waypointPilot';
@@ -16,16 +17,12 @@ import { RapidFrontierExplorer } from '../sim/explorers/rapidFrontier';
 import { WatchExplorer } from '../sim/explorers/watch';
 import { MlpPicker, type GoalPicker, type MlpWeights } from '../sim/picker';
 import LEARNED_EXPLORER from './learnedExplorer.json';
-import { HOUSE_MONITOR, MONITORS, type IntegrityMonitor } from './integrity';
+import { type IntegrityMonitor } from './integrity';
+import { learnedMonitor, type IntegrityModelFile } from './integrityModel';
+import INTEGRITY_MODEL from './integrity-monitor.json';
 import type { BenchContext, BenchPilot } from './pilot';
 
-/**
- * The return supervisor every explorer pilot shares on return tasks (BenchContext.home), so the
- * tasks compare exploration, not homing code. Every `every` steps it plans the known-free path back
- * to take-off; once that path at `speed` × the task speed, plus `reserve` seconds, no longer fits in
- * the time left, it stops the explorer and flies the sensor-only planner home.
- */
-export const HOME_RETURN = { speed: 0.9, reserve: 5, every: 10 } as const;
+export { HOME_RETURN } from './homeReturn';
 
 /**
  * The watch layer every explorer pilot shares on overwatch tasks (BenchContext.person), as it shares
@@ -46,32 +43,33 @@ export function watchLayer(e: Explorer, c: BenchContext): Explorer {
  */
 /**
  * Options: `monitor` reports a protection level (integrity track); `stairs` climbs with STAIR_CLIMB and
- * flies the shared shaft search between floors (multi-floor round 2, docs/MULTI_FLOOR.md).
+ * flies the shared shaft search between floors (multi-floor round 2, docs/MULTI_FLOOR.md). A task that sets
+ * `stairs` (FrontierBench Hard's floors-quad) turns it on for every explorer pilot.
  */
 export function explorerPilot(
   name: string,
   make: (ctx: BenchContext) => Explorer,
   opts: { monitor?: IntegrityMonitor; stairs?: boolean } = {},
-): BenchPilot & { climberRef(): Climber | null } {
+): BenchPilot & { climberRef(): Climber | null; homeMode(): ReturnSupervisor['mode'] | null } {
   const out = new Float32Array(4);
   let level = 0;
   let ctx: BenchContext = { speedH: 2, maxSteps: 2400, dynamics: 'kinematic' };
   let explorer: Explorer = make(ctx);
   let climber: Climber | null = null;
   let occ: OccupancyMap | null = null;
-  let homer: SensorPlanner | null = null;
-  let steps = 0;
+  let homer: ReturnSupervisor | null = null;
   return {
     name,
     /** The floor switcher of the current flight, once the building has more than one floor (diagnostics). */
     climberRef: () => climber,
+    /** What the return supervisor did on the last step, on return tasks (diagnostics). */
+    homeMode: () => homer?.mode ?? null,
     reset(c) {
       ctx = c;
       explorer = watchLayer(make(c), c);
       climber = null;
       occ = null;
-      steps = 0;
-      homer = c.home ? new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN } : {}) }) : null;
+      homer = c.home ? new ReturnSupervisor(new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN } : {}) }), c.maxSteps, c.speedH) : null;
     },
     ...(opts.monitor ? { protectionLevel: () => level } : {}),
     act(obs: Float32Array, f: SensorFrame) {
@@ -81,22 +79,16 @@ export function explorerPilot(
       occ.mark(floor, f.pos[0], f.pos[1], f.yaw, f.lidar);
       const frame = { ...f, occupied: occ.occupied };
       if (homer) {
-        if (!homer.homing && steps % HOME_RETURN.every === 0) {
-          const left = (ctx.maxSteps - steps) / 20;
-          const d = homer.homeDistance(frame);
-          // No known path home (a map glitch): keep exploring and ask again next time.
-          if (d < Infinity && d / (HOME_RETURN.speed * ctx.speedH) + HOME_RETURN.reserve >= left) homer.homing = true;
-        }
-        steps += 1;
-        if (homer.homing) return commandToAction(homer.act(frame), f.yaw, out, ctx.speedH).slice();
+        const hc = homer.step(frame);
+        if (hc) return commandToAction(hc, f.yaw, out, ctx.speedH).slice();
       }
       if (f.floors > 1) {
-        climber ??= new Climber(explorer, { floorSteps: (0.8 * ctx.maxSteps) / f.floors, ...(opts.stairs ? { ...STAIR_CLIMB, searcher: () => shaftSearcher(ctx) } : {}) });
+        climber ??= new Climber(explorer, { floorSteps: (0.8 * ctx.maxSteps) / f.floors, ...(opts.stairs || ctx.stairs ? { ...STAIR_CLIMB, searcher: () => shaftSearcher(ctx) } : {}) });
         return commandToAction(climber.act(frame, obs[OBS.ceil]! * f.floorHeight), f.yaw, out, ctx.speedH).slice();
       }
       const cmd = explorer.act(frame);
       // An explorer that has finished goes home at once.
-      if (homer && !cmd.exploring) homer.homing = true;
+      if (homer && !cmd.exploring) homer.goHome();
       return commandToAction(cmd, f.yaw, out, ctx.speedH).slice();
     },
   };
@@ -169,7 +161,7 @@ export function viewPilot(name: string, picker: (() => GoalPicker) | null, stair
   const inner = explorerPilot(
     name,
     (c) => new WatchExplorer(new SensorPlanner({ ...viewPlannerOptions(c), ...(picker ? { picker: picker(), returnTask: !!c.home } : {}) }), airframe(c)),
-    { monitor: MONITORS[HOUSE_MONITOR.id]!.make(HOUSE_MONITOR.k), stairs },
+    { monitor: learnedMonitor(INTEGRITY_MODEL as IntegrityModelFile), stairs },
   );
   if (!picker) return inner;
   let steps = 0;
@@ -215,8 +207,10 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
     // lost person it holds 3.5 m from them with the camera on them, looks where they were heading when they
     // leave the view, and explores again after 10 s without a sighting. With no sighting in the frame (every
     // other track) the watch layer passes the planner's command through untouched, so those results stand.
-    // On the integrity track (round 6) it reports the estimator's own 1σ as its protection level
-    // (HOUSE_MONITOR, chosen on dev 160001+); the level is only reported, so no flight changes.
+    // On the integrity track (round 6) it reports a protection level from the learned monitor
+    // (bench/integrityModel.ts: a network over the estimator's internals, trained on 190001+, offset by
+    // conformal risk control on 191001+; docs/INTEGRITY.md section 4). Until 2026-12-08 it reported the
+    // estimator's own 1σ. The level is only reported, so no flight changes.
     'planner-view': () => viewPilot('Sensor-only planner, view first', null, stairs),
     // The learned explorer (docs/LEARNED_EXPLORER.md): planner-view with its goal choice made by a small network
     // trained with PPO on the camera and overwatch scores of the Hard, return and overwatch training tasks.

@@ -23,7 +23,7 @@ export const HARD_TASKS: readonly BenchTask[] = [
   { id: 'large-quad', label: '40 x 40 m building, quadrotor, 120 s', stage: 3, dynamics: 'quad', lighting: 'day', speedH: 2, dr: 1, large: true, maxSteps: 2400, camera: true },
   { id: 'sprint', label: 'Rooms, hallways, loops in 30 s', stage: 3, dynamics: 'kinematic', lighting: 'day', speedH: 2, dr: 0, maxSteps: 600, camera: true },
   { id: 'quad-dark', label: 'Quadrotor, lights off', stage: 3, dynamics: 'quad', lighting: 'night-dark', speedH: 2, dr: 1, camera: true },
-  { id: 'floors-quad', label: 'Several floors, quadrotor', stage: 4, dynamics: 'quad', lighting: 'day', speedH: 2, dr: 1, camera: true },
+  { id: 'floors-quad', label: 'Several floors, quadrotor', stage: 4, dynamics: 'quad', lighting: 'day', speedH: 2, dr: 1, camera: true, stairs: true },
 ];
 
 /** Dev 92001+ (tune freely), test 93001+ (score once); task i offsets the block by 100 i. */
@@ -38,7 +38,7 @@ export function hardRuns(split: 'dev' | 'test' | { base: number; count: number }
 /**
  * The return track (round 2): a search drone that does not come back loses the flight, so each
  * task's camera footprint counts only if the drone ends within HOME_RADIUS of take-off (bench/run.ts).
- * Every explorer pilot gets the same return supervisor (baselines.ts HOME_RETURN), so the tasks
+ * Every explorer pilot gets the same return supervisor (bench/homeReturn.ts), so the tasks
  * compare how much each sees in the time it can afford to be away. Same crash rule and camera.
  */
 export const RETURN_TASKS: readonly BenchTask[] = [
@@ -146,15 +146,31 @@ export const INTEGRITY_TASKS: readonly BenchTask[] = [
 /** Integrity seeds: dev 160001+ (tune freely), test 161001+ (score once); task i offsets the block by 100 i. */
 export const INTEGRITY_SEEDS = { dev: { base: 160001, count: 20 }, test: { base: 161001, count: 30 } } as const;
 
-export type HardTrack = 'hard' | 'return' | 'drift' | 'sensor' | 'drift-hard' | 'overwatch' | 'integrity';
+/**
+ * The dynamic-hazards track (round 7, bench/dynamic.ts): people walk loops through the building at 1.0-1.4 m/s
+ * and interior doors swing shut 15-65% of the way into the flight. The lidar, the camera and the contact test see both;
+ * nothing tells a pilot's map what moved. Scored on the forward camera footprint under the crash rule, like the
+ * hard track, out of the building's reachable volume before any door shut.
+ */
+export const DYNAMIC_TASKS: readonly BenchTask[] = [
+  { id: 'people-sprint', label: 'Rooms, hallways, loops, 4 people walking, 40 s', stage: 3, dynamics: 'kinematic', lighting: 'day', speedH: 2, dr: 0, maxSteps: 800, camera: true, dynamic: { walkers: 4, doors: 0 } },
+  { id: 'people-quad', label: 'Rooms, hallways, loops, 4 people walking, quadrotor, 40 s', stage: 3, dynamics: 'quad', lighting: 'day', speedH: 2, dr: 1, maxSteps: 800, camera: true, dynamic: { walkers: 4, doors: 0 } },
+  { id: 'doors-quad', label: 'Rooms, hallways, loops, 4 doors shut mid-flight, 2 people, quadrotor, 40 s', stage: 3, dynamics: 'quad', lighting: 'day', speedH: 2, dr: 1, maxSteps: 800, camera: true, dynamic: { walkers: 2, doors: 4 } },
+  { id: 'busy-large-quad', label: '40 x 40 m building, 8 people, 8 doors shut mid-flight, quadrotor, 120 s', stage: 3, dynamics: 'quad', lighting: 'day', speedH: 2, dr: 1, large: true, maxSteps: 2400, camera: true, dynamic: { walkers: 8, doors: 8 } },
+];
 
-export const HARD_TRACKS: readonly HardTrack[] = ['hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity'];
+/** Dynamic-hazards seeds: dev 210001+ (tune freely), test 211001+ (score once); task i offsets the block by 100 i. */
+export const DYNAMIC_SEEDS = { dev: { base: 210001, count: 20 }, test: { base: 211001, count: 30 } } as const;
+
+export type HardTrack = 'hard' | 'return' | 'drift' | 'sensor' | 'drift-hard' | 'overwatch' | 'integrity' | 'dynamic';
+
+export const HARD_TRACKS: readonly HardTrack[] = ['hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity', 'dynamic'];
 
 export function trackTasks(track: HardTrack): readonly BenchTask[] {
-  return { hard: HARD_TASKS, return: RETURN_TASKS, drift: DRIFT_TASKS, sensor: SENSOR_TASKS, 'drift-hard': DRIFT_HARD_TASKS, overwatch: OVERWATCH_TASKS, integrity: INTEGRITY_TASKS }[track];
+  return { hard: HARD_TASKS, return: RETURN_TASKS, drift: DRIFT_TASKS, sensor: SENSOR_TASKS, 'drift-hard': DRIFT_HARD_TASKS, overwatch: OVERWATCH_TASKS, integrity: INTEGRITY_TASKS, dynamic: DYNAMIC_TASKS }[track];
 }
 
 export function trackRuns(track: HardTrack, split: 'dev' | 'test' | { base: number; count: number }, taskIndex: number): BenchRun[] {
-  const { base, count } = typeof split === 'string' ? { hard: HARD_SEEDS, return: RETURN_SEEDS, drift: DRIFT_SEEDS, sensor: SENSOR_SEEDS, 'drift-hard': DRIFT_HARD_SEEDS, overwatch: OVERWATCH_SEEDS, integrity: INTEGRITY_SEEDS }[track][split] : split;
+  const { base, count } = typeof split === 'string' ? { hard: HARD_SEEDS, return: RETURN_SEEDS, drift: DRIFT_SEEDS, sensor: SENSOR_SEEDS, 'drift-hard': DRIFT_HARD_SEEDS, overwatch: OVERWATCH_SEEDS, integrity: INTEGRITY_SEEDS, dynamic: DYNAMIC_SEEDS }[track][split] : split;
   return Array.from({ length: count }, (_, i) => ({ seed: base + taskIndex * 100 + i }));
 }
