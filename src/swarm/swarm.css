@@ -127,14 +127,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #04070a; col
 /* Controls */
 .sw-controls { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 18px; background: rgba(4, 8, 12, 0.92); border-top: 1px solid var(--sw-line); }
 .sw-play { min-width: 84px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--sw-line); background: rgba(255, 255, 255, 0.06); color: var(--sw-ink); font: 600 15px var(--sw-font); cursor: pointer; }
-.sw-play:focus-visible, .sw-film:focus-visible, .sw-controls input:focus-visible { outline: 2px solid var(--sw-team); outline-offset: 2px; }
-.sw-controls input[type="range"] { flex: 1; accent-color: var(--sw-team); }
+.sw-home { color: var(--sw-ink); text-decoration: none; font: 700 15px var(--sw-font); letter-spacing: -0.01em; padding: 6px 4px; white-space: nowrap; }
+.sw-home:hover { color: var(--sw-team); }
+.sw-play:focus-visible, .sw-film:focus-visible, .sw-home:focus-visible, .sw-controls input:focus-visible { outline: 2px solid var(--sw-team); outline-offset: 2px; }
+.sw-controls input[type="range"] { flex: 1; min-height: 24px; accent-color: var(--sw-team); }
 .sw-film { color: var(--sw-muted); text-decoration: none; font: 600 14px var(--sw-font); padding: 6px 10px; border-radius: 6px; }
 .sw-film.is-current { color: var(--sw-ink); background: rgba(255, 255, 255, 0.08); }
 /* Phones: the scrubber gets its own row and the film links wrap under it, so nothing runs off screen. */
 @media (max-width: 720px) {
   .sw-controls { height: auto; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; }
-  .sw-controls input[type="range"] { flex: 1 1 calc(100% - 110px); }
+  .sw-controls input[type="range"] { flex: 1 1 100%; order: 3; }
+  .sw-film { order: 4; }
   .sw-film { font-size: 13px; padding: 4px 8px; }
 }
 .sw-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

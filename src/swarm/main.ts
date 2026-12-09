@@ -73,6 +73,7 @@ async function start(root: HTMLElement): Promise<void> {
   const api: SwarmApi = { ready: false, error: null, frames: 0, fps: FPS, render: () => undefined };
   window.__swarm = api;
   root.classList.add('sw-root');
+  root.setAttribute('role', 'main');
   if (recording) root.classList.add('sw-recording');
   const stage = document.createElement('div');
   stage.className = 'sw-stage';
@@ -195,6 +196,12 @@ function controls(root: HTMLElement, frames: number, show: (i: number) => void, 
   const bar = document.createElement('div');
   bar.className = 'sw-controls';
   root.appendChild(bar);
+  // The film fills the window, so this is the page's way back to the rest of the site.
+  const home = document.createElement('a');
+  home.className = 'sw-home';
+  home.href = './index.html';
+  home.textContent = 'frontier-fly';
+  bar.appendChild(home);
   const play = document.createElement('button');
   play.type = 'button';
   play.className = 'sw-play';
