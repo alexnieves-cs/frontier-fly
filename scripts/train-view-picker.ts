@@ -27,8 +27,14 @@ const arg = (name: string): string | undefined => {
 };
 const num = (name: string, d: number) => Number(arg(name) ?? d);
 
-/** Tracks the learner trains and is selected on (all on the true pose; drift, degraded sensors and integrity are held out). */
-export const TRAIN_TRACKS: readonly HardTrack[] = ['hard', 'return', 'overwatch'];
+/**
+ * Tracks the learner trains and is selected on: by default the true-pose ones; --tracks adds the own-pose ones
+ * (drift, sensor). Task i of the list keeps its practice seeds whatever comes after it, so the default list is a
+ * prefix of the full one. At most 20 tasks fit the practice block 187001-188000.
+ */
+export const TRAIN_TRACKS = (arg('tracks') ?? 'hard,return,overwatch').split(',') as HardTrack[];
+const ORDER: HardTrack[] = ['hard', 'return', 'overwatch', 'drift', 'sensor'];
+if (TRAIN_TRACKS.some((t, i) => t !== ORDER[i])) throw new Error(`--tracks must be a prefix of ${ORDER.join(',')}`);
 export const TRAIN_TASKS: { track: HardTrack; task: string }[] = TRAIN_TRACKS.flatMap((track) => trackTasks(track).map((t) => ({ track, task: t.id })));
 export const TRAIN_SEEDS = [186001, 186999] as const;
 export const PRACTICE_BASE = 187001;
