@@ -14,12 +14,14 @@ function arg(name: string, fallback: string): string {
 const only = arg('tasks', 'tof-long-quad').split(',');
 const base = Number(arg('base', '110001'));
 const count = Number(arg('count', '20'));
-if (base < 110001 || base + count > 110100) throw new Error('dev seeds only: 110001-110099 per task');
+const track = arg('track', 'drift-hard') as 'drift-hard' | 'drift' | 'sensor';
+const dev = { 'drift-hard': 110001, drift: 98001, sensor: 140001 }[track];
+if (base < dev || base + count > dev + 99) throw new Error(`dev seeds only: ${dev}-${dev + 98} per task`);
 const env = await createEnv();
 const pilot = (await (await loadPilot('planner-view')).make()) as Awaited<ReturnType<Awaited<ReturnType<typeof loadPilot>>['make']>> & { homeMode?: () => string | null };
-trackTasks('drift-hard').forEach((t, ti) => {
+trackTasks(track).forEach((t, ti) => {
   if (!only.includes(t.id)) return;
-  for (const run of trackRuns('drift-hard', { base, count }, ti)) {
+  for (const run of trackRuns(track, { base, count }, ti)) {
     const rec = new BenchEpisodeRecorder(env, t, run);
     pilot.reset(rec.ctx);
     const drift = new DriftFrames(env, run.seed, t.lighting !== 'day', t.faults ?? null, t.driftProfile);
@@ -27,17 +29,19 @@ trackTasks('drift-hard').forEach((t, ti) => {
     let first = true;
     let steps = 0;
     let crashMode = '';
+    let escapes = 0;
     for (;;) {
       const a = pilot.act(obs, rec.decorate(drift.frame(obs, first)));
       const s = env.step(a);
       first = false;
       obs = s.obs;
       steps += 1;
+      if (pilot.homeMode?.() === 'escape') escapes += 1;
       if (s.info.crashed && !crashMode) crashMode = `${pilot.homeMode?.()} at ${(steps / 20).toFixed(0)} s, speed ${Math.hypot(env.snapshot().vel[0], env.snapshot().vel[1]).toFixed(2)}`;
       if (rec.record(s)) break;
     }
     const ep = rec.finish();
-    console.log(`${t.id} ${run.seed} ${ep.returned ? 'home' : 'miss'} seen ${((ep.camera!.seen ?? 0) * 100).toFixed(0)}%${crashMode ? ` CRASH (${crashMode})` : ''}`);
+    console.log(`${t.id} ${run.seed} ${ep.returned ? 'home' : 'miss'} seen ${((ep.camera!.seen ?? 0) * 100).toFixed(0)}% escape steps ${escapes}${crashMode ? ` CRASH (${crashMode})` : ''}`);
   }
 });
 env.dispose();

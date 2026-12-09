@@ -27,13 +27,15 @@ export interface HomeAnchorOptions {
   halfYaw: number;
   /** Accept a match whose search score (share of returns near the frozen walls) reaches this. */
   minScore: number;
+  /** ... and beats the estimate's own pose by this much. */
+  minGain: number;
   /** A refinement is kept when this share of its returns are inliers. */
   minInliers: number;
   /** Returns a sweep needs near the frozen map to be matched at all. */
   minUsed: number;
 }
 
-export const HOME_ANCHOR: HomeAnchorOptions = { buildRadius: 1.5, buildSteps: 80, matchRange: 6, halfXY: 2, halfYaw: 0.2, minScore: 0.55, minInliers: 0.7, minUsed: 10 };
+export const HOME_ANCHOR: HomeAnchorOptions = { buildRadius: 1.5, buildSteps: 80, matchRange: 6, halfXY: 2, halfYaw: 0.2, minScore: 0.55, minGain: 0.1, minInliers: 0.7, minUsed: 10 };
 
 /** Half-width of the frozen map around take-off, m: the 8 m ring seen from up to buildRadius away. */
 const SPAN = 10;
@@ -83,6 +85,10 @@ export class HomeAnchor {
     this.tried += 1;
     const best = searchScan(this.grid, pts, x, y, yaw, o.halfXY, o.halfYaw, DEFAULT_MATCH);
     if (best.score < o.minScore) return null;
+    // Move home only for a match clearly better than the estimate's own pose: in a room that looks
+    // alike from several spots (or with a blind lidar sector), a near-tie elsewhere is not evidence.
+    const here = searchScan(this.grid, pts, x, y, yaw, 0, 0, DEFAULT_MATCH);
+    if (best.score - here.score < o.minGain) return null;
     // A refinement where the frozen map has wall directions; a 32-ray ring often leaves them unknown,
     // and then the search's 0.1 m pose stands.
     const m = matchScan(this.grid, pts, best.x, best.y, best.yaw, null, DEFAULT_MATCH);

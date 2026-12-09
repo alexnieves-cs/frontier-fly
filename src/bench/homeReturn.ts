@@ -26,7 +26,7 @@ import type { SensorCommand, SensorFrame, SensorPlanner } from '../sim/sensorPla
 export const HOME_RETURN = { speed: 0.9, reserve: 5, every: 10 } as const;
 
 /** The own-pose additions (version 2). Picked on hard drift dev 110001-110020, checked on 110021-110060. */
-export const OWN_POSE_RETURN = { doubtSpeed: 0.6, stuckS: 2, escapeS: 1.5, escapeSpeed: 0.6, exploreStuckS: 10, anchorEvery: 5 };
+export const OWN_POSE_RETURN = { doubtSpeed: 0.6, doubtS: 5, stuckS: 2, escapeS: 1.5, escapeSpeed: 0.6, exploreStuckS: 10, anchorEvery: 5, anchorMinReach: 0.6, anchorSigmas: 3 };
 
 export const HOME_RETURN_VERSION = 2;
 
@@ -35,6 +35,9 @@ const POLICY_HZ = 20;
 export class ReturnSupervisor {
   private steps = 0;
   private doubted = false;
+  private doubtSteps = 0;
+  /** The take-off point the estimate started from, before any re-anchoring. */
+  private home0: [number, number] | null = null;
   private anchor: HomeAnchor | null = null;
   private stillAt: [number, number] | null = null;
   private still = 0;
@@ -67,10 +70,10 @@ export class ReturnSupervisor {
     const homer = this.homer;
     const ownPose = !!f.health;
     if (ownPose) {
-      if (f.health!.state !== 'tracking') this.doubted = true;
+      if (f.health!.state !== 'tracking' && ++this.doubtSteps > this.own.doubtS * POLICY_HZ) this.doubted = true;
       homer.relaxHome = true;
       this.anchor ??= new HomeAnchor();
-      this.anchor.observe(f.pos[0], f.pos[1], f.yaw, f.lidar);
+      this.anchor?.observe(f.pos[0], f.pos[1], f.yaw, f.lidar);
       this.watchStill(f);
       if (!homer.homing && this.still > this.own.exploreStuckS * POLICY_HZ) homer.homing = true;
     }
@@ -85,9 +88,13 @@ export class ReturnSupervisor {
     this.mode = homer.homing ? 'home' : 'explore';
     if (!homer.homing) return null;
     if (ownPose) {
+      this.home0 ??= homer.homePoint(f);
       if (this.anchor && this.steps % this.own.anchorEvery === 0) {
         const h = this.anchor.locate(f.pos[0], f.pos[1], f.yaw, f.lidar);
-        if (h) homer.setHome(f, h[0], h[1]);
+        // Trust a move of the home goal only as far as the estimator says it may have drifted: a
+        // confident estimate (in a corridor that looks alike for metres) keeps its home.
+        const reach = Math.max(this.own.anchorMinReach, this.own.anchorSigmas * f.health!.sigmaM);
+        if (h && this.home0 && Math.hypot(h[0] - this.home0[0], h[1] - this.home0[1]) <= reach) homer.setHome(f, h[0], h[1]);
       }
       if (this.escape > 0) {
         this.escape -= 1;
