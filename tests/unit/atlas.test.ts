@@ -175,4 +175,12 @@ describe('atlas replay links', () => {
     expect(f.outcome).toBe('incomplete');
     expect(f.collision).toBe(false);
   });
+
+  it('does not take off again with a blind lidar arc, though the lidar monitor is quiet on the pad (dev case 268001 + 16)', async () => {
+    const c = sampleCase(nominalProposal(), 268001, 16);
+    expect(decode(c).fault).toMatch(/^lidar/);
+    const f = await flyCase(c);
+    expect(f.firstStop).toMatch(/Lidar blind arc/);
+    expect(f.faultResumes).toBe(0);
+  });
 });

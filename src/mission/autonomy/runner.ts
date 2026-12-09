@@ -121,6 +121,12 @@ class Runner implements MissionRunner {
   private resumes = 0;
   /** Wind sent the drone home, or blew over the limit on the way: it does not wait on the pad to fly again. */
   private windReturn = false;
+  /**
+   * Every health flag raised since the safety return began. Some monitors only run in flight or indoors
+   * (the lidar checks compare the ring with the building map), so a flag that is quiet on the pad is not
+   * proof its fault has passed: the drone waits only when everything raised on the way was a passing outage.
+   */
+  private readonly returnFlags = new Set<HealthFlag>();
   private readonly visitPcts: number[] = [];
 
   constructor(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options: RunnerOptions, physics: OutdoorPhysics) {
@@ -608,7 +614,7 @@ class Runner implements MissionRunner {
     // Wind that sent the drone home rarely drops for good within minutes, and a drone holding over the pad
     // in gusts can be pushed into whatever stands beside it: no waiting in wind.
     if (this.windReturn || this.windy()) return false;
-    if (!this.passing()) return false;
+    if (!this.passing() || ![...this.returnFlags].every((f) => PASSING_FAULTS.has(f))) return false;
     if (this.c.t + RESUME_WAIT_SEC + SWAP_SEC + SWAP_MIN_FLIGHT_SEC >= this.c.maxSim) return false;
     if (this.c.batterySwaps >= SPARE_PACKS && this.c.battery.remainingPct() < RESUME_MIN_PCT) return false;
     if (this.search.findMission() && requirementsMet(this.c.mission, this.c.confirmed)) return false;
@@ -778,6 +784,7 @@ class Runner implements MissionRunner {
     this.c.lastRing = null;
     this.c.lastExpected = null;
     this.c.health = verdict;
+    if (this.safetyReturn) for (const f of verdict.flags) this.returnFlags.add(f);
     for (const e of this.c.failsafe.events().slice(seen)) this.c.log(e.action === 'none' ? 'info' : 'warn', e.message);
     if (verdict.action.kind !== 'none') this.handleSafety(verdict.action);
   }
@@ -821,6 +828,8 @@ class Runner implements MissionRunner {
       if (action.reason.startsWith('Battery reserve') && this.canSwap(this.timeHome())) this.startSwapReturn(`safety (${action.reason})`);
       else {
         this.safetyReturn = true;
+        this.returnFlags.clear();
+        for (const f of this.c.health?.flags ?? []) this.returnFlags.add(f);
         if (/wind/i.test(action.reason) || this.windy()) this.windReturn = true;
         this.interrupted = this.unfinishedVisit() ?? this.search.confirmingBuilding();
         this.home.startReturn(`safety (${action.reason})`);
