@@ -554,6 +554,7 @@ class Session {
     this.charts[0]?.push(metrics.update, metrics.episodeReturn);
     this.charts[1]?.push(metrics.update, metrics.coverage * 100);
     this.charts[2]?.push(metrics.update, metrics.entropy);
+    delete this.q('#charts').dataset.empty;
     this.q('#ep-num').textContent = String(metrics.update);
     this.q('#ret-num').textContent = metrics.episodeReturn.toFixed(1);
     this.q('#best-num').textContent = metrics.bestReward.toFixed(1);

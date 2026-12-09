@@ -129,7 +129,14 @@ button.sensor[aria-pressed="true"] { border-color: rgba(86, 224, 255, 0.5); }
 .metric span { display: block; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; }
 .metric strong { font-size: 16px; font-variant-numeric: tabular-nums; }
 .metric strong.good { color: var(--green); }
-.charts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; min-height: 0; }
+.charts { position: relative; display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; min-height: 0; }
+/* Before the first training update the charts are empty axes: say what fills them, and keep them short on phones. */
+.charts-empty { display: none; }
+.charts[data-empty] .charts-empty {
+  position: absolute; inset: 0; z-index: 1; margin: 0; padding: 12px; display: grid; place-items: center;
+  text-align: center; font-size: 12.5px; color: var(--muted); background: rgba(5, 8, 11, 0.55);
+}
+@media (max-width: 900px) { .charts[data-empty] { max-height: 120px; overflow: hidden; } }
 .chart-box { min-width: 0; overflow: hidden; }
 .chart-box p { margin: 0 0 2px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; }
 
