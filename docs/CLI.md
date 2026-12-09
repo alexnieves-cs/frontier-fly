@@ -50,19 +50,27 @@ does, and the report notes how many times it was asked. A mission takes 1 to 6 s
 
 ### `bench`: score a pilot on FrontierBench
 
-The same flights as `npm run bench:score` (a unit test checks they are identical to `bench/results/`),
-from the baselines and the shipped policy. Submitting a pilot of your own goes through the repository; see
-[BENCHMARKS.md](BENCHMARKS.md).
+With `--track`, one of the eight scoreboard tracks: the same flights as `npm run bench:hard` (a unit test
+checks they match `bench/results/hard/`), scored the way the scoreboard ranks them (what the camera saw; the
+overwatch and integrity tracks by their own scores). Without it, the legacy v3 tasks and `npm run bench:score`
+(checked against `bench/results/`). Pilots are the published baselines, the house planners and the shipped
+policy. Submitting a pilot of your own goes through the repository; see [LEADERBOARD.md](LEADERBOARD.md#submit-an-entry).
+
+```bash
+frontier-fly bench --track hard --pilot planner-view --split test --limit 3   # a quick look
+frontier-fly bench --track drift --pilot nbvp --split test --out nbvp-drift.json
+```
 
 | Option | Default | |
 | --- | --- | --- |
-| `--pilot` | `planner` | `planner`, `planner-momentum`, `waypoint`, `heuristic`, `policy`, `guarded` |
-| `--split` | `dev` | `dev` (20 flights a task) or `test` (30, and the 60 eval plans on `apartments`) |
-| `--tasks` | all | Comma list: `room`, `hard`, `dark`, `fast`, `floors`, `quad`, `apartments` |
+| `--track` | | `hard`, `return`, `drift`, `sensor`, `drift-hard`, `overwatch`, `integrity`, `dynamic`; leave out for the legacy v3 tasks |
+| `--pilot` | `planner` | `planner-view` (the view-first planner), `planner-tracker` (the mission planner), `info-gain`, `yamauchi`, `nbvp`, `rapid-frontier`, `boustrophedon`, `random-walk`, the other house planners, `policy`, `guarded`; `frontier-fly list` has them all |
+| `--split` | `dev` | `dev` (20 flights a task) or `test` (30; on v3 also the 60 eval plans on `apartments`) |
+| `--tasks` | all | Comma list of the track's tasks (`frontier-fly list` names them) |
 | `--limit` | | First n flights of each task: a smoke run, marked `partial` and not comparable to the leaderboard |
 | `--out` | | The result JSON, in the leaderboard's shape |
 
-A full test split (240 flights) takes several minutes on one core.
+A Hard-track flight takes 1 to 3 s; a full test split (120 to 150 flights) takes a few minutes on one core.
 
 ### `plan`: export a QGroundControl plan
 
@@ -72,7 +80,7 @@ see [QGC_EXPORT.md](QGC_EXPORT.md). `--seed` (4242), `--home` (`px4-sitl` or `ar
 
 ### `list`
 
-Scenarios, mission pilots, bench pilots and bench tasks.
+Scenarios, mission pilots, bench pilots, and the tasks of every track.
 
 ## What is in the image
 

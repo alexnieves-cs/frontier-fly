@@ -34,12 +34,12 @@ function studyCell(pilot: string, lighting = 'day'): StudyCell {
 
 /** The observation the network reads, by block, in the order of src/sim/OBS_LAYOUT.md. */
 const OBS_BLOCKS = [
-  { n: 32, label: 'Horizontal lidar', note: '32 beams, every 11.25°, range to 8 m' },
-  { n: 8, label: 'Tilted lidar', note: 'up and down 26°, every 45°' },
-  { n: 12, label: 'Motion and attitude', note: 'velocity, yaw, height, floor, time left' },
-  { n: 12, label: 'Where to go next', note: 'direction and distance to the nearest frontier and the biggest unexplored cluster' },
-  { n: 512, label: 'Local map, 8 m', note: 'where it has flown, and what it has seen but not flown, at 0.5 m' },
-  { n: 512, label: 'Coarse map, 32 m', note: 'the same two layers at 2 m' },
+  { n: 32, label: 'Horizontal lidar', short: 'Lidar', note: '32 beams, every 11.25°, range to 8 m' },
+  { n: 8, label: 'Tilted lidar', short: 'Tilt', note: 'up and down 26°, every 45°' },
+  { n: 12, label: 'Motion and attitude', short: 'Motion', note: 'velocity, yaw, height, floor, time left' },
+  { n: 12, label: 'Where to go next', short: 'Goal', note: 'direction and distance to the nearest frontier and the biggest unexplored cluster' },
+  { n: 512, label: 'Local map, 8 m', short: 'Local map, 8 m', note: 'where it has flown, and what it has seen but not flown, at 0.5 m' },
+  { n: 512, label: 'Coarse map, 32 m', short: 'Coarse map, 32 m', note: 'the same two layers at 2 m' },
 ];
 
 const PHASES = [
@@ -157,7 +157,7 @@ function markup(): string {
         </div>
         <div class="how-visual">
           <div class="how-obs" role="img" aria-label="The ${OBS_DIM} observation inputs by block">
-            ${OBS_BLOCKS.map((b) => `<span style="flex:${Math.max(b.n, 24)}" title="${b.n} numbers: ${b.note}"><b>${b.label}</b><small>${b.n}</small></span>`).join('')}
+            ${OBS_BLOCKS.map((b) => `<span style="flex:${b.n >= 100 ? `${b.n} 1 0` : '0 0 54px'}" title="${b.label}, ${b.n} numbers: ${b.note}"><b>${b.short}</b><small>${b.n}</small></span>`).join('')}
           </div>
           <ul class="how-obs-notes">${OBS_BLOCKS.map((b) => `<li><b>${b.label}</b> (${b.n}): ${b.note}</li>`).join('')}</ul>
           <p class="how-net"><code>${obsTotal}</code> → <code>${HIDDEN[0]}</code> → <code>${HIDDEN[1]}</code> → <code>4</code> velocity commands</p>
