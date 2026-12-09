@@ -21,18 +21,19 @@ The drone sweeps a geofenced patch of woods, finds the building, picks an openin
 ## FrontierBench scoreboard
 
 <!-- generated:scoreboard:start -->
-| Track (test seeds) | View-first planner | Information gain | Rapid frontier | Nearest frontier | NBVP | Random walk | BA* coverage | Mission planner |
+| Track (test seeds) | View-first planner | Information gain | Nearest frontier | NBVP | Rapid frontier | Random walk | BA* coverage | Mission planner |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **Hard** (93001+, 30 per task × 5) | **87.9%** | 74.1% | 62.8% | 65.1% | 69.4% | 51.7% | 45.2% | 39.3% |
-| **Return** (97001+, 30 per task × 4) | **75.3%** | 62.0% | 50.6% | 53.1% | 49.7% | 37.8% | 32.3% | 26.0% |
-| **Drift** (99001+, 30 per task × 4) | **78.0%** | 63.1% | 55.6% | 51.0% | 55.9% | 44.9% | 41.5% | 36.2% |
-| **Hard drift** (111001+, 30 per task × 4) | **48.1%** | 35.4% | 32.9% | 34.0% | 31.4% | 27.5% | 23.1% | 15.0% |
-| **Degraded sensors** (141001+, 30 per task × 4) | **80.0%** | 50.0% | 48.4% | 47.0% | 53.0% | 42.2% | 46.0% | 30.7% |
-| **Overwatch** (151001+, 30 per task × 3) | 56.3% | **61.8%** | 54.1% | 55.7% | 48.2% | 47.2% | 45.8% | 40.8% |
-| **Integrity** (161001+, 30 per task × 4) | 76.1% | 56.9% | 72.3% | 59.5% | 52.7% | 66.2% | **81.5%** | −7.9% |
-| *Legacy: FrontierBench v3* (82001+, 30 per task × 7) | 67.6% | 13.8% | 9.7% | 8.8% | 27.1% | 47.1% | 65.4% | 68.0% |
+| **Hard** (93001+, 30 per task × 5) | **87.9%** | 74.1% | 65.1% | 69.4% | 62.8% | 51.7% | 45.2% | 39.3% |
+| **Return** (97001+, 30 per task × 4) | **75.3%** | 62.0% | 53.1% | 49.7% | 50.6% | 37.8% | 32.3% | 26.0% |
+| **Drift** (99001+, 30 per task × 4) | **78.0%** | 63.1% | 51.0% | 55.9% | 55.6% | 44.9% | 41.5% | 36.2% |
+| **Hard drift** (111001+, 30 per task × 4) | **48.1%** | 35.4% | 34.0% | 31.4% | 32.9% | 27.5% | 23.1% | 15.0% |
+| **Degraded sensors** (141001+, 30 per task × 4) | **80.0%** | 50.0% | 47.0% | 53.0% | 48.4% | 42.2% | 46.0% | 30.7% |
+| **Overwatch** (151001+, 30 per task × 3) | 56.3% | **61.8%** | 55.7% | 48.2% | 54.1% | 47.2% | 45.8% | 40.8% |
+| **Integrity** (161001+, 30 per task × 4) | 76.1% | 56.9% | 59.5% | 52.7% | 72.3% | 66.2% | **81.5%** | −7.9% |
+| **Dynamic hazards** (211001+, 30 per task × 4) | **76.0%** | 62.4% | 51.3% | 59.0% | 50.2% | 44.3% | 36.2% | 32.0% |
+| *Legacy: FrontierBench v3* (82001+, 30 per task × 7) | 67.6% | 13.8% | 8.8% | 27.1% | 9.7% | 47.1% | 65.4% | 68.0% |
 
-Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row. Columns are ordered by mean rank over every row but the legacy one, which is last and in italics. The first version of the bench, kept for history and not counted in the ranking. It scores the share flown through, not what the camera saw, so the frontier and next-best-view methods, which stop once their lidar has mapped every room, rank low and a random walk beats NBVP; judge pilots on the camera tracks above. View-first planner: this repository (the camera-first planner); Information gain: Gonzalez-Banos & Latombe 2002; Rapid frontier: Cieslewski et al. 2017; Nearest frontier: Yamauchi 1997; NBVP: Bircher et al. 2016; Random walk: the floor, no map and no plan; BA* coverage: Viet et al. 2013; Mission planner: this repository (the planner the missions fly). Intervals, crashes, the control runs and the commit of every cell are in [docs/scoreboard.json](docs/scoreboard.json) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md).
+Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row. Columns are ordered by mean rank over every row but the legacy one, which is last and in italics. The first version of the bench, kept for history and not counted in the ranking. It scores the share flown through, not what the camera saw, so the frontier and next-best-view methods, which stop once their lidar has mapped every room, rank low and a random walk beats NBVP; judge pilots on the camera tracks above. View-first planner: this repository (the camera-first planner); Information gain: Gonzalez-Banos & Latombe 2002; Nearest frontier: Yamauchi 1997; NBVP: Bircher et al. 2016; Rapid frontier: Cieslewski et al. 2017; Random walk: the floor, no map and no plan; BA* coverage: Viet et al. 2013; Mission planner: this repository (the planner the missions fly). Intervals, crashes, the control runs and the commit of every cell are in [docs/scoreboard.json](docs/scoreboard.json) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md).
 <!-- generated:scoreboard:end -->
 
 Score your own pilot on any track with `npm run bench:hard -- --pilot bench/entries/<you>/pilot.ts --track <track> --split dev`, then test once; [LEADERBOARD.md](docs/LEADERBOARD.md#submit-an-entry) has the rules, every track's full board and how to submit. The [live scoreboard](https://alexnieves-cs.github.io/frontier-fly/) shows the same numbers with intervals, and replays recorded bench flights in the browser.

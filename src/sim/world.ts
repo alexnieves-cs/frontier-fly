@@ -67,6 +67,11 @@ export class PhysicsWorld {
    * exact lookup; the others keep the old one so every published number stays reproducible.
    */
   private readonly exactSurfaces: boolean;
+  /**
+   * Moving solids (bench/dynamic.ts: people walking, doors swinging shut), axis-aligned boxes the lidar,
+   * the camera and the contact test all see while they are on. Empty on every other run, so nothing else moves.
+   */
+  private readonly dynamic: { collider: RAPIER.Collider; min: [number, number, number]; max: [number, number, number]; on: boolean }[] = [];
 
   constructor(spec: BuildingSpec) {
     this.spec = spec;
@@ -97,6 +102,49 @@ export class PhysicsWorld {
 
   free(): void {
     this.world.free();
+  }
+
+  /** Add a moving solid of half extents hx, hy, hz (off until placed). Returns its id for moveDynamic. */
+  addDynamic(hx: number, hy: number, hz: number, surface: number): number {
+    const collider = this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(-100, -100, -100).setEnabled(false));
+    this.furnitureSurface.set(collider.handle, surface);
+    this.dynamic.push({ collider, min: [0, 0, 0], max: [0, 0, 0], on: false });
+    return this.dynamic.length - 1;
+  }
+
+  /** Place moving solid `id` centred at (x, y, z), or switch it off. Call syncDynamic() once all are placed. */
+  moveDynamic(id: number, x: number, y: number, z: number, on: boolean): void {
+    const d = this.dynamic[id]!;
+    const half = d.collider.halfExtents();
+    d.min = [x - half.x, y - half.y, z - half.z];
+    d.max = [x + half.x, y + half.y, z + half.z];
+    d.on = on;
+    d.collider.setTranslation({ x, y, z });
+    d.collider.setEnabled(on);
+  }
+
+  /** Bring ray casts up to date with the moving solids. */
+  syncDynamic(): void {
+    this.world.updateSceneQueries();
+  }
+
+  /** Remove every moving solid, so a pooled world is left as it was built. */
+  clearDynamic(): void {
+    if (!this.dynamic.length) return;
+    for (const d of this.dynamic) {
+      this.furnitureSurface.delete(d.collider.handle);
+      this.world.removeCollider(d.collider, false);
+    }
+    this.dynamic.length = 0;
+    this.world.updateSceneQueries();
+  }
+
+  /** The drone sphere at (x, y, z) touches a moving solid that is on. */
+  hitsDynamic(x: number, y: number, z: number, radius = DRONE_RADIUS): boolean {
+    for (const d of this.dynamic) {
+      if (d.on && sphereAabb(x, y, z, radius, d.min[0], d.min[1], d.min[2], d.max[0], d.max[1], d.max[2])) return true;
+    }
+    return false;
   }
 
   surfaceAt(x: number, y: number, z: number): number {
@@ -165,6 +213,7 @@ export class PhysicsWorld {
       // Open only where a shaft joins floors k - 1 and k (the same rule as the slabs in gen/parts.ts).
       if (lower.cells[gz * lower.w + gx] !== CELL.SHAFT || floors[k]!.cells[gz * lower.w + gx] !== CELL.SHAFT) return true;
     }
+    if (this.dynamic.length && this.hitsDynamic(x, y, z, radius)) return true;
     return this.furniture.hits(x, y, z, radius);
   }
 

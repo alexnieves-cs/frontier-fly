@@ -48,6 +48,7 @@ export function summarize(episodes: BenchEpisode[], taskList: readonly BenchTask
       ...cameraStats(rs, mean),
       ...watchStats(rs, mean),
       ...integrityStats(rs, mean),
+      ...dynamicStats(rs, mean),
     };
     if (rs.every((r) => r.watch)) watches.push(mean(rs.map((r) => r.watch!.score)));
     if (rs.every((r) => r.integrity)) integrities.push(mean(rs.map((r) => r.integrity!.score)));
@@ -79,6 +80,19 @@ function watchStats(rs: BenchEpisode[], mean: (xs: number[]) => number) {
     kept: found.length ? mean(found.map((x) => x.kept)) : null,
     reacquireS: re.length ? mean(re) : null,
     breachS: mean(w.map((x) => x.breachS)),
+  };
+}
+
+/** Dynamic-hazard columns of a task (bench/dynamic.ts; absent elsewhere). */
+function dynamicStats(rs: BenchEpisode[], mean: (xs: number[]) => number) {
+  if (!rs.length || !rs.every((r) => r.dynamic)) return {};
+  const g = rs.map((r) => r.dynamic!);
+  return {
+    doorsShut: g.reduce((a, x) => a + x.doorsShut, 0),
+    doors: g.reduce((a, x) => a + x.doors, 0),
+    closePassS: mean(g.map((x) => x.closePassS)),
+    blockedS: mean(g.map((x) => x.blockedS)),
+    heldS: mean(g.map((x) => x.heldS)),
   };
 }
 

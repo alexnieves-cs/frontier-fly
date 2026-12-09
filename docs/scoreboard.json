@@ -7,21 +7,14 @@
       "tag": "this repo, the camera planner",
       "house": true,
       "name": "Sensor-only planner, view first",
-      "meanRank": 1.2857142857142858
+      "meanRank": 1.25
     },
     {
       "id": "info-gain",
       "short": "Information gain",
       "cite": "Gonzalez-Banos & Latombe 2002",
       "name": "Greedy information gain (Gonzalez-Banos & Latombe 2002)",
-      "meanRank": 2.5714285714285716
-    },
-    {
-      "id": "rapid-frontier",
-      "short": "Rapid frontier",
-      "cite": "Cieslewski et al. 2017",
-      "name": "Rapid frontier (Cieslewski et al. 2017)",
-      "meanRank": 4
+      "meanRank": 2.5
     },
     {
       "id": "yamauchi",
@@ -35,21 +28,28 @@
       "short": "NBVP",
       "cite": "Bircher et al. 2016",
       "name": "Next-best-view RRT (NBVP, Bircher et al. 2016)",
-      "meanRank": 4.285714285714286
+      "meanRank": 4.125
+    },
+    {
+      "id": "rapid-frontier",
+      "short": "Rapid frontier",
+      "cite": "Cieslewski et al. 2017",
+      "name": "Rapid frontier (Cieslewski et al. 2017)",
+      "meanRank": 4.125
     },
     {
       "id": "random-walk",
       "short": "Random walk",
       "floor": true,
       "name": "Random walk",
-      "meanRank": 5.857142857142857
+      "meanRank": 5.875
     },
     {
       "id": "boustrophedon",
       "short": "BA* coverage",
       "cite": "Viet et al. 2013",
       "name": "Boustrophedon coverage (BA*, Viet et al. 2013)",
-      "meanRank": 6
+      "meanRank": 6.125
     },
     {
       "id": "planner-tracker",
@@ -203,6 +203,27 @@
       },
       "split": "test",
       "run": "npm run bench:hard -- --track integrity --split test --only"
+    },
+    {
+      "id": "dynamic",
+      "label": "Dynamic hazards",
+      "what": "People walking through the building and doors that swing shut mid-flight; no pilot is told what moved",
+      "unit": "camera footprint with people and doors moving",
+      "tasks": [
+        "people-sprint",
+        "people-quad",
+        "doors-quad",
+        "busy-large-quad"
+      ],
+      "seeds": {
+        "base": 211001,
+        "count": 30,
+        "last": 211030,
+        "perTaskOffset": 100
+      },
+      "split": "test",
+      "controlLabel": "same flights, nothing moving",
+      "run": "npm run bench:hard -- --track dynamic --split test --only"
     },
     {
       "id": "v3",
@@ -970,6 +991,112 @@
         "flights": 120,
         "commit": "de30789",
         "file": "bench/results/hard-integrity/random-walk.json",
+        "best": false
+      }
+    },
+    "dynamic": {
+      "planner-view": {
+        "value": 0.7603786400324528,
+        "ci": [
+          0.7360795572915537,
+          0.7849676527230084
+        ],
+        "crashes": 1,
+        "flights": 120,
+        "control": 0.893644601815448,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/planner-view.json",
+        "best": true
+      },
+      "planner-tracker": {
+        "value": 0.32023514329074215,
+        "ci": [
+          0.3060611428777844,
+          0.33533740320608185
+        ],
+        "crashes": 2,
+        "flights": 120,
+        "control": 0.3359173804744774,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/planner-tracker.json",
+        "best": false
+      },
+      "info-gain": {
+        "value": 0.6243916114201205,
+        "ci": [
+          0.5984854851139555,
+          0.6496845231853349
+        ],
+        "crashes": 16,
+        "flights": 120,
+        "control": 0.7098470350805516,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/info-gain.json",
+        "best": false
+      },
+      "nbvp": {
+        "value": 0.589685762668831,
+        "ci": [
+          0.5624469019565338,
+          0.6168901949114148
+        ],
+        "crashes": 16,
+        "flights": 120,
+        "control": 0.687181378982452,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/nbvp.json",
+        "best": false
+      },
+      "rapid-frontier": {
+        "value": 0.5021328291740692,
+        "ci": [
+          0.4756137704800713,
+          0.5291415973113881
+        ],
+        "crashes": 13,
+        "flights": 120,
+        "control": 0.5655459359346526,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/rapid-frontier.json",
+        "best": false
+      },
+      "yamauchi": {
+        "value": 0.5131106791218261,
+        "ci": [
+          0.4824953837217819,
+          0.5433448532580925
+        ],
+        "crashes": 17,
+        "flights": 120,
+        "control": 0.5721470508468238,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/yamauchi.json",
+        "best": false
+      },
+      "boustrophedon": {
+        "value": 0.36201575884117854,
+        "ci": [
+          0.3448973855716927,
+          0.37943041190715543
+        ],
+        "crashes": 14,
+        "flights": 120,
+        "control": 0.39775402369550883,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/boustrophedon.json",
+        "best": false
+      },
+      "random-walk": {
+        "value": 0.4432227532657781,
+        "ci": [
+          0.4200406117692006,
+          0.46599168961630444
+        ],
+        "crashes": 7,
+        "flights": 120,
+        "control": 0.4919017159890286,
+        "commit": "a3faf42",
+        "file": "bench/results/hard-dynamic/random-walk.json",
         "best": false
       }
     },

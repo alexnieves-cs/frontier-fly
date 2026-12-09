@@ -28,6 +28,11 @@ export interface BenchContext {
    * faster climb and the shaft search between floors (bench/baselines.ts).
    */
   stairs?: boolean;
+  /**
+   * A dynamic-hazards task (bench/dynamic.ts): people walk through the building and doors may shut. The pilot is
+   * told only that things move, not what or where.
+   */
+  dynamic?: boolean;
 }
 
 export interface BenchPilot {
