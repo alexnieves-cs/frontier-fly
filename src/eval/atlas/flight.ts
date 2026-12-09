@@ -47,7 +47,25 @@ export interface AtlasFlight {
   /** Target tracks left unresolved (probable targets flagged for a person), and confirmations of a non-target. */
   unresolved?: number;
   falseAlarms?: number;
+  /**
+   * Why the drone first headed home or put down, as its log gives it ("safety (Wind 3.1 m/s)", "battery
+   * budget (72% used of 85%)", "search complete, targets not all found", "Landing in place: ..."): the
+   * cause breakdown of flights that did not end as expected. Null when it never did either.
+   */
+  firstStop?: string | null;
+  /** Take-offs after waiting out a passing fault on the pad. */
+  faultResumes?: number;
   score: Record<AtlasEvent, number>;
+}
+
+/** The first reason in a mission log for heading home or landing away from home. */
+export function firstStop(log: readonly { message: string }[]): string | null {
+  for (const l of log) {
+    const home = /^Returning home: (.*?)\.?$/.exec(l.message);
+    if (home) return home[1]!;
+    if (/^Landing in place/.test(l.message)) return l.message.replace(/\.$/, '');
+  }
+  return null;
 }
 
 /**
@@ -148,6 +166,8 @@ export async function flyCase(c: AtlasCase, mode: MissionMode = ATLAS_MODE, vari
     declaredClear: run.declaredClear.map((d) => d.scope),
     unresolved: run.unresolved?.length ?? 0,
     falseAlarms: report.falseAlarms,
+    firstStop: firstStop(run.log),
+    faultResumes: run.faultResumes ?? 0,
     score: {
       falseClear: falseClearScore(falseClear, targetConf === null ? null : { conf: targetConf, confirmed: !!targetConfirmed, clearedShare }),
       collision: collisionScore(collision, minClearanceM),
