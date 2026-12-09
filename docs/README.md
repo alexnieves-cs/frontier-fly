@@ -26,6 +26,7 @@ policy is trained and the project's honest limits. The pages below go deeper on 
 | [JOINT_MISSION.md](JOINT_MISSION.md) | A joint mission with the Denied Signal Stack: a GPS-denied ingress handed to the indoor search |
 | [QUAD_POLICY.md](QUAD_POLICY.md) | A negative result: the learned policy flying the quadrotor |
 | [QUAD_PICKER.md](QUAD_PICKER.md) | A learned goal picker for the quadrotor planner |
+| [LEARNED_EXPLORER.md](LEARNED_EXPLORER.md) | The learned explorer: a goal picker for the view-first planner, trained with RL on the camera score, on the scoreboard |
 | [QUAD_STUDENT.md](QUAD_STUDENT.md) | A learned policy that flies the quadrotor end to end |
 | [VIEW_FIRST.md](VIEW_FIRST.md) | The view-first planner, which beats NBVP on 3 m footprint coverage |
 | [PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md) | The quadrotor model checked against PX4 and rotor measurements |

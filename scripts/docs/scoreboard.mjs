@@ -9,6 +9,7 @@ import { mulberry32, readResults } from './bench.mjs';
 /** The pilots across the top. `cite` is the paper a baseline reimplements; `house` marks this repository's own. */
 export const SCOREBOARD_PILOTS = [
   { id: 'planner-view', short: 'View-first planner', tag: 'this repo, the camera planner', house: true },
+  { id: 'learned-view', short: 'Learned explorer', tag: 'this repo, view-first + learned goal choice', house: true, learned: true },
   { id: 'planner-tracker', short: 'Mission planner', tag: 'this repo, flies the missions', house: true },
   { id: 'info-gain', short: 'Information gain', cite: 'Gonzalez-Banos & Latombe 2002' },
   { id: 'nbvp', short: 'NBVP', cite: 'Bircher et al. 2016' },
@@ -274,7 +275,7 @@ export function scoreboardMarkdown(board) {
   const notes = board.tracks.filter((t) => t.note).map((t) => (t.legacy ? ` The legacy row is ${t.note[0].toLowerCase()}${t.note.slice(1)}` : ` ${t.note[0].toUpperCase()}${t.note.slice(1)}`)).join('');
   const cite = board.pilots
     .filter((p) => p.cite || p.house || p.floor)
-    .map((p) => `${p.short}: ${p.house ? `this repository (${p.id === 'planner-view' ? 'the camera-first planner' : 'the planner the missions fly'})` : p.floor ? 'the floor, no map and no plan' : p.cite}`)
+    .map((p) => `${p.short}: ${p.house ? `this repository (${{ 'planner-view': 'the camera-first planner', 'learned-view': 'the camera-first planner with a learned goal choice, docs/LEARNED_EXPLORER.md' }[p.id] ?? 'the planner the missions fly'})` : p.floor ? 'the floor, no map and no plan' : p.cite}`)
     .join('; ');
   return [
     line(head),

@@ -15,6 +15,8 @@ import { InformationGainExplorer } from '../sim/explorers/informationGain';
 import { RandomWalkExplorer } from '../sim/explorers/randomWalk';
 import { RapidFrontierExplorer } from '../sim/explorers/rapidFrontier';
 import { WatchExplorer } from '../sim/explorers/watch';
+import { MlpPicker, type GoalPicker, type MlpWeights } from '../sim/picker';
+import LEARNED_EXPLORER from './learnedExplorer.json';
 import { type IntegrityMonitor } from './integrity';
 import { learnedMonitor, type IntegrityModelFile } from './integrityModel';
 import INTEGRITY_MODEL from './integrity-monitor.json';
@@ -144,6 +146,42 @@ export const VIEW_QUAD_MARGIN = 0.3;
 /** View-first options on the quadrotor: aim a 90° forward camera, yawing at up to 0.8 rad/s. */
 export const VIEW_LOOK = { look: Math.PI / 2, lookYawRate: 0.8 } as const;
 
+/** The view-first planner's options for a flight (planner-view below says why each is there). */
+export function viewPlannerOptions(c: BenchContext): SensorPlannerOptions {
+  return { speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }) };
+}
+
+/**
+ * The view-first planner as a bench pilot. With `picker`, a goal picker (sim/picker.ts) makes its goal choice
+ * instead of the hand-written rule, and the planner is told the flight's time left and whether it has to come
+ * home (picker features); everything else (paths, camera aim, braking, tracker, watch layer, return supervisor,
+ * monitor) is planner-view's. `picker` is called once per flight.
+ */
+export function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs = false): BenchPilot {
+  const inner = explorerPilot(
+    name,
+    (c) => new WatchExplorer(new SensorPlanner({ ...viewPlannerOptions(c), ...(picker ? { picker: picker(), returnTask: !!c.home } : {}) }), airframe(c)),
+    { monitor: learnedMonitor(INTEGRITY_MODEL as IntegrityModelFile), stairs },
+  );
+  if (!picker) return inner;
+  let steps = 0;
+  let max = 2400;
+  return {
+    name,
+    reset(c) {
+      steps = 0;
+      max = c.maxSteps;
+      inner.reset(c);
+    },
+    protectionLevel: inner.protectionLevel,
+    act(obs, f) {
+      const a = inner.act(obs, { ...f, timeLeft: Math.max(0, 1 - steps / max) });
+      steps += 1;
+      return a;
+    },
+  };
+}
+
 /**
  * The baselines. With `stairs`, explorer pilots climb with STAIR_CLIMB and fly the shaft search between floors
  * (multi-floor round 2, docs/MULTI_FLOOR.md); without it they fly as scored on the leaderboard.
@@ -173,16 +211,10 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
     // (bench/integrityModel.ts: a network over the estimator's internals, trained on 190001+, offset by
     // conformal risk control on 191001+; docs/INTEGRITY.md section 4). Until 2026-12-08 it reported the
     // estimator's own 1σ. The level is only reported, so no flight changes.
-    'planner-view': () =>
-      explorerPilot(
-        'Sensor-only planner, view first',
-        (c) =>
-          new WatchExplorer(
-            new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }) }),
-            airframe(c),
-          ),
-        { monitor: learnedMonitor(INTEGRITY_MODEL as IntegrityModelFile), stairs },
-      ),
+    'planner-view': () => viewPilot('Sensor-only planner, view first', null, stairs),
+    // The learned explorer (docs/LEARNED_EXPLORER.md): planner-view with its goal choice made by a small network
+    // trained with PPO on the camera and overwatch scores of the Hard, return and overwatch training tasks.
+    'learned-view': () => viewPilot('Learned explorer (view-first planner + learned goal picker)', () => new MlpPicker(LEARNED_EXPLORER.weights as MlpWeights, 0), stairs),
     waypoint: () => statelessPilot('Frontier waypoint follower', waypointAction),
     heuristic: () => statelessPilot('Lidar wall-follower', heuristicAction),
     // Published exploration methods (src/sim/explorers), on the same maps, flight layer and safety filter.

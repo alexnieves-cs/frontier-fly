@@ -7,7 +7,7 @@ _A writeup draft of two FrontierBench results. Every flight here is simulated in
 - **Drift only hurts with weak ranging.** With a 90-beam lidar to 8 m, flying on the pose estimate costs no pilot more than noise. With the 24-beam, 4 m ring a light drone carries, it costs the view-first planner 18.2 points (95% interval 13.3 to 23.5), mostly in getting home.
 - **The estimator's own 1σ is a poor integrity signal.** On the 40 m building with the short ring it sits over the alert limit whether the pose is good or bad. When sensors fail mid-flight it stays near 0.18 m while the true error reaches 36 m, so no multiple of it flags the failure reliably.
 - **A learned monitor with a stated guarantee fixes most of that.** A small network reads the estimator's internals (how many returns each sweep had and how many matched, how long since a sweep was accepted, how long the flow sensor has been silent, how far the drone has flown on dead reckoning) and predicts how far off the pose may be. Conformal risk control on 400 separate calibration flights sets its margin so that the expected share of hazardous steps is at most 2.0%, whatever the network learned. On 400 fresh test flights it scores 76.7% against 49.2% for the 1σ (+27.5 points, 95% interval +21.7 to +33.8), and 1.56% of steps were hazardous, under the 2.0% bound.
-- **The board still goes to a pilot that rarely gets lost.** With the learned monitor the view-first planner rises to 76.1%, 2nd of 8; Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, reports nothing and rarely loses its pose. The view-first planner sees the most of the building and loses its pose the most.
+- **The board still goes to a pilot that rarely gets lost.** With the learned monitor the view-first planner rises to 76.1%, 3rd of 9; Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, reports nothing and rarely loses its pose. The view-first planner sees the most of the building and loses its pose the most.
 
 ## 1. What flying on an estimate costs
 
@@ -17,6 +17,7 @@ A drone indoors has no GPS. On the drift tracks nothing in the pilot's loop read
 
 | Pilot | On its estimate | Same flights, true pose | What the estimate costs (95% CI) | Home on the estimate | Home on the truth | Mean pose error | Worst pose error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Learned explorer (view-first planner + learned goal picker) | **80.1%** | 79.7% | +0.4 (−0.6 to +1.4), tied | 90 of 90 | 90 of 90 | 0.19 m | 0.6 m |
 | Sensor-only planner, view first | **78.0%** | 78.7% | −0.7 (−2.7 to +0.7), tied | 89 of 90 | 90 of 90 | 0.19 m | 0.8 m |
 | Greedy information gain (Gonzalez-Banos & Latombe 2002) | **63.0%** | 64.4% | −1.4 (−6.3 to +3.5), tied | 73 of 90 | 78 of 90 | 0.18 m | 0.8 m |
 | Next-best-view RRT (NBVP, Bircher et al. 2016) | **55.9%** | 54.5% | +1.4 (−3.6 to +6.4), tied | 73 of 90 | 73 of 90 | 0.16 m | 0.5 m |
@@ -32,6 +33,7 @@ With a good ranging sensor the estimate costs nothing measurable. Every pilot's 
 
 | Pilot | On its estimate | Same flights, true pose | What the estimate costs (95% CI) | Home on the estimate | Home on the truth | Mean pose error | Worst pose error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Learned explorer (view-first planner + learned goal picker) | **62.1%** | 80.1% | −18.0 (−22.7 to −13.8) | 107 of 120 | 120 of 120 | 0.79 m | 4.4 m |
 | Sensor-only planner, view first | **58.9%** | 77.1% | −18.2 (−23.5 to −13.3) | 104 of 120 | 118 of 120 | 0.74 m | 5.0 m |
 | Greedy information gain (Gonzalez-Banos & Latombe 2002) | **43.6%** | 62.2% | −18.6 (−25.2 to −12.4) | 81 of 120 | 98 of 120 | 0.71 m | 8.7 m |
 | Nearest frontier (Yamauchi 1997) | **38.8%** | 46.3% | −7.5 (−14.0 to −0.8) | 80 of 120 | 94 of 120 | 0.71 m | 13.2 m |
@@ -56,6 +58,7 @@ A pilot that reports nothing claims a level of 0: it flies as if its pose were e
 | Pilot | Integrity score | Reports | Available | Hazardously misleading | Bad-pose steps | Bad pose flagged | Camera | Flights ended by a crash |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Boustrophedon coverage (BA*, Viet et al. 2013) | **81.5%** | Nothing (claims 0) | 92.0% | 1.05% | 1.7% | 0.0% | 55.2% | 28 of 120 |
+| Learned explorer (view-first planner + learned goal picker) | **80.9%** | A protection level | 83.7% | 0.28% | 5.4% | 78.2% | 88.0% | 11 of 120 |
 | Sensor-only planner, view first | **76.1%** | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | 7 of 120 |
 | Rapid frontier (Cieslewski et al. 2017) | **72.3%** | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | 36 of 120 |
 | Random walk | **66.2%** | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | 34 of 120 |
@@ -64,7 +67,7 @@ A pilot that reports nothing claims a level of 0: it flies as if its pose were e
 | Next-best-view RRT (NBVP, Bircher et al. 2016) | **52.7%** | Nothing (claims 0) | 77.6% | 2.48% | 3.4% | 0.0% | 68.9% | 44 of 120 |
 | Sensor-only planner + quad tracker | **−7.9%** | Nothing (claims 0) | 88.3% | 9.62% | 11.2% | 0.0% | 43.0% | 33 of 120 |
 
-The view-first planner is the only pilot that reports a level: since 2026-12-08 the learned monitor of section 4 (before that the estimator's 1σ, which scored 55.7% here and ranked 6th). It ranks 2nd of 8 at 76.1%. Against the leader, Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, which reports nothing, the paired gap is −5.4 points (95% interval −15.5 to +6.3). The score is about the pose as flown, so it rewards a pilot that is never lost as much as one that knows when it is. The leader's pose is bad on 1.7% of steps and its camera sees 55.2% of the building; the view-first planner's is bad on 5.9% of steps and it sees 87.1%, the most of any pilot. The flights are the same as before; only the reported level changed, and this split was scored once with the frozen, calibrated monitor.
+The view-first planner is the only pilot that reports a level: since 2026-12-08 the learned monitor of section 4 (before that the estimator's 1σ, which scored 55.7% here and ranked 6th). It ranks 3rd of 9 at 76.1%. Against the leader, Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, which reports nothing, the paired gap is −5.4 points (95% interval −15.5 to +6.3). The score is about the pose as flown, so it rewards a pilot that is never lost as much as one that knows when it is. The leader's pose is bad on 1.7% of steps and its camera sees 55.2% of the building; the view-first planner's is bad on 5.9% of steps and it sees 87.1%, the most of any pilot. The flights are the same as before; only the reported level changed, and this split was scored once with the frozen, calibrated monitor.
 
 ## 3. Monitors that read only the estimator's health
 
@@ -153,7 +156,7 @@ A monitor that reads only the estimator's 1σ and state cannot see this failure,
 - One estimator. Every pilot shares [`src/loc`](../src/loc), so the integrity board compares what pilots do with the same health signal, not different estimators.
 - The estimator-only monitors were picked from twelve simple candidates on 80 dev flights; the learned monitor's settings on 400 validation flights. Nothing on these boards was tuned on test or calibration seeds.
 - The learned monitor's guarantee is for the view-first planner with this estimator on this task mix. A different pilot, estimator or task needs new calibration flights (they are cheap: 400 take about 15 minutes on four cores).
-- A crash leaves the rest of the budget unavailable, the same as an honest "not sure". On the sensor-failure task the other pilots crash in 17 to 25 of 30 flights and so are rarely confidently wrong, while the view-first planner flies on (6 of 30 crashes) with a pose it does not flag. Whether a crash should cost more than doubt is a scoring choice; at this setting, crashing never beats flagging.
+- A crash leaves the rest of the budget unavailable, the same as an honest "not sure". On the sensor-failure task the other pilots crash in 6 to 25 of 30 flights and so are rarely confidently wrong, while the view-first planner flies on (6 of 30 crashes) with a pose it does not flag. Whether a crash should cost more than doubt is a scoring choice; at this setting, crashing never beats flagging.
 - The hazard weight (10) and time to alert (2 s) are choices, not standards. They are constants in [`src/bench/integrity.ts`](../src/bench/integrity.ts); a different weight would change the scores, and the per-step columns are published so a reader can rescore.
 
 ## Reproduce

@@ -8,21 +8,22 @@ FrontierBench is this repository's indoor exploration benchmark, frozen so that 
 
 | # | Pilot | Score | Footprint score | room | hard | dark | fast | floors | quad | apartments | Flights ended by a crash | Flights that touched nothing | Score vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner + quad tracker (baseline) | **68.0%** | 87.7% | 95.1% | 63.3% | 63.2% | 82.0% | 42.4% | 44.6% | 85.5% | 1 of 240 | 99% | — | `160ae15` |
-| 2 | Sensor-only planner, view first (baseline) | **67.6%** | 99.7% | 95.1% | 61.8% | 61.8% | 83.5% | 42.4% | 47.5% | 81.1% | 0 of 240 | 100% | −0.4 (−0.8 to +0.1), tied | `6f511e9` |
-| 3 | Sensor-only planner (baseline) | **66.2%** | 85.2% | 95.1% | 63.3% | 63.2% | 82.0% | 42.4% | 31.7% | 85.5% | 12 of 240 | 94% | −1.4 (−2.2 to −0.8) | `160ae15` |
-| 4 | Sensor-only planner + momentum (baseline) | **66.0%** | 86.3% | 95.1% | 63.0% | 62.8% | 82.0% | 42.6% | 30.5% | 86.1% | 17 of 240 | 93% | −0.1 (−1.1 to +0.8), tied | `160ae15` |
-| 5 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **65.4%** | 87.4% | 95.1% | 60.8% | 60.3% | 79.6% | 41.2% | 35.1% | 85.6% | 9 of 240 | 95% | −0.6 (−1.8 to +0.5), tied | `160ae15` |
-| 6 | Shipped policy (DAgger + PPO) under the lidar guard (baseline) | **62.7%** | 80.0% | 95.1% | 73.1% | 74.1% | 66.4% | 38.7% | 25.8% | 65.5% | 51 of 240 | 67% | −2.7 (−4.8 to −0.8) | `160ae15` |
-| 7 | [Example: planner cruising at 1.6 m/s](../bench/entries/example) | **59.5%** | 83.1% | 93.2% | 54.6% | 54.5% | 56.7% | 36.9% | 39.7% | 80.6% | 5 of 240 | 96% | −3.2 (−5.0 to −1.2) | `160ae15` |
-| 8 | Random walk (baseline) | **47.1%** | 85.3% | 71.7% | 44.5% | 42.3% | 51.9% | 31.9% | 36.8% | 50.3% | 3 of 240 | 98% | −12.4 (−13.4 to −11.5) | `28c6f50` |
-| 9 | Shipped policy (DAgger + PPO) (baseline) | **46.4%** | 65.3% | 95.1% | 69.8% | 73.9% | 6.0% | 35.9% | 9.2% | 35.0% | 152 of 240 | 28% | −0.6 (−2.6 to +1.2), tied | `160ae15` |
-| 10 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **27.1%** | 89.7% | 46.0% | 18.0% | 38.4% | 21.1% | 12.0% | 22.8% | 31.1% | 5 of 240 | 98% | −19.4 (−21.4 to −17.3) | `160ae15` |
-| 11 | Frontier waypoint follower (baseline) | **19.1%** | 49.9% | 52.8% | 20.4% | 15.7% | 6.6% | 12.0% | 3.6% | 22.5% | 239 of 240 | 0% | −8.0 (−9.3 to −6.6) | `160ae15` |
-| 12 | Lidar wall-follower (baseline) | **16.8%** | 61.1% | 29.1% | 15.0% | 19.8% | 17.5% | 8.9% | 17.5% | 10.1% | 1 of 240 | 97% | −2.2 (−3.4 to −1.1) | `160ae15` |
-| 13 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **13.8%** | 83.5% | 11.9% | 12.2% | 18.1% | 13.2% | 7.5% | 13.0% | 20.5% | 2 of 240 | 99% | −3.1 (−3.9 to −2.3) | `28c6f50` |
-| 14 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **9.7%** | 74.3% | 4.8% | 10.6% | 12.2% | 11.5% | 5.8% | 9.7% | 13.0% | 2 of 240 | 99% | −4.1 (−4.6 to −3.6) | `28c6f50` |
-| 15 | Nearest frontier (Yamauchi 1997) (baseline) | **8.8%** | 73.5% | 3.3% | 10.0% | 11.6% | 10.3% | 4.6% | 9.7% | 11.9% | 2 of 240 | 99% | −0.9 (−1.2 to −0.6) | `160ae15` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **68.6%** | 99.5% | 95.1% | 64.3% | 63.2% | 84.2% | 43.2% | 47.9% | 82.1% | 1 of 240 | 100% | — | `fe54200` |
+| 2 | Sensor-only planner + quad tracker (baseline) | **68.0%** | 87.7% | 95.1% | 63.3% | 63.2% | 82.0% | 42.4% | 44.6% | 85.5% | 1 of 240 | 99% | −0.6 (−1.1 to −0.1) | `160ae15` |
+| 3 | Sensor-only planner, view first (baseline) | **67.6%** | 99.7% | 95.1% | 61.8% | 61.8% | 83.5% | 42.4% | 47.5% | 81.1% | 0 of 240 | 100% | −0.4 (−0.8 to +0.1), tied | `6f511e9` |
+| 4 | Sensor-only planner (baseline) | **66.2%** | 85.2% | 95.1% | 63.3% | 63.2% | 82.0% | 42.4% | 31.7% | 85.5% | 12 of 240 | 94% | −1.4 (−2.2 to −0.8) | `160ae15` |
+| 5 | Sensor-only planner + momentum (baseline) | **66.0%** | 86.3% | 95.1% | 63.0% | 62.8% | 82.0% | 42.6% | 30.5% | 86.1% | 17 of 240 | 93% | −0.1 (−1.1 to +0.8), tied | `160ae15` |
+| 6 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **65.4%** | 87.4% | 95.1% | 60.8% | 60.3% | 79.6% | 41.2% | 35.1% | 85.6% | 9 of 240 | 95% | −0.6 (−1.8 to +0.5), tied | `160ae15` |
+| 7 | Shipped policy (DAgger + PPO) under the lidar guard (baseline) | **62.7%** | 80.0% | 95.1% | 73.1% | 74.1% | 66.4% | 38.7% | 25.8% | 65.5% | 51 of 240 | 67% | −2.7 (−4.8 to −0.8) | `160ae15` |
+| 8 | [Example: planner cruising at 1.6 m/s](../bench/entries/example) | **59.5%** | 83.1% | 93.2% | 54.6% | 54.5% | 56.7% | 36.9% | 39.7% | 80.6% | 5 of 240 | 96% | −3.2 (−5.0 to −1.2) | `160ae15` |
+| 9 | Random walk (baseline) | **47.1%** | 85.3% | 71.7% | 44.5% | 42.3% | 51.9% | 31.9% | 36.8% | 50.3% | 3 of 240 | 98% | −12.4 (−13.4 to −11.5) | `28c6f50` |
+| 10 | Shipped policy (DAgger + PPO) (baseline) | **46.4%** | 65.3% | 95.1% | 69.8% | 73.9% | 6.0% | 35.9% | 9.2% | 35.0% | 152 of 240 | 28% | −0.6 (−2.6 to +1.2), tied | `160ae15` |
+| 11 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **27.1%** | 89.7% | 46.0% | 18.0% | 38.4% | 21.1% | 12.0% | 22.8% | 31.1% | 5 of 240 | 98% | −19.4 (−21.4 to −17.3) | `160ae15` |
+| 12 | Frontier waypoint follower (baseline) | **19.1%** | 49.9% | 52.8% | 20.4% | 15.7% | 6.6% | 12.0% | 3.6% | 22.5% | 239 of 240 | 0% | −8.0 (−9.3 to −6.6) | `160ae15` |
+| 13 | Lidar wall-follower (baseline) | **16.8%** | 61.1% | 29.1% | 15.0% | 19.8% | 17.5% | 8.9% | 17.5% | 10.1% | 1 of 240 | 97% | −2.2 (−3.4 to −1.1) | `160ae15` |
+| 14 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **13.8%** | 83.5% | 11.9% | 12.2% | 18.1% | 13.2% | 7.5% | 13.0% | 20.5% | 2 of 240 | 99% | −3.1 (−3.9 to −2.3) | `28c6f50` |
+| 15 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **9.7%** | 74.3% | 4.8% | 10.6% | 12.2% | 11.5% | 5.8% | 9.7% | 13.0% | 2 of 240 | 99% | −4.1 (−4.6 to −3.6) | `28c6f50` |
+| 16 | Nearest frontier (Yamauchi 1997) (baseline) | **8.8%** | 73.5% | 3.3% | 10.0% | 11.6% | 10.3% | 4.6% | 9.7% | 11.9% | 2 of 240 | 99% | −0.9 (−1.2 to −0.6) | `160ae15` |
 
 The **footprint score** is reported beside the score and does not rank: the mean share of the reachable building that came within 3 m of the drone's sensor, by ground-truth rays at its altitude, the way exploration papers count coverage ([REPORT.md](REPORT.md#coverage-the-way-exploration-papers-measure-it), `src/eval/footprint.ts`). The score counts only voxels the drone flew through, which rewards tight sweep lanes. *Flights ended by a crash* counts the test flights the crash rule ended, and *flights that touched nothing* the share with no contact at all, slow ones included. *Score vs the row above* is the score gap in points with a paired 95% bootstrap interval (both pilots fly the same buildings; flights are resampled within each task): where it says *tied* the interval includes zero and the two ranks should be read as one. The quad-aware planner leads the plain planner only through the `quad` task, the one task where they fly differently. The `room` task is one empty room that almost every pilot covers equally, so it is a sanity check and does not separate pilots. The planner and its variants were tuned on the dev split; the published methods use their papers' parameters and were not tuned, apart from information gain's path-length discount λ, which its paper leaves free and which was picked on the hard track's dev split. That favors the planner. Baselines are re-scored by `npm run bench:board`; submitted entries are re-scored from their code by CI (`npm run bench:verify`) on every pull request that touches them.
 
@@ -82,15 +83,16 @@ v3's footprint column saturates: the view-first planner sees 99% of the test bui
 
 | # | Pilot | Camera score | large | large-quad | sprint | quad-dark | floors-quad | 360° footprint | Flown | Flights ended by a crash | Camera vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner, view first (baseline) | **87.9%** | 83.3% | 75.8% | 95.5% | 97.2% | 87.9% | 93.1% | 25.6% | 4 of 150 | — | `6f511e9` |
-| 2 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **74.1%** | 78.0% | 67.6% | 69.1% | 80.2% | 75.6% | 82.7% | 15.9% | 16 of 150 | −13.8 (−17.2 to −10.8) | `28c6f50` |
-| 3 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **69.4%** | 58.9% | 45.1% | 76.4% | 85.0% | 81.3% | 74.7% | 19.3% | 25 of 150 | −4.7 (−8.2 to −1.2) | `3e69af9` |
-| 4 | Nearest frontier (Yamauchi 1997) (baseline) | **65.1%** | 73.3% | 46.1% | 61.0% | 73.0% | 72.0% | 74.1% | 12.8% | 18 of 150 | −4.3 (−7.5 to −1.1) | `3e69af9` |
-| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **62.8%** | 67.7% | 43.3% | 55.7% | 72.3% | 74.8% | 72.5% | 13.5% | 11 of 150 | −2.3 (−5.3 to +0.7), tied | `28c6f50` |
-| 6 | Random walk (baseline) | **51.7%** | 27.5% | 26.1% | 56.3% | 75.2% | 73.4% | 54.5% | 21.6% | 13 of 150 | −11.1 (−14.4 to −7.8) | `28c6f50` |
-| 7 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **45.2%** | 27.0% | 23.6% | 43.0% | 69.5% | 62.8% | 49.4% | 23.4% | 11 of 150 | −6.5 (−9.7 to −3.3) | `3e69af9` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **39.3%** | 23.3% | 16.8% | 44.5% | 60.1% | 51.7% | 42.7% | 24.2% | 3 of 150 | −5.9 (−8.0 to −3.7) | `3e69af9` |
-| 9 | Shipped policy (DAgger + PPO) under the lidar guard (baseline) | **38.6%** | 27.3% | 21.0% | 50.0% | 60.0% | 34.8% | 42.4% | 19.4% | 46 of 150 | −0.7 (−3.0 to +1.7), tied | `3e69af9` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **89.0%** | 84.0% | 74.3% | 95.3% | 98.3% | 93.2% | 93.6% | 26.3% | 2 of 150 | — | `a990c89` |
+| 2 | Sensor-only planner, view first (baseline) | **87.9%** | 83.3% | 75.8% | 95.5% | 97.2% | 87.9% | 93.1% | 25.6% | 4 of 150 | −1.1 (−2.8 to +0.5), tied | `6f511e9` |
+| 3 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **74.1%** | 78.0% | 67.6% | 69.1% | 80.2% | 75.6% | 82.7% | 15.9% | 16 of 150 | −13.8 (−17.2 to −10.8) | `28c6f50` |
+| 4 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **69.4%** | 58.9% | 45.1% | 76.4% | 85.0% | 81.3% | 74.7% | 19.3% | 25 of 150 | −4.7 (−8.2 to −1.2) | `3e69af9` |
+| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **65.1%** | 73.3% | 46.1% | 61.0% | 73.0% | 72.0% | 74.1% | 12.8% | 18 of 150 | −4.3 (−7.5 to −1.1) | `3e69af9` |
+| 6 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **62.8%** | 67.7% | 43.3% | 55.7% | 72.3% | 74.8% | 72.5% | 13.5% | 11 of 150 | −2.3 (−5.3 to +0.7), tied | `28c6f50` |
+| 7 | Random walk (baseline) | **51.7%** | 27.5% | 26.1% | 56.3% | 75.2% | 73.4% | 54.5% | 21.6% | 13 of 150 | −11.1 (−14.4 to −7.8) | `28c6f50` |
+| 8 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **45.2%** | 27.0% | 23.6% | 43.0% | 69.5% | 62.8% | 49.4% | 23.4% | 11 of 150 | −6.5 (−9.7 to −3.3) | `3e69af9` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **39.3%** | 23.3% | 16.8% | 44.5% | 60.1% | 51.7% | 42.7% | 24.2% | 3 of 150 | −5.9 (−8.0 to −3.7) | `3e69af9` |
+| 10 | Shipped policy (DAgger + PPO) under the lidar guard (baseline) | **38.6%** | 27.3% | 21.0% | 50.0% | 60.0% | 34.8% | 42.4% | 19.4% | 46 of 150 | −0.7 (−3.0 to +1.7), tied | `3e69af9` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |
@@ -110,14 +112,15 @@ A search drone that does not come back loses what it saw, and no pilot on the ha
 
 | # | Pilot | Camera score | return-large-quad | return-wind-quad | return-dark-quad | return-sprint | Came home | 360° footprint | Flown | Flights ended by a crash | Camera vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner, view first (baseline) | **75.3%** | 64.4% | 66.8% | 89.6% | 80.4% | 120 of 120 | 81.5% | 15.4% | 0 of 120 | — | `6f511e9` |
-| 2 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **62.0%** | 56.8% | 47.7% | 73.9% | 69.6% | 103 of 120 | 73.9% | 13.3% | 17 of 120 | −13.3 (−17.9 to −8.9) | `28c6f50` |
-| 3 | Nearest frontier (Yamauchi 1997) (baseline) | **53.1%** | 40.3% | 40.0% | 64.0% | 68.3% | 103 of 120 | 63.8% | 10.6% | 17 of 120 | −8.9 (−14.4 to −3.3) | `b3f30bb` |
-| 4 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **50.6%** | 37.1% | 36.9% | 69.6% | 58.7% | 115 of 120 | 58.5% | 10.4% | 5 of 120 | −2.6 (−7.2 to +2.2), tied | `28c6f50` |
-| 5 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **49.7%** | 31.4% | 34.3% | 65.8% | 67.1% | 98 of 120 | 59.5% | 12.6% | 22 of 120 | −0.9 (−5.6 to +3.8), tied | `b3f30bb` |
-| 6 | Random walk (baseline) | **37.8%** | 26.1% | 24.1% | 51.5% | 49.5% | 115 of 120 | 40.7% | 12.7% | 5 of 120 | −11.9 (−15.7 to −7.9) | `28c6f50` |
-| 7 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **32.3%** | 21.5% | 21.9% | 42.2% | 43.5% | 112 of 120 | 36.4% | 12.2% | 8 of 120 | −5.5 (−7.9 to −3.1) | `b3f30bb` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **26.0%** | 16.2% | 14.3% | 31.5% | 41.9% | 116 of 120 | 29.1% | 12.1% | 4 of 120 | −6.3 (−8.1 to −4.4) | `b3f30bb` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **76.6%** | 65.9% | 69.9% | 89.3% | 81.2% | 119 of 120 | 83.1% | 15.4% | 1 of 120 | — | `a990c89` |
+| 2 | Sensor-only planner, view first (baseline) | **75.3%** | 64.4% | 66.8% | 89.6% | 80.4% | 120 of 120 | 81.5% | 15.4% | 0 of 120 | −1.2 (−2.6 to +0.4), tied | `6f511e9` |
+| 3 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **62.0%** | 56.8% | 47.7% | 73.9% | 69.6% | 103 of 120 | 73.9% | 13.3% | 17 of 120 | −13.3 (−17.9 to −8.9) | `28c6f50` |
+| 4 | Nearest frontier (Yamauchi 1997) (baseline) | **53.1%** | 40.3% | 40.0% | 64.0% | 68.3% | 103 of 120 | 63.8% | 10.6% | 17 of 120 | −8.9 (−14.4 to −3.3) | `b3f30bb` |
+| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **50.6%** | 37.1% | 36.9% | 69.6% | 58.7% | 115 of 120 | 58.5% | 10.4% | 5 of 120 | −2.6 (−7.2 to +2.2), tied | `28c6f50` |
+| 6 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **49.7%** | 31.4% | 34.3% | 65.8% | 67.1% | 98 of 120 | 59.5% | 12.6% | 22 of 120 | −0.9 (−5.6 to +3.8), tied | `b3f30bb` |
+| 7 | Random walk (baseline) | **37.8%** | 26.1% | 24.1% | 51.5% | 49.5% | 115 of 120 | 40.7% | 12.7% | 5 of 120 | −11.9 (−15.7 to −7.9) | `28c6f50` |
+| 8 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **32.3%** | 21.5% | 21.9% | 42.2% | 43.5% | 112 of 120 | 36.4% | 12.2% | 8 of 120 | −5.5 (−7.9 to −3.1) | `b3f30bb` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **26.0%** | 16.2% | 14.3% | 31.5% | 41.9% | 116 of 120 | 29.1% | 12.1% | 4 of 120 | −6.3 (−8.1 to −4.4) | `b3f30bb` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |
@@ -134,14 +137,15 @@ Every other board hands the pilot its true position. A real drone indoors has no
 
 | # | Pilot | Camera score | drift-large-quad | drift-wind-quad | drift-dark-quad | drift-quad | Came home | Same flights on the true pose | Mean pose error | 360° footprint | Flown | Flights ended by a crash | Camera vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner, view first (baseline) | **78.0%** | 66.6% | 64.1% | 84.0% | 97.5% | 89 of 90 | 78.7% | 0.19 m | 83.5% | 22.5% | 1 of 120 | — | `149d6d5` |
-| 2 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **63.0%** | 44.5% | 43.8% | 77.0% | 86.7% | 73 of 90 | 64.4% | 0.18 m | 72.7% | 15.4% | 18 of 120 | −15.0 (−19.1 to −10.8) | `149d6d5` |
-| 3 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **55.9%** | 30.8% | 34.8% | 67.8% | 90.2% | 73 of 90 | 54.5% | 0.16 m | 62.9% | 17.0% | 20 of 120 | −7.1 (−11.5 to −2.8) | `149d6d5` |
-| 4 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **55.5%** | 40.6% | 37.3% | 66.0% | 78.0% | 83 of 90 | 52.2% | 0.17 m | 63.4% | 13.9% | 8 of 120 | −0.4 (−4.5 to +3.9), tied | `149d6d5` |
-| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **51.0%** | 35.1% | 32.6% | 64.9% | 71.4% | 65 of 90 | 50.4% | 0.17 m | 63.7% | 13.0% | 28 of 120 | −4.5 (−9.0 to −0.2) | `149d6d5` |
-| 6 | Random walk (baseline) | **44.9%** | 24.9% | 25.0% | 47.9% | 81.8% | 86 of 90 | 45.3% | 0.15 m | 47.7% | 19.8% | 6 of 120 | −6.1 (−10.6 to −1.3) | `149d6d5` |
-| 7 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **41.5%** | 23.5% | 22.3% | 42.8% | 77.3% | 82 of 90 | 41.2% | 0.15 m | 45.5% | 19.8% | 13 of 120 | −3.4 (−6.3 to −0.5) | `149d6d5` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **36.2%** | 19.0% | 17.6% | 30.3% | 77.8% | 88 of 90 | 32.8% | 0.14 m | 40.4% | 20.3% | 3 of 120 | −5.3 (−8.2 to −2.2) | `149d6d5` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **80.1%** | 68.1% | 67.7% | 87.4% | 97.2% | 90 of 90 | 79.7% | 0.19 m | 85.6% | 22.8% | 1 of 120 | — | `a990c89` |
+| 2 | Sensor-only planner, view first (baseline) | **78.0%** | 66.6% | 64.1% | 84.0% | 97.5% | 89 of 90 | 78.7% | 0.19 m | 83.5% | 22.5% | 1 of 120 | −2.1 (−4.1 to −0.5) | `149d6d5` |
+| 3 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **63.0%** | 44.5% | 43.8% | 77.0% | 86.7% | 73 of 90 | 64.4% | 0.18 m | 72.7% | 15.4% | 18 of 120 | −15.0 (−19.1 to −10.8) | `149d6d5` |
+| 4 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **55.9%** | 30.8% | 34.8% | 67.8% | 90.2% | 73 of 90 | 54.5% | 0.16 m | 62.9% | 17.0% | 20 of 120 | −7.1 (−11.5 to −2.8) | `149d6d5` |
+| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **55.5%** | 40.6% | 37.3% | 66.0% | 78.0% | 83 of 90 | 52.2% | 0.17 m | 63.4% | 13.9% | 8 of 120 | −0.4 (−4.5 to +3.9), tied | `149d6d5` |
+| 6 | Nearest frontier (Yamauchi 1997) (baseline) | **51.0%** | 35.1% | 32.6% | 64.9% | 71.4% | 65 of 90 | 50.4% | 0.17 m | 63.7% | 13.0% | 28 of 120 | −4.5 (−9.0 to −0.2) | `149d6d5` |
+| 7 | Random walk (baseline) | **44.9%** | 24.9% | 25.0% | 47.9% | 81.8% | 86 of 90 | 45.3% | 0.15 m | 47.7% | 19.8% | 6 of 120 | −6.1 (−10.6 to −1.3) | `149d6d5` |
+| 8 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **41.5%** | 23.5% | 22.3% | 42.8% | 77.3% | 82 of 90 | 41.2% | 0.15 m | 45.5% | 19.8% | 13 of 120 | −3.4 (−6.3 to −0.5) | `149d6d5` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **36.2%** | 19.0% | 17.6% | 30.3% | 77.8% | 88 of 90 | 32.8% | 0.14 m | 40.4% | 20.3% | 3 of 120 | −5.3 (−8.2 to −2.2) | `149d6d5` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |
@@ -158,15 +162,16 @@ The drift track's estimator holds the pose to about 0.2 m, so flying on it costs
 
 | # | Pilot | Camera score | tof-large-quad | tof-long-quad | tof-wind-quad | tof-dark-quad | Came home | Same flights on the true pose | Mean pose error | 360° footprint | Flown | Flights ended by a crash | Camera vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner, view first (baseline) | **58.9%** | 45.5% | 72.6% | 48.5% | 68.9% | 104 of 120 | 77.1% | 0.74 m | 73.3% | 15.2% | 2 of 120 | — | `149d6d5` |
-| 2 | Sensor-only planner, view first + loop closure (baseline) | **57.1%** | 44.8% | 61.5% | 44.8% | 77.2% | 113 of 120 | 77.1% | 0.97 m | 66.1% | 13.9% | 1 of 120 | −1.8 (−7.2 to +4.0), tied | `149d6d5` |
-| 3 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **43.6%** | 45.0% | 33.8% | 29.1% | 66.3% | 81 of 120 | 62.2% | 0.71 m | 62.4% | 13.5% | 30 of 120 | −13.5 (−19.7 to −7.7) | `149d6d5` |
-| 4 | Nearest frontier (Yamauchi 1997) (baseline) | **38.8%** | 30.3% | 36.7% | 28.3% | 59.9% | 80 of 120 | 46.3% | 0.71 m | 53.1% | 12.5% | 28 of 120 | −4.8 (−11.1 to +1.6), tied | `149d6d5` |
-| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **34.6%** | 25.4% | 26.5% | 30.4% | 56.4% | 88 of 120 | 49.5% | 0.67 m | 46.3% | 11.2% | 19 of 120 | −4.2 (−10.2 to +1.9), tied | `149d6d5` |
-| 6 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **33.9%** | 28.8% | 21.0% | 21.0% | 64.7% | 78 of 120 | 47.4% | 0.72 m | 48.5% | 11.8% | 23 of 120 | −0.8 (−6.1 to +4.4), tied | `149d6d5` |
-| 7 | Random walk (baseline) | **29.8%** | 22.7% | 29.1% | 22.0% | 45.5% | 103 of 120 | 32.6% | 0.55 m | 35.0% | 13.4% | 9 of 120 | −4.1 (−8.9 to +0.7), tied | `149d6d5` |
-| 8 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **25.2%** | 20.0% | 21.2% | 18.8% | 40.9% | 93 of 120 | 29.0% | 0.62 m | 33.2% | 12.3% | 14 of 120 | −4.6 (−7.5 to −1.7) | `149d6d5` |
-| 9 | Sensor-only planner + quad tracker (baseline) | **20.1%** | 15.8% | 21.7% | 12.1% | 30.8% | 97 of 120 | 22.4% | 0.75 m | 26.8% | 12.0% | 6 of 120 | −5.1 (−8.2 to −2.1) | `149d6d5` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **62.1%** | 54.1% | 72.6% | 44.2% | 77.3% | 107 of 120 | 80.1% | 0.79 m | 74.4% | 15.5% | 1 of 120 | — | `a990c89` |
+| 2 | Sensor-only planner, view first (baseline) | **58.9%** | 45.5% | 72.6% | 48.5% | 68.9% | 104 of 120 | 77.1% | 0.74 m | 73.3% | 15.2% | 2 of 120 | −3.2 (−8.9 to +2.5), tied | `149d6d5` |
+| 3 | Sensor-only planner, view first + loop closure (baseline) | **57.1%** | 44.8% | 61.5% | 44.8% | 77.2% | 113 of 120 | 77.1% | 0.97 m | 66.1% | 13.9% | 1 of 120 | −1.8 (−7.2 to +4.0), tied | `149d6d5` |
+| 4 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **43.6%** | 45.0% | 33.8% | 29.1% | 66.3% | 81 of 120 | 62.2% | 0.71 m | 62.4% | 13.5% | 30 of 120 | −13.5 (−19.7 to −7.7) | `149d6d5` |
+| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **38.8%** | 30.3% | 36.7% | 28.3% | 59.9% | 80 of 120 | 46.3% | 0.71 m | 53.1% | 12.5% | 28 of 120 | −4.8 (−11.1 to +1.6), tied | `149d6d5` |
+| 6 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **34.6%** | 25.4% | 26.5% | 30.4% | 56.4% | 88 of 120 | 49.5% | 0.67 m | 46.3% | 11.2% | 19 of 120 | −4.2 (−10.2 to +1.9), tied | `149d6d5` |
+| 7 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **33.9%** | 28.8% | 21.0% | 21.0% | 64.7% | 78 of 120 | 47.4% | 0.72 m | 48.5% | 11.8% | 23 of 120 | −0.8 (−6.1 to +4.4), tied | `149d6d5` |
+| 8 | Random walk (baseline) | **29.8%** | 22.7% | 29.1% | 22.0% | 45.5% | 103 of 120 | 32.6% | 0.55 m | 35.0% | 13.4% | 9 of 120 | −4.1 (−8.9 to +0.7), tied | `149d6d5` |
+| 9 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **25.2%** | 20.0% | 21.2% | 18.8% | 40.9% | 93 of 120 | 29.0% | 0.62 m | 33.2% | 12.3% | 14 of 120 | −4.6 (−7.5 to −1.7) | `149d6d5` |
+| 10 | Sensor-only planner + quad tracker (baseline) | **20.1%** | 15.8% | 21.7% | 12.1% | 30.8% | 97 of 120 | 22.4% | 0.75 m | 26.8% | 12.0% | 6 of 120 | −5.1 (−8.2 to −2.1) | `149d6d5` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |
@@ -189,14 +194,15 @@ The drift track's sensors all work. On the degraded-sensor track (`SENSOR_TASKS`
 
 | # | Pilot | Camera score | sector-large-quad | flowless-dark-quad | sparse-quad | failing-quad | Came home | Same flights, healthy sensors | Mean pose error | 360° footprint | Flown | Flights ended by a crash | Camera vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner, view first (baseline) | **80.0%** | 47.1% | 89.0% | 86.7% | 97.3% | 88 of 90 | 87.2% | 0.37 m | 86.3% | 20.0% | 3 of 120 | — | `149d6d5` |
-| 2 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **53.0%** | 9.1% | 69.7% | 45.9% | 87.5% | 56 of 90 | 64.9% | 0.16 m | 62.5% | 17.1% | 52 of 120 | −27.0 (−32.2 to −21.6) | `149d6d5` |
-| 3 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **50.0%** | 12.3% | 66.2% | 34.1% | 87.2% | 47 of 90 | 69.6% | 0.17 m | 65.5% | 16.5% | 61 of 120 | −3.1 (−9.4 to +2.6), tied | `149d6d5` |
-| 4 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **48.4%** | 9.7% | 69.1% | 30.5% | 84.3% | 55 of 90 | 62.0% | 0.18 m | 61.9% | 15.2% | 47 of 120 | −1.6 (−6.7 to +4.0), tied | `149d6d5` |
-| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **47.1%** | 5.4% | 68.4% | 32.1% | 82.4% | 44 of 90 | 57.6% | 0.16 m | 60.5% | 14.2% | 61 of 120 | −1.3 (−6.6 to +3.7), tied | `149d6d5` |
-| 6 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **45.9%** | 16.1% | 43.1% | 45.4% | 79.1% | 76 of 90 | 50.5% | 0.19 m | 51.5% | 21.9% | 24 of 120 | −1.2 (−6.1 to +3.8), tied | `149d6d5` |
-| 7 | Random walk (baseline) | **42.2%** | 7.9% | 52.6% | 39.5% | 68.6% | 60 of 90 | 53.0% | 0.20 m | 51.3% | 18.2% | 49 of 120 | −3.7 (−7.8 to +0.1), tied | `149d6d5` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **30.3%** | 6.3% | 30.2% | 29.8% | 54.7% | 63 of 90 | 40.8% | 0.61 m | 39.8% | 17.8% | 43 of 120 | −11.9 (−15.9 to −7.9) | `149d6d5` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **80.7%** | 46.9% | 89.6% | 88.5% | 97.9% | 87 of 90 | 87.1% | 0.53 m | 87.2% | 20.8% | 4 of 120 | — | `a990c89` |
+| 2 | Sensor-only planner, view first (baseline) | **80.0%** | 47.1% | 89.0% | 86.7% | 97.3% | 88 of 90 | 87.2% | 0.37 m | 86.3% | 20.0% | 3 of 120 | −0.7 (−4.3 to +2.6), tied | `149d6d5` |
+| 3 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **53.0%** | 9.1% | 69.7% | 45.9% | 87.5% | 56 of 90 | 64.9% | 0.16 m | 62.5% | 17.1% | 52 of 120 | −27.0 (−32.2 to −21.6) | `149d6d5` |
+| 4 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **50.0%** | 12.3% | 66.2% | 34.1% | 87.2% | 47 of 90 | 69.6% | 0.17 m | 65.5% | 16.5% | 61 of 120 | −3.1 (−9.4 to +2.6), tied | `149d6d5` |
+| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **48.4%** | 9.7% | 69.1% | 30.5% | 84.3% | 55 of 90 | 62.0% | 0.18 m | 61.9% | 15.2% | 47 of 120 | −1.6 (−6.7 to +4.0), tied | `149d6d5` |
+| 6 | Nearest frontier (Yamauchi 1997) (baseline) | **47.1%** | 5.4% | 68.4% | 32.1% | 82.4% | 44 of 90 | 57.6% | 0.16 m | 60.5% | 14.2% | 61 of 120 | −1.3 (−6.6 to +3.7), tied | `149d6d5` |
+| 7 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **45.9%** | 16.1% | 43.1% | 45.4% | 79.1% | 76 of 90 | 50.5% | 0.19 m | 51.5% | 21.9% | 24 of 120 | −1.2 (−6.1 to +3.8), tied | `149d6d5` |
+| 8 | Random walk (baseline) | **42.2%** | 7.9% | 52.6% | 39.5% | 68.6% | 60 of 90 | 53.0% | 0.20 m | 51.3% | 18.2% | 49 of 120 | −3.7 (−7.8 to +0.1), tied | `149d6d5` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **30.3%** | 6.3% | 30.2% | 29.8% | 54.7% | 63 of 90 | 40.8% | 0.61 m | 39.8% | 17.8% | 43 of 120 | −11.9 (−15.9 to −7.9) | `149d6d5` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |
@@ -216,13 +222,14 @@ This is overwatch for a rescue, not pursuit. The person walks a route chosen bef
 | # | Pilot | In view | watch-rooms | watch-quad | watch-large-quad | Found | Time to find | Kept in view after the find | Inside 2 m | Flights ended by a crash | In view vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **61.8%** | 72.3% | 70.9% | 42.2% | 84 of 90 | 17.1 s | 76.7% | 1.1 s | 6 of 90 | — | `1a8aa28` |
-| 2 | Sensor-only planner, view first (baseline) | **56.3%** | 74.0% | 63.9% | 31.2% | 82 of 90 | 25.1 s | 78.4% | 1.4 s | 3 of 90 | −5.4 (−11.6 to +0.9), tied | `170e91a` |
-| 3 | Nearest frontier (Yamauchi 1997) (baseline) | **55.7%** | 70.1% | 69.3% | 27.8% | 78 of 90 | 19.4 s | 76.1% | 0.8 s | 10 of 90 | −0.6 (−6.6 to +5.3), tied | `1a8aa28` |
-| 4 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **54.1%** | 69.6% | 62.2% | 30.5% | 77 of 90 | 20.9 s | 76.4% | 0.8 s | 9 of 90 | −1.6 (−8.7 to +5.3), tied | `1a8aa28` |
-| 5 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **48.2%** | 65.5% | 58.0% | 21.2% | 71 of 90 | 22.3 s | 75.6% | 0.9 s | 13 of 90 | −5.9 (−12.6 to +0.9), tied | `1a8aa28` |
-| 6 | Random walk (baseline) | **47.2%** | 61.0% | 59.3% | 21.1% | 75 of 90 | 30.4 s | 76.6% | 1.0 s | 6 of 90 | −1.1 (−6.9 to +4.8), tied | `1a8aa28` |
-| 7 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **45.8%** | 54.0% | 58.5% | 24.8% | 74 of 90 | 35.5 s | 80.5% | 0.9 s | 6 of 90 | −1.4 (−6.9 to +4.1), tied | `1a8aa28` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **40.8%** | 61.0% | 48.2% | 13.1% | 70 of 90 | 38.3 s | 78.1% | 1.8 s | 5 of 90 | −5.0 (−10.7 to +0.7), tied | `1a8aa28` |
+| 2 | Learned explorer (view-first planner + learned goal picker) (baseline) | **57.1%** | 71.6% | 66.9% | 32.7% | 84 of 90 | 24.1 s | 77.1% | 1.2 s | 1 of 90 | −4.7 (−11.3 to +2.0), tied | `a990c89` |
+| 3 | Sensor-only planner, view first (baseline) | **56.3%** | 74.0% | 63.9% | 31.2% | 82 of 90 | 25.1 s | 78.4% | 1.4 s | 3 of 90 | −0.7 (−6.1 to +4.6), tied | `170e91a` |
+| 4 | Nearest frontier (Yamauchi 1997) (baseline) | **55.7%** | 70.1% | 69.3% | 27.8% | 78 of 90 | 19.4 s | 76.1% | 0.8 s | 10 of 90 | −0.6 (−6.6 to +5.3), tied | `1a8aa28` |
+| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **54.1%** | 69.6% | 62.2% | 30.5% | 77 of 90 | 20.9 s | 76.4% | 0.8 s | 9 of 90 | −1.6 (−8.7 to +5.3), tied | `1a8aa28` |
+| 6 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **48.2%** | 65.5% | 58.0% | 21.2% | 71 of 90 | 22.3 s | 75.6% | 0.9 s | 13 of 90 | −5.9 (−12.6 to +0.9), tied | `1a8aa28` |
+| 7 | Random walk (baseline) | **47.2%** | 61.0% | 59.3% | 21.1% | 75 of 90 | 30.4 s | 76.6% | 1.0 s | 6 of 90 | −1.1 (−6.9 to +4.8), tied | `1a8aa28` |
+| 8 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **45.8%** | 54.0% | 58.5% | 24.8% | 74 of 90 | 35.5 s | 80.5% | 0.9 s | 6 of 90 | −1.4 (−6.9 to +4.1), tied | `1a8aa28` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **40.8%** | 61.0% | 48.2% | 13.1% | 70 of 90 | 38.3 s | 78.1% | 1.8 s | 5 of 90 | −5.0 (−10.7 to +0.7), tied | `1a8aa28` |
 
 | Task | What | Airframe | Budget |
 | --- | --- | --- | --- |
@@ -230,7 +237,7 @@ This is overwatch for a rescue, not pursuit. The person walks a route chosen bef
 | `watch-quad` | Find a lost person and keep them in view, rooms, quadrotor, 120 s | Quadrotor, randomized | 120 s |
 | `watch-large-quad` | Find a lost person and keep them in view, 40 x 40 m, quadrotor, 120 s | Quadrotor, randomized | 120 s |
 
-A published method leads this track: Greedy information gain (Gonzalez-Banos & Latombe 2002), at 61.8%. With every pilot under the same watch layer, the time each keeps the person in view after the find is close (75.6% to 80.5%), so the ranking is mostly how fast a pilot finds them. The leader finds the person in 84 of 90 flights, after 17.1 s on average. The view-first planner ranks 2nd of 8 at 56.3% (paired gap to the leader −5.4 points (95% interval −11.6 to +0.9)): it finds the person in 82 of 90 flights but takes 25.1 s. Its goals are what its camera has not yet had in view, not where a person is likely to be, so a pilot that searches for the person rather than the building is an open entry. The first test scoring of this track had only the view-first planner watching, and the published methods kept exploring after the find (3 to 5% of the flight in view); the shared layer replaced that, and every pilot here was scored once under it. The view-first planner was scored a second time when its version 4 (from main's view-first update) changed how it flies the kinematic rooms task; that is the result shown, and its two quadrotor tasks scored the same both times. Nothing was tuned on test.
+A published method leads this track: Greedy information gain (Gonzalez-Banos & Latombe 2002), at 61.8%. With every pilot under the same watch layer, the time each keeps the person in view after the find is close (75.6% to 80.5%), so the ranking is mostly how fast a pilot finds them. The leader finds the person in 84 of 90 flights, after 17.1 s on average. The view-first planner ranks 3rd of 9 at 56.3% (paired gap to the leader −5.4 points (95% interval −11.6 to +0.9)): it finds the person in 82 of 90 flights but takes 25.1 s. Its goals are what its camera has not yet had in view, not where a person is likely to be, so a pilot that searches for the person rather than the building is an open entry. The first test scoring of this track had only the view-first planner watching, and the published methods kept exploring after the find (3 to 5% of the flight in view); the shared layer replaced that, and every pilot here was scored once under it. The view-first planner was scored a second time when its version 4 (from main's view-first update) changed how it flies the kinematic rooms task; that is the result shown, and its two quadrotor tasks scored the same both times. Nothing was tuned on test.
 
 
 ### Integrity track
@@ -240,13 +247,14 @@ Every pilot above flies on its pose estimate and says nothing about how good it 
 | # | Pilot | Integrity score | pl-tof-large-quad | pl-tof-dark-quad | pl-failing-quad | pl-quad | Reports | Available | Hazardously misleading | Bad-pose steps | Bad pose flagged | Camera | Integrity vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **81.5%** | 60.7% | 95.1% | 75.8% | 94.2% | Nothing (claims 0) | 92.0% | 1.05% | 1.7% | 0.0% | 55.2% | — | `de30789` |
-| 2 | Sensor-only planner, view first (baseline) | **76.1%** | 66.6% | 60.4% | 77.5% | 100.0% | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | −5.4 (−15.5 to +6.3), tied | `fa0fc65` |
-| 3 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **72.3%** | 78.0% | 63.0% | 54.4% | 93.5% | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | −3.8 (−14.1 to +5.6), tied | `de30789` |
-| 4 | Random walk (baseline) | **66.2%** | 68.9% | 59.1% | 45.3% | 91.5% | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | −6.1 (−22.1 to +9.0), tied | `de30789` |
-| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **59.5%** | 36.7% | 59.1% | 53.9% | 88.1% | Nothing (claims 0) | 77.4% | 1.79% | 2.5% | 0.0% | 67.3% | −6.7 (−24.1 to +11.2), tied | `de30789` |
-| 6 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **56.9%** | 35.0% | 51.3% | 52.5% | 88.9% | Nothing (claims 0) | 77.4% | 2.05% | 2.9% | 0.0% | 73.3% | −2.5 (−20.1 to +12.9), tied | `de30789` |
-| 7 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **52.7%** | 35.9% | 35.1% | 56.6% | 83.4% | Nothing (claims 0) | 77.6% | 2.48% | 3.4% | 0.0% | 68.9% | −4.2 (−25.9 to +16.7), tied | `de30789` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **−7.9%** | −86.8% | −52.6% | 13.9% | 93.9% | Nothing (claims 0) | 88.3% | 9.62% | 11.2% | 0.0% | 43.0% | −60.6 (−94.0 to −28.0) | `de30789` |
+| 2 | Learned explorer (view-first planner + learned goal picker) (baseline) | **80.9%** | 73.3% | 68.7% | 85.8% | 95.8% | A protection level | 83.7% | 0.28% | 5.4% | 78.2% | 88.0% | −0.6 (−9.0 to +9.7), tied | `fe54200` |
+| 3 | Sensor-only planner, view first (baseline) | **76.1%** | 66.6% | 60.4% | 77.5% | 100.0% | A protection level | 82.0% | 0.59% | 5.9% | 78.1% | 87.1% | −4.8 (−10.6 to +0.8), tied | `fa0fc65` |
+| 4 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **72.3%** | 78.0% | 63.0% | 54.4% | 93.5% | Nothing (claims 0) | 82.5% | 1.02% | 1.6% | 0.0% | 63.7% | −3.8 (−14.1 to +5.6), tied | `de30789` |
+| 5 | Random walk (baseline) | **66.2%** | 68.9% | 59.1% | 45.3% | 91.5% | Nothing (claims 0) | 81.6% | 1.54% | 2.0% | 0.0% | 54.4% | −6.1 (−22.1 to +9.0), tied | `de30789` |
+| 6 | Nearest frontier (Yamauchi 1997) (baseline) | **59.5%** | 36.7% | 59.1% | 53.9% | 88.1% | Nothing (claims 0) | 77.4% | 1.79% | 2.5% | 0.0% | 67.3% | −6.7 (−24.1 to +11.2), tied | `de30789` |
+| 7 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **56.9%** | 35.0% | 51.3% | 52.5% | 88.9% | Nothing (claims 0) | 77.4% | 2.05% | 2.9% | 0.0% | 73.3% | −2.5 (−20.1 to +12.9), tied | `de30789` |
+| 8 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **52.7%** | 35.9% | 35.1% | 56.6% | 83.4% | Nothing (claims 0) | 77.6% | 2.48% | 3.4% | 0.0% | 68.9% | −4.2 (−25.9 to +16.7), tied | `de30789` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **−7.9%** | −86.8% | −52.6% | 13.9% | 93.9% | Nothing (claims 0) | 88.3% | 9.62% | 11.2% | 0.0% | 43.0% | −60.6 (−94.0 to −28.0) | `de30789` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |
@@ -255,7 +263,7 @@ Every pilot above flies on its pose estimate and says nothing about how good it 
 | `pl-failing-quad` | Report pose integrity, rooms, 120° of lidar and flow fail at 20-60 s, quadrotor, 120 s | Quadrotor, randomized | Day | 120 s |
 | `pl-quad` | Report pose integrity, rooms, healthy sensors, quadrotor, 120 s | Quadrotor, randomized | Day | 120 s |
 
-Only the view-first planner reports a level: since 2026-12-08 a learned monitor, a small network over the estimator's internals whose margin is set by conformal risk control so that the expected share of hazardous steps is at most 2.0% ([INTEGRITY.md](INTEGRITY.md#4-a-learned-monitor-with-a-stated-guarantee)). It ranks 2nd of 8 at 76.1%, up from 55.7% (6th) with the estimator's own 1σ on the same flights. Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, leads without reporting anything: its pose is bad on only 1.7% of steps, against 5.9% for the view-first planner, which sees the most of the building. The score is about the pose as flown, so a pilot that is never lost scores as well as one that knows when it is. On 400 fresh flights (seeds 192001+) the learned monitor scores 76.7% against 49.2% for the 1σ, with 1.56% of steps hazardous, and the leader on the same seeds scores 72.9%. [INTEGRITY.md](INTEGRITY.md) has the monitor study, the guarantee, the drift costs and the limits. Nothing was tuned on test or calibration seeds.
+Only the view-first planner reports a level: since 2026-12-08 a learned monitor, a small network over the estimator's internals whose margin is set by conformal risk control so that the expected share of hazardous steps is at most 2.0% ([INTEGRITY.md](INTEGRITY.md#4-a-learned-monitor-with-a-stated-guarantee)). It ranks 3rd of 9 at 76.1%, up from 55.7% (6th) with the estimator's own 1σ on the same flights. Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, leads without reporting anything: its pose is bad on only 1.7% of steps, against 5.9% for the view-first planner, which sees the most of the building. The score is about the pose as flown, so a pilot that is never lost scores as well as one that knows when it is. On 400 fresh flights (seeds 192001+) the learned monitor scores 76.7% against 49.2% for the 1σ, with 1.56% of steps hazardous, and the leader on the same seeds scores 72.9%. [INTEGRITY.md](INTEGRITY.md) has the monitor study, the guarantee, the drift costs and the limits. Nothing was tuned on test or calibration seeds.
 
 
 ### Dynamic-hazards track
@@ -264,14 +272,15 @@ Every track above flies a building that holds still. The dynamic-hazards track (
 
 | # | Pilot | Camera score | people-sprint | people-quad | doors-quad | busy-large-quad | Same flights, nothing moving | Within 1 m of a person | 360° footprint | Flown | Flights ended by a crash | Camera vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Sensor-only planner, view first (baseline) | **76.0%** | 95.4% | 82.9% | 74.7% | 51.1% | 89.4% | 7.8 s | 82.4% | 16.9% | 1 of 120 | — | `a3faf42` |
-| 2 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **62.4%** | 73.4% | 69.5% | 56.5% | 50.3% | 71.0% | 6.8 s | 73.6% | 11.8% | 16 of 120 | −13.6 (−17.0 to −10.2) | `a3faf42` |
-| 3 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **59.0%** | 80.6% | 67.5% | 53.8% | 34.0% | 68.7% | 8.3 s | 66.3% | 13.4% | 16 of 120 | −3.5 (−6.6 to −0.4) | `a3faf42` |
-| 4 | Nearest frontier (Yamauchi 1997) (baseline) | **51.3%** | 72.0% | 54.7% | 46.6% | 31.9% | 57.2% | 5.6 s | 62.2% | 8.6% | 17 of 120 | −7.7 (−10.9 to −4.3) | `a3faf42` |
-| 5 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **50.2%** | 67.1% | 56.0% | 49.3% | 28.5% | 56.6% | 7.0 s | 60.8% | 9.0% | 13 of 120 | −1.1 (−4.3 to +2.0), tied | `a3faf42` |
-| 6 | Random walk (baseline) | **44.3%** | 54.3% | 49.6% | 52.0% | 21.3% | 49.2% | 2.0 s | 47.7% | 16.3% | 7 of 120 | −5.9 (−9.4 to −2.3) | `a3faf42` |
-| 7 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **36.2%** | 43.9% | 41.8% | 38.2% | 20.9% | 39.8% | 4.0 s | 42.3% | 15.3% | 14 of 120 | −8.1 (−10.6 to −5.5) | `a3faf42` |
-| 8 | Sensor-only planner + quad tracker (baseline) | **32.0%** | 45.0% | 34.3% | 33.8% | 15.0% | 33.6% | 4.9 s | 36.2% | 15.7% | 2 of 120 | −4.2 (−6.1 to −2.3) | `a3faf42` |
+| 1 | Learned explorer (view-first planner + learned goal picker) (baseline) | **77.2%** | 94.2% | 86.4% | 73.4% | 55.0% | — | 7.3 s | 83.8% | 16.8% | 0 of 120 | — | `a990c89` |
+| 2 | Sensor-only planner, view first (baseline) | **76.0%** | 95.4% | 82.9% | 74.7% | 51.1% | 89.4% | 7.8 s | 82.4% | 16.9% | 1 of 120 | −1.2 (−4.6 to +2.0), tied | `a3faf42` |
+| 3 | Greedy information gain (Gonzalez-Banos & Latombe 2002) (baseline) | **62.4%** | 73.4% | 69.5% | 56.5% | 50.3% | 71.0% | 6.8 s | 73.6% | 11.8% | 16 of 120 | −13.6 (−17.0 to −10.2) | `a3faf42` |
+| 4 | Next-best-view RRT (NBVP, Bircher et al. 2016) (baseline) | **59.0%** | 80.6% | 67.5% | 53.8% | 34.0% | 68.7% | 8.3 s | 66.3% | 13.4% | 16 of 120 | −3.5 (−6.6 to −0.4) | `a3faf42` |
+| 5 | Nearest frontier (Yamauchi 1997) (baseline) | **51.3%** | 72.0% | 54.7% | 46.6% | 31.9% | 57.2% | 5.6 s | 62.2% | 8.6% | 17 of 120 | −7.7 (−10.9 to −4.3) | `a3faf42` |
+| 6 | Rapid frontier (Cieslewski et al. 2017) (baseline) | **50.2%** | 67.1% | 56.0% | 49.3% | 28.5% | 56.6% | 7.0 s | 60.8% | 9.0% | 13 of 120 | −1.1 (−4.3 to +2.0), tied | `a3faf42` |
+| 7 | Random walk (baseline) | **44.3%** | 54.3% | 49.6% | 52.0% | 21.3% | 49.2% | 2.0 s | 47.7% | 16.3% | 7 of 120 | −5.9 (−9.4 to −2.3) | `a3faf42` |
+| 8 | Boustrophedon coverage (BA*, Viet et al. 2013) (baseline) | **36.2%** | 43.9% | 41.8% | 38.2% | 20.9% | 39.8% | 4.0 s | 42.3% | 15.3% | 14 of 120 | −8.1 (−10.6 to −5.5) | `a3faf42` |
+| 9 | Sensor-only planner + quad tracker (baseline) | **32.0%** | 45.0% | 34.3% | 33.8% | 15.0% | 33.6% | 4.9 s | 36.2% | 15.7% | 2 of 120 | −4.2 (−6.1 to −2.3) | `a3faf42` |
 
 | Task | What | Airframe | Lighting | Budget |
 | --- | --- | --- | --- | --- |

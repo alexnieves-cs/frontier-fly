@@ -83,8 +83,15 @@ export function values(c: Critic, feats: Float32Array, n: Int32Array, m: number)
   return out;
 }
 
+/**
+ * What a decision trace needs from a flight: the running signal at the end (`coverage`, a fraction), how the
+ * flight ended, and optionally `penalty`, signal lost at the end on top of it (a return flight that did not come
+ * home). Rewards are percentage points of the signal.
+ */
+export type DecisionEpisode = Pick<PickerEpisodeResult, 'coverage' | 'crashed' | 'steps' | 'trace'> & { penalty?: number };
+
 /** Stack the recorded traces into decisions with GAE advantages and returns (critic values from `critic`). */
-export function buildDecisions(eps: PickerEpisodeResult[], critic: Critic, cfg: PpoPickerConfig): Decisions {
+export function buildDecisions(eps: DecisionEpisode[], critic: Critic, cfg: PpoPickerConfig): Decisions {
   const traces = eps.filter((e) => e.trace && e.trace.steps.length > 0);
   const m = traces.reduce((a, e) => a + e.trace!.steps.length, 0);
   const stride = MAX_CANDIDATES * PICK_DIM;
@@ -104,6 +111,7 @@ export function buildDecisions(eps: PickerEpisodeResult[], critic: Critic, cfg: 
       const covNext = last ? e.coverage : t.coverage[i + 1]!;
       let r = (covNext - t.coverage[i]!) * 100;
       if (last && e.crashed) r -= cfg.crashCost;
+      if (last && e.penalty) r -= e.penalty * 100;
       const dt = (last ? e.steps : t.steps[i + 1]!) - t.steps[i]!;
       const g = cfg.gamma ** dt;
       const vNext = last ? 0 : v[i + 1]!;

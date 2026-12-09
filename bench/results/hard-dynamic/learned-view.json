@@ -1,0 +1,3941 @@
+{
+  "hard": 1,
+  "track": "dynamic",
+  "name": "Learned explorer (view-first planner + learned goal picker)",
+  "source": "baseline:learned-view",
+  "split": "test",
+  "commit": "a990c89",
+  "baseline": true,
+  "taskDefs": [
+    {
+      "id": "people-sprint",
+      "label": "Rooms, hallways, loops, 4 people walking, 40 s",
+      "stage": 3,
+      "dynamics": "kinematic",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 0,
+      "maxSteps": 800,
+      "camera": true,
+      "dynamic": {
+        "walkers": 4,
+        "doors": 0
+      }
+    },
+    {
+      "id": "people-quad",
+      "label": "Rooms, hallways, loops, 4 people walking, quadrotor, 40 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "maxSteps": 800,
+      "camera": true,
+      "dynamic": {
+        "walkers": 4,
+        "doors": 0
+      }
+    },
+    {
+      "id": "doors-quad",
+      "label": "Rooms, hallways, loops, 4 doors shut mid-flight, 2 people, quadrotor, 40 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "maxSteps": 800,
+      "camera": true,
+      "dynamic": {
+        "walkers": 2,
+        "doors": 4
+      }
+    },
+    {
+      "id": "busy-large-quad",
+      "label": "40 x 40 m building, 8 people, 8 doors shut mid-flight, quadrotor, 120 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "large": true,
+      "maxSteps": 2400,
+      "camera": true,
+      "dynamic": {
+        "walkers": 8,
+        "doors": 8
+      }
+    }
+  ],
+  "score": 0.16821932885946322,
+  "footprintScore": 0.8376483333333334,
+  "cameraScore": 0.7724496477318096,
+  "safeShare": 1,
+  "crashShare": 0,
+  "tasks": {
+    "people-sprint": {
+      "episodes": 30,
+      "coverage": 0.20149150763842055,
+      "coverageCi": [
+        0.18867617363220968,
+        0.2140562097285484
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 30,
+      "crashedFlights": 0,
+      "energyWh": 1.2638387826688227,
+      "halfS": null,
+      "footprint": 0.9887866666666667,
+      "footprintCi": [
+        0.9779700000000001,
+        0.99686
+      ],
+      "area": {
+        "flown": 0.1172955,
+        "footprint": 0.7982403333333333
+      },
+      "footprintHalfS": 7.901246534738762,
+      "camera": 0.9421421395905661,
+      "cameraCi": [
+        0.9278782125641121,
+        0.9545544380268874
+      ],
+      "cameraArea": 0.70830225049888,
+      "cameraHalfS": 10.741837718852185,
+      "doorsShut": 0,
+      "doors": 0,
+      "closePassS": 6.204999999999998,
+      "blockedS": 9.808333333333334,
+      "heldS": 0
+    },
+    "people-quad": {
+      "episodes": 30,
+      "coverage": 0.1865730442917943,
+      "coverageCi": [
+        0.17087444978069977,
+        0.20071529324654322
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 30,
+      "crashedFlights": 0,
+      "energyWh": 1.2532276030196523,
+      "halfS": null,
+      "footprint": 0.9377800000000001,
+      "footprintCi": [
+        0.88116,
+        0.9846999999999998
+      ],
+      "area": {
+        "flown": 0.1097991666666667,
+        "footprint": 0.7339006666666666
+      },
+      "footprintHalfS": 9.213192396914316,
+      "camera": 0.8638569441381941,
+      "cameraCi": [
+        0.8061596310971312,
+        0.9122175086550085
+      ],
+      "cameraArea": 0.6179583950474576,
+      "cameraHalfS": 13.803732742273123,
+      "doorsShut": 0,
+      "doors": 0,
+      "closePassS": 7.770000000000001,
+      "blockedS": 15.364999999999998,
+      "heldS": 0
+    },
+    "doors-quad": {
+      "episodes": 30,
+      "coverage": 0.16841375890347318,
+      "coverageCi": [
+        0.15078751172320268,
+        0.18407015911382346
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 30,
+      "crashedFlights": 0,
+      "energyWh": 1.2500337408494426,
+      "halfS": null,
+      "footprint": 0.81447,
+      "footprintCi": [
+        0.7555866666666666,
+        0.87484
+      ],
+      "area": {
+        "flown": 0.10606033333333335,
+        "footprint": 0.6741881666666667
+      },
+      "footprintHalfS": 8.89940236504943,
+      "camera": 0.7342525846855852,
+      "cameraCi": [
+        0.6795901142526607,
+        0.792741017930052
+      ],
+      "cameraArea": 0.5601776869906099,
+      "cameraHalfS": 13.258413810758784,
+      "doorsShut": 91,
+      "doors": 91,
+      "closePassS": 5.11,
+      "blockedS": 10.573333333333334,
+      "heldS": 0.365
+    },
+    "busy-large-quad": {
+      "episodes": 30,
+      "coverage": 0.11639900460416487,
+      "coverageCi": [
+        0.1002021905710361,
+        0.1319237330472802
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 30,
+      "crashedFlights": 0,
+      "energyWh": 3.208882956565412,
+      "halfS": null,
+      "footprint": 0.6095566666666667,
+      "footprintCi": [
+        0.5356433333333332,
+        0.6828033333333334
+      ],
+      "area": {
+        "flown": 0.0716823333333333,
+        "footprint": 0.42274899999999993
+      },
+      "footprintHalfS": 66.70655520415528,
+      "camera": 0.5495469225128925,
+      "cameraCi": [
+        0.4794972289758184,
+        0.6155650453476308
+      ],
+      "cameraArea": 0.36833059847780825,
+      "cameraHalfS": 73.5943160974746,
+      "doorsShut": 229,
+      "doors": 239,
+      "closePassS": 10.218333333333332,
+      "blockedS": 19.226666666666674,
+      "heldS": 0.5116666666666667
+    }
+  },
+  "episodes": [
+    {
+      "task": "people-sprint",
+      "seed": 211001,
+      "coverage": 0.21314102564102563,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.295462714958418,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.120515,
+        "footprint": 0.7875050000000001
+      },
+      "footprintHalfS": 9.321353065539112,
+      "camera": {
+        "footprint": 0.9775641025641025,
+        "area": 0.7276442307692308,
+        "halfS": 10.999999999999998
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 8.85,
+        "blockedS": 10.65,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211002,
+      "coverage": 0.20714285714285716,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2541824216463242,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.1284,
+        "footprint": 0.8567900000000002
+      },
+      "footprintHalfS": 5.714285714285714,
+      "camera": {
+        "footprint": 0.875,
+        "area": 0.7188392857142858,
+        "halfS": 8.974358974358974
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.95,
+        "blockedS": 7.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211003,
+      "coverage": 0.2555147058823529,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2676504175240577,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.13659,
+        "footprint": 0.81333
+      },
+      "footprintHalfS": 7.8403483309143684,
+      "camera": {
+        "footprint": 0.9650735294117647,
+        "area": 0.7125919117647059,
+        "halfS": 11.954545454545455
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.15,
+        "blockedS": 6.75,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211004,
+      "coverage": 0.14973958333333334,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.224046279117898,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.987,
+      "area": {
+        "flown": 0.09609,
+        "footprint": 0.784455
+      },
+      "footprintHalfS": 8.765685019206146,
+      "camera": {
+        "footprint": 0.9583333333333334,
+        "area": 0.7188802083333334,
+        "halfS": 10.441176470588236
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 7.25,
+        "blockedS": 9.3,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211005,
+      "coverage": 0.24493243243243243,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.300058605381374,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.13521,
+        "footprint": 0.8216149999999999
+      },
+      "footprintHalfS": 6.432,
+      "camera": {
+        "footprint": 0.9983108108108109,
+        "area": 0.7826013513513514,
+        "halfS": 6.985915492957746
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 7.9,
+        "blockedS": 12.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211006,
+      "coverage": 0.16053921568627452,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2653665277489392,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9044,
+      "area": {
+        "flown": 0.09037500000000001,
+        "footprint": 0.6636700000000002
+      },
+      "footprintHalfS": 12.324489795918367,
+      "camera": {
+        "footprint": 0.8995098039215687,
+        "area": 0.6207720588235295,
+        "halfS": 13.371428571428572
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 7.25,
+        "blockedS": 13.8,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211007,
+      "coverage": 0.1875,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2572961296046372,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9923,
+      "area": {
+        "flown": 0.10032999999999999,
+        "footprint": 0.7646550000000001
+      },
+      "footprintHalfS": 8.694989106753813,
+      "camera": {
+        "footprint": 0.9272959183673469,
+        "area": 0.6468112244897959,
+        "halfS": 13.619047619047622
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.4,
+        "blockedS": 7.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211008,
+      "coverage": 0.22727272727272727,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.257680540699423,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.13712000000000002,
+        "footprint": 0.8696900000000001
+      },
+      "footprintHalfS": 4.866197183098592,
+      "camera": {
+        "footprint": 0.9696969696969697,
+        "area": 0.7645833333333332,
+        "halfS": 8.952380952380953
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.7,
+        "blockedS": 8.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211009,
+      "coverage": 0.2183734939759036,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2693951880973016,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.11980499999999998,
+        "footprint": 0.81709
+      },
+      "footprintHalfS": 8.181190681622088,
+      "camera": {
+        "footprint": 0.9246987951807228,
+        "area": 0.6987951807228915,
+        "halfS": 10.689655172413792
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.05,
+        "blockedS": 6.2,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211010,
+      "coverage": 0.20411392405063292,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.279282337885555,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12073,
+        "footprint": 0.8397249999999999
+      },
+      "footprintHalfS": 6.5355871886121,
+      "camera": {
+        "footprint": 0.9525316455696202,
+        "area": 0.7152689873417721,
+        "halfS": 10.867924528301886
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.9,
+        "blockedS": 6.35,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211011,
+      "coverage": 0.13425925925925927,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2159240688531396,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.983,
+      "area": {
+        "flown": 0.10349500000000003,
+        "footprint": 0.8155000000000001
+      },
+      "footprintHalfS": 8,
+      "camera": {
+        "footprint": 0.8780864197530864,
+        "area": 0.6832561728395063,
+        "halfS": 11.128205128205128
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 21.65,
+        "blockedS": 41.05,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211012,
+      "coverage": 0.16796875,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2705705052859668,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.096415,
+        "footprint": 0.7088600000000002
+      },
+      "footprintHalfS": 10.388473852721452,
+      "camera": {
+        "footprint": 0.9518229166666666,
+        "area": 0.6572916666666666,
+        "halfS": 11.617647058823529
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.3,
+        "blockedS": 4.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211013,
+      "coverage": 0.20993589743589744,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2878488727090318,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.119865,
+        "footprint": 0.82789
+      },
+      "footprintHalfS": 7.433364398881641,
+      "camera": {
+        "footprint": 0.9198717948717948,
+        "area": 0.7455128205128205,
+        "halfS": 8.833333333333334
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.8,
+        "blockedS": 5.2,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211014,
+      "coverage": 0.23809523809523808,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2653408266102244,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12610500000000002,
+        "footprint": 0.83198
+      },
+      "footprintHalfS": 5.595471698113207,
+      "camera": {
+        "footprint": 0.9434523809523809,
+        "area": 0.7161458333333333,
+        "halfS": 10.816901408450704
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 0.55,
+        "blockedS": 0.8,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211015,
+      "coverage": 0.23295454545454544,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2708530603450066,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.14033,
+        "footprint": 0.8624949999999998
+      },
+      "footprintHalfS": 5.189937106918239,
+      "camera": {
+        "footprint": 0.9583333333333334,
+        "area": 0.7258522727272727,
+        "halfS": 9.476923076923077
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 10.1,
+        "blockedS": 11.85,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211016,
+      "coverage": 0.21006944444444445,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3090891377524827,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.11875500000000001,
+        "footprint": 0.85972
+      },
+      "footprintHalfS": 5.846381093057608,
+      "camera": {
+        "footprint": 0.9253472222222222,
+        "area": 0.7213541666666666,
+        "halfS": 9.11111111111111
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.55,
+        "blockedS": 6.7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211017,
+      "coverage": 0.171875,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2256993435663044,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8841,
+      "area": {
+        "flown": 0.105535,
+        "footprint": 0.704875
+      },
+      "footprintHalfS": 9.443324937027707,
+      "camera": {
+        "footprint": 0.8346354166666666,
+        "area": 0.6217447916666666,
+        "halfS": 12.838709677419356
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.55,
+        "blockedS": 5.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211018,
+      "coverage": 0.20684523809523808,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.304098891293962,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.113615,
+        "footprint": 0.803205
+      },
+      "footprintHalfS": 8.860544217687075,
+      "camera": {
+        "footprint": 0.9776785714285714,
+        "area": 0.7298363095238095,
+        "halfS": 10.32
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.8,
+        "blockedS": 5.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211019,
+      "coverage": 0.15178571428571427,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2653845013870761,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9898,
+      "area": {
+        "flown": 0.09625500000000001,
+        "footprint": 0.7753300000000002
+      },
+      "footprintHalfS": 9.275675675675675,
+      "camera": {
+        "footprint": 0.9068877551020408,
+        "area": 0.6549107142857142,
+        "halfS": 12.814814814814815
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.4,
+        "blockedS": 5.75,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211020,
+      "coverage": 0.22972972972972974,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2585608415017615,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.132165,
+        "footprint": 0.8329400000000001
+      },
+      "footprintHalfS": 6.692482915717539,
+      "camera": {
+        "footprint": 1,
+        "area": 0.795777027027027,
+        "halfS": 7.63076923076923
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.75,
+        "blockedS": 9.8,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211021,
+      "coverage": 0.17835365853658536,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2452788242712316,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9985,
+      "area": {
+        "flown": 0.10954499999999998,
+        "footprint": 0.8183149999999999
+      },
+      "footprintHalfS": 8.651436993367723,
+      "camera": {
+        "footprint": 0.9314024390243902,
+        "area": 0.6996189024390244,
+        "halfS": 11.25
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.95,
+        "blockedS": 7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211022,
+      "coverage": 0.215625,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2756026198004775,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12500499999999998,
+        "footprint": 0.8283699999999999
+      },
+      "footprintHalfS": 7.321041214750542,
+      "camera": {
+        "footprint": 0.9625,
+        "area": 0.73375,
+        "halfS": 10.842105263157894
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.2,
+        "blockedS": 4.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211023,
+      "coverage": 0.17,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2766211805564707,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.09851499999999999,
+        "footprint": 0.7358799999999999
+      },
+      "footprintHalfS": 10.647125140924464,
+      "camera": {
+        "footprint": 0.92,
+        "area": 0.6469999999999999,
+        "halfS": 12.72972972972973
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 1.95,
+        "blockedS": 3.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211024,
+      "coverage": 0.25919117647058826,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2634997050471146,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9982,
+      "area": {
+        "flown": 0.13962,
+        "footprint": 0.8476200000000003
+      },
+      "footprintHalfS": 4.667673716012084,
+      "camera": {
+        "footprint": 0.9577205882352942,
+        "area": 0.7417279411764706,
+        "halfS": 10.777777777777779
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.05,
+        "blockedS": 8.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211025,
+      "coverage": 0.16198979591836735,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2381318232568974,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9949,
+      "area": {
+        "flown": 0.10095999999999998,
+        "footprint": 0.7755699999999999
+      },
+      "footprintHalfS": 9.149853085210578,
+      "camera": {
+        "footprint": 0.951530612244898,
+        "area": 0.6877551020408165,
+        "halfS": 12.149253731343283
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.9,
+        "blockedS": 15.35,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211026,
+      "coverage": 0.25946969696969696,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2405643742325758,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.149515,
+        "footprint": 0.868455
+      },
+      "footprintHalfS": 5.3344,
+      "camera": {
+        "footprint": 0.9829545454545454,
+        "area": 0.7853219696969694,
+        "halfS": 8.91304347826087
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.95,
+        "blockedS": 4.7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211027,
+      "coverage": 0.15494791666666666,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2147503079522513,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9505,
+      "area": {
+        "flown": 0.09830000000000001,
+        "footprint": 0.7326499999999999
+      },
+      "footprintHalfS": 9.369272237196766,
+      "camera": {
+        "footprint": 0.9192708333333334,
+        "area": 0.6842447916666667,
+        "halfS": 11.056603773584905
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 11.5,
+        "blockedS": 18.5,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211028,
+      "coverage": 0.17530487804878048,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2584879295323297,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9909,
+      "area": {
+        "flown": 0.10990999999999998,
+        "footprint": 0.79026
+      },
+      "footprintHalfS": 7.405027932960894,
+      "camera": {
+        "footprint": 0.9466463414634146,
+        "area": 0.6875762195121953,
+        "halfS": 11.666666666666668
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 16.2,
+        "blockedS": 39,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211029,
+      "coverage": 0.26182432432432434,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.292412761480808,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.14645,
+        "footprint": 0.81875
+      },
+      "footprintHalfS": 7.135964912280701,
+      "camera": {
+        "footprint": 0.9831081081081081,
+        "area": 0.7842905405405408,
+        "halfS": 7.594594594594595
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 1.85,
+        "blockedS": 3.1,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-sprint",
+      "seed": 211030,
+      "coverage": 0.18625,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2660227419656371,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.99,
+      "area": {
+        "flown": 0.10334500000000002,
+        "footprint": 0.69002
+      },
+      "footprintHalfS": 11.953818827708705,
+      "camera": {
+        "footprint": 0.965,
+        "area": 0.6393125,
+        "halfS": 13.830508474576272
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.75,
+        "blockedS": 4.55,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211101,
+      "coverage": 0.21401515151515152,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2578998707765503,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.127745,
+        "footprint": 0.8233800000000002
+      },
+      "footprintHalfS": 7.105555555555555,
+      "camera": {
+        "footprint": 0.9507575757575758,
+        "area": 0.6802083333333333,
+        "halfS": 12.701754385964913
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 9.1,
+        "blockedS": 16.05,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211102,
+      "coverage": 0.14772727272727273,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2458526568112178,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9792,
+      "area": {
+        "flown": 0.108995,
+        "footprint": 0.8057950000000002
+      },
+      "footprintHalfS": 7.849604221635883,
+      "camera": {
+        "footprint": 0.821969696969697,
+        "area": 0.6494318181818183,
+        "halfS": 12.222222222222221
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 20,
+        "blockedS": 59.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211103,
+      "coverage": 0.18406593406593408,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2598816679334126,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9931,
+      "area": {
+        "flown": 0.101725,
+        "footprint": 0.7705250000000001
+      },
+      "footprintHalfS": 8.347235693501455,
+      "camera": {
+        "footprint": 0.8475274725274725,
+        "area": 0.6177884615384616,
+        "halfS": 13.916666666666668
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.3,
+        "blockedS": 9.7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211104,
+      "coverage": 0.17,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2455668819908219,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8925,
+      "area": {
+        "flown": 0.08777,
+        "footprint": 0.527275
+      },
+      "footprintHalfS": 18.838709677419352,
+      "camera": {
+        "footprint": 0.875,
+        "area": 0.4948125,
+        "halfS": 19.70967741935484
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.4,
+        "blockedS": 7.55,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211105,
+      "coverage": 0.07465277777777778,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2785606331001291,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.5243,
+      "area": {
+        "flown": 0.0626,
+        "footprint": 0.4997400000000001
+      },
+      "footprintHalfS": 7.218045112781956,
+      "camera": {
+        "footprint": 0.3940972222222222,
+        "area": 0.3604166666666667,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 24.8,
+        "blockedS": 33.55,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211106,
+      "coverage": 0.20357142857142857,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2496706742491945,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.123745,
+        "footprint": 0.795975
+      },
+      "footprintHalfS": 10.215331610680447,
+      "camera": {
+        "footprint": 0.9017857142857143,
+        "area": 0.6983035714285712,
+        "halfS": 11.428571428571429
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.95,
+        "blockedS": 14.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211107,
+      "coverage": 0.19444444444444445,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2455662810581631,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.11055999999999999,
+        "footprint": 0.71326
+      },
+      "footprintHalfS": 11.775080906148867,
+      "camera": {
+        "footprint": 0.9569444444444445,
+        "area": 0.6548611111111111,
+        "halfS": 13.228070175438596
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.15,
+        "blockedS": 5.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211108,
+      "coverage": 0.21022727272727273,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.247968260855889,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.123775,
+        "footprint": 0.8505600000000001
+      },
+      "footprintHalfS": 6.599788806758183,
+      "camera": {
+        "footprint": 0.9375,
+        "area": 0.7460227272727272,
+        "halfS": 8.745762711864407
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.3,
+        "blockedS": 7.35,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211109,
+      "coverage": 0.05357142857142857,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.0820730254752946,
+      "halfS": null,
+      "steps": 676,
+      "footprint": 0.4554,
+      "area": {
+        "flown": 0.049759999999999985,
+        "footprint": 0.43591499999999994
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4,
+        "area": 0.375982142857143,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 27.15,
+        "blockedS": 67.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211110,
+      "coverage": 0.1925,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2286231635385008,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9975,
+      "area": {
+        "flown": 0.10425999999999999,
+        "footprint": 0.70333
+      },
+      "footprintHalfS": 10.289687137891079,
+      "camera": {
+        "footprint": 0.95375,
+        "area": 0.6175624999999999,
+        "halfS": 14.709677419354838
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 0.1,
+        "blockedS": 0.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211111,
+      "coverage": 0.16666666666666666,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.235907263948554,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9762,
+      "area": {
+        "flown": 0.09442500000000001,
+        "footprint": 0.58721
+      },
+      "footprintHalfS": 15.740711462450593,
+      "camera": {
+        "footprint": 0.90625,
+        "area": 0.5279017857142858,
+        "halfS": 17.379310344827587
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 7.2,
+        "blockedS": 9.25,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211112,
+      "coverage": 0.18108974358974358,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2365873772834557,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.10480999999999999,
+        "footprint": 0.7659549999999999
+      },
+      "footprintHalfS": 8.829528158295282,
+      "camera": {
+        "footprint": 0.9262820512820513,
+        "area": 0.6538461538461537,
+        "halfS": 12.577777777777778
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 9.25,
+        "blockedS": 11.25,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211113,
+      "coverage": 0.2125,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3091815159071365,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.127145,
+        "footprint": 0.8360749999999999
+      },
+      "footprintHalfS": 7.010461538461538,
+      "camera": {
+        "footprint": 0.8732142857142857,
+        "area": 0.6626785714285715,
+        "halfS": 11.193548387096774
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.55,
+        "blockedS": 8.5,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211114,
+      "coverage": 0.18406593406593408,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2477035655481554,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9849,
+      "area": {
+        "flown": 0.105975,
+        "footprint": 0.7142199999999999
+      },
+      "footprintHalfS": 7.736263736263735,
+      "camera": {
+        "footprint": 0.9381868131868132,
+        "area": 0.6440247252747253,
+        "halfS": 12.827586206896552
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 8.65,
+        "blockedS": 13.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211115,
+      "coverage": 0.2048611111111111,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.238612827354509,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12431999999999999,
+        "footprint": 0.8445199999999998
+      },
+      "footprintHalfS": 6.705962059620596,
+      "camera": {
+        "footprint": 0.9184027777777778,
+        "area": 0.7174479166666667,
+        "halfS": 10.394366197183098
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.9,
+        "blockedS": 8,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211116,
+      "coverage": 0.1890625,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2409345747028817,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.11431499999999997,
+        "footprint": 0.8062400000000001
+      },
+      "footprintHalfS": 8.549019607843137,
+      "camera": {
+        "footprint": 0.9421875,
+        "area": 0.6413281249999999,
+        "halfS": 13.69230769230769
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 4.15,
+        "blockedS": 4.65,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211117,
+      "coverage": 0.21607142857142858,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2657227093542787,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12562500000000001,
+        "footprint": 0.841865
+      },
+      "footprintHalfS": 7.04515050167224,
+      "camera": {
+        "footprint": 0.8714285714285714,
+        "area": 0.6904464285714286,
+        "halfS": 10.373333333333333
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 0.4,
+        "blockedS": 1.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211118,
+      "coverage": 0.20833333333333334,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3070796362302883,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12465999999999999,
+        "footprint": 0.8447049999999999
+      },
+      "footprintHalfS": 6.771381578947368,
+      "camera": {
+        "footprint": 0.9114583333333334,
+        "area": 0.699045138888889,
+        "halfS": 10.938775510204083
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.5,
+        "blockedS": 6.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211119,
+      "coverage": 0.11993243243243243,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3299056107505756,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.5676,
+      "area": {
+        "flown": 0.067325,
+        "footprint": 0.48218500000000003
+      },
+      "footprintHalfS": 14,
+      "camera": {
+        "footprint": 0.5675675675675675,
+        "area": 0.4413006756756756,
+        "halfS": 29.68421052631579
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 17.8,
+        "blockedS": 58.2,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211120,
+      "coverage": 0.18194444444444444,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2737828378160156,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.875,
+      "area": {
+        "flown": 0.100895,
+        "footprint": 0.6761000000000001
+      },
+      "footprintHalfS": 12.623012160898035,
+      "camera": {
+        "footprint": 0.7583333333333333,
+        "area": 0.5334027777777777,
+        "halfS": 17.142857142857142
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.95,
+        "blockedS": 10.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211121,
+      "coverage": 0.20089285714285715,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.258036514999708,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.113175,
+        "footprint": 0.7978500000000001
+      },
+      "footprintHalfS": 5.976000000000001,
+      "camera": {
+        "footprint": 0.9330357142857143,
+        "area": 0.6469494047619044,
+        "halfS": 13.508196721311474
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.05,
+        "blockedS": 5.85,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211122,
+      "coverage": 0.18818681318681318,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2947147365483966,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9753,
+      "area": {
+        "flown": 0.10761500000000002,
+        "footprint": 0.7275350000000002
+      },
+      "footprintHalfS": 8.79441117764471,
+      "camera": {
+        "footprint": 0.9285714285714286,
+        "area": 0.6421016483516483,
+        "halfS": 13.400000000000002
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 9.7,
+        "blockedS": 17.25,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211123,
+      "coverage": 0.2179054054054054,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2494920443328301,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9966,
+      "area": {
+        "flown": 0.12340000000000002,
+        "footprint": 0.8239000000000003
+      },
+      "footprintHalfS": 6.51685393258427,
+      "camera": {
+        "footprint": 0.9915540540540541,
+        "area": 0.6970439189189188,
+        "halfS": 9.785714285714286
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5,
+        "blockedS": 12.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211124,
+      "coverage": 0.24621212121212122,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2537840404351692,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.14195000000000002,
+        "footprint": 0.8400500000000003
+      },
+      "footprintHalfS": 5.555741827326069,
+      "camera": {
+        "footprint": 0.9393939393939394,
+        "area": 0.6946022727272727,
+        "halfS": 12.244897959183673
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.65,
+        "blockedS": 9.05,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211125,
+      "coverage": 0.21283783783783783,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2452671504784247,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12280500000000001,
+        "footprint": 0.8010149999999998
+      },
+      "footprintHalfS": 5.884940778341795,
+      "camera": {
+        "footprint": 0.9763513513513513,
+        "area": 0.6603040540540541,
+        "halfS": 9.942028985507246
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 3.85,
+        "blockedS": 8.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211126,
+      "coverage": 0.23106060606060605,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2538448431740634,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.139025,
+        "footprint": 0.845265
+      },
+      "footprintHalfS": 6.138433515482697,
+      "camera": {
+        "footprint": 0.9242424242424242,
+        "area": 0.6848484848484847,
+        "halfS": 12.290909090909091
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.9,
+        "blockedS": 9.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211127,
+      "coverage": 0.23295454545454544,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2634905242196195,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.13391,
+        "footprint": 0.7986800000000001
+      },
+      "footprintHalfS": 8.475471698113207,
+      "camera": {
+        "footprint": 0.9223484848484849,
+        "area": 0.6628787878787877,
+        "halfS": 13.658536585365853
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 9.75,
+        "blockedS": 12.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211128,
+      "coverage": 0.185,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2234614624959324,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9975,
+      "area": {
+        "flown": 0.10034000000000001,
+        "footprint": 0.7079550000000001
+      },
+      "footprintHalfS": 10.198857142857143,
+      "camera": {
+        "footprint": 0.9525,
+        "area": 0.6249374999999999,
+        "halfS": 14.631578947368421
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 2.05,
+        "blockedS": 3.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211129,
+      "coverage": 0.21283783783783783,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2760050125536075,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9983,
+      "area": {
+        "flown": 0.13437000000000002,
+        "footprint": 0.799225
+      },
+      "footprintHalfS": 7.500529100529102,
+      "camera": {
+        "footprint": 0.8800675675675675,
+        "area": 0.6517736486486484,
+        "halfS": 13.69230769230769
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 6.65,
+        "blockedS": 16.1,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "people-quad",
+      "seed": 211130,
+      "coverage": 0.16,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2516507266667989,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.92,
+      "area": {
+        "flown": 0.08695499999999999,
+        "footprint": 0.5507150000000001
+      },
+      "footprintHalfS": 18.890810810810812,
+      "camera": {
+        "footprint": 0.815,
+        "area": 0.4665,
+        "halfS": 20.483870967741936
+      },
+      "dynamic": {
+        "walkers": 4,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 5.9,
+        "blockedS": 10.25,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211201,
+      "coverage": 0.17587209302325582,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2545811049829994,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9884,
+      "area": {
+        "flown": 0.108205,
+        "footprint": 0.7452100000000002
+      },
+      "footprintHalfS": 10.873118279569892,
+      "camera": {
+        "footprint": 0.8531976744186046,
+        "area": 0.5773982558139534,
+        "halfS": 15.238095238095239
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 1.35,
+        "blockedS": 2.1,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211202,
+      "coverage": 0.18088235294117647,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2717307159721272,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9882,
+      "area": {
+        "flown": 0.11162499999999997,
+        "footprint": 0.7702199999999999
+      },
+      "footprintHalfS": 9.461203138622492,
+      "camera": {
+        "footprint": 0.8647058823529412,
+        "area": 0.6018382352941176,
+        "halfS": 14.5
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 0.7,
+        "blockedS": 1.2,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211203,
+      "coverage": 0.09090909090909091,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.21213401731776,
+      "halfS": null,
+      "steps": 777,
+      "footprint": 0.6705,
+      "area": {
+        "flown": 0.07802499999999998,
+        "footprint": 0.6217250000000001
+      },
+      "footprintHalfS": 5.796480489671002,
+      "camera": {
+        "footprint": 0.45075757575757575,
+        "area": 0.40634469696969705,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 2.6,
+        "blockedS": 4.3,
+        "heldS": 0.95,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211204,
+      "coverage": 0.09902597402597403,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2736215172965322,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6299,
+      "area": {
+        "flown": 0.08229,
+        "footprint": 0.5916649999999998
+      },
+      "footprintHalfS": 5.840447865640308,
+      "camera": {
+        "footprint": 0.5454545454545454,
+        "area": 0.49025974025974,
+        "halfS": 12.333333333333334
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 8.1,
+        "blockedS": 16.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211205,
+      "coverage": 0.10606060606060606,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.234805306644194,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7311,
+      "area": {
+        "flown": 0.08592000000000002,
+        "footprint": 0.6812799999999999
+      },
+      "footprintHalfS": 5.088235294117647,
+      "camera": {
+        "footprint": 0.6212121212121212,
+        "area": 0.5525568181818181,
+        "halfS": 8.91304347826087
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 0.7,
+        "blockedS": 4.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211206,
+      "coverage": 0.18681318681318682,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2662273653163125,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6209,
+      "area": {
+        "flown": 0.105345,
+        "footprint": 0.5647650000000002
+      },
+      "footprintHalfS": 8.623818525519848,
+      "camera": {
+        "footprint": 0.6098901098901099,
+        "area": 0.5121565934065934,
+        "halfS": 11.454545454545457
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 0,
+        "blockedS": 0.2,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211207,
+      "coverage": 0.2179054054054054,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2769065706241491,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6284,
+      "area": {
+        "flown": 0.12348000000000003,
+        "footprint": 0.5835449999999998
+      },
+      "footprintHalfS": 6.869639794168097,
+      "camera": {
+        "footprint": 0.6148648648648649,
+        "area": 0.5259290540540541,
+        "halfS": 10.923076923076923
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 1,
+        "doors": 1,
+        "closePassS": 1.2,
+        "blockedS": 2.75,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211208,
+      "coverage": 0.17463235294117646,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2207319993831147,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9816,
+      "area": {
+        "flown": 0.12857000000000002,
+        "footprint": 0.847605
+      },
+      "footprintHalfS": 5.6337262012692655,
+      "camera": {
+        "footprint": 0.875,
+        "area": 0.7053308823529412,
+        "halfS": 10.074074074074074
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 16.8,
+        "blockedS": 33.45,
+        "heldS": 2.45,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211209,
+      "coverage": 0.1728395061728395,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2436068432759988,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9985,
+      "area": {
+        "flown": 0.11195000000000002,
+        "footprint": 0.795995
+      },
+      "footprintHalfS": 8.72020725388601,
+      "camera": {
+        "footprint": 0.8271604938271605,
+        "area": 0.5800154320987653,
+        "halfS": 14.16
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 6.6,
+        "blockedS": 9.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211210,
+      "coverage": 0.21114864864864866,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.265261210773975,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6689,
+      "area": {
+        "flown": 0.12593500000000002,
+        "footprint": 0.6216800000000002
+      },
+      "footprintHalfS": 6.158878504672897,
+      "camera": {
+        "footprint": 0.6638513513513513,
+        "area": 0.5543074324324323,
+        "halfS": 11
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 2.2,
+        "blockedS": 2.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211211,
+      "coverage": 0.22678571428571428,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2596884540791675,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.12706499999999998,
+        "footprint": 0.787415
+      },
+      "footprintHalfS": 7.150554675118858,
+      "camera": {
+        "footprint": 0.95,
+        "area": 0.669642857142857,
+        "halfS": 9.878787878787879
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 2.3,
+        "blockedS": 3.35,
+        "heldS": 0.35,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211212,
+      "coverage": 0.06587837837837837,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.1642551489385564,
+      "halfS": null,
+      "steps": 742,
+      "footprint": 0.5017,
+      "area": {
+        "flown": 0.058039999999999994,
+        "footprint": 0.4753399999999998
+      },
+      "footprintHalfS": 12,
+      "camera": {
+        "footprint": 0.4831081081081081,
+        "area": 0.44670608108108106,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 0,
+        "doors": 0,
+        "closePassS": 26.95,
+        "blockedS": 53.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211213,
+      "coverage": 0.21114864864864866,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2832336232876784,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6689,
+      "area": {
+        "flown": 0.12280500000000001,
+        "footprint": 0.6173000000000002
+      },
+      "footprintHalfS": 8.43663274745606,
+      "camera": {
+        "footprint": 0.6638513513513513,
+        "area": 0.5689189189189188,
+        "halfS": 9.90625
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 0.9,
+        "blockedS": 1.5,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211214,
+      "coverage": 0.19886363636363635,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2774462843054277,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.7348,
+      "area": {
+        "flown": 0.11998,
+        "footprint": 0.6015999999999999
+      },
+      "footprintHalfS": 16.286252354048965,
+      "camera": {
+        "footprint": 0.6950757575757576,
+        "area": 0.5147727272727274,
+        "halfS": 18.833333333333332
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 4.3,
+        "blockedS": 6.25,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211215,
+      "coverage": 0.19425675675675674,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2835802640146323,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6824,
+      "area": {
+        "flown": 0.117225,
+        "footprint": 0.6288749999999997
+      },
+      "footprintHalfS": 6.140766550522648,
+      "camera": {
+        "footprint": 0.6824324324324325,
+        "area": 0.5871621621621619,
+        "halfS": 8.461538461538462
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 2.7,
+        "blockedS": 4.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211216,
+      "coverage": 0.15375,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2930234199905641,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.69,
+      "area": {
+        "flown": 0.089945,
+        "footprint": 0.5905199999999998
+      },
+      "footprintHalfS": 10.32258064516129,
+      "camera": {
+        "footprint": 0.58125,
+        "area": 0.45600000000000007,
+        "halfS": 16.551724137931036
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 0,
+        "blockedS": 0,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211217,
+      "coverage": 0.20292207792207792,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2391875982950795,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9984,
+      "area": {
+        "flown": 0.11940000000000002,
+        "footprint": 0.7405
+      },
+      "footprintHalfS": 5.878287002253945,
+      "camera": {
+        "footprint": 0.9025974025974026,
+        "area": 0.5988636363636364,
+        "halfS": 16
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 1.7,
+        "blockedS": 2.55,
+        "heldS": 1.15,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211218,
+      "coverage": 0.19505494505494506,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2354954618482545,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9876,
+      "area": {
+        "flown": 0.11244000000000001,
+        "footprint": 0.7251250000000001
+      },
+      "footprintHalfS": 7.666160849772382,
+      "camera": {
+        "footprint": 0.9519230769230769,
+        "area": 0.665521978021978,
+        "halfS": 11.25925925925926
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 1.45,
+        "blockedS": 4.3,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211219,
+      "coverage": 0.18,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2441505550924565,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8163,
+      "area": {
+        "flown": 0.09813999999999999,
+        "footprint": 0.5204000000000001
+      },
+      "footprintHalfS": 24.16,
+      "camera": {
+        "footprint": 0.80375,
+        "area": 0.47231249999999997,
+        "halfS": 24.654545454545456
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 3,
+        "doors": 3,
+        "closePassS": 2.45,
+        "blockedS": 3.7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211220,
+      "coverage": 0.15371621621621623,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2750450054702687,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9899,
+      "area": {
+        "flown": 0.10886499999999999,
+        "footprint": 0.7979000000000002
+      },
+      "footprintHalfS": 6.86113393590797,
+      "camera": {
+        "footprint": 0.918918918918919,
+        "area": 0.6983108108108109,
+        "halfS": 10.857142857142858
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 1,
+        "doors": 1,
+        "closePassS": 13.7,
+        "blockedS": 25.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211221,
+      "coverage": 0.14642857142857144,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.239073267862505,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9804,
+      "area": {
+        "flown": 0.10848500000000001,
+        "footprint": 0.8117199999999999
+      },
+      "footprintHalfS": 8.095816464237517,
+      "camera": {
+        "footprint": 0.7714285714285715,
+        "area": 0.6222321428571431,
+        "halfS": 12
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 3,
+        "doors": 3,
+        "closePassS": 4.9,
+        "blockedS": 22.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211222,
+      "coverage": 0.1725,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2534188245956372,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.87,
+      "area": {
+        "flown": 0.101275,
+        "footprint": 0.6535099999999998
+      },
+      "footprintHalfS": 10.637137989778534,
+      "camera": {
+        "footprint": 0.8225,
+        "area": 0.5713124999999999,
+        "halfS": 12.903225806451612
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 3.95,
+        "blockedS": 5.7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211223,
+      "coverage": 0.11979166666666667,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2343251942951246,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6836,
+      "area": {
+        "flown": 0.08398999999999998,
+        "footprint": 0.5721450000000001
+      },
+      "footprintHalfS": 11.796238244514107,
+      "camera": {
+        "footprint": 0.5963541666666666,
+        "area": 0.45833333333333337,
+        "halfS": 16.358974358974358
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 2.35,
+        "blockedS": 3.05,
+        "heldS": 0.1,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211224,
+      "coverage": 0.2481060606060606,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2472672338177595,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 1,
+      "area": {
+        "flown": 0.150665,
+        "footprint": 0.85871
+      },
+      "footprintHalfS": 5.416023738872403,
+      "camera": {
+        "footprint": 0.9507575757575758,
+        "area": 0.7525568181818183,
+        "halfS": 8.680851063829786
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 3.6,
+        "blockedS": 4.8,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211225,
+      "coverage": 0.20439189189189189,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2607066125773527,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9949,
+      "area": {
+        "flown": 0.12450500000000002,
+        "footprint": 0.7966049999999998
+      },
+      "footprintHalfS": 7.3014084507042245,
+      "camera": {
+        "footprint": 0.8597972972972973,
+        "area": 0.6482263513513511,
+        "halfS": 13.35135135135135
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 1,
+        "doors": 1,
+        "closePassS": 9.25,
+        "blockedS": 14.95,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211226,
+      "coverage": 0.1211734693877551,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2555746315930925,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.8546,
+      "area": {
+        "flown": 0.087185,
+        "footprint": 0.6948999999999999
+      },
+      "footprintHalfS": 10.154402895054282,
+      "camera": {
+        "footprint": 0.6454081632653061,
+        "area": 0.5017857142857143,
+        "halfS": 14.741935483870968
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 11.8,
+        "blockedS": 12.45,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211227,
+      "coverage": 0.24242424242424243,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2493038817789641,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9545,
+      "area": {
+        "flown": 0.126605,
+        "footprint": 0.7460099999999998
+      },
+      "footprintHalfS": 5.405940594059405,
+      "camera": {
+        "footprint": 0.9015151515151515,
+        "area": 0.5923295454545456,
+        "halfS": 18.91891891891892
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 1.6,
+        "blockedS": 2.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211228,
+      "coverage": 0.16216216216216217,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2559867091897592,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.6943,
+      "area": {
+        "flown": 0.095025,
+        "footprint": 0.5904500000000001
+      },
+      "footprintHalfS": 14.344125809435708,
+      "camera": {
+        "footprint": 0.6875,
+        "area": 0.4966216216216216,
+        "halfS": 16.594594594594593
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 11,
+        "blockedS": 25.45,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211229,
+      "coverage": 0.07142857142857142,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.1800913173303378,
+      "halfS": null,
+      "steps": 762,
+      "footprint": 0.4643,
+      "area": {
+        "flown": 0.061654999999999995,
+        "footprint": 0.4366149999999999
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.34311224489795916,
+        "area": 0.31677295918367354,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 4,
+        "doors": 4,
+        "closePassS": 1.55,
+        "blockedS": 24.85,
+        "heldS": 0.35,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "doors-quad",
+      "seed": 211230,
+      "coverage": 0.16554054054054054,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.2505520855335077,
+      "halfS": null,
+      "steps": 800,
+      "footprint": 0.9611,
+      "area": {
+        "flown": 0.10716999999999999,
+        "footprint": 0.7563150000000001
+      },
+      "footprintHalfS": 6.963450292397662,
+      "camera": {
+        "footprint": 0.8902027027027027,
+        "area": 0.6608108108108111,
+        "halfS": 9.428571428571427
+      },
+      "dynamic": {
+        "walkers": 2,
+        "doorsShut": 2,
+        "doors": 2,
+        "closePassS": 6.6,
+        "blockedS": 20.05,
+        "heldS": 5.6,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211301,
+      "coverage": 0.16560509554140126,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.6916453663530726,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.967,
+      "area": {
+        "flown": 0.088815,
+        "footprint": 0.5616999999999999
+      },
+      "footprintHalfS": 58.027624309392266,
+      "camera": {
+        "footprint": 0.8443471337579618,
+        "area": 0.4750995222929936,
+        "halfS": 66.34285714285714
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 4.65,
+        "blockedS": 6.3,
+        "heldS": 1.9,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211302,
+      "coverage": 0.06855388813096862,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.4561904049889507,
+      "halfS": null,
+      "steps": 1582,
+      "footprint": 0.3271,
+      "area": {
+        "flown": 0.055555,
+        "footprint": 0.28586999999999996
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.29740791268758526,
+        "area": 0.2557298772169168,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 2.95,
+        "blockedS": 3.8,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211303,
+      "coverage": 0.07896600566572239,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.916260573990949,
+      "halfS": null,
+      "steps": 1895,
+      "footprint": 0.4572,
+      "area": {
+        "flown": 0.06015499999999999,
+        "footprint": 0.3689000000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3838526912181303,
+        "area": 0.3032754957507081,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 38.05,
+        "blockedS": 98.4,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211304,
+      "coverage": 0.052547770700636945,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.939559792836378,
+      "halfS": null,
+      "steps": 1257,
+      "footprint": 0.34,
+      "area": {
+        "flown": 0.04606999999999999,
+        "footprint": 0.31170999999999993
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.2854299363057325,
+        "area": 0.25790207006369426,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 5,
+        "doors": 8,
+        "closePassS": 0.9,
+        "blockedS": 1.3,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211305,
+      "coverage": 0.10117403314917127,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.4065617038741993,
+      "halfS": null,
+      "steps": 2202,
+      "footprint": 0.6219,
+      "area": {
+        "flown": 0.07027999999999998,
+        "footprint": 0.49060500000000007
+      },
+      "footprintHalfS": 48.18006430868167,
+      "camera": {
+        "footprint": 0.525207182320442,
+        "area": 0.40184737569060786,
+        "halfS": 63.66666666666666
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 6.35,
+        "blockedS": 7.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211306,
+      "coverage": 0.16176470588235295,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7200648574301884,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7328,
+      "area": {
+        "flown": 0.08943,
+        "footprint": 0.47265000000000007
+      },
+      "footprintHalfS": 70.01324503311258,
+      "camera": {
+        "footprint": 0.6768790849673203,
+        "area": 0.41989379084967327,
+        "halfS": 76.05128205128206
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 15.95,
+        "blockedS": 19.1,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211307,
+      "coverage": 0.0625,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.573109728250363,
+      "halfS": null,
+      "steps": 1695,
+      "footprint": 0.3812,
+      "area": {
+        "flown": 0.049265,
+        "footprint": 0.3168399999999999
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3403141361256545,
+        "area": 0.27640706806282717,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 10.4,
+        "blockedS": 25.15,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211308,
+      "coverage": 0.03526536312849162,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.6153065714268569,
+      "halfS": null,
+      "steps": 1042,
+      "footprint": 0.2325,
+      "area": {
+        "flown": 0.03215,
+        "footprint": 0.21873499999999998
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.20949720670391062,
+        "area": 0.19409916201117322,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 2,
+        "doors": 8,
+        "closePassS": 26.2,
+        "blockedS": 75.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211309,
+      "coverage": 0.1514945652173913,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.714715840878355,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7289,
+      "area": {
+        "flown": 0.07995,
+        "footprint": 0.41978499999999996
+      },
+      "footprintHalfS": 88.36986301369863,
+      "camera": {
+        "footprint": 0.6844429347826086,
+        "area": 0.3913892663043479,
+        "halfS": 91.95428571428572
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 6.55,
+        "blockedS": 11,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211310,
+      "coverage": 0.1519691780821918,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7151819284362904,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7864,
+      "area": {
+        "flown": 0.09068499999999999,
+        "footprint": 0.5406500000000001
+      },
+      "footprintHalfS": 46.91534391534392,
+      "camera": {
+        "footprint": 0.6870719178082192,
+        "area": 0.45008561643835615,
+        "halfS": 58.660714285714285
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 19,
+        "blockedS": 25.75,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211311,
+      "coverage": 0.14837110481586402,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.715667280087272,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.9412,
+      "area": {
+        "flown": 0.082645,
+        "footprint": 0.580295
+      },
+      "footprintHalfS": 50.20062695924765,
+      "camera": {
+        "footprint": 0.8194050991501416,
+        "area": 0.48964235127478756,
+        "halfS": 61.810344827586206
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 8.6,
+        "blockedS": 16.35,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211312,
+      "coverage": 0.07910958904109588,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.7342506575033902,
+      "halfS": null,
+      "steps": 1785,
+      "footprint": 0.4613,
+      "area": {
+        "flown": 0.06106999999999998,
+        "footprint": 0.3889699999999998
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3904109589041096,
+        "area": 0.3211643835616437,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 4.3,
+        "blockedS": 4.85,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211313,
+      "coverage": 0.16150793650793652,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.743804675787229,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7615,
+      "area": {
+        "flown": 0.0905,
+        "footprint": 0.477475
+      },
+      "footprintHalfS": 69,
+      "camera": {
+        "footprint": 0.7206349206349206,
+        "area": 0.43827380952380945,
+        "halfS": 72.36486486486487
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 10.25,
+        "blockedS": 15.1,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211314,
+      "coverage": 0.06846049046321526,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.537872814461546,
+      "halfS": null,
+      "steps": 1634,
+      "footprint": 0.3787,
+      "area": {
+        "flown": 0.054725,
+        "footprint": 0.330475
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3361716621253406,
+        "area": 0.287108310626703,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 0,
+        "blockedS": 0,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211315,
+      "coverage": 0.16817434210526316,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.6754467937205164,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.794,
+      "area": {
+        "flown": 0.09451000000000001,
+        "footprint": 0.527845
+      },
+      "footprintHalfS": 49.50182260024302,
+      "camera": {
+        "footprint": 0.7413651315789473,
+        "area": 0.45561266447368415,
+        "halfS": 59.25
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 4.6,
+        "blockedS": 8.65,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211316,
+      "coverage": 0.16033434650455927,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7175490437723777,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7667,
+      "area": {
+        "flown": 0.088785,
+        "footprint": 0.49422999999999995
+      },
+      "footprintHalfS": 60.19526627218935,
+      "camera": {
+        "footprint": 0.6945288753799392,
+        "area": 0.4295402735562311,
+        "halfS": 70.08695652173913
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 9.7,
+        "blockedS": 13,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211317,
+      "coverage": 0.1584201388888889,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7159212152608005,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.6701,
+      "area": {
+        "flown": 0.08846000000000001,
+        "footprint": 0.44840999999999986
+      },
+      "footprintHalfS": 91.5734870317003,
+      "camera": {
+        "footprint": 0.6597222222222222,
+        "area": 0.4140625,
+        "halfS": 93.17647058823529
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 10.7,
+        "blockedS": 17.05,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211318,
+      "coverage": 0.15855457227138642,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.6980037301998063,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7504,
+      "area": {
+        "flown": 0.08594,
+        "footprint": 0.4882099999999999
+      },
+      "footprintHalfS": 62.777142857142856,
+      "camera": {
+        "footprint": 0.698377581120944,
+        "area": 0.4388274336283186,
+        "halfS": 71.0344827586207
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 7,
+        "doors": 7,
+        "closePassS": 9.2,
+        "blockedS": 16.9,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211319,
+      "coverage": 0.060199386503067484,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.750207918812682,
+      "halfS": null,
+      "steps": 1755,
+      "footprint": 0.4122,
+      "area": {
+        "flown": 0.05045500000000001,
+        "footprint": 0.3677900000000002
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.34547546012269936,
+        "area": 0.30485046012269945,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 15.55,
+        "blockedS": 19.85,
+        "heldS": 10.65,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211320,
+      "coverage": 0.11977611940298508,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.587374932216388,
+      "halfS": null,
+      "steps": 2338,
+      "footprint": 0.6709,
+      "area": {
+        "flown": 0.07865999999999998,
+        "footprint": 0.4736049999999999
+      },
+      "footprintHalfS": 65.79385171790236,
+      "camera": {
+        "footprint": 0.6111940298507462,
+        "area": 0.4186940298507462,
+        "halfS": 70.20320855614973
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 6.3,
+        "blockedS": 43.25,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211321,
+      "coverage": 0.15226939970717424,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.73958777191536,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.8514,
+      "area": {
+        "flown": 0.07753499999999999,
+        "footprint": 0.478745
+      },
+      "footprintHalfS": 71.38618925831202,
+      "camera": {
+        "footprint": 0.79099560761347,
+        "area": 0.44396046852122983,
+        "halfS": 74.46875
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 8.5,
+        "blockedS": 13.65,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211322,
+      "coverage": 0.140015015015015,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.6866622410700183,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.598,
+      "area": {
+        "flown": 0.082725,
+        "footprint": 0.42715
+      },
+      "footprintHalfS": 67.10869565217392,
+      "camera": {
+        "footprint": 0.566066066066066,
+        "area": 0.38751876876876873,
+        "halfS": 75.28571428571429
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 13.95,
+        "blockedS": 19.75,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211323,
+      "coverage": 0.1015406162464986,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.2258065230667023,
+      "halfS": null,
+      "steps": 2056,
+      "footprint": 0.5035,
+      "area": {
+        "flown": 0.07192499999999999,
+        "footprint": 0.39591499999999996
+      },
+      "footprintHalfS": 70.56521739130436,
+      "camera": {
+        "footprint": 0.42051820728291317,
+        "area": 0.322689075630252,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 5.3,
+        "blockedS": 26.05,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211324,
+      "coverage": 0.14095744680851063,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.6749431596159945,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7636,
+      "area": {
+        "flown": 0.073805,
+        "footprint": 0.47109500000000004
+      },
+      "footprintHalfS": 68.25974025974025,
+      "camera": {
+        "footprint": 0.6808510638297872,
+        "area": 0.40427194148936163,
+        "halfS": 78.27745664739885
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 10.6,
+        "blockedS": 12.45,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211325,
+      "coverage": 0.1463235294117647,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7246403999511757,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.6813,
+      "area": {
+        "flown": 0.08361,
+        "footprint": 0.486545
+      },
+      "footprintHalfS": 56.085798816568044,
+      "camera": {
+        "footprint": 0.64375,
+        "area": 0.44156250000000014,
+        "halfS": 61.7956204379562
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 7,
+        "blockedS": 10.7,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211326,
+      "coverage": 0.14114114114114115,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.733845355517286,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.7237,
+      "area": {
+        "flown": 0.07723500000000001,
+        "footprint": 0.39681500000000003
+      },
+      "footprintHalfS": 90.81183932346723,
+      "camera": {
+        "footprint": 0.6756756756756757,
+        "area": 0.370364114114114,
+        "halfS": 93.42408376963351
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 13.05,
+        "blockedS": 16,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211327,
+      "coverage": 0.07552083333333333,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.6020755314414448,
+      "halfS": null,
+      "steps": 1681,
+      "footprint": 0.4688,
+      "area": {
+        "flown": 0.06024499999999999,
+        "footprint": 0.38992499999999997
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.4140625,
+        "area": 0.3392671130952381,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 26.75,
+        "blockedS": 31.6,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211328,
+      "coverage": 0.07670454545454546,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 2.588933665856955,
+      "halfS": null,
+      "steps": 1682,
+      "footprint": 0.4336,
+      "area": {
+        "flown": 0.06194999999999999,
+        "footprint": 0.3812250000000001
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.3742897727272727,
+        "area": 0.3224431818181817,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 0.6,
+        "blockedS": 1.2,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211329,
+      "coverage": 0.041788856304985335,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.9601462242356245,
+      "halfS": null,
+      "steps": 1230,
+      "footprint": 0.2445,
+      "area": {
+        "flown": 0.037569999999999985,
+        "footprint": 0.229785
+      },
+      "footprintHalfS": null,
+      "camera": {
+        "footprint": 0.21041055718475074,
+        "area": 0.19186217008797654,
+        "halfS": null
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 7,
+        "doors": 8,
+        "closePassS": 4.65,
+        "blockedS": 6.1,
+        "heldS": 0,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    },
+    {
+      "task": "busy-large-quad",
+      "seed": 211330,
+      "coverage": 0.1629601226993865,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 3.7051519940041744,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.8363,
+      "area": {
+        "flown": 0.08576500000000001,
+        "footprint": 0.46052
+      },
+      "footprintHalfS": 82.65873015873015,
+      "camera": {
+        "footprint": 0.7580521472392638,
+        "area": 0.4024731595092025,
+        "halfS": 86.84393063583815
+      },
+      "dynamic": {
+        "walkers": 8,
+        "doorsShut": 8,
+        "doors": 8,
+        "closePassS": 5.95,
+        "blockedS": 10,
+        "heldS": 2.8,
+        "personTouch": 0,
+        "doorTouch": 0
+      }
+    }
+  ]
+}

@@ -12,10 +12,10 @@ describe('landing scoreboard', () => {
     expect(pilots.length).toBeGreaterThan(2);
   });
 
-  it('gives the two house pilots distinct names', () => {
+  it('gives the house pilots distinct names', () => {
     const house = scoreboard.pilots.filter((p) => p.house);
-    expect(house).toHaveLength(2);
-    expect(new Set(house.map((p) => p.short)).size).toBe(2);
+    expect(house).toHaveLength(3);
+    expect(new Set(house.map((p) => p.short)).size).toBe(3);
     expect(house.every((p) => p.tag?.startsWith('this repo'))).toBe(true);
   });
 

@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### A learned explorer on the scoreboard (2026-12-09)
+
+- New pilot `learned-view` (docs/LEARNED_EXPLORER.md): the view-first planner with its goal choice made by a small network (`MlpPicker`, 24 features, 6 of them new view-first features) trained with decision-level PPO on the score the board counts (camera footprint, zero for a return flight that misses home, overwatch time in view). `npm run train:view`, `train.yml` script `train:view`. Before training it flies exactly planner-view's flights; the quad picker's 18-feature weights are zero-padded and fly bit-identically.
+- Fresh report blocks, flown once after freezing, paired against the view-first planner: Hard +2.4 (CI +1.1 to +3.8), overwatch +8.4 (+3.1 to +13.9), return, drift, degraded sensors and hard drift within noise, dynamic hazards (never trained on) −2.8 (−5.3 to −0.4). It beats information gain on every camera block, and ties it on overwatch.
+- Scoreboard test splits, scored once: first on 7 of 9 rows and first by mean rank; overwatch still goes to information gain and integrity to BA* coverage.
+
 ### Missions wait out passing faults; why realistic-mix missions stop (2026-12-09)
 
 - After a safety return for a GNSS, camera or operator-link outage, the drone waits on the pad with its monitors running and, once every fault raised since the return has been clear for 20 s, takes off again and finishes the search (`runner.ts` `RESUME_*`). Wind, a failed motor, a blind lidar arc, a sagging pack, a collision or a no-fly return still end the mission on the pad. Realistic-mix missions on a fresh 6,000-flight block (276001+), paired with main on the same seeds: 42.7% → 46.2% end as expected, 209 better and 0 worse; GNSS-loss flights 10.5% → 46.2%, camera dropouts 8.7% → 31.0%; crashes 36 → 40. The fault bench finishes 452 faulted missions instead of 392, same 8 crashes. `docs/MISSION_MIX.md` has the cause breakdown, the two versions dropped on the way (waiting out wind; trusting a lidar monitor that is quiet on the pad) and the runs.
