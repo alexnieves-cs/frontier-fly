@@ -25,7 +25,10 @@ import type { SensorCommand, SensorFrame, SensorPlanner } from '../sim/sensorPla
 
 export const HOME_RETURN = { speed: 0.9, reserve: 5, every: 10 } as const;
 
-/** The own-pose additions (version 2). Picked on hard drift dev 110001-110020, checked on 110021-110060. */
+/**
+ * The own-pose additions (version 2). Picked on hard drift dev 110001-110060; the doubt delay and the
+ * re-anchor bound on the drift and degraded-sensor dev splits (98001+, 140001+). Confirmed on fresh 280001+.
+ */
 export const OWN_POSE_RETURN = { doubtSpeed: 0.6, doubtS: 5, stuckS: 2, escapeS: 1.5, escapeSpeed: 0.6, exploreStuckS: 10, anchorEvery: 5, anchorMinReach: 0.6, anchorSigmas: 3 };
 
 export const HOME_RETURN_VERSION = 2;
