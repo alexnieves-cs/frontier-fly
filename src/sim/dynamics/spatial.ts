@@ -39,22 +39,6 @@ export function quatNormalize(q: ArrayLike<number>, out: Mut4): void {
   out[3] = w * n;
 }
 
-/** Hamilton product, xyzw. `out` may alias `a` or `b`. */
-export function quatMultiply(a: ArrayLike<number>, b: ArrayLike<number>, out: Mut4): void {
-  const ax = a[0] ?? 0;
-  const ay = a[1] ?? 0;
-  const az = a[2] ?? 0;
-  const aw = a[3] ?? 0;
-  const bx = b[0] ?? 0;
-  const by = b[1] ?? 0;
-  const bz = b[2] ?? 0;
-  const bw = b[3] ?? 0;
-  out[0] = aw * bx + ax * bw + ay * bz - az * by;
-  out[1] = aw * by - ax * bz + ay * bw + az * bx;
-  out[2] = aw * bz + ax * by - ay * bx + az * bw;
-  out[3] = aw * bw - ax * bx - ay * by - az * bz;
-}
-
 /**
  * dq/dt = 0.5 * q ⊗ [wx, wy, wz, 0], then renormalize.
  * `omegaBody` is rad/s in the body frame. `out` may alias `q`.

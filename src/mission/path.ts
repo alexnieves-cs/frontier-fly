@@ -148,35 +148,6 @@ export function pointAtDistance(path: readonly Point[], distance: number): { x: 
   return { x: last.x, y: last.y, yawRad: 0 };
 }
 
-export function closestAlong(path: readonly Point[], target: Point): { along: number; gap: number } {
-  if (path.length === 0) return { along: 0, gap: Infinity };
-  if (path.length === 1) {
-    return { along: 0, gap: Math.hypot(path[0]!.x - target.x, path[0]!.y - target.y) };
-  }
-  let bestGap = Infinity;
-  let bestAlong = 0;
-  let traveled = 0;
-  for (let i = 0; i < path.length - 1; i++) {
-    const a = path[i]!;
-    const b = path[i + 1]!;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const len2 = dx * dx + dy * dy;
-    const len = Math.sqrt(len2);
-    let t = 0;
-    if (len2 > 1e-9) t = Math.max(0, Math.min(1, ((target.x - a.x) * dx + (target.y - a.y) * dy) / len2));
-    const x = a.x + dx * t;
-    const y = a.y + dy * t;
-    const gap = Math.hypot(target.x - x, target.y - y);
-    if (gap < bestGap) {
-      bestGap = gap;
-      bestAlong = traveled + len * t;
-    }
-    traveled += len;
-  }
-  return { along: bestAlong, gap: bestGap };
-}
-
 export function pathIsOperable(mission: Mission, path: readonly Point[]): boolean {
   if (path.length === 0) return false;
   for (let i = 0; i < path.length - 1; i++) {
