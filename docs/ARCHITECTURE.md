@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (349 files, 72,510 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (349 files, 72,721 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -233,19 +233,19 @@ flowchart LR
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/bench` | 12 | 2,170 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 752 | `shared`, `sim` | — | — |
-| `src/eval` | 18 | 2,986 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
+| `src/eval` | 18 | 3,006 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `targets`, `ui`, `viz` | Three.js | — |
 | `src/gen` | 8 | 1,659 | `shared` | — | — |
 | `src/landing` | 4 | 928 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,044 | `shared` | — | — |
-| `src/mission` | 65 | 16,140 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
+| `src/mission` | 65 | 16,260 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
 | `src/perception` | 8 | 865 | `gen`, `shared`, `sim`, `targets` | — | — |
 | `src/plans` | 5 | 925 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,432 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | 3,763 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
 | `src/shared` | 7 | 766 | `mission` | — | — |
 | `src/sim` | 39 | 8,452 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
-| `src/swarm` | 5 | 1,761 | `shared`, `team`, `viz` | Three.js | — |
+| `src/swarm` | 5 | 1,832 | `shared`, `team`, `viz` | Three.js | — |
 | `src/targets` | 10 | 1,321 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,198 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 9 | 2,468 | `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
