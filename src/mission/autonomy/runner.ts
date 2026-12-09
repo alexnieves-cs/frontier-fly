@@ -25,7 +25,7 @@ import { Pilot } from './phases/pilot';
 import { SearchPhase } from './phases/search';
 import { centerDist, DETECT_PERIOD, fmt, RANK, TRACK_PERIOD, type Waypoint } from './phases/shared';
 import { DEFAULT_BATTERY } from './battery';
-import type { HealthInput } from './failsafe';
+import type { HealthFlag, HealthInput } from './failsafe';
 import { CRASH_SPEED, DRONE_RADIUS } from '../../shared/constants';
 
 /** Free air the up range finder must see above the airframe's centre before an indoor climb, m. */
@@ -45,6 +45,24 @@ const WIND_ESTIMATE_TAU = 2;
 const SPARE_PACKS = 2;
 const SWAP_SEC = 60;
 const SWAP_MIN_FLIGHT_SEC = 120;
+/**
+ * Waiting out a fault on the pad. A safety return lands the drone at home; many faults that send it
+ * there pass (a GNSS outage, a camera that drops frames for a while, a link that comes back). The
+ * drone stays on the pad with its monitors running, and once every health flag has been clear for
+ * RESUME_CLEAR_SEC it takes off again (on a fresh pack while spares last) and carries on where the
+ * search left off. Only outages that pass are waited out (PASSING_FAULTS); a failed motor, a dead
+ * lidar sector, a sagging pack, wind over the limit, or an outage still there after RESUME_WAIT_SEC
+ * end the mission on the pad, as before. (A first version waited out wind too: on dev seeds it
+ * resumed into gusts that pushed the drone into things beside the pad, or left it without headway home.)
+ */
+const RESUME_CLEAR_SEC = 20;
+const RESUME_WAIT_SEC = 120;
+/** Without a spare pack, resume on the pack in the drone only with at least this much usable charge left, %. */
+const RESUME_MIN_PCT = 50;
+/** The faults worth waiting out: outages that pass. A failed motor, a blind lidar arc, a sagging pack or wind end the mission on the pad. */
+const PASSING_FAULTS: ReadonlySet<HealthFlag> = new Set(['link_lost', 'camera_lost', 'gnss_lost']);
+/** The failsafe's reasons for those outages (failsafe.ts offers). */
+const PASSING_REASON = /^(GNSS lost|Camera lost|Operator link lost)/;
 /**
  * Usable % of a pack one building search is assumed to take before any has been flown on this
  * mission; after that, the most any visit took. A building search that would not fit in what is
@@ -97,6 +115,22 @@ class Runner implements MissionRunner {
   private gnssPadHoldLogged = false;
   /** Pack energy used, usable %, when the current building visit started; and what each visit took. */
   private visitFromPct: number | null = null;
+  /** The drone is flying home because the failsafe sent it (not for a battery swap or the end of the search). */
+  private safetyReturn = false;
+  /** The building whose search a safety return cut short, searched again from the start if the drone flies on. */
+  private interrupted: MissionBuilding | null = null;
+  /** Times the drone took off again after waiting out a fault on the pad. */
+  private resumes = 0;
+  /** Wind sent the drone home, or blew over the limit on the way: it does not wait on the pad to fly again. */
+  private windReturn = false;
+  /** The safety return was for a passing outage (PASSING_REASON). */
+  private passingReturn = false;
+  /**
+   * Every health flag raised since the safety return began. Some monitors only run in flight or indoors
+   * (the lidar checks compare the ring with the building map), so a flag that is quiet on the pad is not
+   * proof its fault has passed: the drone waits only when everything raised on the way was a passing outage.
+   */
+  private readonly returnFlags = new Set<HealthFlag>();
   private readonly visitPcts: number[] = [];
 
   constructor(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options: RunnerOptions, physics: OutdoorPhysics) {
@@ -125,7 +159,12 @@ class Runner implements MissionRunner {
       startExit: (after) => this.indoor.startExit(after),
       // An operator abort during a swap return ends the mission on the pad: it must not take off again.
       // Neither does a fault that showed up on the way home (canSwap's rule: a faulted flight stays home).
-      finish: () => (this.c.swapping && this.c.landedHome && !this.c.aborted && !this.c.health?.flags.size ? this.swapBattery() : this.finish()),
+      // A safety return, or a swap return that met a fault, can wait the fault out on the pad and fly on.
+      finish: () => {
+        if (this.c.swapping && this.c.landedHome && !this.c.aborted && !this.c.health?.flags.size) return this.swapBattery();
+        if ((this.safetyReturn || this.c.swapping) && this.c.landedHome && !this.c.aborted && this.canResume()) return this.waitOutFault();
+        this.finish();
+      },
     });
     c.job = pilot.holdJob('preflight', 1, () => this.search.startCoverage());
     c.recordTrack();
@@ -201,6 +240,7 @@ class Runner implements MissionRunner {
       batteryStartPct: this.c.batteryStart,
       batteryEndPct: this.c.battery.remainingPct(),
       ...(this.c.batterySwaps ? { batterySwaps: this.c.batterySwaps, swappedUsedPct: this.c.swappedUsedPct } : {}),
+      ...(this.resumes ? { faultResumes: this.resumes } : {}),
       landedHome: this.c.landedHome,
       indoorExplorer: this.indoor.policyClean ? 'policy' : this.indoor.frontierRan ? (this.c.oracle ? 'oracle' : 'frontier') : null,
       localization: [...this.c.locVisits, ...(this.c.loc && this.c.loc.flownTicks > 0 ? [this.c.loc.record(this.c.visit?.b.id ?? '')] : [])],
@@ -555,16 +595,81 @@ class Runner implements MissionRunner {
     this.c.battery.swap();
     this.c.monitor.batterySwapped();
     this.c.log('action', `Battery swap ${this.c.batterySwaps} of ${SPARE_PACKS}: fresh pack fitted, ${fmt(SWAP_SEC, 0)} s on the pad.`);
-    this.c.setJob(
-      this.pilot.holdJob('preflight', SWAP_SEC, () => {
-        this.c.returning = false;
-        this.c.landedHome = false;
-        this.c.log('action', 'Taking off to resume the search.');
-        const climb = this.pilot.climbToCruise();
-        if (climb.length) this.c.setJob(this.pilot.followJob('coverage', climb, () => this.search.continueMission(), 0.6));
-        else this.search.continueMission();
-      }),
-    );
+    this.c.setJob(this.pilot.holdJob('preflight', SWAP_SEC, () => this.takeOffAndResume()));
+  }
+
+  private takeOffAndResume(): void {
+    this.c.returning = false;
+    this.c.landedHome = false;
+    this.safetyReturn = false;
+    this.windReturn = false;
+    this.passingReturn = false;
+    this.c.log('action', 'Taking off to resume the search.');
+    const climb = this.pilot.climbToCruise();
+    if (climb.length) this.c.setJob(this.pilot.followJob('coverage', climb, () => this.search.continueMission(), 0.6));
+    else this.search.continueMission();
+  }
+
+  /**
+   * Whether a drone on the pad after a safety return may wait for its fault to clear and fly on: there
+   * is search left, a useful flight still fits in the time budget after the wait, and either a spare
+   * pack or enough charge in the one fitted.
+   */
+  private canResume(): boolean {
+    // Wind that sent the drone home rarely drops for good within minutes, and a drone holding over the pad
+    // in gusts can be pushed into whatever stands beside it: no waiting in wind.
+    if (this.windReturn || this.windy()) return false;
+    if (this.safetyReturn && !this.passingReturn) return false;
+    if (!this.passing() || ![...this.returnFlags].every((f) => PASSING_FAULTS.has(f))) return false;
+    if (this.c.t + RESUME_WAIT_SEC + SWAP_SEC + SWAP_MIN_FLIGHT_SEC >= this.c.maxSim) return false;
+    if (this.c.batterySwaps >= SPARE_PACKS && this.c.battery.remainingPct() < RESUME_MIN_PCT) return false;
+    if (this.search.findMission() && requirementsMet(this.c.mission, this.c.confirmed)) return false;
+    return !this.search.coverageDone || this.search.pending.length > 0 || this.interrupted !== null;
+  }
+
+  /** Every health flag up now is an outage that can pass. */
+  private passing(): boolean {
+    return [...(this.c.health?.flags ?? [])].every((f) => PASSING_FAULTS.has(f));
+  }
+
+  private windy(): boolean {
+    return !!this.c.health?.flags.has('wind_limit');
+  }
+
+  /** On the pad after a safety return: wait, monitors running, until every health flag has been clear for a while. */
+  private waitOutFault(): void {
+    const swap = this.c.swapping;
+    this.c.swapping = false;
+    const b = this.interrupted;
+    this.interrupted = null;
+    const until = this.c.t + RESUME_WAIT_SEC;
+    let clearSince = this.c.health?.flags.size ? null : this.c.t;
+    this.c.log('action', `On the pad. Waiting up to ${fmt(RESUME_WAIT_SEC, 0)} s for the fault to clear before resuming the search.`);
+    const poll = (): void => {
+      if (this.c.aborted) return this.finish();
+      if (!this.passing()) {
+        this.c.log('warn', `${this.windy() ? 'Wind over the limit' : 'A fault that does not pass'} while waiting on the pad. Ending the mission here.`);
+        return this.finish();
+      }
+      if (this.c.health?.flags.size) clearSince = null;
+      else clearSince ??= this.c.t;
+      if (clearSince !== null && this.c.t - clearSince >= RESUME_CLEAR_SEC - 1e-9) {
+        this.resumes += 1;
+        this.c.log('action', `Fault clear for ${fmt(RESUME_CLEAR_SEC, 0)} s.`);
+        // A building cut short goes back in the queue, as for a swap return.
+        if (b && !this.c.declaredClear.some((d) => d.scope === b.id) && !this.search.pending.some((p) => p.id === b.id)) this.search.pending.unshift(b);
+        this.search.dropConfirm();
+        if (this.c.batterySwaps < SPARE_PACKS && (swap || this.c.battery.remainingPct() < 100 - VISIT_PCT_DEFAULT / 2)) return this.swapBattery();
+        if (this.c.battery.remainingPct() < RESUME_MIN_PCT) return this.finish();
+        return this.takeOffAndResume();
+      }
+      if (this.c.t >= until) {
+        this.c.log('warn', `Fault still present after ${fmt(RESUME_WAIT_SEC, 0)} s on the pad. Ending the mission here.`);
+        return this.finish();
+      }
+      this.c.setJob(this.pilot.holdJob('preflight', 1, poll));
+    };
+    this.c.setJob(this.pilot.holdJob('preflight', 1, poll));
   }
 
   // ----------------------------------------------------------- faults
@@ -685,6 +790,7 @@ class Runner implements MissionRunner {
     this.c.lastRing = null;
     this.c.lastExpected = null;
     this.c.health = verdict;
+    if (this.safetyReturn) for (const f of verdict.flags) this.returnFlags.add(f);
     for (const e of this.c.failsafe.events().slice(seen)) this.c.log(e.action === 'none' ? 'info' : 'warn', e.message);
     if (verdict.action.kind !== 'none') this.handleSafety(verdict.action);
   }
@@ -726,7 +832,16 @@ class Runner implements MissionRunner {
       this.c.log('warn', `Safety: ${action.reason}.`);
       // The battery reserve is the end of a pack, not of the mission, while there are spares.
       if (action.reason.startsWith('Battery reserve') && this.canSwap(this.timeHome())) this.startSwapReturn(`safety (${action.reason})`);
-      else this.home.startReturn(`safety (${action.reason})`);
+      else {
+        this.safetyReturn = true;
+        this.returnFlags.clear();
+        for (const f of this.c.health?.flags ?? []) this.returnFlags.add(f);
+        if (/wind/i.test(action.reason) || this.windy()) this.windReturn = true;
+        // Only a return for an outage that can pass may end in a wait on the pad: not one for collisions or a no-fly zone.
+        this.passingReturn = PASSING_REASON.test(action.reason);
+        this.interrupted = this.unfinishedVisit() ?? this.search.confirmingBuilding();
+        this.home.startReturn(`safety (${action.reason})`);
+      }
       return;
     }
     // hold and backtrack are latched in the recover phase.

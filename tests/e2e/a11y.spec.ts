@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 // Every page in the site nav (src/ui/siteNav.ts). Add new pages here too.
-const PAGES = ['index', 'how', 'film', 'demo', 'race', 'team', 'duo', 'atlas', 'sim', 'outdoor', 'mission', 'px4'] as const;
+const PAGES = ['index', 'how', 'film', 'demo', 'race', 'team', 'duo', 'atlas', 'sim', 'outdoor', 'mission', 'px4', 'swarm'] as const;
 
 /** Canvases that are neither hidden from assistive tech nor an image with a name. */
 async function unnamedCanvases(page: Page): Promise<string[]> {

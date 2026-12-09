@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONTACT_M, Track, type SwarmBundle } from '../../src/swarm/film';
+import { CONTACT_M, readBody, Track, type SwarmBundle } from '../../src/swarm/film';
 
 const PER = 18;
 
@@ -77,5 +77,31 @@ describe('swarm film', () => {
       if (passes > 0) expect(b.result.droneContacts, f).toBeGreaterThan(0);
       if (b.result.droneContacts >= 4) expect(passes, f).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('film download', () => {
+  it('reads a streamed body whole and reports progress per chunk', async () => {
+    const text = JSON.stringify({ a: 'x'.repeat(5000), b: [1, 2, 3] });
+    const bytes = new TextEncoder().encode(text);
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        for (let i = 0; i < bytes.length; i += 1024) c.enqueue(bytes.slice(i, i + 1024));
+        c.close();
+      },
+    });
+    const seen: [number, number | null][] = [];
+    const out = await readBody(new Response(body, { headers: { 'content-length': String(bytes.length) } }), (l, t) => seen.push([l, t]));
+    expect(out).toBe(text);
+    expect(seen[0]).toEqual([0, bytes.length]);
+    expect(seen.at(-1)).toEqual([bytes.length, bytes.length]);
+    expect(seen.length).toBe(Math.ceil(bytes.length / 1024) + 1);
+  });
+
+  it('reports an unknown total when the server sends no length, and reads plainly without a listener', async () => {
+    const seen: (number | null)[] = [];
+    expect(await readBody(new Response('hello'), (_, t) => seen.push(t))).toBe('hello');
+    expect(seen.every((t) => t === null)).toBe(true);
+    expect(await readBody(new Response('plain'))).toBe('plain');
   });
 });

@@ -18,7 +18,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #04070a; col
 .sw-stage { position: relative; flex: none; transform-origin: top center; overflow: hidden; background: #000; }
 .sw-recording .sw-stage { transform-origin: top left; }
 .sw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.sw-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 500 28px var(--sw-font); color: var(--sw-muted); }
+.sw-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; font: 500 28px var(--sw-font); color: var(--sw-muted); }
+.sw-loading-text { margin: 0; }
+.sw-loading-bar { position: relative; width: 520px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--sw-line); }
+.sw-loading-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--sw-team); transition: width 0.2s ease-out; }
+.sw-loading-bar.is-busy .sw-loading-fill { width: 30%; animation: sw-busy 1.2s ease-in-out infinite; }
+.sw-loading.is-error .sw-loading-bar { display: none; }
+@keyframes sw-busy { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sw-loading-fill { transition: none; } .sw-loading-bar.is-busy .sw-loading-fill { animation: none; width: 100%; opacity: 0.5; } }
 
 .sw-hud { position: absolute; inset: 0; pointer-events: none; --live: 0; isolation: isolate; }
 /* Soft shade behind the title and the credit line so text stays readable over light wall tops. */
@@ -124,4 +131,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #04070a; col
 .sw-controls input[type="range"] { flex: 1; accent-color: var(--sw-team); }
 .sw-film { color: var(--sw-muted); text-decoration: none; font: 600 14px var(--sw-font); padding: 6px 10px; border-radius: 6px; }
 .sw-film.is-current { color: var(--sw-ink); background: rgba(255, 255, 255, 0.08); }
+/* Phones: the scrubber gets its own row and the film links wrap under it, so nothing runs off screen. */
+@media (max-width: 720px) {
+  .sw-controls { height: auto; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px; }
+  .sw-controls input[type="range"] { flex: 1 1 calc(100% - 110px); }
+  .sw-film { font-size: 13px; padding: 4px 8px; }
+}
+.sw-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .sw-res-cell.is-warn .sw-res-v { color: #ff8a8a; }

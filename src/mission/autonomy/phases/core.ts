@@ -170,7 +170,7 @@ export class MissionCore {
     this.air = airspaceFor(mission, world);
     this.agl = cruiseAglFor(mission);
     this.faults = options.faults ? new FaultInjector(options.faults.plan, options.faults.seed ?? world.seed) : null;
-    this.failsafe = createFailsafe();
+    this.failsafe = createFailsafe(options.failsafe);
     this.escNoise = new RNG(world.seed >>> 0, 'esc-telemetry');
     this.openingSensor = new OpeningSensor(world.seed);
     this.outdoorLook = new OutdoorLook(world);

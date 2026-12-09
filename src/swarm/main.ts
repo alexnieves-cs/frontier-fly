@@ -79,13 +79,39 @@ async function start(root: HTMLElement): Promise<void> {
   stage.style.width = `${STAGE_W}px`;
   stage.style.height = `${STAGE_H}px`;
   root.appendChild(stage);
+  // The page's heading for assistive tech; the film draws its own title on screen.
+  const h1 = document.createElement('h1');
+  h1.className = 'sw-sr-only';
+  h1.textContent = 'Drone swarm, PX4 in the loop';
+  root.appendChild(h1);
   const canvas = document.createElement('canvas');
   canvas.className = 'sw-canvas';
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', `Replay of a PX4 team flight in 3D: ${FILMS.find((f) => f.id === filmId)!.label}`);
   stage.appendChild(canvas);
+  // The 40 m film is a 1 MB replay and a software-GL browser can take many seconds to compile the
+  // scene, so the loader says which step it is on and how much of the replay has arrived. Only the
+  // film being shown is fetched; the others load when their link is followed.
   const loading = document.createElement('div');
   loading.className = 'sw-loading';
-  loading.textContent = 'Loading the flight…';
+  loading.setAttribute('role', 'status');
+  loading.setAttribute('aria-live', 'polite');
+  const loadingText = document.createElement('p');
+  loadingText.className = 'sw-loading-text';
+  const bar = document.createElement('div');
+  bar.className = 'sw-loading-bar';
+  const fill = document.createElement('div');
+  fill.className = 'sw-loading-fill';
+  bar.appendChild(fill);
+  loading.append(loadingText, bar);
   stage.appendChild(loading);
+  const step = (text: string, share: number | null) => {
+    loadingText.textContent = text;
+    bar.classList.toggle('is-busy', share === null);
+    fill.style.width = share === null ? '' : `${Math.round(Math.min(1, share) * 100)}%`;
+  };
+  const filmLabel = FILMS.find((f) => f.id === filmId)!.label;
+  step(`Loading the flight · ${filmLabel}`, 0);
 
   const fit = () => {
     const s = recording ? renderScale : Math.min(window.innerWidth / STAGE_W, (window.innerHeight - 56) / STAGE_H);
@@ -96,13 +122,20 @@ async function start(root: HTMLElement): Promise<void> {
   window.addEventListener('resize', fit);
 
   try {
-    const bundle = await fetchSwarm(new URL(`./swarm/${filmId}.json`, location.href).href);
+    const bundle = await fetchSwarm(new URL(`./swarm/${filmId}.json`, location.href).href, (loaded, total) => {
+      const mb = (loaded / 1e6).toFixed(1);
+      // Gzip makes the reported total the compressed size, so hold the bar short of full until done.
+      step(`Loading the flight · ${filmLabel} · ${mb} MB`, total ? Math.min(0.95, loaded / total) * 0.6 : null);
+    });
     const track = new Track(bundle);
-    loading.textContent = 'Building the scene…';
+    step('Building the scene…', 0.65);
+    await nextPaint();
     const scene = new SwarmScene(canvas, bundle, track);
     scene.renderer.setPixelRatio(renderScale);
     scene.renderer.setSize(STAGE_W, STAGE_H, false);
     await scene.load();
+    step('Preparing the first frame…', 0.85);
+    await nextPaint();
     const hud = new SwarmHud(stage, bundle, track);
     // ?hud=0 renders the 3D view alone (clean stills, and for checking the camera work).
     if (params.get('hud') === '0') stage.classList.add('sw-nohud');
@@ -147,8 +180,14 @@ async function start(root: HTMLElement): Promise<void> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     api.error = message;
-    loading.textContent = `Could not build the film: ${message}`;
+    step(`Could not build the film: ${message}`, 0);
+    loading.classList.add('is-error');
   }
+}
+
+/** Resolves after the browser has painted, so a loader message shows before a long synchronous step. */
+function nextPaint(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
 /** Play, pause, scrub and switch films. Hidden while recording. */
