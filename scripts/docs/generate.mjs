@@ -777,7 +777,7 @@ function benchmarks() {
 
 
 /** The coverage-study cells the homepage shows (src/landing/results.ts reads docs/headline.json). */
-function studyHeadline(study, mb) {
+function studyHeadline(study, mb, atlas) {
   if (!study) return null;
   const quadCell = (pilot) => {
     const c = study.cells.find((x) => x.condition === 'quad' && x.lighting === 'day' && x.pilot === pilot);
@@ -795,6 +795,11 @@ function studyHeadline(study, mb) {
     quad: { planner: quadCell('classicalBrakeTrack'), policy: quadCell('policy') },
     // Whole missions on the quadrotor, as the README's results table quotes them.
     missions: flown ? { expectedOutcome: flown.expectedOutcome, ci: flown.expectedOutcomeCi, flights: flown.flights } : null,
+    // The failure atlas rates the homepage and the tour quote (src/ui/tour/claims.ts), so neither page ships the
+    // atlas's flight lists. The collision search never left the nominal mix, so its plain Monte Carlo run is quoted.
+    atlas: atlas
+      ? { falseClear: atlas.rates.falseClear.importance, collision: atlas.rates.collision.monteCarlo, occupiedSweep: atlas.conditional.falseClearSweepOccupied }
+      : null,
     cells: study.cells
       .filter((c) => (c.condition === 'easy' || c.condition === 'hard') && keep.includes(c.pilot))
       .map((c) => ({
@@ -1511,7 +1516,7 @@ const outputs = {
 };
 // The homepage and the tour quote the coverage study through this small extract, so the page does not ship
 // the study's per-episode rows (docs/study.json is ~700 KB).
-const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'));
+const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'));
 if (headline) outputs['docs/headline.json'] = `${JSON.stringify(headline, null, 2)}\n`;
 // The FrontierBench scoreboard (homepage and README): every track by every baseline, from bench/results.
 const board = scoreboard(ROOT);

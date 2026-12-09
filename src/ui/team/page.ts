@@ -5,7 +5,7 @@ import { TEAM_CONDITIONS, teamEpisodeSetup, type TeamCondition } from '../../tea
 import { TeamSim, type Comms, type Role } from '../../team/run';
 import { CoverageChart } from '../race/chart';
 import { DRONE_COLORS, TeamMap } from './draw';
-import { prefersReducedMotion, siteHeader } from '../siteNav';
+import { prefersReducedMotion, siteFooter, siteHeader } from '../siteNav';
 
 const EVAL_SEED_BASE: Record<string, number> = { hard: 70001, large: 71001 };
 const SPEEDS = [
@@ -81,6 +81,7 @@ function markup(): string {
   return `
   <div class="race team">
     ${siteHeader('team', { heading: false, className: 'race-top' })}
+    <main class="race-body">
 
     <section class="race-intro">
       <p class="kicker">DRONE TEAM · RUNNING IN YOUR TAB</p>
@@ -127,7 +128,7 @@ function markup(): string {
       </div>
     </section>
 
-    <section class="team-maps">
+    <section class="team-maps" aria-label="Maps">
       <figure class="team-map">
         <figcaption><b>Truth</b><span class="muted">Floor flown by each drone; radio links</span></figcaption>
         <canvas id="team-truth" role="img" aria-label="Top-down map of the building and the team"></canvas>
@@ -138,7 +139,7 @@ function markup(): string {
       </figure>
     </section>
 
-    <section class="team-deck">
+    <section class="team-deck" aria-label="Live readouts">
       <div class="team-panel">
         <div class="team-readouts">
           <div><span class="ctl-label">Time</span><b id="team-time">0.0 s</b></div>
@@ -154,6 +155,8 @@ function markup(): string {
         <canvas class="team-chart" id="team-chart" role="img" aria-label="Coverage over time"></canvas>
       </div>
     </section>
+    </main>
+    ${siteFooter()}
   </div>`;
 }
 

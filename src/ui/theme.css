@@ -58,7 +58,7 @@
 .site-header .site-slot button, .site-header .site-slot a { white-space: nowrap; }
 .site-header.slot-row { flex-wrap: wrap; padding-bottom: 6px; }
 .site-header.slot-row .site-slot { order: 3; flex: 1 0 100%; margin-left: 0; padding-top: 6px; border-top: 1px solid var(--ff-line); }
-.site-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ff-text); text-decoration: none; }
+.site-header a.site-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--ff-text); text-decoration: none; }
 .site-mark {
   flex: none; width: 24px; height: 24px; border-radius: 7px;
   background: radial-gradient(circle at 30% 30%, #9dfff0, #1fa7a0 55%, #0b3f45);
@@ -81,12 +81,12 @@ h1.site-page { margin: 0; }
 .site-menu-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
 
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font: 550 13.5px var(--ff-font); }
-.site-nav a {
+nav.site-nav a {
   display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 8px;
   color: var(--ff-muted); text-decoration: none; white-space: nowrap;
 }
-.site-nav a:hover, .site-nav a:focus-visible { color: var(--ff-text); background: var(--ff-accent-soft); }
-.site-nav a[aria-current="page"] { color: var(--ff-text); box-shadow: inset 0 -2px 0 var(--ff-accent); }
+nav.site-nav a:hover, nav.site-nav a:focus-visible { color: var(--ff-text); background: var(--ff-accent-soft); }
+nav.site-nav a[aria-current="page"] { color: var(--ff-text); box-shadow: inset 0 -2px 0 var(--ff-accent); }
 .site-nav .site-nav-gap { width: 1px; height: 18px; margin: 0 6px; background: var(--ff-line); }
 .site-header :focus-visible, .site-nav :focus-visible { outline: 2px solid var(--ff-accent); outline-offset: 2px; }
 
@@ -106,7 +106,7 @@ h1.site-page { margin: 0; }
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 .site-group.open .site-group-menu { display: flex; }
-.site-group-menu a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ff-accent); }
+nav.site-nav .site-group-menu a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ff-accent); }
 .site-group-menu .site-nav-gap { width: auto; height: 1px; margin: 4px 6px; }
 
 /* Narrow screens: the links fold into a menu button instead of scrolling sideways or wrapping. */
@@ -122,8 +122,8 @@ h1.site-page { margin: 0; }
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   }
   .site-menu.open .site-nav { display: flex; }
-  .site-menu .site-nav a { min-height: 44px; font-size: 15px; }
-  .site-menu .site-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ff-accent); }
+  .site-menu nav.site-nav a { min-height: 44px; font-size: 15px; }
+  .site-menu nav.site-nav a[aria-current="page"] { box-shadow: inset 3px 0 0 var(--ff-accent); }
   .site-nav .site-nav-gap { width: auto; height: 1px; margin: 4px 6px; }
   /* Inside the folded page list the "Try it" pages are listed inline, not behind a second menu. */
   .site-group { display: contents; }
@@ -135,6 +135,16 @@ h1.site-page { margin: 0; }
 @media (max-width: 480px) {
   .site-page { display: none; }
 }
+
+.site-footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px;
+  box-sizing: border-box; width: 100%; max-width: 1280px; margin: 40px auto 0; padding: 10px 32px 18px; border-top: 1px solid var(--ff-line);
+  font: 500 12.5px var(--ff-font); color: var(--ff-muted);
+}
+.site-footer-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.site-footer a { display: inline-block; padding: 12px 0; color: var(--ff-muted); text-decoration: none; }
+.site-footer a:hover, .site-footer a:focus-visible { color: var(--ff-text); text-decoration: underline; }
+@media (max-width: 640px) { .site-footer { padding: 10px 16px 18px; } }
 
 /* Visible only to screen readers. */
 .sr-only {

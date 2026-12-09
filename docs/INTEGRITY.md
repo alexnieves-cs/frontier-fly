@@ -4,7 +4,7 @@
 
 _A writeup draft of two FrontierBench results. Every flight here is simulated in frontier-fly; nothing was flown on hardware. Every number is regenerated from bench output on each docs build: the drift tables from `bench/results/hard-drift*`, the pilot board from `bench/results/hard-integrity`, the estimator-only monitor study from [`integrity-dev.json`](integrity-dev.json) and [`integrity.json`](integrity.json), the learned monitor from [`integrity-learned-dev.json`](integrity-learned-dev.json) and [`integrity-learned.json`](integrity-learned.json). Scoring code: [`src/bench/drift.ts`](../src/bench/drift.ts), [`src/bench/integrity.ts`](../src/bench/integrity.ts), [`src/bench/integrityModel.ts`](../src/bench/integrityModel.ts). Full boards: [LEADERBOARD.md](LEADERBOARD.md#frontierbench-hard)._
 
-- **Drift only hurts with weak ranging.** With a 90-beam lidar to 8 m, flying on the pose estimate costs no pilot more than noise. With the 24-beam, 4 m ring a light drone carries, it costs the view-first planner 29.0 points (95% interval 22.7 to 35.5), mostly in getting home.
+- **Drift only hurts with weak ranging.** With a 90-beam lidar to 8 m, flying on the pose estimate costs no pilot more than noise. With the 24-beam, 4 m ring a light drone carries, it costs the view-first planner 18.2 points (95% interval 13.3 to 23.5), mostly in getting home.
 - **The estimator's own 1σ is a poor integrity signal.** On the 40 m building with the short ring it sits over the alert limit whether the pose is good or bad. When sensors fail mid-flight it stays near 0.18 m while the true error reaches 36 m, so no multiple of it flags the failure reliably.
 - **A learned monitor with a stated guarantee fixes most of that.** A small network reads the estimator's internals (how many returns each sweep had and how many matched, how long since a sweep was accepted, how long the flow sensor has been silent, how far the drone has flown on dead reckoning) and predicts how far off the pose may be. Conformal risk control on 400 separate calibration flights sets its margin so that the expected share of hazardous steps is at most 2.0%, whatever the network learned. On 400 fresh test flights it scores 76.7% against 49.2% for the 1σ (+27.5 points, 95% interval +21.7 to +33.8), and 1.56% of steps were hazardous, under the 2.0% bound.
 - **The board still goes to a pilot that rarely gets lost.** With the learned monitor the view-first planner rises to 76.1%, 2nd of 8; Boustrophedon coverage (BA*, Viet et al. 2013), at 81.5%, reports nothing and rarely loses its pose. The view-first planner sees the most of the building and loses its pose the most.
@@ -18,11 +18,11 @@ A drone indoors has no GPS. On the drift tracks nothing in the pilot's loop read
 | Pilot | On its estimate | Same flights, true pose | What the estimate costs (95% CI) | Home on the estimate | Home on the truth | Mean pose error | Worst pose error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Sensor-only planner, view first | **78.0%** | 78.7% | −0.7 (−2.7 to +0.7), tied | 89 of 90 | 90 of 90 | 0.19 m | 0.8 m |
-| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **63.1%** | 64.4% | −1.4 (−6.3 to +3.5), tied | 73 of 90 | 78 of 90 | 0.18 m | 0.8 m |
+| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **63.0%** | 64.4% | −1.4 (−6.3 to +3.5), tied | 73 of 90 | 78 of 90 | 0.18 m | 0.8 m |
 | Next-best-view RRT (NBVP, Bircher et al. 2016) | **55.9%** | 54.5% | +1.4 (−3.6 to +6.4), tied | 73 of 90 | 73 of 90 | 0.16 m | 0.5 m |
-| Rapid frontier (Cieslewski et al. 2017) | **55.6%** | 52.2% | +3.4 (−0.1 to +7.1), tied | 83 of 90 | 83 of 90 | 0.18 m | 1.0 m |
+| Rapid frontier (Cieslewski et al. 2017) | **55.5%** | 52.2% | +3.3 (−0.2 to +6.9), tied | 83 of 90 | 83 of 90 | 0.17 m | 1.0 m |
 | Nearest frontier (Yamauchi 1997) | **51.0%** | 50.4% | +0.5 (−4.8 to +5.9), tied | 65 of 90 | 69 of 90 | 0.17 m | 0.5 m |
-| Random walk | **44.9%** | 45.3% | −0.4 (−2.5 to +1.6), tied | 86 of 90 | 87 of 90 | 0.15 m | 1.5 m |
+| Random walk | **44.9%** | 45.3% | −0.4 (−2.6 to +1.6), tied | 86 of 90 | 87 of 90 | 0.15 m | 1.5 m |
 | Boustrophedon coverage (BA*, Viet et al. 2013) | **41.5%** | 41.2% | +0.3 (−2.5 to +2.9), tied | 82 of 90 | 87 of 90 | 0.15 m | 0.5 m |
 | Sensor-only planner + quad tracker | **36.2%** | 32.8% | +3.4 (+2.0 to +4.8) | 88 of 90 | 89 of 90 | 0.14 m | 0.4 m |
 
@@ -32,16 +32,16 @@ With a good ranging sensor the estimate costs nothing measurable. Every pilot's 
 
 | Pilot | On its estimate | Same flights, true pose | What the estimate costs (95% CI) | Home on the estimate | Home on the truth | Mean pose error | Worst pose error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Sensor-only planner, view first | **48.1%** | 77.1% | −29.0 (−35.5 to −22.7) | 77 of 120 | 118 of 120 | 0.79 m | 5.7 m |
-| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **35.4%** | 62.2% | −26.7 (−33.7 to −19.7) | 61 of 120 | 98 of 120 | 0.73 m | 8.9 m |
-| Nearest frontier (Yamauchi 1997) | **34.0%** | 46.3% | −12.3 (−19.1 to −5.4) | 65 of 120 | 94 of 120 | 0.72 m | 9.0 m |
-| Rapid frontier (Cieslewski et al. 2017) | **32.9%** | 49.5% | −16.7 (−21.9 to −11.7) | 79 of 120 | 108 of 120 | 0.70 m | 11.4 m |
-| Next-best-view RRT (NBVP, Bircher et al. 2016) | **31.4%** | 47.4% | −16.0 (−21.5 to −10.4) | 68 of 120 | 93 of 120 | 0.75 m | 12.3 m |
-| Random walk | **27.5%** | 32.6% | −5.2 (−8.5 to −2.1) | 95 of 120 | 114 of 120 | 0.58 m | 11.3 m |
-| Boustrophedon coverage (BA*, Viet et al. 2013) | **23.1%** | 29.0% | −5.9 (−9.3 to −2.7) | 83 of 120 | 108 of 120 | 0.62 m | 15.1 m |
-| Sensor-only planner + quad tracker | **15.0%** | 22.4% | −7.4 (−9.8 to −5.0) | 73 of 120 | 116 of 120 | 0.76 m | 4.4 m |
+| Sensor-only planner, view first | **58.9%** | 77.1% | −18.2 (−23.5 to −13.3) | 104 of 120 | 118 of 120 | 0.74 m | 5.0 m |
+| Greedy information gain (Gonzalez-Banos & Latombe 2002) | **43.6%** | 62.2% | −18.6 (−25.2 to −12.4) | 81 of 120 | 98 of 120 | 0.71 m | 8.7 m |
+| Nearest frontier (Yamauchi 1997) | **38.8%** | 46.3% | −7.5 (−14.0 to −0.8) | 80 of 120 | 94 of 120 | 0.71 m | 13.2 m |
+| Rapid frontier (Cieslewski et al. 2017) | **34.6%** | 49.5% | −14.9 (−19.6 to −10.1) | 88 of 120 | 108 of 120 | 0.67 m | 13.8 m |
+| Next-best-view RRT (NBVP, Bircher et al. 2016) | **33.9%** | 47.4% | −13.5 (−18.6 to −8.5) | 78 of 120 | 93 of 120 | 0.72 m | 12.3 m |
+| Random walk | **29.8%** | 32.6% | −2.8 (−5.6 to −0.2) | 103 of 120 | 114 of 120 | 0.55 m | 9.3 m |
+| Boustrophedon coverage (BA*, Viet et al. 2013) | **25.2%** | 29.0% | −3.7 (−6.9 to −0.8) | 93 of 120 | 108 of 120 | 0.62 m | 20.5 m |
+| Sensor-only planner + quad tracker | **20.1%** | 22.4% | −2.3 (−4.2 to −0.5) | 97 of 120 | 116 of 120 | 0.75 m | 4.4 m |
 
-Here the estimate hurts. The view-first planner scores 48.1% on its estimate against 77.1% on the true pose, a cost of 29.0 points (95% interval 22.7 to 35.5). Most of it is coming home: 77 of 120 on its estimate against 118 of 120 on the truth. The cost grows with how well a pilot does on the truth: the pilots that score highest on the true pose lose the most to the estimate, and the view-first planner still leads on its estimate.
+Here the estimate hurts. The view-first planner scores 58.9% on its estimate against 77.1% on the true pose, a cost of 18.2 points (95% interval 13.3 to 23.5). Most of it is coming home: 104 of 120 on its estimate against 118 of 120 on the truth. The cost grows with how well a pilot does on the truth: the pilots that score highest on the true pose lose the most to the estimate, and the view-first planner still leads on its estimate.
 
 ## 2. Does the pilot know when it is lost?
 

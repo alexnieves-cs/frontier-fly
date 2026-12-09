@@ -178,7 +178,7 @@ export function mountMissionEditor(root: HTMLElement): void {
   const loadSample = el('button', { text: 'Load sample for this seed', testid: 'load-sample', attrs: { type: 'button' } });
   fields.append(loadSample, el('p', { className: 'help', text: 'G geofence, N no-fly, S start, E edit. Enter closes a ring. Delete removes a corner.' }));
 
-  const rail = el('aside', { className: 'rail' });
+  const rail = el('aside', { className: 'rail', attrs: { 'aria-label': 'Mission settings' } });
   rail.append(fields);
 
   const toolButtons: Record<Exclude<MapTool, 'view'>, HTMLButtonElement> = {
@@ -249,7 +249,7 @@ export function mountMissionEditor(root: HTMLElement): void {
     onPreview: () => map.setLayers(layers()),
   });
   planSide.append(exporter.element);
-  const side = el('aside', { className: 'side' });
+  const side = el('aside', { className: 'side', attrs: { 'aria-label': 'Check, zones and export' } });
 
   const workspace = el('main', { className: 'workspace' });
   workspace.append(rail, stage, side);
@@ -606,7 +606,7 @@ export function mountMissionEditor(root: HTMLElement): void {
     } Start E ${mission.startPose.x.toFixed(1)} m, N ${mission.startPose.y.toFixed(1)} m.`;
     root.dataset.corners = String(corners);
     root.dataset.draft = String(draft?.length ?? 0);
-    document.title = `Mission editor — ${mission.name || 'Untitled'}`;
+    document.title = `${mission.name || 'Untitled mission'} — Plan a mission — frontier-fly`;
     renderTargets();
     renderZones();
     renderSite();

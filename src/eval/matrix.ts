@@ -1,7 +1,7 @@
 import { generateBuilding } from '../gen/building';
 import { ACT_DIM, OBS_DIM } from '../shared/constants';
 import { RNG } from '../shared/rng';
-import type { EpisodeConfig, Policy } from '../shared/types';
+import type { EpisodeConfig } from '../shared/types';
 import { defaultDynParams, sampleDynParams, zeroNoise } from '../sim/dynamics/dr';
 import { createEnv } from '../sim/env';
 import { heuristicAction } from '../sim/heuristic';
@@ -27,15 +27,6 @@ export interface MatrixPolicy {
 
 export function heuristicPolicy(): MatrixPolicy {
   return { act: (obs) => heuristicAction(obs) };
-}
-
-export function neuralPolicy(policy: Policy): MatrixPolicy {
-  return {
-    act(obs: Float32Array) {
-      const out = policy.act(obs, 1);
-      return out.action;
-    },
-  };
 }
 
 function config(lighting: LightingPreset, dynamics: 'kinematic' | 'quad', nRooms: number, seed: number): EpisodeConfig {

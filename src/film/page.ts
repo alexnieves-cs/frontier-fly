@@ -145,6 +145,8 @@ export async function startFilm(root: HTMLElement, options: FilmOptions = {}): P
   if (recording) root.classList.add('film-recording');
   if (embed) root.classList.add('film-embed');
   if (!embed) {
+    // The film is the whole page: one main landmark around the stage and its controls.
+    root.setAttribute('role', 'main');
     // The title is drawn into the overlay; this gives the page a heading for screen readers.
     const heading = document.createElement('h1');
     heading.className = 'film-sr';

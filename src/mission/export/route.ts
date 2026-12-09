@@ -103,10 +103,6 @@ export function routeLength(route: MissionRoute, kind?: LegKind): number {
   return total;
 }
 
-export function routePointCount(route: MissionRoute): number {
-  return route.legs.reduce((sum, leg) => sum + leg.points.length, 0);
-}
-
 /**
  * Split ordered waypoints into legs. A segment is `sweep` when both ends sit
  * on the same lane (same y, inside the lane's x range); everything else is a

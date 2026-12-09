@@ -15,7 +15,7 @@ test('the homepage scrolls to its results and footer once the hero film has load
   await page.evaluate(() => document.getElementById('results-title')!.scrollIntoView({ block: 'center' }));
   await expect(page.locator('#results-title')).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.locator('.foot')).toBeInViewport();
+  await expect(page.locator('.site-footer')).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
@@ -61,4 +61,20 @@ test('on a phone the page links fold into a menu that opens, closes, and marks t
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   // No page scrolls sideways at phone width.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('no page scrolls sideways on a phone', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const wide: string[] = [];
+  for (const name of ['index', 'how', 'atlas', 'race', 'team', 'duo', 'demo', 'mission']) {
+    await page.goto(`/${name}.html`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#app[data-ready="1"]')).toBeAttached({ timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    if (scroll > client + 1) wide.push(`${name}: ${scroll} px wide in a ${client} px screen`);
+  }
+  await context.close();
+  expect(wide).toEqual([]);
 });
