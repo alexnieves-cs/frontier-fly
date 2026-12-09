@@ -275,7 +275,7 @@ export function scoreboardMarkdown(board) {
   const notes = board.tracks.filter((t) => t.note).map((t) => ` ${t.note[0].toUpperCase()}${t.note.slice(1)}`).join('');
   const cite = board.pilots
     .filter((p) => p.cite || p.house || p.floor)
-    .map((p) => `${p.short}: ${p.house ? `this repository (${p.id === 'planner-view' ? 'the camera-first planner' : 'the planner the missions fly'})` : p.floor ? 'the floor, no map and no plan' : p.cite}`)
+    .map((p) => `${p.short}: ${p.house ? `this repository (${{ 'planner-view': 'the camera-first planner', 'learned-view': 'the camera-first planner with a learned goal choice, docs/LEARNED_EXPLORER.md' }[p.id] ?? 'the planner the missions fly'})` : p.floor ? 'the floor, no map and no plan' : p.cite}`)
     .join('; ');
   return [
     line(head),

@@ -12,7 +12,23 @@ Short answer: a learned network now has its own column on the [scoreboard](../RE
 | Hard drift, 195501+ | 61.7%, 1 | 59.2%, 1 | 41.1%, 32 | +2.5 (−3.7 to +8.4) | +20.6 (+13.5 to +27.5) |
 | Dynamic hazards, 196001+ (never trained on) | 77.4%, 2 | 80.2%, 2 | 60.1%, 9 | **−2.8 (−5.3 to −0.4)** | +17.2 (+13.6 to +20.8) |
 
-Each block is 30 flights per task. Every pilot flew the same buildings, and the differences are paired by flight. Overwatch scores the share of the flight the lost person is in view; every other row scores the forward camera's 3 m footprint. The numbers are in [docs/learned-explorer.json](learned-explorer.json) (`node scripts/study/learned-explorer-report.mjs`); the flights are in `bench/results/learned-<block>-<track>/`.
+Each block is 30 flights per task. Every pilot flew the same buildings, and the differences are paired by flight. Overwatch scores the share of the flight the lost person is in view; every other row scores the forward camera's 3 m footprint. The numbers are in [docs/learned-explorer.json](learned-explorer.json) (`node scripts/docs/learned-explorer.mjs`); the flights are in `bench/results/learned-<block>-<track>/`.
+
+On the scoreboard's own test splits, scored once for the new column like every other pilot, it is first on 7 of 9 rows and first by mean rank:
+
+| Track (test split) | Learned explorer | View-first planner | Best other pilot |
+| --- | --- | --- | --- |
+| Hard | **89.0%**, 2 crashes | 87.9%, 4 | information gain 74.1% |
+| Return | **76.6%**, 1 | 75.3%, 0 | information gain 62.0% |
+| Drift | **80.1%**, 1 | 78.0%, 1 | information gain 63.0% |
+| Hard drift | **62.1%**, 1 | 58.9%, 2 | information gain 43.6% |
+| Degraded sensors | **80.7%**, 4 | 80.0%, 3 | NBVP 53.0% |
+| Overwatch | 57.1%, 1 | 56.3%, 3 | **information gain 61.8%** |
+| Integrity | 80.9%, 11 | 76.1%, 7 | **BA* coverage 81.5%** |
+| Dynamic hazards | **77.2%**, 0 | 76.0%, 1 | information gain 62.4% |
+| Legacy v3 (flown coverage) | **68.6%**, 1 | 67.6%, 0 | mission planner 68.0% |
+
+The test-split margins over the view-first planner are small: 0.8 to 3.2 points. Each split was scored once, and the intervals are in [docs/scoreboard.json](scoreboard.json). The report blocks above are the cleaner comparison: they are fresh, paired, and carry their own intervals. The two disagree on overwatch (+8.4 on the report block, +0.8 on test) and on dynamic hazards (−2.8 on the report block, +1.2 on test). Read both as noisy, and read neither row as settled. On integrity the score depends on the flight and on the monitor, which is the same learned monitor in both house columns. There it crashes 11 times in 120 flights against the view-first planner's 7.
 
 What this says, plainly:
 

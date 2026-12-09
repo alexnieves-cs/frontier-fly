@@ -1,6 +1,6 @@
 // Paired comparison of the learned explorer against the view-first planner and information gain on its
 // report-only blocks (bench/results/learned-<base>-<track>/, flown once; docs/LEARNED_EXPLORER.md).
-// Writes docs/learned-explorer.json.   node scripts/study/learned-explorer-report.mjs
+// Writes docs/learned-explorer.json.   node scripts/docs/learned-explorer.mjs
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const value = (e) => (e.watch ? e.watch.score : e.camera.footprint);
@@ -50,6 +50,6 @@ for (const dir of readdirSync('bench/results').filter((d) => /^learned-\d+-/.tes
   const pilot = (eps) => ({ score: score(eps), crashes: eps.filter((e) => e.crashed).length, ...(eps.some((e) => e.returned !== undefined) ? { home: eps.filter((e) => e.returned).length } : {}) });
   rows.push({ track, block: Number(base), flights: L.length, learned: pilot(L), viewFirst: pilot(V), infoGain: pilot(G), vsViewFirst: paired(L, V), vsInfoGain: paired(L, G) });
 }
-writeFileSync('docs/learned-explorer.json', `${JSON.stringify({ source: 'scripts/study/learned-explorer-report.mjs over bench/results/learned-*', rows }, null, 1)}\n`);
+writeFileSync('docs/learned-explorer.json', `${JSON.stringify({ source: 'scripts/docs/learned-explorer.mjs over bench/results/learned-*', rows }, null, 1)}\n`);
 const f = (x) => (x * 100).toFixed(1);
-for (const r of rows) console.log(`${r.track.padEnd(10)} learned ${f(r.learned.score)} (${r.learned.crashes}) view-first ${f(r.viewFirst.score)} (${r.viewFirst.crashes}) info-gain ${f(r.infoGain.score)} (${r.infoGain.crashes})  vs view-first ${f(r.vsViewFirst.diff)} [${f(r.vsViewFirst.ci[0])}, ${f(r.vsViewFirst.ci[1])}]  vs info-gain ${f(r.vsInfoGain.diff)} [${f(r.vsInfoGain.ci[0])}, ${f(r.vsInfoGain.ci[1])}]`);
+for (const r of rows) process.stdout.write(`${r.track.padEnd(10)} learned ${f(r.learned.score)} (${r.learned.crashes}) view-first ${f(r.viewFirst.score)} (${r.viewFirst.crashes}) info-gain ${f(r.infoGain.score)} (${r.infoGain.crashes})  vs view-first ${f(r.vsViewFirst.diff)} [${f(r.vsViewFirst.ci[0])}, ${f(r.vsViewFirst.ci[1])}]  vs info-gain ${f(r.vsInfoGain.diff)} [${f(r.vsInfoGain.ci[0])}, ${f(r.vsInfoGain.ci[1])}]` + "\n");

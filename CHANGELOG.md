@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### A learned explorer on the scoreboard (2026-12-09)
+
+- New pilot `learned-view` (docs/LEARNED_EXPLORER.md): the view-first planner with its goal choice made by a small network (`MlpPicker`, 24 features, 6 of them new view-first features) trained with decision-level PPO on the score the board counts (camera footprint, zero for a return flight that misses home, overwatch time in view). `npm run train:view`, `train.yml` script `train:view`. Before training it flies exactly planner-view's flights; the quad picker's 18-feature weights are zero-padded and fly bit-identically.
+- Fresh report blocks, flown once after freezing, paired against the view-first planner: Hard +2.4 (CI +1.1 to +3.8), overwatch +8.4 (+3.1 to +13.9), return, drift, degraded sensors and hard drift within noise, dynamic hazards (never trained on) −2.8 (−5.3 to −0.4). It beats information gain on every camera block, and ties it on overwatch.
+- Scoreboard test splits, scored once: first on 7 of 9 rows and first by mean rank; overwatch still goes to information gain and integrity to BA* coverage.
+
 ### Own-pose return: closing most of the hard drift gap (2026-12-09)
 
 - The shared return supervisor (`src/bench/homeReturn.ts`, version 2) gains three things on a pose estimate, none reading the truth: it turns back earlier once the estimator has doubted itself for 5 s; it re-anchors on the take-off room (`src/sim/homeAnchor.ts`: the first seconds of lidar kept as a frozen map, matched near home, home moved by at most 3σ); and it gets unstuck (a no-path home plan retried over all seen-free space, a 1.5 s move along the open beam nearest home after 2 s without progress, an explorer stuck for 10 s sent home). On the true pose nothing changes.
