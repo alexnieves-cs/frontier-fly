@@ -18,7 +18,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #04070a; col
 .sw-stage { position: relative; flex: none; transform-origin: top center; overflow: hidden; background: #000; }
 .sw-recording .sw-stage { transform-origin: top left; }
 .sw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.sw-loading { position: absolute; inset: 0; display: grid; place-items: center; font: 500 28px var(--sw-font); color: var(--sw-muted); }
+.sw-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; font: 500 28px var(--sw-font); color: var(--sw-muted); }
+.sw-loading-text { margin: 0; }
+.sw-loading-bar { position: relative; width: 520px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--sw-line); }
+.sw-loading-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: var(--sw-team); transition: width 0.2s ease-out; }
+.sw-loading-bar.is-busy .sw-loading-fill { width: 30%; animation: sw-busy 1.2s ease-in-out infinite; }
+.sw-loading.is-error .sw-loading-bar { display: none; }
+@keyframes sw-busy { from { left: -30%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .sw-loading-fill { transition: none; } .sw-loading-bar.is-busy .sw-loading-fill { animation: none; width: 100%; opacity: 0.5; } }
 
 .sw-hud { position: absolute; inset: 0; pointer-events: none; --live: 0; isolation: isolate; }
 /* Soft shade behind the title and the credit line so text stays readable over light wall tops. */
