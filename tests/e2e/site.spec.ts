@@ -62,3 +62,19 @@ test('on a phone the page links fold into a menu that opens, closes, and marks t
   // No page scrolls sideways at phone width.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('no page scrolls sideways on a phone', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const wide: string[] = [];
+  for (const name of ['index', 'how', 'atlas', 'race', 'team', 'duo', 'demo', 'mission']) {
+    await page.goto(`/${name}.html`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#app[data-ready="1"]')).toBeAttached({ timeout: 60_000 });
+    await page.waitForTimeout(1500);
+    const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    if (scroll > client + 1) wide.push(`${name}: ${scroll} px wide in a ${client} px screen`);
+  }
+  await context.close();
+  expect(wide).toEqual([]);
+});
