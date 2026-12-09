@@ -877,6 +877,11 @@ export class SensorPlanner {
     return Math.floor(this.home / this.plane) === this.floorOf(f) ? this.home % this.plane : -1;
   }
 
+  /** A world-frame velocity command through this planner's safety filter (braking model on the quadrotor). */
+  safeVelocity(f: SensorFrame, vx: number, vy: number): [number, number] {
+    return this.braking ? brakingFilter(vx, vy, f.yaw, f.lidar, f.vel, this.braking, this.brakingMargin) : filterVelocity(vx, vy, f.yaw, f.lidar, SAFETY_MARGIN, this.horizon);
+  }
+
   /** The take-off voxel's centre when the drone is on the take-off floor, else null. */
   homePoint(f: SensorFrame): [number, number] | null {
     this.ensure(f);

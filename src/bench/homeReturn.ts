@@ -40,6 +40,8 @@ export class ReturnSupervisor {
   private still = 0;
   private escape = 0;
   private escapeDir = 0;
+  /** What the last step did (diagnostics). */
+  mode: 'explore' | 'home' | 'escape' = 'explore';
 
   constructor(
     readonly homer: SensorPlanner,
@@ -80,6 +82,7 @@ export class ReturnSupervisor {
       if (d < Infinity && d / (speed * this.speedH) + HOME_RETURN.reserve >= left) homer.homing = true;
     }
     this.steps += 1;
+    this.mode = homer.homing ? 'home' : 'explore';
     if (!homer.homing) return null;
     if (ownPose) {
       if (this.anchor && this.steps % this.own.anchorEvery === 0) {
@@ -89,8 +92,10 @@ export class ReturnSupervisor {
       if (this.escape > 0) {
         this.escape -= 1;
         const v = this.own.escapeSpeed;
-        homer.act(f);
-        return { vx: Math.cos(this.escapeDir) * v, vy: Math.sin(this.escapeDir) * v, vz: 0, yawRate: 0, exploring: false };
+        const hc = homer.act(f);
+        const [vx, vy] = homer.safeVelocity(f, Math.cos(this.escapeDir) * v, Math.sin(this.escapeDir) * v);
+        this.mode = 'escape';
+        return { vx, vy, vz: hc.vz, yawRate: 0, exploring: false };
       }
       if (this.still > this.own.stuckS * POLICY_HZ && !this.atHome(f)) {
         this.escapeDir = this.openBeamHome(f);

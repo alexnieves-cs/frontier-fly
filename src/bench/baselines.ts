@@ -48,7 +48,7 @@ export function explorerPilot(
   name: string,
   make: (ctx: BenchContext) => Explorer,
   opts: { monitor?: IntegrityMonitor; stairs?: boolean } = {},
-): BenchPilot & { climberRef(): Climber | null } {
+): BenchPilot & { climberRef(): Climber | null; homeMode(): ReturnSupervisor['mode'] | null } {
   const out = new Float32Array(4);
   let level = 0;
   let ctx: BenchContext = { speedH: 2, maxSteps: 2400, dynamics: 'kinematic' };
@@ -60,6 +60,8 @@ export function explorerPilot(
     name,
     /** The floor switcher of the current flight, once the building has more than one floor (diagnostics). */
     climberRef: () => climber,
+    /** What the return supervisor did on the last step, on return tasks (diagnostics). */
+    homeMode: () => homer?.mode ?? null,
     reset(c) {
       ctx = c;
       explorer = watchLayer(make(c), c);
