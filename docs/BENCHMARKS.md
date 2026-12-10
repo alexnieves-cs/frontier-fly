@@ -146,12 +146,12 @@ Single-thread numbers are Node on the machine above. The worker rows use `node:w
 
 ## Rendering
 
-Recorded 2026-11-27 in headless Chromium (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)). Software rendering is far slower than a laptop GPU, so these are a floor, not a claim.
+Recorded 2026-12-10 in headless Chromium (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)). Software rendering is far slower than a laptop GPU, so these are a floor, not a claim.
 
 | Clip | Page | Quality | Mean fps | Backend |
 | --- | --- | --- | --- | --- |
-| Live PPO training dashboard | `sim.html?seed=11&quality=low` | low | 3.0 | webgl2 |
-| FPV night flight, shipped policy, easy building | `sim.html?seed=11&stage=0&camera=fpv&tod=22&flash=1&lights=0&pilot=policy&quality=low` | low | 4.7 | webgl2 |
+| Live PPO training dashboard | `sim.html?seed=11&quality=low` | low | 2.5 | webgl2 |
+| FPV night flight, shipped policy, easy building | `sim.html?seed=11&stage=0&camera=fpv&tod=22&flash=1&lights=0&pilot=policy&quality=low` | low | 4.1 | webgl2 |
 
 ## Missions
 
@@ -161,7 +161,7 @@ Recorded 2026-11-27 in headless Chromium (ANGLE (Google, Vulkan 1.3.0 (SwiftShad
 | Compound search: confirm the area clear | clear | 18:20 | — | 100.0% | 100.0% | 3 | 0 | 0 | 0 | 0 | 107.1% (pack swapped at home) | yes |
 | Night search: find the lost backpack | found | 3:40 | 3:00 | 27.2% | 44.4% | 1 | 0 | 0 | 0 | 0 | 21.4% | yes |
 
-Recorded from `main@43a7b2f3f10a8139fd39a4daf65017341d66be2a` by `npm run media`, which reads each run's end-of-mission report from the page. Times are simulated mission time.
+Recorded from `main@d8132ee3955c7beb31a2f852cca57d21651da358` by `npm run media`, which reads each run's end-of-mission report from the page. Times are simulated mission time.
 
 ### On fresh seeds
 
