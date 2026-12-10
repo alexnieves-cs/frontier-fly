@@ -5,7 +5,8 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## 1.4.0 (2026-12-10)
 
-The landing release. A learned explorer now leads the scoreboard, the own-pose drift gap is mostly closed, the
+The landing release. A learned explorer now leads the scoreboard, a dynamic-hazards track joins it, the own-pose
+drift gap is mostly closed, the
 view-first planner reports a protection level with a conformal guarantee, missions wait out passing faults, the
 Python package scores every scoreboard track, and the README, homepage and docs open with one identity line, a
 compact board and a three-tier docs index. The films, clips and stills are re-rendered from this code. 1.3.0
@@ -27,6 +28,13 @@ The sections below are in reverse order of landing.
 - `docs/VIEW_FIRST.md` is rewritten as how the planner works and why each rule is there; its results now live only on the scoreboard and leaderboard. `docs/QUAD_STUDENT.md` opens its backstory with a short version of the negative result.
 - Fixed the broken `#scoreboard` README links (the heading is "FrontierBench scoreboard").
 
+### Site and CLI polish (2026-12-09)
+
+- One shared footer on the scrolling pages; page stylesheets no longer recolour the shared header; every title reads "<page> — frontier-fly" and matches its h1; main landmarks, labelled asides and heading order fixed across the site, and every page passes axe at desktop and phone sizes.
+- Two ways in on phones gives the 3D scene the screen; the swarm page links home; the homepage bench replay holds its place while it loads; How it works shows readable observation blocks.
+- `frontier-fly bench --track <id>` scores any FrontierBench Hard track, the same flights as `npm run bench:hard`.
+- Eight unused functions removed; the 404 page matches the nav.
+
 ### The Python package scores the scoreboard tracks (2026-12-09)
 
 - `python -m frontierfly.bench --track <id>` and `evaluate(..., track=...)` score all eight FrontierBench Hard tracks (hard, return, drift, sensor, drift-hard, overwatch, integrity, dynamic), the same flights as `frontier-fly bench --track`. Drift tracks run the pose estimator every step whether or not the pilot reads its frame; `env.sensor_frame()` returns the estimate (`estimated`, `health`) there and the lost person's sighting on overwatch; an integrity pilot reports a protection level with `protection_level()` or `env.step(action, protection_level=r)`. `--list-tracks` prints the tasks.
@@ -43,6 +51,10 @@ The sections below are in reverse order of landing.
 - After a safety return for a GNSS, camera or operator-link outage, the drone waits on the pad with its monitors running and, once every fault raised since the return has been clear for 20 s, takes off again and finishes the search (`runner.ts` `RESUME_*`). Wind, a failed motor, a blind lidar arc, a sagging pack, a collision or a no-fly return still end the mission on the pad. Realistic-mix missions on a fresh 6,000-flight block (276001+), paired with main on the same seeds: 42.7% → 46.2% end as expected, 209 better and 0 worse; GNSS-loss flights 10.5% → 46.2%, camera dropouts 8.7% → 31.0%; crashes 36 → 40. The fault bench finishes 452 faulted missions instead of 392, same 8 crashes. `docs/MISSION_MIX.md` has the cause breakdown, the two versions dropped on the way (waiting out wind; trusting a lidar monitor that is quiet on the pad) and the runs.
 - Atlas flights record `firstStop` and `faultResumes`; the README's realistic-mix row now gives the paired before/after and why the rest stopped. `scripts/study/atlas-causes.ts` tags dev flights the same way.
 - Swarm page: a loader with download progress and build steps, an h1, named canvases, controls that wrap on phones; added to the accessibility test. Unit tests for the drift frame (`tests/unit/benchDrift.test.ts`).
+
+### FrontierBench Hard: the dynamic-hazards track (2026-12-09)
+
+- New track (`src/bench/dynamic.ts`, `--track dynamic`): people walk loops through the rooms at 1.0 to 1.4 m/s and interior doors swing shut mid-flight; no pilot is told what moves. Each pilot also flies the same seeds with nothing moving, the paired control. Test 211001+ (scored once): view-first planner 76.0% against information gain 62.4% and NBVP 59.0%. `docs/LEADERBOARD.md` has the section.
 
 ### Own-pose return: closing most of the hard drift gap (2026-12-09)
 
