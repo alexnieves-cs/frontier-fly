@@ -46,6 +46,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -61,6 +62,15 @@ jobs:
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
+      # Signed build provenance and the SBOM (dist/sbom.spdx.json, also served at the site root) for
+      # the exact archive Pages deploys. Check with: gh attestation verify <file> -R alexnieves-cs/frontier-fly
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/artifact.tar
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/artifact.tar
+          sbom-path: dist/sbom.spdx.json
 
   # The browser tests, on what main actually holds. They do not gate the deploy (a flaky browser
   # test should not hold the site back), but a red run here says a merge broke a page that the

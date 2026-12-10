@@ -10,8 +10,11 @@ container image publish on their own.
 | Python package `frontierfly` | PyPI (not published yet) | `pypi.yml` | On a published GitHub release, or by hand with **publish** set, once the `PYPI_PUBLISHING` variable is `true` |
 | Policy weights and model card | Hugging Face Hub | `huggingface.yml` | Only when run by hand with **upload** checked |
 
-A GitHub release also triggers `release.yml`, which attaches the tech report PDF, and Zenodo archives the
-release under the concept DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793).
+A GitHub release also triggers `release.yml`, which attaches the tech report PDF and the headless CLI
+(`frontier-fly-cli-<version>.tar.gz` with its SPDX bill of materials), and Zenodo archives the release under the concept DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793).
+
+The site, CLI, image and wheel each carry a bill of materials and a signed build provenance attestation, made by the
+workflow that builds it; [SECURITY.md](../SECURITY.md#supply-chain) lists them and shows how to verify one.
 
 ## Container image
 

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { COOP_COEP_HEADERS } from './coopHeaders';
+import { runtimeClosure, spdxJson } from './scripts/security/sbom.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -65,9 +66,21 @@ function thirdPartyLicenses(): Plugin {
   };
 }
 
+/** The same packages as a machine-readable SPDX bill of materials at the site root (scripts/security/sbom.mjs). */
+function softwareBillOfMaterials(): Plugin {
+  return {
+    name: 'sbom',
+    apply: 'build',
+    generateBundle() {
+      const source = spdxJson({ root, name: 'frontier-fly-site', summary: 'The frontier-fly website (GitHub Pages).', packages: runtimeClosure(root) });
+      this.emitFile({ type: 'asset', fileName: 'sbom.spdx.json', source });
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [crossOriginIsolation(), thirdPartyLicenses()],
+  plugins: [crossOriginIsolation(), thirdPartyLicenses(), softwareBillOfMaterials()],
   server: {
     host: '127.0.0.1',
     port: 3000,
