@@ -1,6 +1,6 @@
 # The learned explorer
 
-Short answer: a learned network now has its own column on the [scoreboard](../README.md#scoreboard). It does not fly the drone. It makes one decision: which candidate viewpoint the view-first planner goes to next. It was trained with reinforcement learning on the score the board counts. On fresh report-only seeds, flown once after it was frozen, it beats the hand-written goal rule it replaces on two tracks and ties it on four. It loses on one track it never trained on.
+Short answer: a learned network now has its own column on the [scoreboard](../README.md#frontierbench-scoreboard). It does not fly the drone. It makes one decision: which candidate viewpoint the view-first planner goes to next. It was trained with reinforcement learning on the score the board counts. On fresh report-only seeds, flown once after it was frozen, it beats the hand-written goal rule it replaces on two tracks and ties it on four. It loses on one track it never trained on.
 
 | Report block (flown once) | Learned explorer | View-first planner (rule) | Information gain | Learned − rule (95% CI) | Learned − information gain (95% CI) |
 | --- | --- | --- | --- | --- | --- |
