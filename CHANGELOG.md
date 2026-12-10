@@ -6,12 +6,11 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 ## 1.4.0 (2026-12-10)
 
 The landing release. A learned explorer now leads the scoreboard, a dynamic-hazards track joins it, the own-pose
-drift gap is mostly closed, the
-view-first planner reports a protection level with a conformal guarantee, missions wait out passing faults, the
-Python package scores every scoreboard track, and the README, homepage and docs open with one identity line, a
-compact board and a three-tier docs index. The films, clips and stills are re-rendered from this code. 1.3.0
-was staged but never published as a GitHub release, so the v1.4.0 release notes cover everything since 1.2.0.
-The sections below are in reverse order of landing.
+drift gap is mostly closed, the view-first planner reports a protection level with a conformal guarantee,
+missions wait out passing faults, the Python package scores every scoreboard track, and the README, homepage and
+docs open with one identity line, a compact board and a three-tier docs index. The films, clips and stills are
+re-rendered from this code. 1.3.0 was staged but never published as a GitHub release, so the v1.4.0 release
+notes cover everything since 1.2.0. The sections below are in reverse order of landing.
 
 ### One identity and a shorter first screen (2026-12-10)
 
