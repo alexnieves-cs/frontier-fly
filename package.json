@@ -3,6 +3,11 @@
   "version": "1.5.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./src/api/index.ts",
+    "./experimental": "./src/api/experimental.ts",
+    "./package.json": "./package.json"
+  },
   "description": "A search-and-rescue drone autopilot that searches buildings from the treeline to the last room on its own sensors, with its failure rates measured, entirely in the browser.",
   "license": "MIT",
   "engines": {
@@ -23,6 +28,9 @@
     "bench": "vitest run --config vitest.bench.config.ts",
     "docs": "node scripts/docs/generate.mjs",
     "docs:check": "node scripts/docs/generate.mjs --check",
+    "api:report": "vite-node scripts/api/report.ts --",
+    "api:check": "vite-node scripts/api/report.ts -- --check",
+    "api:compat": "vite-node scripts/api/compat.ts --",
     "media": "node scripts/media/record.mjs",
     "media:film": "node scripts/media/film.mjs",
     "media:story": "node scripts/media/story.mjs",
