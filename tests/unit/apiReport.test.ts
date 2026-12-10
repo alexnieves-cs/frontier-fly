@@ -141,6 +141,7 @@ describe('api report: the real one', () => {
     expect([...sections.keys()]).toEqual([
       'TypeScript `frontier-fly` (stable)',
       'TypeScript `frontier-fly/experimental` (experimental)',
+      'TypeScript `frontier-fly/viewer` (experimental)',
       'Command line `frontier-fly` (stable)',
       'Python `frontierfly` (stable)',
       'Python `frontierfly` (experimental)',

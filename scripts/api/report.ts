@@ -26,6 +26,7 @@ const ROOT = join(import.meta.dirname, '..', '..');
 export const TS_ENTRY_POINTS: readonly TsEntryPoint[] = [
   { specifier: 'frontier-fly', file: 'src/api/index.ts', tier: 'stable' },
   { specifier: 'frontier-fly/experimental', file: 'src/api/experimental.ts', tier: 'experimental' },
+  { specifier: 'frontier-fly/viewer', file: 'src/api/viewer.ts', tier: 'experimental' },
 ];
 
 /** Every kind of CLI error, so the report lists them all (a missing one is a type error here). */

@@ -5,6 +5,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### TypeScript SDK (2026-12-10)
+
+- The simulator, FrontierBench, the mission file format and a new flight viewer install into other projects as the `frontier-fly` package, from a tarball every release carries (`frontier-fly-sdk-<version>.tgz`, signed, with an SPDX bill of materials): `npm install <release URL>`, no registry account. The modules are ES2022 and import in Node 22+ and in browser bundlers; the declarations hold without `@types/node` or Vite's types and under `"moduleResolution": "node16"`. Guide: [docs/SDK.md](docs/SDK.md).
+- New experimental entry point `frontier-fly/viewer` (src/api/viewer.ts): `recordFlight` keeps a bench flight's path without changing the flight, and `flightSvg` / `drawFlight` draw it top-down over the floor plan as SVG or onto any 2D canvas.
+- `npm run build:sdk` builds the package (scripts/sdk/build.mjs; it fails if a public module imports a Node built-in or uses Vite-only syntax). `npm run test:sdk` installs the tarball into clean copies of [examples/sdk/node](examples/sdk/node) and [examples/sdk/web](examples/sdk/web), type-checks both, runs the Node script, builds the web page with Vite and flies it in Chromium; both flights must equal the committed scoreboard flight field for field. CI's new `sdk` job runs it on every pull request and uploads the tarball; release staging attaches it.
+- src/eval/missions.ts loads `node:fs` where it reads the checkpoint instead of at the top of the file, so browser bundles never import it. No flight or score changed.
+
 ### Public API contract (2026-12-10)
 
 - [docs/API.md](docs/API.md) says what frontier-fly promises to keep working: three tiers (stable, experimental, internal) across TypeScript, the CLI, the Python package and the file formats; Semantic Versioning for all of them under one version number; what counts as breaking; and how a name is deprecated and removed. The contract applies from 2.0.0.
