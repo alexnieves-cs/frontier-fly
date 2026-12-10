@@ -1,0 +1,139 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import {
+  VERSION_FILES,
+  absoluteLinks,
+  anchor,
+  autoSummary,
+  cutChangelog,
+  expectedAssets,
+  nextVersion,
+  releaseNotes,
+  unwrap,
+} from '../../scripts/release/lib.mjs';
+
+// The text edits behind one-click releases (scripts/release, .github/workflows/release-pr.yml).
+describe('release: next version', () => {
+  it('bumps major, minor and patch', () => {
+    expect(nextVersion('1.4.0', 'major')).toBe('2.0.0');
+    expect(nextVersion('1.4.2', 'minor')).toBe('1.5.0');
+    expect(nextVersion('1.4.2', 'patch')).toBe('1.4.3');
+  });
+  it('takes an explicit version only if it is higher', () => {
+    expect(nextVersion('1.4.0', '1.10.0')).toBe('1.10.0');
+    expect(() => nextVersion('1.4.0', '1.4.0')).toThrow(/not higher/);
+    expect(() => nextVersion('1.4.0', '1.3.9')).toThrow(/not higher/);
+    expect(() => nextVersion('1.4.0', 'v1.5')).toThrow(/major, minor, patch/);
+  });
+});
+
+describe('release: version files', () => {
+  it('rewrites every file the version test reads, and nothing else in them', () => {
+    for (const f of VERSION_FILES) {
+      const before = readFileSync(f.path, 'utf8');
+      const after = f.set(before, '9.8.7', '2031-01-02');
+      expect(after, f.path).toContain('9.8.7');
+      const changed = after.split('\n').filter((l, i) => l !== before.split('\n')[i]);
+      expect(changed.length, f.path).toBeLessThanOrEqual(2);
+      expect(changed.every((l) => l.includes('9.8.7') || l.includes('2031-01-02')), f.path).toBe(true);
+    }
+  });
+});
+
+const LOG = `# Changelog
+
+Intro.
+
+## Unreleased
+
+### Newer thing (2026-12-11)
+
+- Did [a thing](docs/A.md) and
+  wrapped a line.
+
+### Older thing (2026-12-10)
+
+- Another.
+
+## 1.4.0 (2026-12-10)
+
+Old summary.
+`;
+
+describe('release: changelog cut', () => {
+  it('dates the Unreleased section, opens an empty one, and writes a summary from its topics', () => {
+    const out = cutChangelog(LOG, '1.5.0', '2026-12-12', '1.4.0');
+    expect(out).toContain('## Unreleased\n\n## 1.5.0 (2026-12-12)\n\nWhat changed since 1.4.0, newest first: newer thing and older thing.\n\n### Newer thing');
+    expect(out).toContain('## 1.4.0 (2026-12-10)\n\nOld summary.');
+    expect(out.startsWith('# Changelog\n\nIntro.\n\n')).toBe(true);
+  });
+  it('keeps a summary the Unreleased section already has, and lets one be given', () => {
+    const withIntro = LOG.replace('## Unreleased\n\n', '## Unreleased\n\nHand-written.\n\n');
+    expect(cutChangelog(withIntro, '1.5.0', '2026-12-12', '1.4.0')).toContain('## 1.5.0 (2026-12-12)\n\nHand-written.\n\n### Newer');
+    expect(cutChangelog(LOG, '1.5.0', '2026-12-12', '1.4.0', 'Given.')).toContain('## 1.5.0 (2026-12-12)\n\nGiven.\n\n### Newer');
+  });
+  it('refuses an empty Unreleased section or a version already there', () => {
+    const empty = cutChangelog(LOG, '1.5.0', '2026-12-12', '1.4.0');
+    expect(() => cutChangelog(empty, '1.6.0', '2026-12-13', '1.5.0')).toThrow(/empty/);
+    expect(() => cutChangelog(LOG, '1.4.0', '2026-12-12', '1.3.0')).toThrow(/already has/);
+  });
+  it('lists three or more topics with semicolons', () => {
+    expect(autoSummary('### A one\n\n### B two (2026-01-01)\n\n### C three', '1.0.0')).toBe(
+      'What changed since 1.0.0, newest first: a one; b two; and c three.',
+    );
+  });
+  it('cuts the real changelog', () => {
+    const real = readFileSync('CHANGELOG.md', 'utf8');
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+    const next = nextVersion(pkg.version, 'minor');
+    if (!/## Unreleased\n\n(### |- |[^#])/.test(real)) return; // just after a release: nothing to cut
+    const out = cutChangelog(real, next, '2031-01-02', pkg.version);
+    expect(out).toContain(`## ${next} (2031-01-02)`);
+    expect(out.length).toBeGreaterThan(real.length);
+    expect(releaseNotes(out, next)).toContain(`/blob/v${next}/CHANGELOG.md#${next.replace(/\./g, '')}-2031-01-02`);
+  });
+});
+
+describe('release: notes', () => {
+  const cut = cutChangelog(LOG, '1.5.0', '2026-12-12', '1.4.0');
+  const notes = releaseNotes(cut, '1.5.0');
+  it('carries the summary, the topics, the files and a link to the changelog at the tag', () => {
+    expect(notes).toMatch(/^What changed since 1\.4\.0/);
+    expect(notes).toContain('## Newer thing (2026-12-11)');
+    expect(notes).toContain('- Did [a thing](https://github.com/alexnieves-cs/frontier-fly/blob/v1.5.0/docs/A.md) and wrapped a line.');
+    expect(notes).toContain('frontier-fly-cli-1.5.0.tar.gz');
+    expect(notes).toContain('https://github.com/alexnieves-cs/frontier-fly/blob/v1.5.0/CHANGELOG.md#150-2026-12-12');
+    expect(notes).not.toContain('Dry run');
+    expect(releaseNotes(cut, '1.5.0', { dryRun: true })).toMatch(/^> \*\*Dry run\.\*\*/);
+  });
+  it('builds notes for every past release in the real changelog', () => {
+    const real = readFileSync('CHANGELOG.md', 'utf8');
+    for (const v of ['1.4.0', '1.2.0', '1.0.0']) expect(releaseNotes(real, v).length).toBeGreaterThan(200);
+    expect(() => releaseNotes(real, '0.0.1')).toThrow(/no 0\.0\.1 section/);
+  });
+  it('joins wrapped lines but keeps lists, headings and tables apart', () => {
+    expect(unwrap('a\nb\n\n- c\n  d\n- e\n\n| x |\n| y |\n### h\ntext')).toBe('a b\n\n- c d\n- e\n\n| x |\n| y |\n### h\ntext');
+  });
+  it('leaves absolute links and anchors alone', () => {
+    expect(absoluteLinks('[a](https://x.y) [b](#c) [d](./e.md)', 'v1.0.0')).toBe(
+      '[a](https://x.y) [b](#c) [d](https://github.com/alexnieves-cs/frontier-fly/blob/v1.0.0/e.md)',
+    );
+    expect(anchor('1.4.0 (2026-12-10)')).toBe('140-2026-12-10');
+  });
+});
+
+describe('release: staged files', () => {
+  it('names every file release.yml and pypi.yml would ship, and a checksum list', () => {
+    const files = expectedAssets('1.5.0');
+    expect(files).toContain('frontier-fly-report.pdf');
+    expect(files).toContain('frontier-fly-cli-1.5.0.tar.gz');
+    expect(files).toContain('frontierfly-1.5.0-py3-none-any.whl');
+    expect(files).toContain('SHA256SUMS');
+    expect(new Set(files).size).toBe(files.length);
+  });
+  it('the release workflow stages exactly these files', () => {
+    const wf = readFileSync('.github/workflows/release-pr.yml', 'utf8');
+    expect(wf).toContain('expectedAssets(process.env.VERSION)');
+    for (const job of ['build-cli', 'build-python', 'build-report', 'stage']) expect(wf).toContain(`\n  ${job}:`);
+  });
+});

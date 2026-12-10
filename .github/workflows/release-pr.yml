@@ -1,0 +1,367 @@
+name: release-pr
+
+# One-click releases (docs/RELEASING.md):
+#   1. Actions, release-pr, Run workflow on main, with the version (minor, patch, major or X.Y.Z).
+#      open-pr bumps the version everywhere it is written, cuts the changelog's Unreleased section,
+#      and opens a release pull request with the notes. CI runs on it like any other.
+#   2. Merge the pull request. cut sees a version that has no published release yet; the build jobs
+#      make every file from the merge commit, and stage saves them, signed, as a draft release.
+#   3. Publish the draft on the Releases page. Publishing makes the tag; release.yml (which finds the
+#      files already there), pypi.yml, docker.yml and Zenodo do the rest.
+# A dry run (Run workflow with dry_run checked, and every pull request that touches the release
+# scripts) cuts the changelog without committing anything, stages a complete draft named
+# "(dry run)", checks it carries every file, and deletes it again unless keep_draft is checked.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Next version, as major, minor, patch or X.Y.Z
+        type: string
+        default: minor
+      summary:
+        description: Opening paragraph of the release notes (empty uses the changelog's, or lists its topics)
+        type: string
+        default: ''
+      dry_run:
+        description: Stage a draft from the cut without committing or opening a pull request
+        type: boolean
+        default: false
+      keep_draft:
+        description: With dry_run, keep the draft to look at (delete it by hand afterwards)
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [package.json]
+  pull_request:
+    paths:
+      - scripts/release/**
+      - .github/workflows/release-pr.yml
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  open-pr:
+    if: github.event_name == 'workflow_dispatch' && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run release-pr from main: a release is cut from what is on main."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Cut the release
+        id: cut
+        env:
+          BUMP: ${{ inputs.version }}
+          SUMMARY: ${{ inputs.summary }}
+        run: |
+          set -euo pipefail
+          args=("$BUMP")
+          if [ -n "$SUMMARY" ]; then args+=(--summary "$SUMMARY"); fi
+          version=$(node scripts/release/prepare.mjs "${args[@]}")
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          git diff --stat
+      - run: npx vitest run tests/unit/versions.test.ts tests/unit/release.test.ts
+      - name: Push the branch and open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.cut.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="release/v${VERSION}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -qam "Release ${VERSION}"
+          # A rerun for the same version replaces the branch it pushed before.
+          git push --force origin "$branch"
+          {
+            echo "Stages frontier-fly ${VERSION}: the version in package.json, package-lock.json, the Python package and CITATION.cff, and the changelog's Unreleased section cut to ${VERSION}. Opened by the release-pr workflow."
+            echo
+            echo "- [ ] Read the notes below; edit the ${VERSION} section of CHANGELOG.md on this branch to change them (the opening paragraph is the summary)."
+            echo "- [ ] CI is green (the workflow started it on this branch)."
+            echo "- [ ] Merge. The release-pr workflow then builds every file and saves a draft release; publish it on the Releases page."
+            echo
+            echo "<details><summary>Release notes as they will appear</summary>"
+            echo
+            node scripts/release/notes.mjs
+            echo
+            echo "</details>"
+          } > "$RUNNER_TEMP/body.md"
+          pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"
+          elif ! pr=$(gh pr create --base main --head "$branch" --title "Release ${VERSION}" --body-file "$RUNNER_TEMP/body.md"); then
+            url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+            msg="The branch ${branch} is pushed, but GitHub refused to let this workflow open the pull request. Open it from ${url}, or allow it once in Settings, Actions, General, Workflow permissions: Allow GitHub Actions to create and approve pull requests."
+            echo "::warning title=Pull request not opened::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            pr=""
+          fi
+          # A pull request opened with the workflow's own token starts no pull_request runs, but a
+          # dispatch does, and its checks show on the pull request's head commit.
+          for wf in ci.yml supply-chain.yml codeql.yml; do gh workflow run "$wf" --ref "$branch"; done
+          gh workflow run pypi.yml --ref "$branch" -f publish=none
+          if [ -n "$pr" ]; then echo "Release pull request: $pr" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # Decides whether to stage, and what: the version on main after a merge, or a dry-run cut.
+  cut:
+    if: github.event_name != 'workflow_dispatch' || inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      stage: ${{ steps.plan.outputs.stage }}
+      dry: ${{ steps.plan.outputs.dry }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ inputs.version || 'minor' }}
+          SUMMARY: ${{ inputs.summary }}
+        run: |
+          set -euo pipefail
+          mkdir -p cut
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            version=$(node -p 'require("./package.json").version')
+            published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"v${version}\" and (.draft | not)) | .tag_name")
+            if [ -n "$published" ]; then
+              echo "v${version} is already published: nothing to stage." | tee -a "$GITHUB_STEP_SUMMARY"
+              stage=false
+            elif ! node scripts/release/notes.mjs "$version" > cut/notes.md; then
+              echo "::warning::package.json says ${version}, but CHANGELOG.md has no ${version} section, so there are no notes to stage. Cut releases with the release-pr workflow."
+              stage=false
+            else
+              stage=true
+            fi
+            dry=false
+          else
+            current=$(node -p 'require("./package.json").version')
+            args=("$BUMP")
+            if [ -n "$SUMMARY" ]; then args+=(--summary "$SUMMARY"); fi
+            if version=$(node scripts/release/prepare.mjs "${args[@]}"); then
+              git diff > cut/cut.patch
+            else
+              # Nothing unreleased (just after a release): rehearse with the current version instead.
+              echo "::notice::Nothing to cut, so the dry run stages ${current} as it stands."
+              version=$current
+            fi
+            node scripts/release/notes.mjs "$version" --dry-run > cut/notes.md
+            stage=true
+            dry=true
+          fi
+          touch cut/cut.patch
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "stage=${stage}" >> "$GITHUB_OUTPUT"
+          echo "dry=${dry}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cut
+          path: cut/
+
+  build-cli:
+    needs: cut
+    if: needs.cut.outputs.stage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cut
+          path: ${{ runner.temp }}/cut
+      - run: if [ -s "$RUNNER_TEMP/cut/cut.patch" ]; then git apply "$RUNNER_TEMP/cut/cut.patch"; fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:cli
+      - run: node dist-cli/frontier-fly.mjs list > /dev/null
+      - run: scripts/release/pack-cli.sh out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-cli
+          path: out/
+
+  build-python:
+    needs: cut
+    if: needs.cut.outputs.stage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cut
+          path: ${{ runner.temp }}/cut
+      - run: if [ -s "$RUNNER_TEMP/cut/cut.patch" ]; then git apply "$RUNNER_TEMP/cut/cut.patch"; fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: scripts/release/pack-python.sh out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-python
+          path: out/
+
+  build-report:
+    needs: cut
+    if: needs.cut.outputs.stage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cut
+          path: ${{ runner.temp }}/cut
+      - run: if [ -s "$RUNNER_TEMP/cut/cut.patch" ]; then git apply "$RUNNER_TEMP/cut/cut.patch"; fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y pandoc
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir -p out && npm run report:pdf -- out/frontier-fly-report.pdf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-report
+          path: out/
+
+  # Signs every file and saves them with the notes as a draft release, then checks the draft is complete.
+  stage:
+    needs: [cut, build-cli, build-python, build-report]
+    # A pull request from a fork gets a read-only token: it builds everything but stages nothing.
+    if: >-
+      needs.cut.outputs.stage == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.cut.outputs.version }}
+      DRY: ${{ needs.cut.outputs.dry }}
+      TAG: ${{ needs.cut.outputs.dry == 'true' && format('v{0}-dryrun.{1}', needs.cut.outputs.version, github.run_id) || format('v{0}', needs.cut.outputs.version) }}
+      TARGET: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: asset-*
+          merge-multiple: true
+          path: assets/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cut
+          path: ${{ runner.temp }}/cut
+      - name: Checksums
+        run: |
+          cd assets
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS
+          cat SHA256SUMS
+      # Dry runs sign nothing: their files are thrown away.
+      - if: env.DRY != 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            assets/*.tar.gz
+            assets/*.whl
+            assets/*.pdf
+      - if: env.DRY != 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: assets/frontier-fly-cli-${{ env.VERSION }}.tar.gz
+          sbom-path: assets/frontier-fly-cli-${{ env.VERSION }}.spdx.json
+      - if: env.DRY != 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: assets/frontierfly-${{ env.VERSION }}-py3-none-any.whl
+          sbom-path: assets/frontierfly-${{ env.VERSION }}-python.cdx.json
+      - name: Save the draft release
+        id: draft
+        run: |
+          set -euo pipefail
+          title="v${VERSION}"
+          if [ "$DRY" = true ]; then title="v${VERSION} (dry run)"; fi
+          notes="$RUNNER_TEMP/cut/notes.md"
+          # A draft for this tag from an earlier run (say, a fix merged before publishing) is refreshed.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"${TAG}\") | .id" | head -n1)
+          if [ -n "$id" ]; then
+            jq -n --arg body "$(cat "$notes")" --arg target "$TARGET" --arg name "$title" '{body: $body, target_commitish: $target, name: $name}' |
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" --input - > /dev/null
+            for old in $(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[].id'); do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"
+            done
+          else
+            id=$(jq -n --arg tag "$TAG" --arg body "$(cat "$notes")" --arg target "$TARGET" --arg name "$title" \
+              '{tag_name: $tag, target_commitish: $target, name: $name, body: $body, draft: true}' |
+              gh api -X POST "repos/$GITHUB_REPOSITORY/releases" --input - --jq .id)
+          fi
+          echo "id=${id}" >> "$GITHUB_OUTPUT"
+          upload_url="https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$id/assets"
+          for f in assets/*; do
+            curl -sSf -o /dev/null -X POST -H "Authorization: Bearer ${GH_TOKEN}" -H 'Content-Type: application/octet-stream' \
+              --data-binary "@${f}" "${upload_url}?name=$(basename "$f")"
+          done
+      - name: Check the draft is complete
+        env:
+          ID: ${{ steps.draft.outputs.id }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e "import { expectedAssets } from './scripts/release/lib.mjs'; console.log(expectedAssets(process.env.VERSION).sort().join('\n'))" > "$RUNNER_TEMP/want"
+          gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq '.[] | "\(.name)\t\(.size)"' | sort > "$RUNNER_TEMP/have"
+          cut -f1 "$RUNNER_TEMP/have" | diff -u "$RUNNER_TEMP/want" - || { echo "::error::The draft release does not carry exactly the expected files."; exit 1; }
+          awk -F'\t' '$2 == 0 { bad = 1; print "::error::" $1 " is empty" } END { exit bad }' "$RUNNER_TEMP/have"
+          url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq .html_url)
+          {
+            if [ "$DRY" = true ]; then echo "### Dry run: v${VERSION} staged completely"; else echo "### v${VERSION} is staged as a draft"; fi
+            echo
+            echo "Draft: ${url}"
+            echo
+            echo "| File | Bytes |"
+            echo "| --- | ---: |"
+            awk -F'\t' '{ print "| " $1 " | " $2 " |" }' "$RUNNER_TEMP/have"
+            echo
+            if [ "$DRY" != true ]; then echo "Publish it on that page: publishing makes the tag v${VERSION}, and release.yml, pypi.yml, docker.yml and Zenodo take it from there."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Delete the dry-run draft
+        if: always() && env.DRY == 'true' && steps.draft.outputs.id != '' && (github.event_name == 'pull_request' || !inputs.keep_draft)
+        run: |
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/${{ steps.draft.outputs.id }}"
+          echo "The dry-run draft was deleted." >> "$GITHUB_STEP_SUMMARY"

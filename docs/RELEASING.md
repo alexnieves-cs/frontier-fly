@@ -10,6 +10,38 @@ container image publish on their own.
 | Python package `frontierfly` | PyPI (not published yet) | `pypi.yml` | On a published GitHub release, or by hand with **publish** set, once the `PYPI_PUBLISHING` variable is `true` |
 | Policy weights and model card | Hugging Face Hub | `huggingface.yml` | Only when run by hand with **upload** checked |
 
+## Cutting a release
+
+Releases are staged by the `release-pr` workflow; the only step that needs a person is the Publish button.
+
+1. **Actions, release-pr, Run workflow** on `main`, with the version: `minor`, `patch`, `major` or an explicit
+   `X.Y.Z`, and optionally the notes' opening paragraph. The workflow bumps the version everywhere it is written
+   (`package.json`, `package-lock.json`, `python/pyproject.toml`, `frontierfly.__version__`, `CITATION.cff` with
+   its release date), turns the changelog's `## Unreleased` section into `## X.Y.Z (date)` above a fresh empty
+   one, and opens the pull request **Release X.Y.Z** with the notes as they will appear. It starts CI on the
+   branch itself, since a pull request a workflow opens starts no runs of its own. To change the notes, edit
+   that section of `CHANGELOG.md` on the branch: the paragraph under the heading is the summary (when the
+   Unreleased section had none, the workflow writes one listing its topics).
+2. **Merge it.** The version on `main` now has no published release, so the workflow builds every file from the
+   merge commit: the tech report PDF, the headless CLI tarball and the wheel and sdist, each with its bill of
+   materials, plus `SHA256SUMS`. It signs them (build provenance and SBOM attestations), saves them with the
+   notes as a **draft** release `vX.Y.Z`, and checks the draft carries every file. The run page links the draft.
+3. **Publish the draft** on the Releases page. Publishing makes the tag; `release.yml` sees the report and CLI
+   already there and leaves them as reviewed, `pypi.yml` uploads the wheel (once trusted publishing is set up),
+   `docker.yml` tags the image `X.Y.Z` and `X.Y`, and Zenodo archives the release.
+
+The same steps run locally without the workflow: `npm run release:prepare -- minor` edits the files (commit
+nothing until you have read the diff) and `npm run release:notes` prints the notes for the current version.
+
+**Dry run.** Run the workflow with **dry_run** checked: it cuts the changelog without committing, builds and stages
+a complete draft named `vX.Y.Z (dry run)` under a throwaway tag, checks it, and deletes it (check **keep_draft**
+to look at it first, then delete it by hand). Every pull request that changes the release scripts or workflows
+runs the same dry run. If there is nothing unreleased, a dry run stages the current version as it stands.
+
+If the run cannot open the pull request (Settings, Actions, General, Workflow permissions, "Allow GitHub Actions
+to create and approve pull requests" is off), the branch `release/vX.Y.Z` is still pushed and the run page
+gives the link to open the pull request by hand.
+
 A GitHub release also triggers `release.yml`, which attaches the tech report PDF and the headless CLI
 (`frontier-fly-cli-<version>.tar.gz` with its SPDX bill of materials), and Zenodo archives the release under the concept DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793).
 
@@ -40,11 +72,11 @@ variable `PYPI_PUBLISHING` to `true` (Settings, Secrets and variables, Actions, 
 
 Each release:
 
-1. Bump the version in `package.json`; `python/pyproject.toml` and `frontierfly.__version__` follow it (a
-   test checks), and PyPI never accepts the same version twice.
+1. The release pull request bumps the version in `package.json`, `python/pyproject.toml` and
+   `frontierfly.__version__` together (a test checks they match); PyPI never accepts the same version twice.
 2. Optionally rehearse: Actions, **pypi**, **Run workflow** on main, publish `testpypi`; check
    `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple frontierfly`.
-3. Publish the GitHub release (`v1.2.3`). `pypi.yml` uploads the wheel to PyPI, `release.yml` attaches the
+3. Publish the GitHub release (`v1.2.3`; see [Cutting a release](#cutting-a-release)). `pypi.yml` uploads the wheel to PyPI, `release.yml` attaches the
    report PDF and `docker.yml` tags the image. Running **pypi** by hand with publish `pypi` does the same
    upload.
 
