@@ -129,6 +129,41 @@ jobs:
       # Serve dist/ with no COOP/COEP headers, as GitHub Pages does, and load every page.
       - run: npm run check:pages
 
+  # The browser and device matrix: every page in Firefox, WebKit (Safari's engine), an Android phone,
+  # an iPhone and an iPad (tests/e2e/browsers.spec.ts). Desktop Chromium runs the same file in e2e above,
+  # with the "browser cannot run it" checks. One job per engine, so a slow engine holds up no other.
+  e2e-browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: firefox, engine: firefox, projects: --project=firefox }
+          - { name: safari, engine: webkit, projects: --project=webkit }
+          - { name: iphone-ipad, engine: webkit, projects: --project=phone-iphone --project=tablet-ipad }
+          - { name: android, engine: chromium, projects: --project=phone-android }
+    name: e2e (${{ matrix.name }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.engine }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install-deps ${{ matrix.engine }}
+      - if: steps.playwright.outputs.cache-hit != 'true'
+        run: npx playwright install ${{ matrix.engine }}
+      # PROJECTS holds fixed --project flags from the matrix above; word splitting is intended.
+      - env:
+          PROJECTS: ${{ matrix.projects }}
+        run: npx playwright test $PROJECTS
+
   # FrontierBench entries: re-score every submitted pilot from its code (scripts/bench/verify.ts).
   # Runs for fork pull requests too: it needs no secrets, and the token here is read-only.
   bench-verify:

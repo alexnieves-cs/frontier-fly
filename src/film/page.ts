@@ -15,7 +15,7 @@ import type { V3 } from '../mission/autonomy/contracts';
 import { FilmOverlay } from './overlay';
 import { FilmScene } from './scene';
 import { prefetchPbrSet } from '../viz/textures';
-import { isWebglError, showStartError } from '../ui/startError';
+import { isUnsupportedBrowserError, showStartError } from '../ui/startError';
 import { prefersReducedMotion } from '../ui/siteNav';
 
 /** Width and height the film is composed at. The stage scales to fit the window. */
@@ -273,7 +273,7 @@ export async function startFilm(root: HTMLElement, options: FilmOptions = {}): P
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     api.error = message;
-    if (isWebglError(error)) showStartError(loading, error);
+    if (isUnsupportedBrowserError(error)) showStartError(loading, error);
     else loading.textContent = `Could not build the film: ${message}`;
     status('error', message);
     console.error(error);
