@@ -48,7 +48,16 @@ export default defineConfig({
     },
     // The browser and device matrix. Each runs on its own: `npx playwright test --project=firefox`, and so on.
     // CI gives each its own job (e2e-browsers in .github/workflows/ci.yml), so none waits on another.
-    { name: 'firefox', testMatch: MATRIX, use: { ...devices['Desktop Firefox'] } },
+    // A CI runner has no GPU, and Firefox turns WebGL off on software rendering unless told otherwise
+    // (the Chromium flags above do the same job there).
+    {
+      name: 'firefox',
+      testMatch: MATRIX,
+      use: {
+        ...devices['Desktop Firefox'],
+        launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'webgl.disable-fail-if-major-performance-caveat': true } },
+      },
+    },
     { name: 'webkit', testMatch: MATRIX, use: { ...devices['Desktop Safari'] } },
     { name: 'phone-android', testMatch: MATRIX, use: { ...devices['Pixel 7'], launchOptions: chromium.launchOptions } },
     { name: 'phone-iphone', testMatch: MATRIX, use: { ...devices['iPhone 15'] } },

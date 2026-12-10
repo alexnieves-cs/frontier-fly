@@ -28,7 +28,18 @@ test.describe('every page starts', () => {
       const errors = watchErrors(page);
       await page.goto(`/${name}.html`, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('.site-header, .site-nav, header, h1').first()).toBeAttached();
-      await expect(page.locator('#app[data-ready="1"]')).toBeAttached({ timeout: 200_000 });
+      const ready = page.locator('#app[data-ready="1"]');
+      // Wait for the page to start, or to say it cannot, so a failure reports which one it was.
+      await expect(ready.or(page.locator('[data-unsupported]')).first()).toBeAttached({ timeout: 200_000 }).catch(() => undefined);
+      if (!(await ready.count())) {
+        const state = await page.evaluate(() => ({
+          webgl2: !!document.createElement('canvas').getContext('webgl2'),
+          webgl: !!document.createElement('canvas').getContext('webgl'),
+          wasm: typeof WebAssembly !== 'undefined',
+          text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 400),
+        }));
+        throw new Error(`${name}.html did not start in ${test.info().project.name}: ${JSON.stringify(state)} errors: ${JSON.stringify(errors)}`);
+      }
       // A page that started must not be showing the "this browser cannot run it" note.
       await expect(page.locator('[data-unsupported]')).toHaveCount(0);
       const { scroll, client } = await page.evaluate(() => ({

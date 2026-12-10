@@ -133,16 +133,19 @@ jobs:
   # an iPhone and an iPad (tests/e2e/browsers.spec.ts). Desktop Chromium runs the same file in e2e above,
   # with the "browser cannot run it" checks. One job per engine, so a slow engine holds up no other.
   e2e-browsers:
-    runs-on: ubuntu-latest
+    # WebKit's system libraries (GStreamer, libvpx, ...) are only packaged for the Ubuntu releases this
+    # Playwright version knows; ubuntu-latest images on a newer release cannot install them, so WebKit
+    # stays on 24.04 until Playwright adds the newer one.
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: firefox, engine: firefox, projects: --project=firefox }
-          - { name: safari, engine: webkit, projects: --project=webkit }
-          - { name: iphone-ipad, engine: webkit, projects: --project=phone-iphone --project=tablet-ipad }
-          - { name: android, engine: chromium, projects: --project=phone-android }
+          - { name: firefox, engine: firefox, os: ubuntu-latest, projects: --project=firefox }
+          - { name: safari, engine: webkit, os: ubuntu-24.04, projects: --project=webkit }
+          - { name: iphone-ipad, engine: webkit, os: ubuntu-24.04, projects: --project=phone-iphone --project=tablet-ipad }
+          - { name: android, engine: chromium, os: ubuntu-latest, projects: --project=phone-android }
     name: e2e (${{ matrix.name }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -155,7 +158,7 @@ jobs:
         id: playwright
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ matrix.engine }}-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ matrix.engine }}-${{ matrix.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install-deps ${{ matrix.engine }}
       - if: steps.playwright.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.engine }}
