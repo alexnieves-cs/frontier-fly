@@ -66,6 +66,20 @@ console.log(episode.drone, episode.camera?.footprint, episode.crashed);
 `npm run drone:compare -- --drones frontier-ducted,my-drone.json --track hard` flies the same flights on each
 drone and prints a table ([scripts/drone/compare.ts](../scripts/drone/compare.ts)).
 
+What that looks like for the built-in view-first planner on the `hard` track (`npm run drone:compare -- --track
+hard --pilot planner-view --limit 10`, dev split, the first 10 flights of each of its five tasks; a comparison,
+not a score):
+
+| Drone | Flights | Camera score | Crashes | Energy per flight |
+| --- | --- | --- | --- | --- |
+| `frontier-ducted` | 50 | 90.5% | 0 | 3.24 Wh |
+| `micro-whoop` | 50 | 62.4% | 0 | 0.22 Wh |
+| `heavy-inspector` | 50 | 77.6% | 14 | 9.56 Wh |
+
+The micro whoop never crashes but its 1.5 m/s and 4 m range ring cover less in the time. The heavy inspector
+sees most of the building but crashes on 14 of 50 flights: its braking model and turn rates are still the
+default airframe's. A pilot tuned for it is what this table is for.
+
 **Scores.** A flight on any drone but the default is a comparison, not a leaderboard score. Results and every
 episode carry the drone's `id`, and the CLI says so on its last line. The leaderboard stays on the default
 airframe so that every entry is flown on the same one.
