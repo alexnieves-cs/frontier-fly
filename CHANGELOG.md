@@ -5,6 +5,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Bring your own drone (2026-12-10)
+
+- A drone file ([drones/drone.schema.json](drones/drone.schema.json), guide [docs/DRONES.md](docs/DRONES.md)) describes the airframe, battery, speed limits, sensors, standing faults and world overrides a flight uses. Three ship: `frontier-ducted` (the default every score was flown with), and two examples, `micro-whoop` (45 g, 4 m range ring) and `heavy-inspector` (1.4 kg, 0.24 m radius).
+- The default airframe's constants now live in `drones/frontier-ducted.json`: `shared/airframe.ts`, the rigid-body parameters (`sim/dynamics/dr.ts`) and the energy model read it. Every value is what the code used before, bit for bit; a unit test flies flights with and without the default file and requires equal episodes, and the scoreboard and determinism checks are untouched.
+- `frontier-fly bench --drone <id or file>` flies any track on a drone, and `frontier-fly drone [--check <file>]` lists the built-in drones or checks a file, naming every bad field (exit 2). Python: `FrontierFlyEnv(..., drone=...)`, `evaluate(..., drone=...)`, `python -m frontierfly.bench --drone`, and `frontierfly.load_drone`. TypeScript: `BenchRun.drone`, and `parseDrone`, `validateDrone`, `DRONES`, `applyDrone` and friends in `frontier-fly/experimental`. `npm run drone:compare` flies the same flights on several drones.
+- A drone sets the collision sphere, speed limits, crash speed, lidar range, dead lidar rays, fixed noise and energy on every task, and the quadrotor physics and per-motor thrust on the quadrotor tasks. The built-in planners keep their lidar margins from the drone's own surface (`BenchContext.drone`, `SensorPlannerOptions.radius`). Flights on any drone but the default record its id and are not leaderboard scores.
+- The drone file format is experimental (a new experimental section of the API report); the Python bridge protocol moves to 3.
+
+### API changes (bring your own drone)
+
+- `frontierfly.env.FrontierFlyEnv` and `frontierfly.bench.evaluate` take an optional `drone` keyword; nothing else about them changed. `BenchContext` gains the optional `drone`, and the CLI's `bench` the optional `--drone` and a new `drone` command.
+
 ### Public API contract (2026-12-10)
 
 - [docs/API.md](docs/API.md) says what frontier-fly promises to keep working: three tiers (stable, experimental, internal) across TypeScript, the CLI, the Python package and the file formats; Semantic Versioning for all of them under one version number; what counts as breaking; and how a name is deprecated and removed. The contract applies from 2.0.0.

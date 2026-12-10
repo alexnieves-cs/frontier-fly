@@ -36,6 +36,16 @@ export function watchLayer(e: Explorer, c: BenchContext): Explorer {
   return c.person && !(e instanceof WatchExplorer) ? new WatchExplorer(e, airframe(c)) : e;
 }
 
+/** Planner options for a drone that is not the default airframe (BenchContext.drone): keep the lidar margins from its own surface. */
+function fit(c: BenchContext): { radius?: number } {
+  return c.drone ? { radius: c.drone.radiusM } : {};
+}
+
+/** What a full vertical and yaw action asks for on this flight's drone; the default airframe's when the context names none. */
+function speeds(c: BenchContext): [number?, number?] {
+  return c.drone ? [c.drone.speedV, c.drone.yawRate] : [];
+}
+
 /**
  * A pilot over any exploration strategy on the sensor frame, with its own
  * lidar occupancy map. On buildings with more than one floor it takes shafts
@@ -69,7 +79,7 @@ export function explorerPilot(
       explorer = watchLayer(make(c), c);
       climber = null;
       occ = null;
-      homer = c.home ? new ReturnSupervisor(new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN } : {}) }), c.maxSteps, c.speedH) : null;
+      homer = c.home ? new ReturnSupervisor(new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN } : {}), ...fit(c) }), c.maxSteps, c.speedH) : null;
     },
     ...(opts.monitor ? { protectionLevel: () => level } : {}),
     act(obs: Float32Array, f: SensorFrame) {
@@ -80,16 +90,16 @@ export function explorerPilot(
       const frame = { ...f, occupied: occ.occupied };
       if (homer) {
         const hc = homer.step(frame);
-        if (hc) return commandToAction(hc, f.yaw, out, ctx.speedH).slice();
+        if (hc) return commandToAction(hc, f.yaw, out, ctx.speedH, ...speeds(ctx)).slice();
       }
       if (f.floors > 1) {
         climber ??= new Climber(explorer, { floorSteps: (0.8 * ctx.maxSteps) / f.floors, ...(opts.stairs || ctx.stairs ? { ...STAIR_CLIMB, searcher: () => shaftSearcher(ctx) } : {}) });
-        return commandToAction(climber.act(frame, obs[OBS.ceil]! * f.floorHeight), f.yaw, out, ctx.speedH).slice();
+        return commandToAction(climber.act(frame, obs[OBS.ceil]! * f.floorHeight), f.yaw, out, ctx.speedH, ...speeds(ctx)).slice();
       }
       const cmd = explorer.act(frame);
       // An explorer that has finished goes home at once.
       if (homer && !cmd.exploring) homer.goHome();
-      return commandToAction(cmd, f.yaw, out, ctx.speedH).slice();
+      return commandToAction(cmd, f.yaw, out, ctx.speedH, ...speeds(ctx)).slice();
     },
   };
 }
@@ -100,7 +110,7 @@ export function explorerPilot(
  * quadrotor, so the tasks compare exploration, not stair finding.
  */
 function shaftSearcher(ctx: BenchContext): Explorer {
-  return new SensorPlanner({ speed: ctx.speedH, lanes: true, ...(ctx.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {} } : {}) });
+  return new SensorPlanner({ speed: ctx.speedH, lanes: true, ...(ctx.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {} } : {}), ...fit(ctx) });
 }
 
 /**
@@ -108,11 +118,11 @@ function shaftSearcher(ctx: BenchContext): Explorer {
  * model, and on buildings with more than one floor it takes shafts.
  */
 export function plannerPilot(name: string, opts: SensorPlannerOptions = {}, stairs = false): BenchPilot {
-  return explorerPilot(name, (c) => new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING } : {}), ...opts }), { stairs });
+  return explorerPilot(name, (c) => new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING } : {}), ...fit(c), ...opts }), { stairs });
 }
 
 /** Airframe options a published baseline flies with: cruise at the cap, and the braking filter on the quadrotor. */
-const airframe = (c: BenchContext) => ({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING } : {}) });
+const airframe = (c: BenchContext) => ({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING } : {}), ...fit(c) });
 
 /** A pilot that maps each observation to an action and keeps no state. */
 export function statelessPilot(name: string, act: (obs: Float32Array) => Float32Array): BenchPilot {
@@ -148,7 +158,7 @@ export const VIEW_LOOK = { look: Math.PI / 2, lookYawRate: 0.8 } as const;
 
 /** The view-first planner's options for a flight (planner-view below says why each is there). */
 export function viewPlannerOptions(c: BenchContext): SensorPlannerOptions {
-  return { speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }) };
+  return { speed: c.speedH, ...(c.dynamics === 'quad' ? { view: VIEW_LOOK, braking: QUAD_BRAKING, tracker: {}, brakingMargin: VIEW_QUAD_MARGIN, mapFill: true } : { view: { frontiers: true } }), ...fit(c) };
 }
 
 /**
@@ -192,7 +202,7 @@ function baselines(stairs: boolean): Record<string, () => BenchPilot> {
     'planner-momentum': () => plannerPilot('Sensor-only planner + momentum', { momentum: 1 }, stairs),
     // The quad-aware planner the report flies on the quadrotor: the trajectory tracker (sim/tracker.ts)
     // shapes its command there; on the kinematic airframe it is the plain planner.
-    'planner-tracker': () => explorerPilot('Sensor-only planner + quad tracker', (c) => new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {} } : {}) }), { stairs }),
+    'planner-tracker': () => explorerPilot('Sensor-only planner + quad tracker', (c) => new SensorPlanner({ speed: c.speedH, ...(c.dynamics === 'quad' ? { braking: QUAD_BRAKING, tracker: {} } : {}), ...fit(c) }), { stairs }),
     // View-first planner: goals are voxels the drone has not yet had in lidar line of sight within 3 m
     // (the footprint metric's radius), then the edge of unmapped space (from v4, on the kinematic
     // airframe, both on the same path-cost footing), then it sweeps unflown voxels with the time left. On the

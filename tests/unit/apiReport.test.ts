@@ -145,6 +145,7 @@ describe('api report: the real one', () => {
       'Python `frontierfly` (stable)',
       'Python `frontierfly` (experimental)',
       'File formats (stable)',
+      'File formats (experimental)',
     ]);
   });
   it('lists every runtime export of the stable entry point', () => {

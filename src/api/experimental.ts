@@ -2,7 +2,7 @@
  * frontier-fly's experimental API: `import { ... } from 'frontier-fly/experimental'`.
  *
  * These are the engine pieces the CLI, the Python package and the pages are built from: real, tested and
- * used every day, but still being reshaped by the v2 work (configurable drones, imported buildings, the
+ * used every day, but still being reshaped by the v2 work (imported buildings, the
  * pilot plug-in interface, standard outputs). Any minor release may change them; every change is listed in
  * the changelog and in api/frontier-fly.api.md. docs/API.md says how a name graduates to the stable API.
  */
@@ -18,6 +18,38 @@ export { trackRuns, trackTasks } from '../bench/hard';
 export type { DriftProfile, SensorFaults } from '../bench/drift';
 export type { DynamicParams } from '../bench/dynamic';
 export { BASELINES, STAIR_BASELINES, plannerPilot, policyPilot, statelessPilot, viewPilot } from '../bench/baselines';
+
+// Bring your own drone: drone files (drones/drone.schema.json, docs/DRONES.md), the built-in drones, and how a
+// drone becomes a flight's settings. Fly one with runBenchEpisode(env, task, { ...run, drone }).
+export {
+  DEFAULT_DRONE,
+  DRONES,
+  DRONE_SCHEMA_VERSION,
+  DroneFileError,
+  applyDrone,
+  applyDroneNoise,
+  describeDrone,
+  droneDynParams,
+  droneEnergyModel,
+  droneSchema,
+  droneVehicle,
+  parseDrone,
+  validateDrone,
+} from '../drone';
+export type {
+  DroneAirframe,
+  DroneBattery,
+  DroneConfig,
+  DroneFaults,
+  DroneIssue,
+  DroneLimits,
+  DroneNoise,
+  DroneSensors,
+  DroneTaskContext,
+  DroneValidation,
+  DroneWorld,
+} from '../drone';
+export type { VehicleConfig } from '../shared/types';
 
 // The whole woods-to-building mission, headless.
 export { createMissionRunner, runMission } from '../mission/autonomy/runner';

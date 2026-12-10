@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-PROTOCOL = 2
+PROTOCOL = 3
 MIN_NODE_MAJOR = 22
 
 

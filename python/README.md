@@ -145,6 +145,23 @@ what a bench pilot may see besides the observation (never the floor plan).
 leaderboard, follow [`docs/BENCHMARKS.md`](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/BENCHMARKS.md); entries are
 re-scored from their TypeScript pilot code in CI.
 
+### Your own drone
+
+Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`),
+the path of a drone file, or the file as a dict. Its size, limits, sensors, faults and
+quadrotor physics replace the default airframe's; flights on any drone but the default
+record its id and are comparisons, not leaderboard scores. The fields are explained in
+[`docs/DRONES.md`](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/DRONES.md).
+
+```python
+env = frontierfly.make("hard", drone="my-drone.json")
+result = evaluate("planner-view", "dev", ["sprint"], track="hard", drone="micro-whoop")
+```
+
+```bash
+python -m frontierfly.bench --track hard --pilot planner-view --drone my-drone.json --max-flights 5
+```
+
 ## Stability
 
 What this package promises to keep working is listed in [docs/API.md](../docs/API.md): the env, `evaluate`,
