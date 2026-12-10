@@ -16,6 +16,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
   - A `.plan` file whose home altitude was out of range crashed the importer, and a mission link whose budget rounded to zero opened an invalid mission; both are refused with a message.
   - `frontier-fly --constructor` was taken as an option, and an integer option beyond 2^53 lost digits; both are usage errors now.
 
+### Errors people can act on, and a doctor command (2026-12-10)
+
+- Every CLI error ends with a next step, and exit codes mean one thing each: 0 done, 1 a bug (with where to report it), 2 a usage error, 3 this machine cannot run it (Node older than 22, no WebAssembly, a missing or damaged data file, an output file it cannot write). `--json-errors` or `FRONTIER_FLY_ERRORS=json` prints the error as one JSON line. Closing stdout early (`frontier-fly plan | head`) is no longer an error. See docs/CLI.md.
+- `frontier-fly doctor` checks Node, WebAssembly, the data files, the physics engine and the output folder, then flies one published FrontierBench flight and compares it with `bench/results/planner.json`. `python -m frontierfly.doctor` does the same for the Python package. CI runs both, and the Docker image's smoke test runs `doctor` inside the image.
+- Every page shows one error screen when it cannot start: what happened, then the next step (turn on WebGL or WebAssembly, reload after a failed download, or reload and report a bug through a prefilled issue), then a link to the recorded flights. Before, only an unsupported browser got an explanation; other failures showed the raw error.
+- No flight, score or default changed.
+
 ### An adoption kit for people deciding whether to use it (2026-12-10)
 
 - Four new pages, linked from the README and the docs index: [intended use and limits](docs/INTENDED_USE.md) (simulation only, civilian only, not a certified tool, and how far the numbers go), an [FAQ](docs/FAQ.md), an [honest comparison with eight other drone simulators](docs/COMPARISON.md) with every claim backed by a source read on 2026-12-10, and a [one-page brief for teams](docs/TEAM_BRIEF.md) with a 30-minute evaluation.

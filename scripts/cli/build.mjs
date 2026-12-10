@@ -2,13 +2,14 @@
 // with the two data files it reads beside it. The Docker image ships this folder.
 //
 //   npm run build:cli   ->  dist-cli/frontier-fly.mjs
-//                           dist-cli/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json}
+//                           dist-cli/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json, reference-flight.json}
 //                           dist-cli/LICENSE.* (this repo's MIT, and the Apache-2.0 of Rapier and TensorFlow.js if bundled)
 //                           dist-cli/sbom.spdx.json (SPDX bill of materials: every npm package in the bundle)
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { bundledPackages, spdxJson } from '../security/sbom.mjs';
+import { writeReferenceFlight } from '../cli/referenceFlight.mjs';
 
 const out = 'dist-cli';
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
@@ -39,6 +40,8 @@ for (const input of Object.keys(result.metafile.inputs)) {
   const m = input.match(/node_modules\/((?:@[^/]+\/)?[^/]+)\//);
   if (m) pkgs.add(m[1]);
 }
+// The published flight doctor flies again and compares.
+writeReferenceFlight(join(out, 'assets'));
 copyFileSync('LICENSE', join(out, 'LICENSE.frontier-fly'));
 const bundled = [];
 for (const pkg of [...pkgs].sort()) {

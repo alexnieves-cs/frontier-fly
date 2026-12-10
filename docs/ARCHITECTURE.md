@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (353 files, 74,651 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (353 files, 74,696 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -192,7 +192,7 @@ flowchart LR
   train -->|3| workers
   ui_mission -->|29| mission
   ui_mission -->|1| rl
-  ui_mission -->|2| ui
+  ui_mission -->|3| ui
   ui -->|4| app
   ui -->|4| eval
   ui -->|3| gen
@@ -237,7 +237,7 @@ flowchart LR
 | `src/bench` | 12 | 2,223 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
 | `src/eval` | 18 | 3,012 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
-| `src/film` | 8 | 2,389 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
+| `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
 | `src/gen` | 8 | 1,661 | `shared` | — | — |
 | `src/landing` | 4 | 995 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,053 | `shared` | — | — |
@@ -252,8 +252,8 @@ flowchart LR
 | `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 47 | 7,612 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
-| `src/ui/mission` | 6 | 2,265 | `mission`, `rl`, `ui` | — | — |
+| `src/ui` | 47 | 7,656 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
+| `src/ui/mission` | 6 | 2,267 | `mission`, `rl`, `ui` | — | — |
 | `src/vision` | 9 | 1,879 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
 | `src/viz` | 19 | 3,191 | `gen`, `shared`, `sim`, `world/outdoor` | Three.js | — |
 | `src/workers` | 5 | 889 | `gen`, `rl`, `shared`, `sim` | TF.js | `src/workers/env.worker.ts`, `src/workers/learner.worker.ts` |
