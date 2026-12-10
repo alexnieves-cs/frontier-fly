@@ -1,4 +1,5 @@
 import type { Aabb, PlacedTarget, ResolvedTarget, Vec3 } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 export function followPath(path: Vec3[], speed: number, time: number): { feet: Vec3; yaw: number } {
   const lengths: number[] = [];
@@ -19,7 +20,7 @@ export function followPath(path: Vec3[], speed: number, time: number): { feet: V
     if (dist <= len || i === path.length - 1) {
       const t = len < 1e-6 ? 0 : dist / len;
       const feet: Vec3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-      const yaw = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      const yaw = fdlibm.atan2(b[1] - a[1], b[0] - a[0]);
       return { feet, yaw };
     }
     dist -= len;
@@ -28,8 +29,8 @@ export function followPath(path: Vec3[], speed: number, time: number): { feet: V
 }
 
 export function bodyAabb(feet: Vec3, yaw: number, hx: number, hy: number, height: number): Aabb {
-  const c = Math.cos(yaw);
-  const s = Math.sin(yaw);
+  const c = fdlibm.cos(yaw);
+  const s = fdlibm.sin(yaw);
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;

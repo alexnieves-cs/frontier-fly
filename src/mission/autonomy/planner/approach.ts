@@ -11,6 +11,7 @@ import {
   operable,
   pointFree,
 } from './geometry';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * Building approach: cruise to a point above the building's clearing,
@@ -64,7 +65,7 @@ export function standoffCandidates(box: BuildingBox, z: number, offsets = STANDO
       [box.maxX + d, box.maxY + d],
       [box.minX - d, box.maxY + d],
     ] as const) {
-      out.push({ pos: [cx, cy, z], yaw: Math.atan2(box.cy - cy, box.cx - cx), face: 'corner' });
+      out.push({ pos: [cx, cy, z], yaw: fdlibm.atan2(box.cy - cy, box.cx - cx), face: 'corner' });
     }
   }
   return out;
@@ -91,7 +92,7 @@ export function planApproach(
   const cands = standoffCandidates(box, z);
   // Nearer offsets first, then the side facing the arrival. With teammates already at the building,
   // the side across from theirs wins: each meter of arc short of opposite costs AVOID_ARC_WEIGHT m.
-  const bearing = (p: readonly number[]) => Math.atan2(p[1]! - box.cy, p[0]! - box.cx);
+  const bearing = (p: readonly number[]) => fdlibm.atan2(p[1]! - box.cy, p[0]! - box.cx);
   const ring = Math.hypot(box.maxX - box.minX, box.maxY - box.minY) / 2;
   const short = (s: Standoff) => {
     if (!avoid.length) return 0;

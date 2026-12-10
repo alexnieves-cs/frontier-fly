@@ -5,6 +5,7 @@ import { FLASH_HALF, RESOLVE_DISTANCE, SEEN_LIGHT_MIN, SEEN_OCCLUSION_MAX, illum
 import { pointOcclusion } from './occlusion';
 import type { DetectRequest } from './detector';
 import { clamp, dist, dot, norm, sub } from './vec';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface GridCell {
   key: string;
@@ -24,7 +25,7 @@ export interface ClearReport {
 export type ClearCategory = 'person' | 'object';
 
 function angleTo(cam: CameraView, point: Vec3): number {
-  return Math.acos(clamp(dot(cam.forward, norm(sub(point, cam.position))), -1, 1));
+  return fdlibm.acos(clamp(dot(cam.forward, norm(sub(point, cam.position))), -1, 1));
 }
 
 /** Reachable empty cells. The sample point is at chest height inside the column. */

@@ -1,6 +1,7 @@
 import { CELL, SURFACE } from '../shared/constants';
 import { RNG } from '../shared/rng';
 import type { BuildingSpec, FurnitureBox, FurniturePlan, PropKind, PropPlacement } from '../shared/types';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Headless furniture layout. The plan is the single source of truth for the
@@ -61,8 +62,8 @@ export const FURNITURE_CLEARANCE = 0.35;
 /** Sim-space boxes for one placement. `prop` is the placement's index. */
 export function propBoxes(spec: BuildingSpec, prop: PropPlacement, index: number): FurnitureBox[] {
   const yaw = 0 - prop.rot; // not -rot: keeps +0 so plans survive JSON round trips unchanged
-  const c = Math.cos(yaw);
-  const s = Math.sin(yaw);
+  const c = fdlibm.cos(yaw);
+  const s = fdlibm.sin(yaw);
   return PROP_PARTS[prop.kind].map((part) => ({
     floor: prop.floor,
     prop: index,
@@ -79,8 +80,8 @@ export function propBoxes(spec: BuildingSpec, prop: PropPlacement, index: number
 
 /** Horizontal half extents of the box's world-axis bounding rectangle. */
 export function boxExtent(box: FurnitureBox): [number, number] {
-  const c = Math.abs(Math.cos(box.yaw));
-  const s = Math.abs(Math.sin(box.yaw));
+  const c = Math.abs(fdlibm.cos(box.yaw));
+  const s = Math.abs(fdlibm.sin(box.yaw));
   return [c * box.hx + s * box.hy, s * box.hx + c * box.hy];
 }
 
@@ -226,7 +227,7 @@ export class FurnitureIndex {
       for (let gy = y0; gy <= y1; gy++) {
         for (let gx = x0; gx <= x1; gx++) counts[this.cellIndex(box.floor, gx, gy) + 1]! += 1;
       }
-      this.data.set([box.cx, box.cy, box.cz, box.hx, box.hy, box.hz, Math.cos(box.yaw), Math.sin(box.yaw)], i * 8);
+      this.data.set([box.cx, box.cy, box.cz, box.hx, box.hy, box.hz, fdlibm.cos(box.yaw), fdlibm.sin(box.yaw)], i * 8);
     });
     for (let i = 0; i < nCells; i++) counts[i + 1]! += counts[i]!;
     this.start = counts;

@@ -19,6 +19,7 @@ import * as C from '../../shared/constants';
 import type { SensorCommand, SensorFrame } from '../sensorPlanner';
 import { DX, DY, cellX, cellY, Follower, Grid, Watchdog, type Explorer, type ExplorerOptions } from './common';
 import { NearestFrontierExplorer } from './nearestFrontier';
+import * as fdlibm from '../../shared/fdlibm';
 
 const VOXEL = C.VOXEL;
 
@@ -103,7 +104,7 @@ export class RapidFrontierExplorer implements Explorer {
         const ey = py - f.pos[1];
         const d = Math.hypot(ex, ey);
         if (d < this.near || d > this.reach) continue;
-        if (Math.abs(wrap(Math.atan2(ey, ex) - f.yaw)) > this.halfFov) continue;
+        if (Math.abs(wrap(fdlibm.atan2(ey, ex) - f.yaw)) > this.halfFov) continue;
         const dvx = (ex / d) * speed - v[0];
         const dvy = (ey / d) * speed - v[1];
         const cost = dvx * dvx + dvy * dvy;

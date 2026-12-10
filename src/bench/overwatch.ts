@@ -21,6 +21,7 @@ import { RNG } from '../shared/rng';
 import type { BuildingSpec } from '../shared/types';
 import { followPath } from '../targets/motion';
 import type { Aabb, Vec3 } from '../targets/types';
+import * as fdlibm from '../shared/fdlibm';
 
 export const WATCH = {
   /** Closer than this, horizontal metres, nothing counts and the time is a standoff breach. */
@@ -67,15 +68,15 @@ export interface WatchStats {
 }
 
 function wrap(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a));
+  return fdlibm.atan2(fdlibm.sin(a), fdlibm.cos(a));
 }
 
 function furnitureBoxes(spec: BuildingSpec, floor: number): Aabb[] {
   const out: Aabb[] = [];
   for (const part of spec.furniture?.boxes ?? []) {
     if (part.floor !== floor) continue;
-    const c = Math.abs(Math.cos(part.yaw));
-    const s = Math.abs(Math.sin(part.yaw));
+    const c = Math.abs(fdlibm.cos(part.yaw));
+    const s = Math.abs(fdlibm.sin(part.yaw));
     const ex = c * part.hx + s * part.hy;
     const ey = s * part.hx + c * part.hy;
     out.push({ min: [part.cx - ex, part.cy - ey, part.cz - part.hz], max: [part.cx + ex, part.cy + ey, part.cz + part.hz] });
@@ -222,7 +223,7 @@ export function viewOfPerson(
   const dx = feet[0] - pos[0];
   const dy = feet[1] - pos[1];
   const range = Math.hypot(dx, dy);
-  const bearing = wrap(Math.atan2(dy, dx) - yaw);
+  const bearing = wrap(fdlibm.atan2(dy, dx) - yaw);
   const sameFloor = Math.floor(pos[2] / spec.floorHeight) === Math.floor((feet[2] + 0.1) / spec.floorHeight);
   if (!sameFloor || range > WATCH.range || Math.abs(bearing) > WATCH.fov / 2) return { visible: false, range, bearing, sameFloor };
   let seen = 0;
@@ -272,7 +273,7 @@ export class Overwatch {
       const py = this.feet[1] + WATCH.sigma * this.rng.gaussian();
       const dx = px - pos[0];
       const dy = py - pos[1];
-      this.sighting = { pos: [px, py, this.feet[2]], range: Math.hypot(dx, dy), bearing: wrap(Math.atan2(dy, dx) - yaw) };
+      this.sighting = { pos: [px, py, this.feet[2]], range: Math.hypot(dx, dy), bearing: wrap(fdlibm.atan2(dy, dx) - yaw) };
     } else this.sighting = null;
     if (step === 0) return;
     this.steps = step;

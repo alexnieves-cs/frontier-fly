@@ -1,4 +1,5 @@
 import * as C from '../shared/constants';
+import * as fdlibm from '../shared/fdlibm';
 
 // Module-local copies (imported bindings are getter calls under vite-node).
 const LIDAR_H = C.LIDAR_H;
@@ -76,8 +77,8 @@ export function brakingFilter(
   model: BrakingModel,
   margin = BRAKING_MARGIN,
 ): [number, number] {
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
+  const cy = fdlibm.cos(yaw);
+  const sy = fdlibm.sin(yaw);
   const mx = vel ? vel[0] : vx;
   const my = vel ? vel[1] : vy;
   for (let pass = 0; pass < 3; pass++) {
@@ -107,8 +108,8 @@ export function brakingFilter(
 const RAY_COS = new Float64Array(LIDAR_H);
 const RAY_SIN = new Float64Array(LIDAR_H);
 for (let i = 0; i < LIDAR_H; i++) {
-  RAY_COS[i] = Math.cos((i / LIDAR_H) * Math.PI * 2);
-  RAY_SIN[i] = Math.sin((i / LIDAR_H) * Math.PI * 2);
+  RAY_COS[i] = fdlibm.cos((i / LIDAR_H) * Math.PI * 2);
+  RAY_SIN[i] = fdlibm.sin((i / LIDAR_H) * Math.PI * 2);
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -129,8 +130,8 @@ export function filterVelocity(
   margin = SAFETY_MARGIN,
   horizon = SAFETY_HORIZON,
 ): [number, number] {
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
+  const cy = fdlibm.cos(yaw);
+  const sy = fdlibm.sin(yaw);
   for (let pass = 0; pass < 3; pass++) {
     let changed = false;
     for (let i = 0; i < LIDAR_H; i++) {
@@ -188,8 +189,8 @@ export function guardAction(
   braking?: { model: BrakingModel; vel: readonly [number, number] | null },
   speedH = MAX_SPEED_H,
 ): Float32Array {
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
+  const cy = fdlibm.cos(yaw);
+  const sy = fdlibm.sin(yaw);
   const f = clamp(action[0] ?? 0, -1, 1) * speedH;
   const l = clamp(action[1] ?? 0, -1, 1) * speedH;
   const [vx, vy] = braking

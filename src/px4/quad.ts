@@ -16,6 +16,7 @@
  * inertia and rotor constants are those of the 3DR Iris model PX4's own
  * simulators use, so PX4's default gains fly it as they fly theirs.
  */
+import * as fdlibm from '../shared/fdlibm';
 
 export const GRAVITY = 9.80665;
 
@@ -78,15 +79,15 @@ export function rotateInv(q: Quat, v: Vec3): Vec3 {
 }
 
 export function quatFromYaw(yaw: number): Quat {
-  return [Math.cos(yaw / 2), 0, 0, Math.sin(yaw / 2)];
+  return [fdlibm.cos(yaw / 2), 0, 0, fdlibm.sin(yaw / 2)];
 }
 
 /** Roll, pitch, yaw (radians) of a body-to-NED quaternion, ZYX order. */
 export function eulerOf(q: Quat): { roll: number; pitch: number; yaw: number } {
   const [w, x, y, z] = q;
-  const roll = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
-  const pitch = Math.asin(Math.max(-1, Math.min(1, 2 * (w * y - z * x))));
-  const yaw = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+  const roll = fdlibm.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+  const pitch = fdlibm.asin(Math.max(-1, Math.min(1, 2 * (w * y - z * x))));
+  const yaw = fdlibm.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
   return { roll, pitch, yaw };
 }
 
@@ -132,7 +133,7 @@ export class Px4Quad {
   step(u: ArrayLike<number>, dt: number): void {
     const { p, s } = this;
     const armed = p.rotors.some((_, i) => (u[i] ?? 0) > 0);
-    const lag = 1 - Math.exp(-dt / p.motorTau);
+    const lag = 1 - fdlibm.exp(-dt / p.motorTau);
     let thrust = 0;
     const torque: Vec3 = [0, 0, 0];
     for (let i = 0; i < p.rotors.length; i++) {

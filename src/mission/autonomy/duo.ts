@@ -19,6 +19,7 @@ import { requirementsMet } from './planner/confirm';
 import { pointFree } from './planner/geometry';
 import { createMissionRunner } from './runner';
 import { buildMissionWorld, missionForWorld } from './world';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Two ways in: two drones fly one woods-to-building mission together. Each drone is a full
@@ -174,8 +175,8 @@ export class TeamBoard {
 export function secondPad(world: MissionWorld, physics: OutdoorPhysics, spacing: number): V3 {
   const [hx, hy] = world.home;
   const b = [...world.buildings].sort((p, q) => dist2(p.shell.approach, world.home) - dist2(q.shell.approach, world.home))[0];
-  const dx = b ? b.shell.approach[0] - hx : Math.cos(world.homeYaw);
-  const dy = b ? b.shell.approach[1] - hy : Math.sin(world.homeYaw);
+  const dx = b ? b.shell.approach[0] - hx : fdlibm.cos(world.homeYaw);
+  const dy = b ? b.shell.approach[1] - hy : fdlibm.sin(world.homeYaw);
   const len = Math.hypot(dx, dy) || 1;
   const px = -dy / len;
   const py = dx / len;
@@ -183,7 +184,7 @@ export function secondPad(world: MissionWorld, physics: OutdoorPhysics, spacing:
   // Beside home first, square to the way to the nearest building, then anywhere on rings further out.
   const spots: [number, number][] = [1, -1, 1.5, -1.5, 2, -2].map((k) => [hx + px * spacing * k, hy + py * spacing * k]);
   for (let r = spacing; r <= spacing * 2; r += 0.5) {
-    for (let a = 0; a < 16; a++) spots.push([hx + r * Math.cos((a * Math.PI) / 8), hy + r * Math.sin((a * Math.PI) / 8)]);
+    for (let a = 0; a < 16; a++) spots.push([hx + r * fdlibm.cos((a * Math.PI) / 8), hy + r * fdlibm.sin((a * Math.PI) / 8)]);
   }
   for (const [x, y] of spots) {
     const ground = sampleHeight(world.outdoor.terrain, x, y);

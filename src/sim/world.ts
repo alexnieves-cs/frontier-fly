@@ -4,6 +4,7 @@ import { furnitureIndex, type FurnitureIndex } from '../gen/furniture';
 import { buildingAabbs } from '../gen/parts';
 import { isWalkable } from '../gen/validate';
 import type { BuildingSpec } from '../shared/types';
+import * as fdlibm from '../shared/fdlibm';
 
 let ready: Promise<void> | null = null;
 
@@ -94,7 +95,7 @@ export class PhysicsWorld {
       const half = box.yaw / 2;
       const desc = RAPIER.ColliderDesc.cuboid(box.hx, box.hy, box.hz)
         .setTranslation(box.cx, box.cy, box.cz)
-        .setRotation({ x: 0, y: 0, z: Math.sin(half), w: Math.cos(half) });
+        .setRotation({ x: 0, y: 0, z: fdlibm.sin(half), w: fdlibm.cos(half) });
       const collider = this.world.createCollider(desc, body);
       this.furnitureSurface.set(collider.handle, box.surface);
     }

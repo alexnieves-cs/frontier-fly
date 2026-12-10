@@ -5,6 +5,7 @@ import { containsPoint, inNoFly, type Block } from './geofence';
 import { pointInPolygon } from './math';
 import { sampleHeight, slopeAt } from './terrain';
 import type { Opening, OutdoorWorld, TreeInstance } from './types';
+import * as fdlibm from '../../shared/fdlibm';
 
 export interface EntrancePath {
   buildingId: number;
@@ -73,8 +74,8 @@ export function validateOutdoor(world: OutdoorWorld): string[] {
     let n = 0;
     for (let i = 0; i < 12; i++) {
       const ang = (i / 12) * Math.PI * 2;
-      const x = world.size / 2 + Math.cos(ang) * (world.size * 0.34);
-      const y = world.size / 2 + Math.sin(ang) * (world.size * 0.34);
+      const x = world.size / 2 + fdlibm.cos(ang) * (world.size * 0.34);
+      const y = world.size / 2 + fdlibm.sin(ang) * (world.size * 0.34);
       wild += slopeAt(world.terrain, x, y);
       n += 1;
     }

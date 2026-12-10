@@ -33,6 +33,7 @@
  * The tracker uses only what the planner already has: its path on its own
  * map, the drone's pose and its measured velocity. It never reads the floor plan.
  */
+import * as fdlibm from '../shared/fdlibm';
 export interface TrackerOptions {
   /** Horizontal acceleration the command may ask for, m/s². */
   accel?: number;
@@ -86,7 +87,7 @@ export function resolveTracker(o: TrackerOptions): ResolvedTracker {
 /** Fastest speed at which the airframe can take a corner of `theta` radians (0 = straight on). */
 export function cornerSpeed(theta: number, t: ResolvedTracker, cruise: number): number {
   const a = Math.abs(theta);
-  const s = a >= Math.PI / 2 ? 1 : Math.sin(a);
+  const s = a >= Math.PI / 2 ? 1 : fdlibm.sin(a);
   const v = s > 1e-6 ? Math.sqrt(2 * t.accel * t.corner) / s : Infinity;
   return Math.max(t.minSpeed, Math.min(cruise, v));
 }
@@ -142,7 +143,7 @@ export function profileSpeed(
       if (leg < 1e-6 || nl < 1e-6) vc = cruise;
       else {
         const c = (lx * nx + ly * ny) / (leg * nl);
-        vc = cornerSpeed(Math.acos(Math.max(-1, Math.min(1, c))), t, cruise);
+        vc = cornerSpeed(fdlibm.acos(Math.max(-1, Math.min(1, c))), t, cruise);
       }
     } else vc = endIsGoal ? Math.max(t.minSpeed, cruise * t.endShare) : cruise;
     const v = approachSpeed(vc, along, t);

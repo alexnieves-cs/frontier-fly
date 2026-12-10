@@ -11,6 +11,7 @@ import { furnishShell } from './openings';
 import { applyClearings, createTerrain, dipFootprint, sampleHeight } from './terrain';
 import type { BuildingShell, Clearing, Corridor, OutdoorParams, OutdoorWorld } from './types';
 import { validateOutdoor } from './validate';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Seeded outdoor mission: a geofenced forest, clearings, and building shells
@@ -113,7 +114,7 @@ function buildWorld(seed: number, params: OutdoorParams): OutdoorWorld | null {
   const noFly = makeNoFlyZones(cx, cy, blocks, keepOut, rng);
   const spawnZ = sampleHeight(terrain, cx, cy) + 1.7;
   const first = placed[0]!;
-  const spawnYaw = Math.atan2(first.approach[1] - cy, first.approach[0] - cx);
+  const spawnYaw = fdlibm.atan2(first.approach[1] - cy, first.approach[0] - cx);
   const trees = scatterForest(terrain, placed, keepOut, geofence, cx, cy, rng);
   const world: OutdoorWorld = {
     seed,
@@ -176,8 +177,8 @@ function placeShell(
   for (let attempt = 0; attempt < 12; attempt++) {
     const angle = (id / count) * Math.PI * 2 + attempt * 0.55 + rng.range(-0.2, 0.2);
     const dist = (count === 1 ? 16 : 18) + rng.range(-1, 1.5);
-    const ox = cx + Math.cos(angle) * dist - footprintW / 2;
-    const oy = cy + Math.sin(angle) * dist - footprintD / 2;
+    const ox = cx + fdlibm.cos(angle) * dist - footprintW / 2;
+    const oy = cy + fdlibm.sin(angle) * dist - footprintD / 2;
     if (ox < 4 || oy < 4 || ox + footprintW > size - 4 || oy + footprintD > size - 4) continue;
     const shell: BuildingShell = {
       id,

@@ -5,6 +5,7 @@ import type { OutdoorWorld } from '../../world/outdoor/types';
 import type { BatteryModel, V3 } from './contracts';
 import { MISSION_QUAD_BRAKING } from './quadVehicle';
 import { Vehicle, type ImuReading, type StepOptions, type VehicleCommand, type VehicleLimits, type VehicleStep } from './vehicle';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * The mission airframe flown by PX4.
@@ -137,10 +138,10 @@ export class Px4Vehicle extends Vehicle {
   private absorb(s: Px4LinkState): void {
     const [w, x, y, z] = s.q;
     // NED/FRD Euler angles; heading from north clockwise becomes ENU yaw from east counter-clockwise.
-    const psi = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
-    this.roll = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+    const psi = fdlibm.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+    this.roll = fdlibm.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
     // FLU pitch is positive nose down, FRD nose up.
-    this.pitch = -Math.asin(Math.max(-1, Math.min(1, 2 * (w * y - z * x))));
+    this.pitch = -fdlibm.asin(Math.max(-1, Math.min(1, 2 * (w * y - z * x))));
     const yaw = Math.PI / 2 - psi;
     this.yaw = ((yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     this.yawRate = -s.omegaFrd[2];

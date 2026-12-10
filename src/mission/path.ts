@@ -1,5 +1,6 @@
 import { bounds, pointInRing, roundTo } from './polygon';
 import type { Mission, Point } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 const SWATH_M = 8;
 const STEP_M = 2;
@@ -137,7 +138,7 @@ export function pointAtDistance(path: readonly Point[], distance: number): { x: 
     const a = path[i]!;
     const b = path[i + 1]!;
     const len = Math.hypot(b.x - a.x, b.y - a.y);
-    const yawRad = Math.atan2(b.y - a.y, b.x - a.x);
+    const yawRad = fdlibm.atan2(b.y - a.y, b.x - a.x);
     if (remaining <= len || i === path.length - 2) {
       const t = len < 1e-6 ? 0 : Math.min(1, remaining / Math.max(len, 1e-6));
       return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, yawRad };

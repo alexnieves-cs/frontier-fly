@@ -12,6 +12,7 @@ import { suggestedTargets } from '../sample';
 import type { Mission, NoFlyZone, Point } from '../types';
 import type { WorldFootprint, WorldProvider, WorldSnapshot } from '../world';
 import type { MissionBuilding, MissionForWorldOptions, MissionWorld, MissionWorldOptions, TargetWant } from './contracts';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** Lowest altitude above ground the mission allows. Clears undergrowth and the drone's own downwash. */
 export const MISSION_MIN_AGL_M = 3;
@@ -531,7 +532,7 @@ export function canopyFootprints(outdoor: OutdoorWorld): WorldFootprint[] {
     const bin = bins.get(key) ?? { points: [], top: 0, n: 0 };
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      bin.points.push({ x: tree.x + Math.cos(a) * tree.canopyRadius, y: tree.y + Math.sin(a) * tree.canopyRadius });
+      bin.points.push({ x: tree.x + fdlibm.cos(a) * tree.canopyRadius, y: tree.y + fdlibm.sin(a) * tree.canopyRadius });
     }
     bin.top = Math.max(bin.top, tree.canopyZ + tree.canopyRadius);
     bin.n += 1;

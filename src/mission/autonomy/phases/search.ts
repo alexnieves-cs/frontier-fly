@@ -33,6 +33,7 @@ import {
 } from './shared';
 import type { MissionCore } from './core';
 import type { Pilot } from './pilot';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * Outdoor re-view poses, tried in order: height above the contact's ground and horizontal radius,
@@ -207,7 +208,7 @@ export class SearchPhase {
     const climb = this.pilot.climbToCruise();
     if (climb.length && sar.replans === 0) this.c.log('action', `Takeoff. Climbing to ${fmt(this.c.agl, 0)} m AGL.`);
     const vel = this.c.vehicle.vel;
-    const heading = Math.hypot(vel[0], vel[1]) > 0.5 ? Math.atan2(vel[1], vel[0]) : this.c.vehicle.yaw;
+    const heading = Math.hypot(vel[0], vel[1]) > 0.5 ? fdlibm.atan2(vel[1], vel[0]) : this.c.vehicle.yaw;
     const decision = sar.plan([pos[0], pos[1]], heading);
     if (sar.replans === 1) this.c.log('action', 'Starting the probability search.');
     if (decision.kind === 'done') {
@@ -499,7 +500,7 @@ export class SearchPhase {
         if (!path) continue;
         for (const p of path.slice(0, -1)) wps.push({ pos: toWorld(grid, p) });
         const at = toWorld(grid, vp);
-        flown.push(Math.atan2(est[1] - vp[1], est[0] - vp[0]));
+        flown.push(fdlibm.atan2(est[1] - vp[1], est[0] - vp[0]));
         wps.push({
           pos: at,
           yaw: headingTo(at, toWorld(grid, est)),

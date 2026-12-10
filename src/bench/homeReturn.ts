@@ -22,6 +22,7 @@
 import { LIDAR_H } from '../shared/constants';
 import { HomeAnchor } from '../sim/homeAnchor';
 import type { SensorCommand, SensorFrame, SensorPlanner } from '../sim/sensorPlanner';
+import * as fdlibm from '../shared/fdlibm';
 
 export const HOME_RETURN = { speed: 0.9, reserve: 5, every: 10 } as const;
 
@@ -103,7 +104,7 @@ export class ReturnSupervisor {
         this.escape -= 1;
         const v = this.own.escapeSpeed;
         const hc = homer.act(f);
-        const [vx, vy] = homer.safeVelocity(f, Math.cos(this.escapeDir) * v, Math.sin(this.escapeDir) * v);
+        const [vx, vy] = homer.safeVelocity(f, fdlibm.cos(this.escapeDir) * v, fdlibm.sin(this.escapeDir) * v);
         this.mode = 'escape';
         return { vx, vy, vz: hc.vz, yawRate: 0, exploring: false };
       }
@@ -132,7 +133,7 @@ export class ReturnSupervisor {
   /** World heading of the open lidar beam (2 m or more) pointing most nearly home; the longest beam if none is open. */
   private openBeamHome(f: SensorFrame): number {
     const h = this.homer.homePoint(f);
-    const bearing = h ? Math.atan2(h[1] - f.pos[1], h[0] - f.pos[0]) : f.yaw;
+    const bearing = h ? fdlibm.atan2(h[1] - f.pos[1], h[0] - f.pos[0]) : f.yaw;
     let best = -Infinity;
     let dir = f.yaw;
     let far = -1;
@@ -145,7 +146,7 @@ export class ReturnSupervisor {
         farDir = a;
       }
       if (r < 2) continue;
-      const s = Math.cos(a - bearing) + 0.3 * Math.min(r, 4) / 4;
+      const s = fdlibm.cos(a - bearing) + 0.3 * Math.min(r, 4) / 4;
       if (s > best) {
         best = s;
         dir = a;

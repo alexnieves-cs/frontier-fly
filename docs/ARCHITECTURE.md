@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (352 files, 73,086 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (353 files, 74,497 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -110,17 +110,17 @@ flowchart LR
   bench -->|3| gen
   bench -->|8| loc
   bench -->|1| perception
-  bench -->|13| shared
+  bench -->|18| shared
   bench -->|28| sim
   bench -->|4| targets
   bench -->|4| team
-  crazyflie -->|3| shared
+  crazyflie -->|6| shared
   crazyflie -->|2| sim
   eval -->|5| gen
   eval -->|4| loc
   eval -->|51| mission
   eval -->|3| rl
-  eval -->|17| shared
+  eval -->|23| shared
   eval -->|19| sim
   eval -->|2| targets
   eval -->|2| train
@@ -132,35 +132,35 @@ flowchart LR
   film -->|3| targets
   film -->|4| ui
   film -->|6| viz
-  gen -->|19| shared
+  gen -->|21| shared
   landing -->|2| film
   landing -->|6| ui
-  loc -->|3| shared
+  loc -->|12| shared
   mission -->|4| gen
   mission -->|6| loc
   mission -->|12| perception
   mission -->|4| rl
-  mission -->|37| shared
+  mission -->|73| shared
   mission -->|23| sim
   mission -->|12| targets
   mission -->|1| team
   mission -->|52| world_outdoor
   perception -->|1| gen
-  perception -->|6| shared
+  perception -->|10| shared
   perception -->|1| sim
   perception -->|6| targets
   plans -->|2| gen
-  plans -->|4| shared
+  plans -->|5| shared
   plans -->|4| sim
   px4 -->|12| mission
-  px4 -->|5| shared
+  px4 -->|10| shared
   px4 -->|5| sim
   px4 -->|2| ui
   px4 -->|4| world_outdoor
   px4 -->|2| world_outdoor_viz
   rl -->|1| eval
   rl -->|2| gen
-  rl -->|22| shared
+  rl -->|29| shared
   rl -->|8| sim
   rl -->|1| workers
   shared -->|1| mission
@@ -170,22 +170,23 @@ flowchart LR
   sim -->|4| loc
   sim -->|1| mission
   sim -->|1| rl
-  sim -->|56| shared
-  swarm -->|2| shared
+  sim -->|80| shared
+  swarm -->|5| shared
   swarm -->|1| team
+  swarm -->|1| ui
   swarm -->|4| viz
   targets -->|2| gen
-  targets -->|6| shared
+  targets -->|10| shared
   team -->|1| eval
   team -->|3| gen
   team -->|1| mission
-  team -->|12| shared
+  team -->|13| shared
   team -->|9| sim
   train -->|3| bench
   train -->|6| eval
   train -->|1| gen
   train -->|11| rl
-  train -->|13| shared
+  train -->|17| shared
   train -->|28| sim
   train -->|3| workers
   ui_mission -->|29| mission
@@ -208,7 +209,7 @@ flowchart LR
   ui -->|2| world_outdoor_viz
   vision -->|7| mission
   vision -->|5| perception
-  vision -->|6| shared
+  vision -->|11| shared
   vision -->|1| sim
   vision -->|7| targets
   vision -->|3| world_outdoor
@@ -220,43 +221,43 @@ flowchart LR
   workers -->|14| rl
   workers -->|9| shared
   workers -->|7| sim
-  world_outdoor_viz -->|1| shared
+  world_outdoor_viz -->|3| shared
   world_outdoor_viz -->|4| sim
   world_outdoor_viz -->|3| ui
   world_outdoor_viz -->|4| viz
   world_outdoor_viz -->|8| world_outdoor
   world_outdoor -->|2| gen
-  world_outdoor -->|12| shared
+  world_outdoor -->|18| shared
 ```
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
 | `src/` | 1 | 7 | `ui` | — | — |
-| `src/bench` | 12 | 2,218 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
-| `src/crazyflie` | 4 | 752 | `shared`, `sim` | — | — |
-| `src/eval` | 18 | 3,006 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
+| `src/bench` | 12 | 2,223 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
+| `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
+| `src/eval` | 18 | 3,012 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `targets`, `ui`, `viz` | Three.js | — |
-| `src/gen` | 8 | 1,659 | `shared` | — | — |
-| `src/landing` | 4 | 994 | `film`, `ui` | — | — |
-| `src/loc` | 11 | 3,044 | `shared` | — | — |
-| `src/mission` | 65 | 16,260 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
-| `src/perception` | 8 | 865 | `gen`, `shared`, `sim`, `targets` | — | — |
-| `src/plans` | 5 | 925 | `gen`, `shared`, `sim` | — | — |
-| `src/px4` | 11 | 2,432 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
-| `src/rl` | 15 | 3,763 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
-| `src/shared` | 7 | 766 | `mission` | — | — |
-| `src/sim` | 39 | 8,509 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
-| `src/swarm` | 7 | 1,927 | `shared`, `team`, `viz` | Three.js | — |
-| `src/targets` | 10 | 1,321 | `gen`, `shared` | Three.js | — |
-| `src/team` | 6 | 1,198 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
-| `src/train` | 10 | 2,561 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 47 | 7,585 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
+| `src/gen` | 8 | 1,661 | `shared` | — | — |
+| `src/landing` | 4 | 995 | `film`, `ui` | — | — |
+| `src/loc` | 11 | 3,053 | `shared` | — | — |
+| `src/mission` | 65 | 16,296 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
+| `src/perception` | 8 | 869 | `gen`, `shared`, `sim`, `targets` | — | — |
+| `src/plans` | 5 | 926 | `gen`, `shared`, `sim` | — | — |
+| `src/px4` | 11 | 2,437 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
+| `src/rl` | 15 | 3,770 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
+| `src/shared` | 8 | 2,021 | `mission` | — | — |
+| `src/sim` | 39 | 8,533 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
+| `src/swarm` | 7 | 1,932 | `shared`, `team`, `ui`, `viz` | Three.js | — |
+| `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
+| `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
+| `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
+| `src/ui` | 47 | 7,611 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | 2,265 | `mission`, `rl`, `ui` | — | — |
-| `src/vision` | 9 | 1,874 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
+| `src/vision` | 9 | 1,879 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
 | `src/viz` | 19 | 3,191 | `gen`, `shared`, `sim`, `world/outdoor` | Three.js | — |
 | `src/workers` | 5 | 889 | `gen`, `rl`, `shared`, `sim` | TF.js | `src/workers/env.worker.ts`, `src/workers/learner.worker.ts` |
-| `src/world/outdoor` | 14 | 2,097 | `gen`, `shared` | Rapier | — |
-| `src/world/outdoor/viz` | 3 | 590 | `shared`, `sim`, `ui`, `viz`, `world/outdoor` | Three.js | — |
+| `src/world/outdoor` | 14 | 2,103 | `gen`, `shared` | Rapier | — |
+| `src/world/outdoor/viz` | 3 | 592 | `shared`, `sim`, `ui`, `viz`, `world/outdoor` | Three.js | — |
 
 ## Headless boundary
 

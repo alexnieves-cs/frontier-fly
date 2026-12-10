@@ -26,6 +26,7 @@ import type { BuildingSpec } from '../shared/types';
 import { flightMap } from '../gen/validate';
 import type { PhysicsWorld } from '../sim/world';
 import { voxelLayout } from '../shared/voxels';
+import * as fdlibm from '../shared/fdlibm';
 
 export const FOOTPRINT_RADII = [1.5, 3, 8] as const;
 /** The headline radius, meters. */
@@ -47,8 +48,8 @@ export const FOOTPRINT_META = {
 const RAY_COS = new Float64Array(FOOTPRINT_RAYS);
 const RAY_SIN = new Float64Array(FOOTPRINT_RAYS);
 for (let i = 0; i < FOOTPRINT_RAYS; i++) {
-  RAY_COS[i] = Math.cos((i / FOOTPRINT_RAYS) * Math.PI * 2);
-  RAY_SIN[i] = Math.sin((i / FOOTPRINT_RAYS) * Math.PI * 2);
+  RAY_COS[i] = fdlibm.cos((i / FOOTPRINT_RAYS) * Math.PI * 2);
+  RAY_SIN[i] = fdlibm.sin((i / FOOTPRINT_RAYS) * Math.PI * 2);
 }
 
 export class FootprintCoverage {

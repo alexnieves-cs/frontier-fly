@@ -39,6 +39,7 @@ import { DemoMap, isNight } from './map';
 import { CameraInset, loadVisionKit } from './camera';
 import { createVisionSource } from '../../vision/source';
 import { siteHeader } from '../siteNav';
+import { isUnsupportedBrowserError, showStartError } from '../startError';
 import { decodeCase, encodeCase, loadAtlasCase } from '../../eval/atlas/replay';
 import type { AtlasCase } from '../../eval/atlas/space';
 
@@ -192,6 +193,7 @@ class Demo {
       const message = error instanceof Error ? error.message : String(error);
       this.root.dataset.error = message;
       this.appendLog({ tSec: 0, tone: 'warn', message: `Could not start: ${message}` });
+      if (isUnsupportedBrowserError(error)) showStartError(this.el('event-log').firstElementChild!.lastElementChild as HTMLElement, error);
       console.error(error);
     }
   }

@@ -49,6 +49,7 @@ import {
   fmt,
 } from './shared';
 import { CRASH_SPEED } from '../../../shared/constants';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /** Indoor speed cap while backing off after a contact, m/s. */
 const RECOVER_SPEED = 0.6 * CRASH_SPEED;
@@ -340,7 +341,7 @@ export class MissionCore {
 
   stepGnss(): void {
     this.gnssRng ??= new RNG(this.world.seed >>> 0, 'gnss-rtk');
-    const a = Math.exp(-this.dt / GNSS_TAU_S);
+    const a = fdlibm.exp(-this.dt / GNSS_TAU_S);
     const b = Math.sqrt(1 - a * a);
     const sig = [GNSS_SIGMA_H_M, GNSS_SIGMA_H_M, GNSS_SIGMA_V_M];
     for (let i = 0; i < 3; i++) this.gnssNoise[i] = this.gnssNoise[i]! * a + sig[i]! * b * this.gnssRng.gaussian();

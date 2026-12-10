@@ -21,6 +21,7 @@ import { QUAD_PICKER_BRAKING } from '../sim/quadPilot';
 import type { SensorPlannerOptions } from '../sim/sensorPlanner';
 import { episodeSetup, type PickerEpisode } from './pickerJob';
 import type { JobFn } from './rolloutCore';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Observation values before the maps (stored as float32). */
 export const HEAD = OBS.localVisited;
@@ -130,7 +131,7 @@ function makeStudent(w: StudentWeights | null): InferPolicy | null {
 function worldCommand(a: ArrayLike<number>, yaw: number, speedH: number): [number, number] {
   const f = Math.max(-1, Math.min(1, a[0]!)) * speedH;
   const l = Math.max(-1, Math.min(1, a[1]!)) * speedH;
-  return [Math.cos(yaw) * f - Math.sin(yaw) * l, Math.sin(yaw) * f + Math.cos(yaw) * l];
+  return [fdlibm.cos(yaw) * f - fdlibm.sin(yaw) * l, fdlibm.sin(yaw) * f + fdlibm.cos(yaw) * l];
 }
 
 const quadDagger: JobFn = (_ctx, raw) => {
@@ -344,10 +345,10 @@ const quadRollout: JobFn = (_ctx, raw) => {
       for (let j = 0; j < ACT_DIM; j++) {
         const m = mv.mean[j]!;
         const ls = logStd[j]!;
-        const sd = Math.exp(ls);
-        a[j] = Math.max(-A_MAX, Math.min(A_MAX, Math.tanh(m + sd * rng.gaussian())));
-        const u = Math.atanh(a[j]!);
-        lp += gaussianLogp(u, m, sd, ls) - Math.log(1 - a[j]! * a[j]! + 1e-6);
+        const sd = fdlibm.exp(ls);
+        a[j] = Math.max(-A_MAX, Math.min(A_MAX, fdlibm.tanh(m + sd * rng.gaussian())));
+        const u = fdlibm.atanh(a[j]!);
+        lp += gaussianLogp(u, m, sd, ls) - fdlibm.log(1 - a[j]! * a[j]! + 1e-6);
       }
       const out = { logp: [lp], value: mv.value };
       if (expert) {

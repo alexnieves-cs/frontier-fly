@@ -1,6 +1,7 @@
 import { RNG } from '../shared/rng';
 import type { PersonState, TargetClass } from '../targets/types';
 import type { Paint } from './raster';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Surface paints for the camera. Mirrors the 3D view's materials (src/viz/three, src/targets/meshes.ts). */
 export interface Palette {
@@ -31,7 +32,7 @@ export interface Palette {
 export function paint(hex: string, grain = 0, gloss = 0, heat = 0): Paint {
   const n = parseInt(hex.slice(1), 16);
   // sRGB hex to linear, so lights add the way they do in the 3D view.
-  const lin = (c: number): number => Math.pow(c / 255, 2.2);
+  const lin = (c: number): number => fdlibm.pow(c / 255, 2.2);
   return { r: lin((n >> 16) & 255), g: lin((n >> 8) & 255), b: lin(n & 255), grain, heat, gloss };
 }
 
@@ -114,7 +115,7 @@ function hsv(h: number, s: number, v: number): Paint {
     const k = (n + h * 6) % 6;
     return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
   };
-  return { r: Math.pow(f(5), 2.2), g: Math.pow(f(3), 2.2), b: Math.pow(f(1), 2.2), grain: 0.05, gloss: 0, heat: 0.9 };
+  return { r: fdlibm.pow(f(5), 2.2), g: fdlibm.pow(f(3), 2.2), b: fdlibm.pow(f(1), 2.2), grain: 0.05, gloss: 0, heat: 0.9 };
 }
 
 /**

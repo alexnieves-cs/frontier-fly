@@ -1559,6 +1559,10 @@ guide = replaceBlock(guide, 'benchmarks', fromDocs(values.README_SUMMARY));
 guide = replaceBlock(guide, 'missions', fromDocs(values.README_MISSIONS));
 guide = replaceBlock(guide, 'limits', guideLimits(values, readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/plans-bench.json'), readJson('docs/storeys-study.json')));
 outputs['docs/GUIDE.md'] = guide;
+// The team brief quotes the README's three proof lines, so a brief handed to a team never shows an old number.
+const proof = readmeProof(board, readJson('docs/atlas.json'), readJson('docs/px4-team.json'));
+const proofFromDocs = fromDocs(proof).replaceAll('](#frontierbench-scoreboard)', '](../README.md#frontierbench-scoreboard)');
+outputs['docs/TEAM_BRIEF.md'] = replaceBlock(read('docs/TEAM_BRIEF.md'), 'proof', proofFromDocs);
 const storeys = readJson('docs/storeys-study.json');
 let multiFloor = read('docs/MULTI_FLOOR.md');
 multiFloor = replaceBlock(multiFloor, 'storeys', storeysTables(storeys));

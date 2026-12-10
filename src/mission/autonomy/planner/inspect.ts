@@ -4,6 +4,7 @@ import type { Opening } from '../../../world/outdoor/types';
 import type { MissionBuilding, V3 } from '../contracts';
 import { VIEW_HEIGHT } from './approach';
 import { type Airspace, buildingBox, dot, legBetween, operable, pointFree, sub } from './geometry';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * Envelope inspection. An orbit of viewpoints at standoff around the shell,
@@ -52,7 +53,7 @@ function faceViewpoints(building: MissionBuilding, physics: OutdoorPhysics, air:
         const pos: V3 = [x, y, z];
         if (!operable(air, x, y, 1) || !pointFree(physics, pos, 0.5)) continue;
         const [mx, my] = face.at(0.5, 0);
-        out.push({ pos, yaw: face.yaw, midYaw: Math.atan2(my - y, mx - x), angle: Math.atan2(y - box.cy, x - box.cx) });
+        out.push({ pos, yaw: face.yaw, midYaw: fdlibm.atan2(my - y, mx - x), angle: fdlibm.atan2(y - box.cy, x - box.cx) });
         break;
       }
     }
@@ -70,7 +71,7 @@ function roofViewpoints(building: MissionBuilding, physics: OutdoorPhysics): Vie
   ] as const) {
     const pos: V3 = [x, y, z];
     if (!pointFree(physics, pos, 0.5)) continue;
-    out.push({ pos, yaw: Math.atan2(box.cy - y, box.cx - x), midYaw: null, angle: 0 });
+    out.push({ pos, yaw: fdlibm.atan2(box.cy - y, box.cx - x), midYaw: null, angle: 0 });
   }
   return out;
 }
@@ -103,7 +104,7 @@ export function planInspection(
   split: InspectSplit | null = null,
 ): InspectStep[] {
   const box = buildingBox(building);
-  const startAngle = Math.atan2(start[1] - box.cy, start[0] - box.cx);
+  const startAngle = fdlibm.atan2(start[1] - box.cy, start[0] - box.cx);
   const tau = Math.PI * 2;
   let faces = faceViewpoints(building, physics, air).sort((a, b) => {
     const da = (((a.angle - startAngle) % tau) + tau) % tau;
@@ -112,7 +113,7 @@ export function planInspection(
   });
   // Split with teammates: a face viewpoint is this drone's when it is no farther round the building
   // from this drone's start than from any teammate's standoff. Ties go to both.
-  const others = split?.teammates.map((t) => Math.atan2(t[1] - box.cy, t[0] - box.cx)) ?? [];
+  const others = split?.teammates.map((t) => fdlibm.atan2(t[1] - box.cy, t[0] - box.cx)) ?? [];
   if (others.length) faces = faces.filter((f) => others.every((o) => arc(f.angle, startAngle) <= arc(f.angle, o) + 1e-6));
   const roof = others.length && !split!.lead ? [] : roofViewpoints(building, physics);
   const views = [...faces, ...roof];
@@ -150,7 +151,7 @@ export function planInspection(
 /** Openings of `building` the camera sees from this pose. */
 export function observeOpenings(pos: V3, yaw: number, building: MissionBuilding, physics: OutdoorPhysics): Opening[] {
   const cam = fpvCameraFromDrone(pos, yaw, CAMERA_ASPECT);
-  const tanY = Math.tan(cam.fovY / 2);
+  const tanY = fdlibm.tan(cam.fovY / 2);
   const tanX = tanY * cam.aspect;
   const seen: Opening[] = [];
   for (const opening of building.shell.openings) {

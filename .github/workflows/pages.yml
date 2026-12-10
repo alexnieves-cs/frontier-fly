@@ -85,6 +85,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Refresh the package lists first: on a runner image whose lists are stale, --with-deps cannot
+      # find Playwright's font packages and the job fails before any test runs.
+      - run: sudo apt-get update
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
 
@@ -119,5 +122,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: sudo apt-get update
       - run: npx playwright install --with-deps chromium
       - run: npm run check:pages -- "${{ needs.deploy.outputs.page_url }}"
