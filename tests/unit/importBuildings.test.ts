@@ -137,7 +137,7 @@ describe('plans that leave things out', () => {
   it('longitude and latitude are projected to metres', async () => {
     // The office, placed in Zurich: 1 m is about 1/78 600 degree of longitude there.
     const k = 1 / 111_195;
-    const deg = JSON.parse(only('wall', 'door', 'room'), (key, value) => (Array.isArray(value) && typeof value[0] === 'number' ? [8.54 + (value[0] * k) / Math.cos((47.37 * Math.PI) / 180), 47.37 + value[1] * k] : value));
+    const deg = JSON.parse(only('wall', 'door', 'room'), (_key, value) => (Array.isArray(value) && typeof value[0] === 'number' ? [8.54 + (value[0] * k) / Math.cos((47.37 * Math.PI) / 180), 47.37 + value[1] * k] : value));
     delete deg.units;
     const { plan, warnings } = await importBuilding(textFile('zurich.geojson', JSON.stringify(deg)));
     expect(warnings.join('\n')).toMatch(/longitude and latitude/);
@@ -170,7 +170,7 @@ describe('refusals a person can act on', () => {
 
   it('a plan in millimetres not marked as such is too wide, and the message says to check units', async () => {
     const office = readFileSync('public/buildings/office.geojson', 'utf8');
-    const mm = JSON.parse(office, (key, value) => (Array.isArray(value) && typeof value[0] === 'number' ? [value[0] * 1000, value[1] * 1000] : value));
+    const mm = JSON.parse(office, (_key, value) => (Array.isArray(value) && typeof value[0] === 'number' ? [value[0] * 1000, value[1] * 1000] : value));
     delete mm.units;
     await refused(textFile('mm.geojson', JSON.stringify(mm)), /check its units/);
     mm.units = 'mm';
