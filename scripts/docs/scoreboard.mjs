@@ -256,8 +256,11 @@ function replays(root) {
 // A typographic minus for the integrity track, the one score that can go below zero.
 const pct = (v) => `${(v * 100).toFixed(1)}%`.replace(/^-/, '−');
 
-/** The README's scoreboard block: the same cells as docs/scoreboard.json, best of each row in bold. */
-export function scoreboardMarkdown(board) {
+/**
+ * The full scoreboard as Markdown: the same cells as docs/scoreboard.json, best of each row in bold. It heads
+ * docs/LEADERBOARD.md (`inDocs`, links relative to docs/); the README shows the compact board below.
+ */
+export function scoreboardMarkdown(board, { inDocs = false } = {}) {
   const head = ['Track (test seeds)', ...board.pilots.map((p) => p.short)];
   const line = (cells) => `| ${cells.join(' | ')} |`;
   const rows = board.tracks.map((t) => {
@@ -282,6 +285,57 @@ export function scoreboardMarkdown(board) {
     line(head.map(() => '---')),
     ...rows,
     '',
-    `Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row. Columns are ordered by mean rank over every row but the legacy one, which is last and in italics.${notes} ${cite}. Intervals, crashes, the control runs and the commit of every cell are in [docs/scoreboard.json](docs/scoreboard.json) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md).`,
+    `Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row. Columns are ordered by mean rank over every row but the legacy one, which is last and in italics.${notes} ${cite}. ${inDocs ? 'Intervals, crashes, the control runs and the commit of every cell are in [scoreboard.json](scoreboard.json), and each track has its own table below.' : 'Intervals, crashes, the control runs and the commit of every cell are in [docs/scoreboard.json](docs/scoreboard.json) and [docs/LEADERBOARD.md](docs/LEADERBOARD.md).'}`,
+  ].join('\n');
+}
+
+/** Who leads how many ranked rows, most first, from the cells' `best` flags (the legacy row does not count). */
+export function scoreboardLeads(board) {
+  const ranked = board.tracks.filter((t) => !t.legacy);
+  const leads = board.pilots
+    .map((p) => ({ id: p.id, short: p.short, n: ranked.filter((t) => board.cells[t.id][p.id]?.best).length }))
+    .filter((w) => w.n > 0)
+    .sort((a, b) => b.n - a.n);
+  return { tracks: ranked.length, leads };
+}
+
+/** The strongest published method on a track: the best cell among the pilots that reimplement a paper. */
+export function bestPublished(board, trackId) {
+  return board.pilots
+    .filter((p) => p.cite && board.cells[trackId][p.id])
+    .map((p) => ({ pilot: p, cell: board.cells[trackId][p.id] }))
+    .sort((a, b) => b.cell.value - a.cell.value)[0];
+}
+
+/**
+ * The README's compact scoreboard: the ranked tracks against the learned explorer, the view-first planner, the
+ * strongest published method on that track and the random-walk floor. The full board is in docs/LEADERBOARD.md.
+ */
+export function scoreboardCompactMarkdown(board) {
+  const line = (cells) => `| ${cells.join(' | ')} |`;
+  const cell = (c, best) => (c ? (best ? `**${pct(c.value)}**` : pct(c.value)) : '—');
+  const rows = board.tracks
+    .filter((t) => !t.legacy)
+    .map((t) => {
+      const cells = board.cells[t.id];
+      const pub = bestPublished(board, t.id);
+      return line([
+        `**${t.label}**`,
+        cell(cells['learned-view'], cells['learned-view']?.best),
+        cell(cells['planner-view'], cells['planner-view']?.best),
+        pub ? `${cell(pub.cell, pub.cell.best)} (${pub.pilot.short})` : '—',
+        cell(cells['random-walk'], cells['random-walk']?.best),
+      ]);
+    });
+  const head = ['Track', 'Learned explorer (this repo)', 'View-first planner (this repo)', 'Best published method', 'Random walk'];
+  const { tracks, leads } = scoreboardLeads(board);
+  const others = leads.slice(1).filter((w) => !board.pilots.find((p) => p.id === w.id)?.house);
+  const lead = leads[0] ? `${leads[0].short} leads ${leads[0].n} of ${tracks} tracks${others.length ? `; ${others.map((w) => w.short).join(' and ')} ${others.length === 1 ? 'leads' : 'lead'} the rest` : ''}.` : '';
+  return [
+    line(head),
+    line(head.map(() => '---')),
+    ...rows,
+    '',
+    `${lead} Each cell is the track's mean score on its held-out test seeds, every pilot on the same flights; bold is the best of all ${board.pilots.length} pilots in the row. The best published method is the strongest of the five reimplemented papers on that track. The [full scoreboard](docs/LEADERBOARD.md#scoreboard), with every pilot, intervals, crashes and the seeds of each row, is in LEADERBOARD.md, and [docs/scoreboard.json](docs/scoreboard.json) has the commit behind every cell.`,
   ].join('\n');
 }

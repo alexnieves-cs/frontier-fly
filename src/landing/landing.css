@@ -8,15 +8,26 @@ body { background: var(--ff-bg); }
 .landing .site-header { position: sticky; top: 0; z-index: 20; background: rgba(5, 8, 11, 0.88); backdrop-filter: blur(8px); }
 .landing a { color: inherit; }
 
-/* FrontierBench scoreboard: the first thing on the page. Tracks down the side, pilots across the top. */
-.board { width: 100%; max-width: 1280px; margin: 0 auto; padding: 26px 32px 18px; }
-.board-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 380px); gap: 12px 28px; align-items: center; margin-bottom: 16px; }
+/* The first screen: what it is in one line, three numbers, the ways in, and the drone mid-search. */
+.top {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 460px); gap: 18px 36px; align-items: center;
+  width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px 32px 24px;
+}
+.top h1 { margin: 8px 0 0; max-width: 760px; font: 750 clamp(26px, 3.3vw, 40px)/1.15 var(--film-font); letter-spacing: -0.025em; text-wrap: balance; }
+.top .proof { margin-top: 16px; }
+.top .pitch { margin-top: 14px; }
+.top .actions { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, max-content)); }
+.top .btn.primary { grid-column: auto; }
+
+/* FrontierBench scoreboard: four pilots per track, the full board one click away. */
+.board { width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 32px 18px; border-top: 1px solid var(--film-line); scroll-margin-top: 64px; }
+.board-copy { margin-bottom: 14px; }
+.board-copy h2 { margin: 6px 0 6px; font: 750 clamp(22px, 2.6vw, 30px) var(--film-font); letter-spacing: -0.02em; }
 .board-shot { position: relative; display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--film-line); background: #05080b; text-decoration: none; }
 .board-shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .board-shot-cap { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(5, 8, 11, 0.8); font: 550 12px var(--film-font); color: var(--film-ink); }
 .board-shot:hover .board-shot-cap { color: var(--film-cyan); }
 .board-shot:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
-.board-head h1 { margin: 6px 0 6px; font: 750 clamp(26px, 3.4vw, 40px) var(--film-font); letter-spacing: -0.03em; }
 .board-pitch { margin: 0; max-width: 820px; font: 450 15.5px/1.55 var(--film-font); color: var(--ff-text-2); }
 .sb-scroll { overflow-x: auto; border: 1px solid var(--film-line); border-radius: 12px; background: var(--film-panel); }
 .sb-scroll:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
@@ -49,8 +60,8 @@ body { background: var(--ff-bg); }
 .sb-cards { display: none; list-style: none; margin: 0; padding: 0; }
 .sbc-card { padding: 12px 12px 10px; border: 1px solid var(--film-line); border-radius: 12px; background: var(--film-panel); }
 .sbc-card + .sbc-card { margin-top: 10px; }
-.sbc-card h2 { margin: 0; }
-.landing .sbc-card h2 a { color: var(--film-ink); text-decoration: none; font: 650 15px var(--film-font); }
+.sbc-card h3 { margin: 0; }
+.landing .sbc-card h3 a { color: var(--film-ink); text-decoration: none; font: 650 15px var(--film-font); }
 .sbc-card .sb-what { margin: 2px 0 0; }
 .sbc-divider { margin: 0 0 6px; font: 650 11px var(--film-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--film-muted); }
 .sbc-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -60,7 +71,18 @@ body { background: var(--ff-bg); }
 .sbc-row .sb-num { font-size: 13px; text-align: right; }
 .sbc-row .sb-crash { grid-column: 1 / -1; margin-top: -3px; }
 .sbc-row.sb-best { box-shadow: none; }
-.sb-legacy .sbc-row .sb-num, .sbc-card.sb-legacy h2 a { color: var(--film-muted); }
+.sb-legacy .sbc-row .sb-num, .sbc-card.sb-legacy h3 a { color: var(--film-muted); }
+/* The compact board's best published method names its paper under the score. */
+.sb-who { display: block; margin-top: 2px; font: 450 11px var(--film-font); color: var(--film-muted); }
+.sb-compact .sb-pilot { min-width: 120px; }
+.sb-full { margin-top: 12px; }
+.sb-full > summary {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--film-line); background: #0d1820; color: var(--film-ink); font: 600 13.5px var(--film-font);
+}
+.sb-full > summary:hover { background: #132430; }
+.sb-full > summary:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
+.sb-full[open] > summary { margin-bottom: 10px; }
 .board-foot { display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; margin: 10px 0 0; font: 450 12.5px/1.5 var(--film-font); color: var(--film-muted); }
 .landing .board-foot a { color: var(--film-cyan); font-weight: 600; display: inline-block; padding: 6px 0; }
 .board-foot a:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
@@ -139,18 +161,10 @@ body { background: var(--ff-bg); }
 .hero-live:hover { background: #132430; }
 .hero-live:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
 
-/* Intro band: name, pitch, and the ways in. */
-.intro {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 40px; align-items: center;
-  width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 32px 26px;
-}
 .kicker { margin: 0; font: 650 12px var(--film-font); letter-spacing: 0.2em; color: var(--film-cyan); }
-.intro h1, .intro .intro-title { margin: 4px 0 6px; font: 750 clamp(30px, 4vw, 44px) var(--film-font); letter-spacing: -0.03em; }
 .pitch { margin: 0; max-width: 720px; font: 450 16px/1.55 var(--film-font); color: var(--ff-text-2); }
 .proof { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 12px 0 0; padding: 0; list-style: none; font: 500 14px var(--film-font); color: var(--film-muted); }
 .proof strong { font: 650 18px var(--film-mono); font-variant-numeric: tabular-nums; color: var(--film-green); margin-right: 4px; }
-.method { margin: 10px 0 0; max-width: 720px; font: 450 13.5px/1.5 var(--film-font); color: var(--film-muted); }
-.method a { color: var(--film-cyan); }
 
 .actions { display: grid; grid-template-columns: repeat(3, minmax(150px, auto)); gap: 8px; }
 .btn {
@@ -165,10 +179,7 @@ button.btn { cursor: pointer; }
 .btn.primary { grid-column: 1 / -1; background: var(--film-cyan); border-color: var(--film-cyan); }
 .landing a.btn.primary { color: #041016; }
 .btn.primary:hover { background: #8beaff; }
-.more-links { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; margin-top: 2px; }
-.landing .more-links a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 8px; border-radius: 8px; color: var(--film-muted); font: 550 13.5px var(--film-font); text-decoration: none; }
-.landing .more-links a:hover { color: var(--film-ink); text-decoration: underline; }
-.more-links a:focus-visible, .results-foot a:focus-visible, .method a:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
+.results-foot a:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
 
 /* Results strip. */
 .results {
@@ -228,10 +239,9 @@ button.btn { cursor: pointer; }
 .landing-main { display: flex; flex-direction: column; flex: 1 0 auto; }
 
 @media (max-width: 1000px) {
-  .board-head { grid-template-columns: minmax(0, 1fr); }
-  .board-shot { max-width: 560px; }
-  .intro { grid-template-columns: minmax(0, 1fr); }
-  .actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .top { grid-template-columns: minmax(0, 1fr); }
+  /* One column: the drone comes first, so a phone's first screen shows it above the line that names it. */
+  .top .board-shot { order: -1; max-width: 560px; }
   .results-body { grid-template-columns: minmax(0, 1fr); }
   .about { grid-template-columns: minmax(0, 1fr); }
 }
@@ -240,7 +250,8 @@ button.btn { cursor: pointer; }
   .landing { --hero-h: 56.25vw; }
   .pitch { font-size: 15.5px; }
   .proof { flex-direction: column; gap: 4px; }
-  .intro, .results, .about, .board, .replay { padding: 18px 16px 20px; }
+  .top, .results, .about, .board, .replay { padding: 18px 16px 20px; }
+  .top .actions { grid-template-columns: minmax(0, 1fr); }
   /* Eight pilot columns do not fit a phone: the same cells as one card per track instead. */
   .sb-scroll { display: none; }
   .sb-cards { display: block; }
@@ -249,7 +260,6 @@ button.btn { cursor: pointer; }
   .skills { grid-template-columns: minmax(0, 1fr); }
   .actions { grid-template-columns: minmax(0, 1fr); }
   .btn { white-space: normal; text-align: center; }
-  .more-links { justify-content: flex-start; }
   .bar { grid-template-columns: minmax(0, 1fr) 52px; row-gap: 4px; }
   .bar-name { grid-column: 1 / -1; }
   .tiles { flex-direction: column; }

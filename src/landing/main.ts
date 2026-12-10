@@ -7,9 +7,13 @@ import { isWebglError } from '../ui/startError';
 import { atlasRates } from '../ui/tour/claims';
 import { pct, results, type PilotResult } from './results';
 import { mountBenchReplay } from './benchReplay';
-import { scoreboard, scoreboardTable, type ReplayEntry } from './scoreboard';
+import { px4Swarm } from '../../docs/headline.json';
+import { compactScoreboard, scoreboard, scoreboardLeads, type ReplayEntry } from './scoreboard';
 
 const HERO_SCENARIO = 'cabin-day';
+
+/** The project in one line: the README, the GitHub description, the social card and this page all lead with it. */
+export const IDENTITY = 'A search-and-rescue drone autopilot that runs in your browser, measured against five published methods on held-out tests.';
 
 const contacts = (n: number): string => (n === 0 ? 'no wall contacts' : `${n.toFixed(1)} wall contacts per flight`);
 /** "3 of 30 flights crashed · 0.4 wall contacts per flight", or just the contacts before the crash rule. */
@@ -34,16 +38,12 @@ function markup(): string {
     .join('');
   const replay = scoreboard.replays[0];
   // Who leads how many rows, from the cells themselves, so the pitch cannot overstate the house pilot.
-  // The legacy row is shown but not counted.
-  const ranked = scoreboard.tracks.filter((t) => !t.legacy);
-  const wins = scoreboard.pilots
-    .map((p) => ({ p, n: ranked.filter((t) => scoreboard.cells[t.id]?.[p.id]?.best).length }))
-    .filter((w) => w.n > 0)
-    .sort((a, b) => b.n - a.n);
-  const others = wins.slice(1).map((w) => w.p.short);
-  const leadLine = wins[0]
-    ? `${wins[0].p.short} leads ${wins[0].n} of ${ranked.length} tracks today${others.length ? `; ${others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others.at(-1)}`} ${others.length === 1 && wins[1]!.n === 1 ? 'leads' : 'lead'} the rest` : ''}. Beat it.`
+  const { tracks: ranked, leads } = scoreboardLeads();
+  const others = leads.slice(1).map((w) => w.pilot.short);
+  const leadLine = leads[0]
+    ? `${leads[0].pilot.short} leads ${leads[0].n} of ${ranked} tracks today${others.length ? `; ${others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others.at(-1)}`} ${others.length === 1 && leads[1]!.n === 1 ? 'leads' : 'lead'} the rest` : ''}.`
     : '';
+  const learnedLeads = leads.find((w) => w.pilot.id === 'learned-view')?.n ?? 0;
   const tabs =
     scoreboard.replays.length > 1
       ? `<div class="replay-tabs" role="tablist" aria-label="Recorded flights">${scoreboard.replays
@@ -54,26 +54,46 @@ function markup(): string {
   <div class="landing">
     ${siteHeader('home', { heading: false })}
     <main class="landing-main">
-    <section class="board" id="scoreboard" aria-labelledby="board-title">
-      <div class="board-head">
-        <div class="board-copy">
-          <p class="kicker">FRONTIERBENCH · AN OPEN BENCHMARK, IN SIMULATION</p>
-          <h1 id="board-title">Can your planner search a building better?</h1>
-          <p class="board-pitch">
-            Eight exploration planners for indoor search drones fly the same seeded buildings. Each track scores what a search
-            needs: how much of the building the camera saw, whether the drone came home, held a lost person in view, or knew
-            its position had gone bad. Every cell is read from the bench's result files; none is typed by hand. ${leadLine}
-          </p>
-        </div>
-        <a class="board-shot" href="./film.html">
-          <img src="./hero/poster.webp" width="960" height="540" alt="The search drone flying through a cabin in the simulator, its lidar map drawn over the rooms it has searched" decoding="async" fetchpriority="high" />
-          <span class="board-shot-cap">The drone, mid-search · watch the mission</span>
-        </a>
+    <section class="top" aria-labelledby="top-title">
+      <div class="top-copy">
+        <p class="kicker">FRONTIER-FLY · BY ${AUTHOR.name.toUpperCase()}</p>
+        <h1 id="top-title">${IDENTITY}</h1>
+        <ul class="proof" aria-label="Headline results">
+          ${learnedLeads ? `<li><strong>${learnedLeads} of ${ranked}</strong> benchmark tracks led by its learned explorer</li>` : ''}
+          <li><strong>${(falseClear.p * 100).toFixed(2)}%</strong> of flights call a building clear with someone inside</li>
+          ${px4Swarm ? `<li><strong>${pct(px4Swarm.coverage)}</strong> of unseen buildings searched by ${['', 'one', 'two', 'three', 'four'][px4Swarm.drones] ?? px4Swarm.drones} PX4-flown drones, ${px4Swarm.crashes === 0 ? 'no crashes' : `${px4Swarm.crashes} crashes`}</li>` : ''}
+        </ul>
+        <p class="pitch">
+          It sweeps the woods, finds the building, flies in through an opening it fits and searches room by room on its own
+          lidar and camera, without the floor plan. Physics, sensors, learning and the 3D replay all run in this tab, with no server.
+        </p>
+        <nav class="actions" aria-label="Start here">
+          <a class="btn primary" href="./film.html">Watch a full mission</a>
+          <a class="btn" href="./race.html">Try it: race the pilots</a>
+          <button type="button" class="btn tour-start" id="tour-start">Take the 90-second tour</button>
+          <a class="btn" href="${REPO}" rel="noopener">Source on GitHub</a>
+        </nav>
       </div>
-      ${scoreboardTable(REPO)}
+      <a class="board-shot" href="./film.html">
+        <img src="./hero/poster.webp" width="960" height="540" alt="The search drone flying through a cabin in the simulator, its lidar map drawn over the rooms it has searched" decoding="async" fetchpriority="high" />
+        <span class="board-shot-cap">The drone, mid-search · watch the mission</span>
+      </a>
+    </section>
+
+    <section class="board" id="scoreboard" aria-labelledby="board-title">
+      <div class="board-copy">
+        <p class="kicker">FRONTIERBENCH · THE PROOF, ON HELD-OUT TESTS</p>
+        <h2 id="board-title">Can your planner search a building better?</h2>
+        <p class="board-pitch">
+          Every pilot flies the same seeded buildings it has never seen. Each track scores what a search needs: how much the
+          camera saw, whether the drone came home, held a lost person in view, or knew its position had gone bad. Every cell is
+          read from the bench's result files; none is typed by hand. ${leadLine} Beat it.
+        </p>
+      </div>
+      ${compactScoreboard(REPO)}
       <p class="board-foot">
-        Hover or focus a cell for its 95% interval, crashes, control run and commit. Higher is better; the best in each row is highlighted.
-        <a href="${REPO}/blob/main/docs/LEADERBOARD.md" rel="noopener">Full leaderboard</a>
+        Hover or focus a cell for its 95% interval, crashes and commit. Higher is better; the best of all ${scoreboard.pilots.length} pilots in each row is highlighted.
+        <a href="${REPO}/blob/main/docs/LEADERBOARD.md#scoreboard" rel="noopener">Full leaderboard</a>
         <a href="${REPO}/blob/main/docs/LEADERBOARD.md#submit-an-entry" rel="noopener">Submit a pilot</a>
       </p>
     </section>
@@ -104,43 +124,6 @@ function markup(): string {
         <span class="badge-dot" aria-hidden="true"></span><span id="poster-status">Recorded flight · starting the live sim…</span>
       </p>
       <button type="button" class="hero-live" id="hero-live" hidden>Fly it live in this tab (about 7 MB)</button>
-    </section>
-
-    <section class="intro">
-      <div class="intro-copy">
-        <p class="kicker">THE SIMULATOR BEHIND IT · RUNS IN YOUR TAB</p>
-        <h2 class="intro-title">frontier-fly</h2>
-        <p class="pitch">
-          A rescue drone that sweeps the woods, finds the building, flies in through an opening it fits, and searches
-          room by room, in buildings it has never seen, on its own sensors and without the floor plan. The physics,
-          the sensors, the autopilot and the 3D replay above all run in this tab. No server.
-        </p>
-        <ul class="proof" aria-label="Headline results">
-          ${r.missions ? `<li><strong>${pct(r.missions.expectedOutcome)}</strong> of ${r.missions.flights} quadrotor missions end the right way</li>` : ''}
-          <li><strong>${(falseClear.p * 100).toFixed(2)}%</strong> of flights call a building clear with someone inside</li>
-          <li><strong>${pct(r.pilots[0]!.value)}</strong> of ${r.seeds} unseen hard buildings searched by the learned policy</li>
-        </ul>
-        <p class="method">
-          Indoors a planner maps from the drone's own lidar and takes over whenever the learned policy stalls, and a
-          failure atlas hunts for the flights where the mission is wrong. A small network, learned by imitation and fine-tuned with PPO, covers more than the planner on a
-          simple airframe behind a lidar guard${r.quad ? `, and loses to it on quadrotor dynamics (${pct(r.quad.policy.coverage)} against ${pct(r.quad.planner.coverage)})` : ''}.
-          <a href="#results-title">See the numbers</a>.
-        </p>
-      </div>
-      <nav class="actions" aria-label="Start here">
-        <a class="btn primary" href="./film.html">Watch the full mission</a>
-        <button type="button" class="btn tour-start" id="tour-start">Take the 90-second tour</button>
-        <a class="btn" href="./race.html">Race the pilots live</a>
-        <a class="btn" href="./team.html">Send in a drone team</a>
-        <a class="btn" href="./sim.html">Fly it yourself</a>
-        <span class="more-links">
-          <a href="./demo.html">Run a rescue mission</a>
-          <a href="./mission.html">Plan a mission</a>
-          <a href="./sim.html?train=1&amp;quality=low">Train it in your tab</a>
-          <a href="./outdoor.html">Fly the outdoor site</a>
-          <a href="${REPO}" rel="noopener">GitHub</a>
-        </span>
-      </nav>
     </section>
 
     <section class="results" data-tour="results" aria-labelledby="results-title">

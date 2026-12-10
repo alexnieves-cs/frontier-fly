@@ -19,10 +19,10 @@ function img(path, crop) {
 }
 // The sim page screenshots include the side rails. VIEW is the 3D viewport as a fraction of the page.
 const VIEW = { x: 0.194, y: 0.058, w: 0.556, h: 0.594 };
-const FULL = { x: 0, y: 0, w: 1, h: 1 };
 const shots = {
-  main: img(process.env.SOCIAL_MAIN ?? 'docs/media/night.png', VIEW),
-  top: img(process.env.SOCIAL_TOP ?? 'docs/media/outdoor-chase.png', FULL),
+  // The homepage hero's first frame: the drone mid-search inside the cabin, with its lidar map.
+  main: img(process.env.SOCIAL_MAIN ?? 'public/hero/poster.webp', { x: 0.2, y: 0, w: 0.6, h: 1 }),
+  top: img(process.env.SOCIAL_TOP ?? 'docs/media/outdoor-chase.png', { x: 0, y: 0.06, w: 1, h: 0.94 }),
   bottom: img(process.env.SOCIAL_BOTTOM ?? 'docs/media/targets-fpv.png', VIEW),
 };
 const tile = (src, cls = '') => `<img class="tile ${cls}" src="${src}">`;
@@ -44,12 +44,12 @@ const html = `<!doctype html>
   .main { grid-row: 1 / span 2; }
 </style></head><body><div class="wrap">
   <div class="text">
-    <div class="kicker">Browser drone autopilot</div>
+    <div class="kicker">By Alex Nieves</div>
     <h1>frontier-fly</h1>
-    <p>A drone that learns to search buildings by itself, from the woods to the last room, entirely in your browser.</p>
+    <p>A search-and-rescue drone autopilot that runs in your browser, measured against five published methods on held-out tests.</p>
     <div class="chips">
-      <span class="chip">PPO in TF.js</span><span class="chip">Rapier physics</span>
-      <span class="chip">Three.js / WebGPU</span><span class="chip">Lidar + IMU</span><span class="chip">Night flight</span>
+      <span class="chip">Learned explorer (PPO)</span><span class="chip">PX4 SITL</span>
+      <span class="chip">Lidar + camera</span><span class="chip">Three.js</span><span class="chip">Open benchmark</span>
     </div>
   </div>
   <div class="shots">
