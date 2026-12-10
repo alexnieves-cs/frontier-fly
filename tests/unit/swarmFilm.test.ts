@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CONTACT_M, readBody, Track, type SwarmBundle } from '../../src/swarm/film';
+import { CONTACT_M, packFrames, readBody, Track, unpackFrames, unpackSwarm, type SwarmBundle, type SwarmFile } from '../../src/swarm/film';
 
 const PER = 18;
 
@@ -65,12 +65,53 @@ describe('swarm film', () => {
     expect(track.t80).toBeCloseTo(3.2, 5);
   });
 
+  it('ships every film packed, and packing gives back the same doubles', () => {
+    const dir = join(__dirname, '../../public/swarm');
+    for (const f of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+      const file = JSON.parse(readFileSync(join(dir, f), 'utf8')) as SwarmFile;
+      expect(file.schema, f).toBe(2);
+      expect('frames' in file, f).toBe(false);
+      const { frames } = unpackSwarm(file);
+      expect(frames.length, f).toBeGreaterThan(100);
+      const again = unpackFrames(packFrames(frames));
+      for (let i = 0; i < frames.length; i++) for (let c = 0; c < frames[i]!.length; c++) expect(Object.is(again[i]![c], frames[i]![c])).toBe(true);
+    }
+  });
+
+  it('packs rows into columns of thousandth steps and back, exactly', () => {
+    const rows = [
+      [0, 1.25, -0.001, 13.618],
+      [0.1, 1.249, 0, 13.617],
+      [0.2, 1.3, 0.002, -2.5],
+    ];
+    const cols = packFrames(rows);
+    expect(cols).toEqual([
+      [0, 100, 100],
+      [1250, -1, 51],
+      [-1, 1, 2],
+      [13618, -1, -16117],
+    ]);
+    const back = unpackFrames(cols);
+    for (let i = 0; i < rows.length; i++) for (let c = 0; c < 4; c++) expect(Object.is(back[i]![c], rows[i]![c]), `${i},${c}`).toBe(true);
+    expect(unpackFrames([])).toEqual([]);
+    expect(() => packFrames([[0.0005]])).toThrow('not a whole number of thousandths');
+    expect(() => packFrames([[1, 2], [3]])).toThrow('frame 1 has 1 values');
+    expect(() => unpackFrames([[1, 2], [3]])).toThrow('column 1 has 1 frames');
+  });
+
+  it('still reads schema 1 files with plain frame rows', () => {
+    const plain = { ...bundle(0.5), spec: { ...bundle(0.5).spec, floors: bundle(0.5).spec.floors.map((fl) => ({ ...fl, cells: Array.from(fl.cells) as unknown as Uint8Array })) } };
+    const b = unpackSwarm(plain as SwarmFile);
+    expect(b.frames).toBe(plain.frames);
+    expect(b.spec.floors[0]!.cells).toBeInstanceOf(Uint8Array);
+  });
+
   it('agrees with the study on which shipped films had a close pass', () => {
     const dir = join(__dirname, '../../public/swarm');
     const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) {
-      const b = JSON.parse(readFileSync(join(dir, f), 'utf8')) as SwarmBundle;
+      const b = unpackSwarm(JSON.parse(readFileSync(join(dir, f), 'utf8')) as SwarmFile);
       const passes = new Track(b).events.filter((e) => e.warn).length;
       // The film keeps every other 50 ms step, so a pass of one step can fall between frames;
       // a pass the film shows must still be one the study counted.

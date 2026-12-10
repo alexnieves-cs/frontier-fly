@@ -129,6 +129,32 @@ jobs:
       # Serve dist/ with no COOP/COEP headers, as GitHub Pages does, and load every page.
       - run: npm run check:pages
 
+  # Speed budgets (scripts/perf/): every page's initial code, bytes and time to ready over a
+  # throttled 10 Mbit/s link against tests/perf/budgets/<page>.json, and the simulator's steps per
+  # second against tests/perf/budgets/throughput.json. Tolerances are in the scripts; the tables go
+  # on the run page.
+  budgets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run perf:throughput
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install-deps chromium
+      - if: steps.playwright.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - run: npm run build
+      - run: npm run perf:budgets
+
   # FrontierBench entries: re-score every submitted pilot from its code (scripts/bench/verify.ts).
   # Runs for fork pull requests too: it needs no secrets, and the token here is read-only.
   bench-verify:

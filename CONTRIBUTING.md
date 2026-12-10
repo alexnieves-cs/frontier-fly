@@ -37,6 +37,19 @@ npm run check:pages   # loads every built page without COOP/COEP headers, like G
 
 `npm run test:coverage` is the unit suite with line counts, and CI fails it under the floor in `vitest.config.ts` (lines 77%, and a higher floor for each core library folder). Page and 3D scene code counts too: a test file that starts with `// @vitest-environment happy-dom` runs a page in a DOM with the helpers in `tests/helpers/fakeDom.ts`, which open a blank page that serves `public/`, hand out animation frames one at a time, and stand in for the canvas context and the WebGL renderer. `tests/unit/missionPage.test.ts` is the one to copy: it draws on the map with pointer events, saves a link and flies the plan. A new page comes with a test like it.
 
+### Speed budgets
+
+CI's `budgets` job fails when a page gets heavier or slower to load, or the simulator gets slower. Run it yourself after `npm run build`:
+
+```bash
+npm run perf:budgets      # every page in dist/ against tests/perf/budgets/<page>.json
+npm run perf:throughput   # simulator steps/s against tests/perf/budgets/throughput.json
+```
+
+Each page has a budget file with three numbers: the gzipped JavaScript and CSS its HTML loads up front, the bytes on the wire until it is ready (`#app[data-ready="1"]`) over a throttled 10 Mbit/s, 40 ms link, and how long that took. Bytes may grow 5% over the budget; time may grow 50% plus 3 s, because 3D pages compile shaders on software WebGL and CI machines vary. The throughput gate times three single-thread workloads (kinematic step, lidar heuristic, rigid-body quad) and divides each by a fixed JavaScript loop timed alongside it, so a slower CI machine does not fail it; a workload fails when that ratio drops more than 25% below the baseline. `BUDGET_DEBUG=1 npm run perf:budgets -- --pages swarm.html` lists every response with its size and time.
+
+If a page or the simulator is meant to get heavier or slower, rewrite the baseline with `--update` on either script and say why in the pull request; the diff shows the old and new numbers.
+
 If your change affects the policy, the simulator's speed, or what a page renders, refresh the measured numbers and commit the outputs:
 
 ```bash
