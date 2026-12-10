@@ -38,3 +38,35 @@ gh attestation verify frontier-fly-cli-1.5.0.tar.gz -R alexnieves-cs/frontier-fl
 gh attestation verify oci://ghcr.io/alexnieves-cs/frontier-fly:latest -R alexnieves-cs/frontier-fly
 gh attestation verify frontierfly-1.5.0-py3-none-any.whl -R alexnieves-cs/frontier-fly
 ```
+
+## Page hardening
+
+Every page carries a Content Security Policy, written by the build as the first tag in its `<head>` (GitHub
+Pages cannot send headers). The policy lives in [scripts/security/csp.mjs](scripts/security/csp.mjs), with a
+reason beside each directive:
+
+- Scripts, workers, styles, fonts, images and data come from the site itself; nothing loads from another origin.
+- Inline scripts run only by their sha256 hash (the build adds one for each); there is no `'unsafe-inline'` or `'unsafe-eval'` for scripts. `'wasm-unsafe-eval'` lets Rapier's physics WebAssembly compile, and does not allow `eval()`.
+- Plugins, frames, form posts and `<base>` changes are blocked.
+- Network connections go to the site, plus a WebSocket bridge on this machine (`ws://127.0.0.1` or `ws://localhost`) for the PX4 page.
+
+`npm run check:pages` loads every built page (and, after a deploy, the live site) and fails on a page without
+the policy or on any violation the browser reports, in the page or its workers.
+
+## Outside input
+
+Everything a visitor or a file can hand the code is checked before it reaches the simulator, and each reader is
+fuzzed: `tests/fuzz/` runs property tests with [fast-check](https://fast-check.dev) on a fixed seed and budget
+inside `npm test`, so CI replays the same cases on every run.
+
+| Input | Reader | What the fuzzer holds it to |
+| --- | --- | --- |
+| Share links (`?seed=`, `?tod=`, `?stage=`, `?drones=`, `?speed=`, `?ws=` and the rest) | `src/shared/urlParams.ts`, each page's reader | always a usable value: seeds are whole numbers from 1 to 2^32 - 1, counts and times stay in range, no NaN or Infinity; the PX4 bridge address is only ever on this machine; every link the site writes opens unchanged |
+| Mission links (`mission.html#m=...`) | `decodeMissionHash` | a mission that validates, or a list of issues; never a throw |
+| QGroundControl `.plan` files | `importQgcPlan` | a mission that validates, or a reason for refusing it |
+| Policy checkpoints (JSON or binary) | `parseCheckpoint` | an "invalid checkpoint" error naming the problem, or a network whose arrays fit its declared shape and whose actions are finite |
+| Floor plans and multi-storey homes | `parsePlanSet`, `parseHomeSet` (`src/plans/validate.ts`) | refused with the record and field at fault, or converted to a building on a bounded grid (plans up to 200 m across) |
+| CLI options | `scripts/cli/args.ts` | parsed, or a usage error (exit code 2) |
+
+To hunt longer than CI does: `FUZZ_RUNS=20000 npm run test:fuzz` (or pick a stream with `FUZZ_SEED`). A failure
+prints the seed and path that replay it.

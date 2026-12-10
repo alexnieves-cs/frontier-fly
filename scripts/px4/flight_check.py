@@ -406,6 +406,8 @@ def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict
         flightSec=round(flight["endAt"] - t0, 1),
         armedAtBootSec=round(t0, 3),
         armAttempts=flight.get("armAttempts"),
+        # False when PX4 never armed: the run says nothing about the plan (run-check.sh flies it again).
+        everArmed=bool(flight.get("everArmed")),
         navItems=len(nav_seqs),
         planned=[[round(x, 2), round(y, 2)] for x, y in planned],
         fence=dict(inclusion=[[[round(x, 2), round(y, 2)] for x, y in p] for p in incl],
@@ -471,6 +473,7 @@ def main() -> int:
             if was_armed and not armed:
                 break
             time.sleep(0.2)
+        flight["everArmed"] = was_armed
         time.sleep(1.0 / max(args.speed, 0.1))
         flight["endAt"] = link.boot_s()
         result = evaluate(plan, items, link, home, flight)

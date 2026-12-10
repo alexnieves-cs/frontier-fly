@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { COOP_COEP_HEADERS } from './coopHeaders';
 import { noticesText } from './scripts/security/notices.mjs';
+import { withCsp } from './scripts/security/csp.mjs';
 import { runtimeClosure, spdxJson } from './scripts/security/sbom.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -18,6 +19,18 @@ function crossOriginIsolation(): Plugin {
     name: 'coi-serviceworker',
     apply: 'build',
     transformIndexHtml: () => [{ tag: 'script', attrs: { src: './coi-serviceworker.js' }, injectTo: 'head-prepend' }],
+  };
+}
+
+/**
+ * Every built page carries the site's Content Security Policy (scripts/security/csp.mjs) as the first tag in
+ * its <head>, with a hash for each inline script it keeps. Build only: the dev server injects its own client.
+ */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: (html) => withCsp(html) },
   };
 }
 
@@ -52,7 +65,7 @@ function softwareBillOfMaterials(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [crossOriginIsolation(), thirdPartyLicenses(), softwareBillOfMaterials()],
+  plugins: [crossOriginIsolation(), contentSecurityPolicy(), thirdPartyLicenses(), softwareBillOfMaterials()],
   server: {
     host: '127.0.0.1',
     port: 3000,

@@ -1,5 +1,6 @@
 import type { CameraMode, QualityPreset, SensorMode } from '../shared/types';
 import { readRendererChoice, type QualityChoice, type RendererChoice } from '../viz/quality';
+import { readIntIn, readNumberIn, readSeed } from '../shared/urlParams';
 
 export interface LaunchParams {
   seed: number;
@@ -37,7 +38,7 @@ export function readLaunchParams(search = window.location.search): LaunchParams 
       : null;
   const cameraRaw = q.get('camera');
   let camera: CameraMode = cameraRaw === 'fpv' || cameraRaw === 'overview' || cameraRaw === 'chase' ? cameraRaw : 'chase';
-  let tod = Number(q.get('tod') ?? '13');
+  let tod = readNumberIn(q.get('tod'), 0, 24, 13);
   let flashlight = q.get('flash') === '1';
   let lights = q.get('lights') !== '0';
   if (shot === 'day') {
@@ -70,7 +71,7 @@ export function readLaunchParams(search = window.location.search): LaunchParams 
     lights = false;
   }
   const stageRaw = q.get('stage');
-  const stage = stageRaw == null || stageRaw === 'auto' ? 'auto' : Math.max(0, Math.min(5, Number(stageRaw) || 0));
+  const stage = stageRaw == null || stageRaw === 'auto' ? 'auto' : readIntIn(stageRaw, 0, 5, 0);
   // No `?quality=`: the page picks (low on software or slow GL, else high). Stills (`?shot=`) keep the full look.
   const qualityRaw = q.get('quality');
   const qualityChoice: QualityChoice = qualityRaw === 'low' || qualityRaw === 'high' ? qualityRaw : shot ? 'high' : 'auto';
@@ -83,9 +84,9 @@ export function readLaunchParams(search = window.location.search): LaunchParams 
   // whenever they are held, whatever the pilot.
   const pilot = pilotRaw === 'policy' || pilotRaw === 'keys' || pilotRaw === 'heuristic' ? pilotRaw : shot ? 'heuristic' : 'policy';
   return {
-    seed: Math.max(1, Number(q.get('seed') ?? '42') || 42),
+    seed: readSeed(q.get('seed'), 42),
     camera,
-    tod: Number.isFinite(tod) ? tod : 13,
+    tod,
     shot,
     train: q.get('train') === '1',
     stage,
@@ -96,7 +97,7 @@ export function readLaunchParams(search = window.location.search): LaunchParams 
     renderer: readRendererChoice(search),
     sensor,
     pilot,
-    plan: q.get('plan') || null,
+    plan: (q.get('plan') ?? '').trim().slice(0, 64) || null,
   };
 }
 

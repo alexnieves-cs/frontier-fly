@@ -3,9 +3,11 @@ import { defaultEpisodeConfig, policyEpisodeLimits } from '../sim/env';
 import { lightingPreset, type LightingPreset } from '../sim/lighting';
 import { planToBuilding, type ConvertedPlan } from './convert';
 import type { PlanRecord, PlanSet } from './types';
+import { assertRecords } from './validate';
 
 export { planToBuilding, planSeed, type ConvertedPlan } from './convert';
 export type { PlanRecord, PlanSet } from './types';
+export { homeRecordIssues, planRecordIssues } from './validate';
 
 /** Real apartments from Swiss Dwellings 3.0.0 (CC BY 4.0), served next to the app. */
 export const PLAN_SET_PATH = 'public/plans/swiss-dwellings.json';
@@ -24,6 +26,7 @@ export const PLAN_SEED_BASE = { dev: 74001, eval: 72001 } as const;
 export function parsePlanSet(raw: unknown): PlanSet {
   const set = raw as PlanSet;
   if (!set || !Array.isArray(set.plans) || !set.dataset) throw new Error('not a plan set');
+  assertRecords<PlanRecord>(set.plans, 'plan');
   return set;
 }
 

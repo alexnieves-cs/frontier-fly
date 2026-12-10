@@ -19,6 +19,7 @@ import {
 import type { FromWorker, LaneFrame, ToWorker } from './protocol';
 import { matchesStudy, STUDY_COMMIT, studyCell, studyEpisode, type StudyEpisode } from './study';
 import { prefersReducedMotion, siteFooter, siteHeader } from '../siteNav';
+import { readIntIn, readSeed } from '../../shared/urlParams';
 
 const SPEEDS = [
   { id: '1', label: '1×', rate: 20 },
@@ -70,8 +71,7 @@ function readLaunch(): Launch {
   const q = new URLSearchParams(location.search);
   const condition = conditionById(q.get('condition'));
   const lighting: LightingPreset = q.get('lighting') === 'night' && condition.lighting.includes('night-dark') ? 'night-dark' : 'day';
-  const seedParam = Number(q.get('seed'));
-  const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : condition.seedBase;
+  const seed = readSeed(q.get('seed'), condition.seedBase);
   const pilots = (q.get('pilots') ?? '')
     .split(',')
     .map((s) => s.trim())
@@ -80,7 +80,7 @@ function readLaunch(): Launch {
     .slice(0, 6);
   const speedParam = q.get('speed');
   const speed = (SPEEDS.find((s) => s.id === speedParam)?.id ?? (prefersReducedMotion() ? '1' : '16')) as SpeedId;
-  const inspect = Math.max(0, Number(q.get('inspect')) || 0);
+  const inspect = readIntIn(q.get('inspect'), 0, 5, 0);
   return { setup: { condition: condition.id, seed, lighting, pilots: pilots.length ? pilots : [...DEFAULT_PILOTS] }, speed, inspect };
 }
 

@@ -48,7 +48,7 @@ frontier-fly: cannot write results/woods.plan: the folder results does not exist
 For scripts, `--json-errors` (or `FRONTIER_FLY_ERRORS=json`) prints the error as one JSON line instead:
 
 ```json
-{"error":{"kind":"environment","exitCode":3,"message":"cannot write results/woods.plan: the folder results does not exist.","hint":"Create it first (mkdir -p results) or write somewhere else.","frontierFly":"1.4.0"}}
+{"error":{"kind":"environment","exitCode":3,"message":"cannot write results/woods.plan: the folder results does not exist.","hint":"Create it first (mkdir -p results) or write somewhere else.","frontierFly":"1.5.0"}}
 ```
 
 `kind` is `usage`, `environment`, `failure` or `internal`; `code` is added when Node gave one (`EACCES`, ...).
@@ -118,7 +118,7 @@ CI runs it on the bundle and inside the Docker image.
 
 ```text
 $ docker run --rm ghcr.io/alexnieves-cs/frontier-fly doctor
-frontier-fly 1.4.0 doctor
+frontier-fly 1.5.0 doctor
 
   ok    Node.js           v22.23.5 (needs 22 or newer)
   ok    Machine           linux x64, 4 CPUs, 15.7 GB memory

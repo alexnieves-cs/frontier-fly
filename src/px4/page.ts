@@ -13,6 +13,7 @@ import { drawOutdoorMap, mapProject } from '../world/outdoor/viz/map';
 import { OutdoorView } from '../world/outdoor/viz/scene';
 import type { StartMessage, WorkerOut } from './bridge.worker';
 import { showStartError } from '../ui/startError';
+import { readLoopbackWs, readNumberIn, readSeed } from '../shared/urlParams';
 
 /**
  * px4.html: the browser sim as PX4's simulator. PX4 SITL flies the woods
@@ -24,12 +25,14 @@ import { showStartError } from '../ui/startError';
 type State = Extract<WorkerOut, { type: 'state' }>;
 
 const DEFAULT_SEED = 4242;
+const DEFAULT_BRIDGE = 'ws://127.0.0.1:4561';
 
 async function start(root: HTMLElement): Promise<void> {
   const params = new URLSearchParams(location.search);
-  const seed = Number(params.get('seed') ?? DEFAULT_SEED) >>> 0;
-  const url = params.get('ws') ?? 'ws://127.0.0.1:4561';
-  const speed = Math.max(0, Number(params.get('speed') ?? 1));
+  const seed = readSeed(params.get('seed'), DEFAULT_SEED);
+  // The bridge relays telemetry to this address, so a link may only name one on this machine.
+  const url = readLoopbackWs(params.get('ws'), DEFAULT_BRIDGE);
+  const speed = readNumberIn(params.get('speed'), 0, 64, 1);
   root.innerHTML = markup(seed, url);
   const boot = must<HTMLElement>(root, '#boot');
   try {

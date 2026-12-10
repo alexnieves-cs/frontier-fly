@@ -1,0 +1,172 @@
+name: health
+
+# Scheduled health checks: things that can break without anyone pushing a commit. A sister site goes
+# down, a new browser ships, a dependency falls behind, a published image stops running, PX4 SITL
+# turns flaky on the runners. Each check is one job; the last job opens a GitHub issue (label
+# health-check) for each check that fails and closes it when the check passes again
+# (scripts/health/issues.mjs). What each check covers: docs/HEALTH.md.
+#
+#   daily   live-site                    the live GitHub Pages site, every page, in Chromium
+#   weekly  everything below as well (Monday)
+#           newest-browsers              the browser smoke file on the newest Playwright and browsers
+#           links                        every link in the repository's Markdown files
+#           scoreboard                   bench entries re-score, scoreboard flights re-fly bit for bit
+#           dependencies                 npm audit, and no dependency a major version behind
+#           published-image              the GHCR image pulls and its doctor flies the reference flight
+#           px4                          the PX4 SITL flight check (px4.yml), on main as it stands
+#
+# Run workflow runs every check, whatever the day.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+env:
+  SITE: https://alexnieves-cs.github.io/frontier-fly/
+
+jobs:
+  # Every check runs on a manual run and on Mondays; the other days run live-site only.
+  when:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      weekly: ${{ steps.day.outputs.weekly }}
+    steps:
+      - id: day
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != schedule ] || [ "$(date -u +%u)" = 1 ]; then echo "weekly=true"; else echo "weekly=false"; fi >> "$GITHUB_OUTPUT"
+
+  live-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # The same page list a local build has: every HTML file dist/ would hold.
+      - run: |
+          npm run build
+          node scripts/check-pages.mjs "$SITE"
+
+  newest-browsers:
+    needs: when
+    if: needs.when.outputs.weekly == 'true'
+    # 24.04 for the reason given in ci.yml (e2e-browsers): WebKit's libraries are packaged for it.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CI: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The newest Playwright brings the newest Chromium, Firefox and WebKit builds it supports.
+      - run: npm install --no-save @playwright/test@latest
+      - run: npx playwright --version >> "$GITHUB_STEP_SUMMARY"
+      - run: npx playwright install --with-deps chromium firefox webkit
+      # Headless Firefox on Linux has no WebGL, so it runs headed on a virtual display, as in ci.yml.
+      - run: FIREFOX_HEADED=1 xvfb-run -a npx playwright test tests/e2e/browsers.spec.ts --project=chromium --project=firefox --project=webkit --project=phone-iphone
+
+  links:
+    needs: when
+    if: needs.when.outputs.weekly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/health/links.mjs
+
+  scoreboard:
+    needs: when
+    if: needs.when.outputs.weekly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run bench:verify
+      - run: npm run bench:team -- --verify
+      - run: npm run determinism
+
+  dependencies:
+    needs: when
+    if: needs.when.outputs.weekly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # New advisories land against packages nobody changed: supply-chain.yml only sees them on a push.
+      - run: npm audit --audit-level=high
+      - run: node scripts/health/freshness.mjs
+
+  published-image:
+    needs: when
+    if: needs.when.outputs.weekly == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: docker pull "ghcr.io/$GITHUB_REPOSITORY:latest"
+      - run: |
+          docker run --rm "ghcr.io/$GITHUB_REPOSITORY:latest" doctor | tee doctor.txt
+          grep -q 'identical to the published result' doctor.txt
+
+  px4:
+    needs: when
+    if: needs.when.outputs.weekly == 'true'
+    uses: ./.github/workflows/px4.yml
+
+  report:
+    needs: [live-site, newest-browsers, links, scoreboard, dependencies, published-image, px4]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/health
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RESULTS: >-
+            {"live-site": "${{ needs.live-site.result }}",
+            "newest-browsers": "${{ needs.newest-browsers.result }}",
+            "links": "${{ needs.links.result }}",
+            "scoreboard": "${{ needs.scoreboard.result }}",
+            "dependencies": "${{ needs.dependencies.result }}",
+            "published-image": "${{ needs.published-image.result }}",
+            "px4": "${{ needs.px4.result }}"}
+        run: node scripts/health/issues.mjs
