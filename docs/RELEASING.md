@@ -26,6 +26,11 @@ Releases are staged by the `release-pr` workflow; the only step that needs a per
    merge commit: the tech report PDF, the headless CLI tarball and the wheel and sdist, each with its bill of
    materials, plus `SHA256SUMS`. It signs them (build provenance and SBOM attestations), saves them with the
    notes as a **draft** release `vX.Y.Z`, and checks the draft carries every file. The run page links the draft.
+   The draft then stays at that commit. Later merges to `main` leave it alone unless they change the release
+   itself: its version, or its section of `CHANGELOG.md`. So work merged while a release waits to be published
+   stays in `## Unreleased` and out of the release. To put a fix into a staged release, add a line about it to
+   that release's section of the changelog in the same pull request; merging it rebuilds the draft from the new
+   commit. If a staging run fails, rerun it from its run page.
 3. **Publish the draft** on the Releases page. Publishing makes the tag; `release.yml` sees the report and CLI
    already there and leaves them as reviewed, `pypi.yml` uploads the wheel (once trusted publishing is set up),
    `docker.yml` tags the image `X.Y.Z` and `X.Y`, and Zenodo archives the release.

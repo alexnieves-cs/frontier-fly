@@ -6,6 +6,9 @@ name: release-pr
 #      and opens a release pull request with the notes. CI runs on it like any other.
 #   2. Merge the pull request. cut sees a version that has no published release yet; the build jobs
 #      make every file from the merge commit, and stage saves them, signed, as a draft release.
+#      The draft then stays at that commit: a later push to main restages it only when it changes the
+#      version or that version's section of the changelog (scripts/release/plan.mjs), so merges of
+#      unreleased work never slide into a release that is waiting to be published.
 #   3. Publish the draft on the Releases page. Publishing makes the tag; release.yml (which finds the
 #      files already there), pypi.yml, docker.yml and Zenodo do the rest.
 # A dry run (Run workflow with dry_run checked, and every pull request that touches the release
@@ -32,7 +35,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: [package.json]
+    paths: [package.json, CHANGELOG.md]
   pull_request:
     paths:
       - scripts/release/**
@@ -121,7 +124,8 @@ jobs:
           gh workflow run pypi.yml --ref "$branch" -f publish=none
           if [ -n "$pr" ]; then echo "Release pull request: $pr" >> "$GITHUB_STEP_SUMMARY"; fi
 
-  # Decides whether to stage, and what: the version on main after a merge, or a dry-run cut.
+  # Decides whether to stage, and what: the version on main after a merge that cut or changed a
+  # release, or a dry-run cut.
   cut:
     if: github.event_name != 'workflow_dispatch' || inputs.dry_run
     runs-on: ubuntu-latest
@@ -140,21 +144,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUMP: ${{ inputs.version || 'minor' }}
           SUMMARY: ${{ inputs.summary }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           mkdir -p cut
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             version=$(node -p 'require("./package.json").version')
             published=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"v${version}\" and (.draft | not)) | .tag_name")
-            if [ -n "$published" ]; then
-              echo "v${version} is already published: nothing to stage." | tee -a "$GITHUB_STEP_SUMMARY"
-              stage=false
-            elif ! node scripts/release/notes.mjs "$version" > cut/notes.md; then
-              echo "::warning::package.json says ${version}, but CHANGELOG.md has no ${version} section, so there are no notes to stage. Cut releases with the release-pr workflow."
-              stage=false
-            else
-              stage=true
+            # package.json and the changelog as main had them before this push, for plan.mjs to compare.
+            before="$RUNNER_TEMP/before"
+            mkdir -p "$before"
+            if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [[ ! "$BEFORE" =~ ^0+$ ]] && git fetch -q --depth=1 origin "$BEFORE"; then
+              for f in package.json CHANGELOG.md; do
+                git show "$BEFORE:$f" > "$before/$f" 2>/dev/null || rm -f "$before/$f"
+              done
             fi
+            args=(--before "$before" --notes cut/notes.md)
+            if [ -n "$published" ]; then args+=(--published); fi
+            stage=$(node scripts/release/plan.mjs "${args[@]}")
             dry=false
           else
             current=$(node -p 'require("./package.json").version')
@@ -320,7 +327,7 @@ jobs:
           title="v${VERSION}"
           if [ "$DRY" = true ]; then title="v${VERSION} (dry run)"; fi
           notes="$RUNNER_TEMP/cut/notes.md"
-          # A draft for this tag from an earlier run (say, a fix merged before publishing) is refreshed.
+          # A draft for this tag from an earlier run (say, a fix noted in the changelog before publishing) is refreshed.
           id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"${TAG}\") | .id" | head -n1)
           if [ -n "$id" ]; then
             jq -n --arg body "$(cat "$notes")" --arg target "$TARGET" --arg name "$title" '{body: $body, target_commitish: $target, name: $name}' |

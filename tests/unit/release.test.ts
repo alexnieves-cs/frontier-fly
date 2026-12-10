@@ -9,6 +9,7 @@ import {
   expectedAssets,
   nextVersion,
   releaseNotes,
+  stagePlan,
   unwrap,
 } from '../../scripts/release/lib.mjs';
 
@@ -131,9 +132,50 @@ describe('release: staged files', () => {
     expect(files).toContain('SHA256SUMS');
     expect(new Set(files).size).toBe(files.length);
   });
+  it('the release workflow asks the staging rule on every push that could change a release', () => {
+    const wf = readFileSync('.github/workflows/release-pr.yml', 'utf8');
+    expect(wf).toContain('paths: [package.json, CHANGELOG.md]');
+    expect(wf).toContain('node scripts/release/plan.mjs');
+    expect(wf).toContain('BEFORE: ${{ github.event.before }}');
+  });
   it('the release workflow stages exactly these files', () => {
     const wf = readFileSync('.github/workflows/release-pr.yml', 'utf8');
     expect(wf).toContain('expectedAssets(process.env.VERSION)');
     for (const job of ['build-cli', 'build-python', 'build-report', 'stage']) expect(wf).toContain(`\n  ${job}:`);
+  });
+});
+
+// A staged draft stays at the commit it was cut from (stagePlan; scripts/release/plan.mjs applies it).
+describe('release: when a push stages the draft', () => {
+  const cut = cutChangelog(LOG, '1.5.0', '2026-12-12', '1.4.0');
+  const notes = releaseNotes(cut, '1.5.0');
+  const staged = { version: '1.5.0', notes };
+  it('stages when the push moves the version', () => {
+    const plan = stagePlan({ version: '1.5.0', published: false, notes, before: { version: '1.4.0', notes: null } });
+    expect(plan.stage).toBe(true);
+    expect(plan.reason).toContain('from 1.4.0');
+  });
+  it('leaves the draft alone when a later push changes neither the version nor its notes', () => {
+    const later = cut.replace('## Unreleased\n', '## Unreleased\n\n### Work for the next release\n\n- Not in 1.5.0.\n');
+    expect(later).not.toBe(cut);
+    expect(releaseNotes(later, '1.5.0')).toBe(notes);
+    const plan = stagePlan({ version: '1.5.0', published: false, notes: releaseNotes(later, '1.5.0'), before: staged });
+    expect(plan.stage).toBe(false);
+    expect(plan.reason).toContain('stays at the commit it was cut from');
+  });
+  it('restages when the push changes that version\'s section of the changelog', () => {
+    const fixed = cut.replace('### Newer thing', '### A fix before publishing\n\n- Fixed it.\n\n### Newer thing');
+    const plan = stagePlan({ version: '1.5.0', published: false, notes: releaseNotes(fixed, '1.5.0'), before: staged });
+    expect(plan.stage).toBe(true);
+    expect(plan.reason).toContain('Restaging');
+  });
+  it('never stages a published version, or one with no changelog section', () => {
+    expect(stagePlan({ version: '1.5.0', published: true, notes, before: { version: '1.4.0', notes: null } }).stage).toBe(false);
+    const none = stagePlan({ version: '1.6.0', published: false, notes: null, before: staged });
+    expect(none.stage).toBe(false);
+    expect(none.warn).toBe(true);
+  });
+  it('stages when the commit before the push cannot be read', () => {
+    expect(stagePlan({ version: '1.5.0', published: false, notes, before: null }).stage).toBe(true);
   });
 });
