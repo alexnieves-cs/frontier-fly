@@ -23,6 +23,10 @@ PROTOCOL = 2
 MIN_NODE_MAJOR = 22
 
 
+#: Appended to errors about the machine, not the caller's code: the next step.
+CHECK = "Run `python -m frontierfly.doctor` to check this machine."
+
+
 class BridgeError(RuntimeError):
     """The simulator rejected a command or the Node process died."""
 
@@ -38,15 +42,16 @@ def _node_binary() -> str:
     node = os.environ.get("FRONTIERFLY_NODE") or shutil.which("node")
     if not node:
         raise BridgeError(
-            "frontierfly needs Node.js 22 or newer on PATH (or set FRONTIERFLY_NODE to its path)."
+            "frontierfly needs Node.js 22 or newer on PATH: the simulator runs in Node. "
+            "Install the LTS from https://nodejs.org, or set FRONTIERFLY_NODE to its path."
         )
     try:
         version = subprocess.run([node, "--version"], capture_output=True, text=True, check=True).stdout.strip()
         major = int(version.lstrip("v").split(".")[0])
     except (OSError, ValueError, subprocess.CalledProcessError) as err:
-        raise BridgeError(f"could not run {node} --version: {err}") from err
+        raise BridgeError(f"could not run {node} --version: {str(err).rstrip('.')}. Check FRONTIERFLY_NODE points at a working Node.js {MIN_NODE_MAJOR}+.") from err
     if major < MIN_NODE_MAJOR:
-        raise BridgeError(f"frontierfly needs Node.js {MIN_NODE_MAJOR}+, found {version} at {node}")
+        raise BridgeError(f"frontierfly needs Node.js {MIN_NODE_MAJOR}+, found {version} at {node}. Install the LTS from https://nodejs.org, or set FRONTIERFLY_NODE to a newer one.")
     return node
 
 
@@ -57,7 +62,7 @@ class Bridge:
         server = _server_dir() / "server.mjs"
         if not server.exists():
             raise BridgeError(
-                f"{server} is missing. In a source checkout, run `npm ci && npm run build:py` first."
+                f"{server} is missing. Reinstall the package; in a source checkout, run `npm ci && npm run build:py` first."
             )
         self._stderr: deque[str] = deque(maxlen=40)
         self._proc = subprocess.Popen(
@@ -86,14 +91,14 @@ class Bridge:
             chunk = self._proc.stdout.read(n)
             if not chunk:
                 tail = "\n".join(self._stderr)
-                raise BridgeError(f"the simulator process exited (code {self._proc.poll()}).\n{tail}")
+                raise BridgeError(f"the simulator process exited (code {self._proc.poll()}). {CHECK}\n{tail}")
             chunks.append(chunk)
             n -= len(chunk)
         return b"".join(chunks)
 
     def call(self, cmd: str, payload: bytes = b"", **fields: Any) -> tuple[dict[str, Any], bytes]:
         if self._proc.poll() is not None:
-            raise BridgeError("the simulator process is not running (closed?)")
+            raise BridgeError("the simulator process is not running: this env was closed. Make a new one.")
         head = json.dumps({"cmd": cmd, **fields}, separators=(",", ":")).encode()
         frame = struct.pack("<II", 4 + len(head) + len(payload), len(head)) + head + payload
         assert self._proc.stdin is not None
@@ -101,7 +106,7 @@ class Bridge:
             self._proc.stdin.write(frame)
             self._proc.stdin.flush()
         except BrokenPipeError as err:
-            raise BridgeError("the simulator process exited.\n" + "\n".join(self._stderr)) from err
+            raise BridgeError(f"the simulator process exited. {CHECK}\n" + "\n".join(self._stderr)) from err
         (total,) = struct.unpack("<I", self._read(4))
         body = self._read(total)
         (json_len,) = struct.unpack("<I", body[:4])

@@ -3,6 +3,7 @@ import { defaultEpisodeConfig, policyEpisodeLimits } from '../sim/env';
 import { lightingPreset, type LightingPreset } from '../sim/lighting';
 import { floorsToBuilding, planSeed, type ConvertedPlan } from './convert';
 import type { HomeRecord, HomeSet } from './types';
+import { assertRecords } from './validate';
 
 /**
  * Real multi-storey homes (maisonettes) from Swiss Dwellings 3.0.0 (CC BY 4.0), each storey joined to
@@ -24,6 +25,7 @@ export const HOME_SEED_BASE = { dev: 88601, eval: 88201 } as const;
 export function parseHomeSet(raw: unknown): HomeSet {
   const set = raw as HomeSet;
   if (!set || !Array.isArray(set.homes) || !set.dataset) throw new Error('not a home set');
+  assertRecords<HomeRecord>(set.homes, 'home');
   return set;
 }
 

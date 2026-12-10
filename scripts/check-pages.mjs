@@ -10,6 +10,7 @@ import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { chromium } from '@playwright/test';
+import { readCsp } from './security/csp.mjs';
 
 const DIST = 'dist';
 const SUBPATH = '/frontier-fly/';
@@ -69,9 +70,22 @@ async function checkPage(browser, url) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
+  // Every page ships a Content Security Policy (scripts/security/csp.mjs). Anything it blocks, in the page or
+  // in one of its workers, is a failure: Chromium reports each one to the console.
+  const violations = [];
+  const watchConsole = (msg) => {
+    if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+  };
+  page.on('console', watchConsole);
+  page.on('worker', (worker) => worker.on?.('console', watchConsole));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => console.error(`Content Security Policy violation: ${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`));
+  });
   const t0 = Date.now();
   const response = await page.goto(url, { waitUntil: 'load' });
   const status = response?.status() ?? 0;
+  // The policy the server sends in the page itself (the service worker's reload can drop the first response's body).
+  const csp = readCsp(await fetch(url).then((r) => r.text()).catch(() => ''));
   let ready;
   try {
     // The service worker reloads the page once on the first visit, so wait on the DOM, not navigation.
@@ -80,6 +94,8 @@ async function checkPage(browser, url) {
   } catch {
     ready = false;
   }
+  // Let late loads (workers, checkpoints, replays) land so their violations, if any, are counted.
+  if (ready) await page.waitForTimeout(1500);
   // A light page can be ready before the service worker's reload lands; give isolation a moment to arrive
   // (a check that throws mid-reload counts as not yet).
   let isolated = false;
@@ -90,7 +106,7 @@ async function checkPage(browser, url) {
   }
   const ms = Date.now() - t0;
   await context.close();
-  return { url, status, ready, isolated, ms, errors };
+  return { url, status, ready, isolated, ms, errors, csp: csp !== null, violations: [...new Set(violations)] };
 }
 
 async function main() {
@@ -113,12 +129,13 @@ async function main() {
 
   let failed = false;
   for (const row of rows) {
-    const ok = row.status === 200 && row.ready && row.isolated && row.errors.length === 0;
+    const ok = row.status === 200 && row.ready && row.isolated && row.errors.length === 0 && row.csp && row.violations.length === 0;
     failed ||= !ok;
     console.log(
-      `${ok ? 'ok  ' : 'FAIL'} ${row.name.padEnd(14)} status=${row.status} ready=${row.ready} isolated=${row.isolated} ${row.ms} ms`,
+      `${ok ? 'ok  ' : 'FAIL'} ${row.name.padEnd(14)} status=${row.status} ready=${row.ready} isolated=${row.isolated} csp=${row.csp} ${row.ms} ms`,
     );
     for (const error of row.errors) console.log(`       page error: ${error}`);
+    for (const v of row.violations) console.log(`       csp: ${v}`);
   }
   if (failed) process.exit(1);
 }

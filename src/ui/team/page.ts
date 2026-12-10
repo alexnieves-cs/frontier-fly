@@ -6,7 +6,8 @@ import { TeamSim, type Comms, type Role } from '../../team/run';
 import { CoverageChart } from '../race/chart';
 import { DRONE_COLORS, TeamMap } from './draw';
 import { prefersReducedMotion, siteFooter, siteHeader } from '../siteNav';
-import { isUnsupportedBrowserError, showStartError } from '../startError';
+import { showStartError } from '../startError';
+import { readIntIn, readSeed } from '../../shared/urlParams';
 
 const EVAL_SEED_BASE: Record<string, number> = { hard: 70001, large: 71001 };
 const SPEEDS = [
@@ -65,9 +66,8 @@ export function armId(s: TeamSetup): string {
 function readSetup(): { setup: TeamSetup; speed: SpeedId } {
   const q = new URLSearchParams(location.search);
   const condition = conditionById(q.get('condition'));
-  const seedParam = Number(q.get('seed'));
-  const seed = Number.isInteger(seedParam) && seedParam > 0 ? seedParam : EVAL_SEED_BASE[condition.id]!;
-  const drones = Math.max(1, Math.min(4, Number(q.get('drones')) || 3));
+  const seed = readSeed(q.get('seed'), EVAL_SEED_BASE[condition.id]!);
+  const drones = readIntIn(q.get('drones'), 1, 4, 3);
   const radio = (RADIOS.find((r) => r.id === q.get('radio'))?.id ?? 'normal') as RadioId;
   const relay = q.get('relay') === '1' && drones >= 2;
   const speed = (SPEEDS.find((s) => s.id === q.get('speed'))?.id ?? (prefersReducedMotion() ? '1' : '16')) as SpeedId;
@@ -333,8 +333,7 @@ export function startTeam(root: HTMLElement): void {
 
   void restart().catch((err: unknown) => {
     state.status = 'error';
-    if (isUnsupportedBrowserError(err)) showStartError($('#team-ref'), err);
-    else $('#team-ref').textContent = `Could not start: ${String(err)}`;
+    showStartError($('#team-ref'), err, 'Could not start the team');
   });
   requestAnimationFrame(tick);
 }

@@ -15,8 +15,9 @@ import type { V3 } from '../mission/autonomy/contracts';
 import { FilmOverlay } from './overlay';
 import { FilmScene } from './scene';
 import { prefetchPbrSet } from '../viz/textures';
-import { isUnsupportedBrowserError, showStartError } from '../ui/startError';
+import { showStartError } from '../ui/startError';
 import { prefersReducedMotion } from '../ui/siteNav';
+import { readNumberIn } from '../shared/urlParams';
 
 /** Width and height the film is composed at. The stage scales to fit the window. */
 const STAGE_W = 1920;
@@ -133,7 +134,7 @@ export async function startFilm(root: HTMLElement, options: FilmOptions = {}): P
       ? Math.min(1, Math.max(0.25, options.renderScale ?? (root.clientWidth < 700 ? 0.5 : 0.75)))
       : // The standalone film: no more pixels than the screen shows (a phone was rendering the full 1920x1080).
         Math.min(1, Math.max(0.5, (Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1)) / STAGE_W));
-  const flightSec = Number(params.get('length')) || undefined;
+  const flightSec = readNumberIn(params.get('length'), 0, 3600, 0) || undefined;
   const api: FilmApi = { ready: false, frames: 0, fps: FILM_FPS, scenario, status: 'flying', render: () => undefined };
   const status = (next: FilmStatus, message: string) => {
     api.status = next;
@@ -273,8 +274,7 @@ export async function startFilm(root: HTMLElement, options: FilmOptions = {}): P
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     api.error = message;
-    if (isUnsupportedBrowserError(error)) showStartError(loading, error);
-    else loading.textContent = `Could not build the film: ${message}`;
+    showStartError(loading, error, 'Could not build the film');
     status('error', message);
     console.error(error);
   }

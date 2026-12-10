@@ -2,8 +2,9 @@ import { createDuo, TWO_WAYS_IN, type DuoFlight } from '../../mission/autonomy/d
 import type { LogEntry, RunnerSnapshot } from '../../mission/autonomy/contracts';
 import { formatClock, PHASE_LABELS } from '../demo/format';
 import { siteHeader } from '../siteNav';
-import { isUnsupportedBrowserError, showStartError } from '../startError';
+import { showStartError } from '../startError';
 import { DRONE_COLOURS, DRONE_DRAW_SCALE, DuoView, type DroneName, type DuoCamera } from './view';
+import { readSeed } from '../../shared/urlParams';
 
 type Speed = 1 | 4 | 16;
 const SPEEDS: Speed[] = [1, 4, 16];
@@ -48,8 +49,7 @@ const CONFIRMED = /^Confirmed (\w+) at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/;
 
 export function startDuo(root: HTMLElement): void {
   const params = new URLSearchParams(location.search);
-  const seed = Number.parseInt(params.get('seed') ?? '', 10);
-  const page = new DuoPage(root, Number.isFinite(seed) ? seed >>> 0 : TWO_WAYS_IN.world.seed);
+  const page = new DuoPage(root, readSeed(params.get('seed'), TWO_WAYS_IN.world.seed));
   void page.load();
 }
 
@@ -111,13 +111,9 @@ class DuoPage {
       }
     } catch (error) {
       this.api.error = String(error);
-      if (isUnsupportedBrowserError(error)) {
-        const el = this.root.querySelector<HTMLElement>('[data-status]')!;
-        showStartError(el, error);
-        el.hidden = false;
-      } else {
-        this.setStatus(`Could not build this flight: ${String(error)}`);
-      }
+      const el = this.root.querySelector<HTMLElement>('[data-status]')!;
+      showStartError(el, error, 'Could not build this flight');
+      el.hidden = false;
     }
   }
 
