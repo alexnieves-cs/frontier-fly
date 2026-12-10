@@ -5,6 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### A refreshed draft release keeps its tag (2026-12-10)
+
+- When the `release-pr` workflow refreshed a draft release it edited the draft without naming its tag, and GitHub replaced the tag with a placeholder (`untagged-...`); publishing that draft would have made a tag of that name. The edit now names the tag, a draft that already lost its tag is found by its title and repaired, and the staging job fails if the draft does not carry the tag `vX.Y.Z`.
+
 ### Public API contract (2026-12-10)
 
 - [docs/API.md](docs/API.md) says what frontier-fly promises to keep working: three tiers (stable, experimental, internal) across TypeScript, the CLI, the Python package and the file formats; Semantic Versioning for all of them under one version number; what counts as breaking; and how a name is deprecated and removed. The contract applies from 2.0.0.

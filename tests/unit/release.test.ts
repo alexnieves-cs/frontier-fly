@@ -152,6 +152,13 @@ describe('release: staged files', () => {
     expect(wf).toContain('node scripts/release/plan.mjs');
     expect(wf).toContain('BEFORE: ${{ github.event.before }}');
   });
+  it('the release workflow names the tag whenever it edits a draft, and checks the draft carries it', () => {
+    // GitHub swaps a draft's tag for a placeholder when an edit leaves tag_name out; publishing would then tag that.
+    const wf = readFileSync('.github/workflows/release-pr.yml', 'utf8');
+    const patch = wf.slice(wf.indexOf('if [ -n "$id" ]; then'), wf.indexOf('gh api -X PATCH'));
+    expect(patch).toContain('tag_name: $tag');
+    expect(wf).toContain('if [ "$tag" != "$TAG" ]');
+  });
   it('the release workflow stages exactly these files', () => {
     const wf = readFileSync('.github/workflows/release-pr.yml', 'utf8');
     expect(wf).toContain('expectedAssets(process.env.VERSION)');
