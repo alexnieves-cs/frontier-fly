@@ -2,8 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 /** Chromium-only settings: Firefox and WebKit refuse these launch flags and have no 'chrome' channel. */
 const chromium = {
+  // Desktop Chrome's 1280x720 viewport wins over the top-level one, as it always has for these projects.
   ...devices['Desktop Chrome'],
-  viewport: { width: 1440, height: 900 },
   // Local runs use the installed Chrome. CI uses the Playwright Chromium build.
   ...(process.env.CI ? {} : { channel: 'chrome' as const }),
   launchOptions: {
