@@ -76,6 +76,9 @@ jobs:
       - run: npm run build:py
       - run: pip install './python[test]'
       - run: python -m pytest python/tests -q
+      # The installed package checks its own machine, from outside the checkout, as a user would.
+      - run: python -m frontierfly.doctor
+        working-directory: ${{ runner.temp }}
 
   lint:
     runs-on: ubuntu-latest
@@ -106,6 +109,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The headless CLI bundle checks its own machine (and flies one published flight bit for bit),
+      # run from outside the checkout so it finds its data files beside the bundle, not in public/.
+      - run: npm run build:cli
+      - run: node "$GITHUB_WORKSPACE/dist-cli/frontier-fly.mjs" doctor
+        working-directory: ${{ runner.temp }}
 
   e2e:
     runs-on: ubuntu-latest

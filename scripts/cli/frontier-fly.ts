@@ -35,10 +35,11 @@ import { RNG } from '../../src/shared/rng';
 import { createEnv } from '../../src/sim/env';
 import { summarize } from '../bench/lib';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
+import { doctorText, PLAN_SET_FILE, runDoctor } from './doctor';
+import { CliError, classify, EXIT, formatError, nodeVersionError, wantsJsonErrors, writeError } from './errors';
 
 declare const __FF_VERSION__: string | undefined;
 const VERSION = typeof __FF_VERSION__ === 'string' ? __FF_VERSION__ : 'dev';
-const PLAN_SET_FILE = 'plans/swiss-dwellings.json';
 
 const HELP = `frontier-fly ${VERSION}: a search-and-rescue drone autopilot, headless.
 
@@ -67,10 +68,17 @@ Commands
             --finish <how>    rtl or land (default rtl)
             --out <file>      write the plan here (default: print it)
   list      Scenarios, mission pilots, bench pilots and tasks.
+  doctor    Check this machine can run every command: Node, WebAssembly, data files, physics, and one
+            published flight flown again and compared. Exits 3 if a check fails.
+            --json            print the checks as JSON
 
 Global options
   --assets <dir>   where checkpoints/ and plans/ live (default: next to this file, else public/)
+  --json-errors    print an error as one JSON line on stderr (or set FRONTIER_FLY_ERRORS=json)
   --version, --help
+
+Exit codes: 0 done, 1 a bug or a failed run, 2 a usage error (nothing ran), 3 this machine cannot run
+it (frontier-fly doctor says why). Every error message ends with a next step.
 
 Everything is deterministic: the same command and seed fly the same flight.`;
 
@@ -81,10 +89,33 @@ function assetsDir(args: ParsedArgs): string {
   return existsSync(join(beside, SHIPPED_POLICY_URL)) ? beside : 'public';
 }
 
+const REINSTALL = 'Pull the Docker image again, or in a checkout run npm ci && npm run build:cli; frontier-fly doctor checks every data file.';
+
 function readAsset(args: ParsedArgs, file: string): Buffer {
   const path = join(assetsDir(args), file);
-  if (!existsSync(path)) throw new UsageError(`missing ${path}; pass --assets <dir> pointing at the folder that holds ${file}`);
+  if (!existsSync(path)) throw new CliError('environment', `missing data file ${path}.`, `Pass --assets <dir> pointing at the folder that holds ${file}, or reinstall. ${REINSTALL}`);
   return readFileSync(path);
+}
+
+/** Parse a data file, or stop with an environment error naming the file (a damaged install, not a bug). */
+function parseAsset<T>(args: ParsedArgs, file: string, parse: (bytes: Buffer) => T): T {
+  const bytes = readAsset(args, file);
+  try {
+    return parse(bytes);
+  } catch (e) {
+    throw new CliError('environment', `${join(assetsDir(args), file)} is damaged: ${(e as Error).message}.`, REINSTALL);
+  }
+}
+
+const shippedCheckpoint = (args: ParsedArgs) => parseAsset(args, SHIPPED_POLICY_URL, (b) => parseCheckpoint(b));
+
+/** Write an output file, turning a missing folder, a permission error or a full disk into a message with a fix. */
+function writeOutput(path: string, data: string): void {
+  try {
+    writeFileSync(path, data);
+  } catch (e) {
+    throw writeError(path, e) ?? e;
+  }
 }
 
 function oneOf<T extends string>(value: string, known: readonly T[], what: string): T {
@@ -108,7 +139,7 @@ async function mission(args: ParsedArgs): Promise<number> {
   const world = buildMissionWorld({ ...scenario.world, seed });
   const plan = missionForWorld(world, scenario.mission);
   const source = createPerceptionSource(world);
-  const policy = MISSION_MODE_SPECS[pilot].explorer === 'policy' ? policyFromCheckpoint(parseCheckpoint(readAsset(args, SHIPPED_POLICY_URL))) : undefined;
+  const policy = MISSION_MODE_SPECS[pilot].explorer === 'policy' ? policyFromCheckpoint(shippedCheckpoint(args)) : undefined;
   // A marginal opening asks the operator even under automatic entry. Headless, nobody is there to
   // answer, so the CLI approves, as the mission bench does, and says so in the report notes.
   let asks = 0;
@@ -153,18 +184,18 @@ async function mission(args: ParsedArgs): Promise<number> {
       indoorExplorer: run.indoorExplorer,
       log: run.log,
     };
-    writeFileSync(json, `${JSON.stringify(summary, null, 2)}\n`);
+    writeOutput(json, `${JSON.stringify(summary, null, 2)}\n`);
     progress(`wrote ${json}`);
   }
   const md = args.string('report');
   if (md) {
-    writeFileSync(md, reportMarkdown(report));
+    writeOutput(md, reportMarkdown(report));
     progress(`wrote ${md}`);
   }
   const track = args.string('track');
   if (track) {
     const rows = run.track.map((p) => `${p.t.toFixed(2)},${p.pos[0].toFixed(3)},${p.pos[1].toFixed(3)},${p.pos[2].toFixed(3)},${p.phase}`);
-    writeFileSync(track, `t,x,y,z,phase\n${rows.join('\n')}\n`);
+    writeOutput(track, `t,x,y,z,phase\n${rows.join('\n')}\n`);
     progress(`wrote ${track} (${rows.length} samples)`);
   }
   return 0;
@@ -172,7 +203,7 @@ async function mission(args: ParsedArgs): Promise<number> {
 
 /** The shipped network, deterministic, from the actor-only policy.bin (as the Python server loads it). */
 function shippedActor(args: ParsedArgs): (obs: Float32Array) => Float32Array {
-  const ck = parseCheckpoint(readAsset(args, SHIPPED_POLICY_URL));
+  const ck = shippedCheckpoint(args);
   const net = new InferPolicy(ck.obsDim, ck.actDim, ck.hidden, 1);
   net.setWeights(actingWeights(ck.weights, ck.obsDim, ck.actDim, ck.hidden));
   const rng = new RNG(1);
@@ -214,7 +245,7 @@ async function bench(args: ParsedArgs): Promise<number> {
   try {
     taskList.forEach((task, ti) => {
       if (only.length && !only.includes(task.id)) return;
-      if (task.plans) plans ??= parsePlanSet(JSON.parse(readAsset(args, PLAN_SET_FILE).toString('utf8')));
+      if (task.plans) plans ??= parseAsset(args, PLAN_SET_FILE, (b) => parsePlanSet(JSON.parse(b.toString('utf8'))));
       const runs = (track ? trackRuns(track, split as 'dev' | 'test', ti) : benchRuns(split as BenchSplit, ti, task.plans ? plans! : undefined)).slice(0, limit);
       const mine = runs.map((run) => runBenchEpisode(env, task, run, pilot));
       episodes.push(...mine);
@@ -244,7 +275,7 @@ async function bench(args: ParsedArgs): Promise<number> {
 function writeResult(args: ParsedArgs, result: unknown): void {
   const file = args.string('out');
   if (!file) return;
-  writeFileSync(file, `${JSON.stringify(result, null, 2)}\n`);
+  writeOutput(file, `${JSON.stringify(result, null, 2)}\n`);
   progress(`wrote ${file}`);
 }
 
@@ -259,7 +290,7 @@ function plan(args: ParsedArgs): number {
   const json = qgcPlanJson(fp);
   const file = args.string('out');
   if (file) {
-    writeFileSync(file, json);
+    writeOutput(file, json);
     out(`wrote ${file}: ${fp.summary.waypoints} waypoints, ${fp.summary.items} items, about ${fp.summary.estimatedSec} s at ${fp.cruiseSpeedMps} m/s`);
   } else out(json);
   for (const w of fp.warnings) progress(`warning: ${w}`);
@@ -283,39 +314,53 @@ function list(): number {
   return 0;
 }
 
-const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag' };
+async function doctor(args: ParsedArgs): Promise<number> {
+  const report = await runDoctor({ version: VERSION, assets: assetsDir(args) });
+  out(args.flag('json') ? JSON.stringify(report, null, 2) : doctorText(report));
+  return report.ok ? EXIT.ok : EXIT.environment;
+}
+
+const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag', 'json-errors': 'flag' };
 const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args: ParsedArgs) => number | Promise<number> }> = {
   mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', log: 'flag' }, run: mission },
   bench: { options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', out: 'value' }, run: bench },
   plan: { options: { seed: 'int', home: 'value', firmware: 'value', finish: 'value', out: 'value' }, run: plan },
   list: { options: {}, run: list },
+  doctor: { options: { json: 'flag' }, run: doctor },
 };
 
-/** Runs one command; returns the exit code (0 ok, 2 usage error). Other errors throw. */
+/**
+ * Runs one command and returns its exit code (errors.ts lists them). Never throws: every error is
+ * written to stderr as a message and a next step (one JSON line with --json-errors).
+ */
 export async function main(argv: readonly string[]): Promise<number> {
-  const [command, ...rest] = argv;
+  const json = wantsJsonErrors(argv);
+  const [command, ...rest] = argv.filter((a) => a !== '--json-errors');
   if (!command || command === 'help' || command === '--help' || command === '-h') {
     out(HELP);
-    return command ? 0 : 2;
+    return command ? EXIT.ok : EXIT.usage;
   }
   if (command === '--version' || command === '-v' || command === 'version') {
     out(VERSION);
-    return 0;
+    return EXIT.ok;
   }
+  const known = Object.hasOwn(COMMANDS, command) ? command : undefined;
   try {
-    const spec = COMMANDS[command];
-    if (!spec) throw new UsageError(`unknown command "${command}"; try frontier-fly --help`);
+    // doctor reports an old Node itself, with every other check; the rest stop here.
+    const tooOld = command === 'doctor' ? null : nodeVersionError();
+    if (tooOld) throw tooOld;
+    if (!known) throw new UsageError(`unknown command "${command}"; commands: ${Object.keys(COMMANDS).join(', ')}`);
+    const spec = COMMANDS[known]!;
     const args = parseArgs(rest, { ...GLOBAL, ...spec.options });
     if (args.flag('help')) {
       out(HELP);
-      return 0;
+      return EXIT.ok;
     }
     return await spec.run(args);
   } catch (e) {
-    if (e instanceof UsageError) {
-      process.stderr.write(`frontier-fly: ${e.message}\n`);
-      return 2;
-    }
-    throw e;
+    const report = classify(e, known);
+    const stack = report.kind === 'internal' && process.env.FRONTIER_FLY_DEBUG && e instanceof Error ? e.stack : undefined;
+    process.stderr.write(formatError(report, json, VERSION, stack));
+    return report.exitCode;
   }
 }

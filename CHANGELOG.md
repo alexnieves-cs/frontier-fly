@@ -5,6 +5,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Errors people can act on, and a doctor command (2026-12-10)
+
+- Every CLI error ends with a next step, and exit codes mean one thing each: 0 done, 1 a bug (with where to report it), 2 a usage error, 3 this machine cannot run it (Node older than 22, no WebAssembly, a missing or damaged data file, an output file it cannot write). `--json-errors` or `FRONTIER_FLY_ERRORS=json` prints the error as one JSON line. Closing stdout early (`frontier-fly plan | head`) is no longer an error. See docs/CLI.md.
+- `frontier-fly doctor` checks Node, WebAssembly, the data files, the physics engine and the output folder, then flies one published FrontierBench flight and compares it with `bench/results/planner.json`. `python -m frontierfly.doctor` does the same for the Python package. CI runs both, and the Docker image's smoke test runs `doctor` inside the image.
+- Every page shows one error screen when it cannot start: what happened, then the next step (turn on WebGL or WebAssembly, reload after a failed download, or reload and report a bug through a prefilled issue), then a link to the recorded flights. Before, only an unsupported browser got an explanation; other failures showed the raw error.
+- No flight, score or default changed.
+
 ### Tests cover the pages and 3D scenes (2026-12-10)
 
 - Unit test line coverage of `src/` rises from 61.1% to 78.8%, and the CI floor from 60% to 77%. The simulator, mission, benchmark, generator, localization, team and plan-conversion folders each get a floor of their own (88% to 99%), so a drop in the library cannot hide behind page tests.
