@@ -1,0 +1,52 @@
+name: supply-chain
+
+# Dependency gates for every pull request (the licence check also runs on main):
+#   dependency-review  a pull request may not add a dependency with a known vulnerability of
+#                      moderate severity or worse (GitHub advisory database), npm, pip or Actions
+#   licenses           every npm package in package-lock.json and every Python package the wheel
+#                      installs must carry a licence allowed by .github/license-policy.json
+# Bills of materials and build attestations are made where each artifact is built: pages.yml (site),
+# docker.yml (image), pypi.yml (wheel), release.yml (CLI). See SECURITY.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supply-chain-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          # Licences are gated by the licenses job below, over the whole tree and not only the change.
+          license-check: false
+
+  licenses:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Reads package-lock.json only: no install needed.
+      - run: node scripts/security/licenses.mjs
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      # The package's metadata and runtime dependencies, as a user's pip would resolve them (the
+      # bundled simulator is not needed to read licences).
+      - run: python -m venv /tmp/licenses && /tmp/licenses/bin/pip install ./python
+      - run: /tmp/licenses/bin/python scripts/security/py-licenses.py
