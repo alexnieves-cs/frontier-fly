@@ -126,7 +126,7 @@ jobs:
       # whose own SBOM is /opt/frontier-fly/sbom.spdx.json). Check with:
       #   gh attestation verify oci://ghcr.io/alexnieves-cs/frontier-fly:latest -R alexnieves-cs/frontier-fly
       - if: github.event_name != 'pull_request'
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}
@@ -139,7 +139,7 @@ jobs:
           output-file: image.spdx.json
           upload-artifact: false
       - if: github.event_name != 'pull_request'
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.push.outputs.digest }}

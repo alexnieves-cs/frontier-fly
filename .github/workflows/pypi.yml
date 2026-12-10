@@ -76,7 +76,7 @@ jobs:
           /tmp/sbom-env/bin/pip install "$(ls dist-py/*.whl)"
           python -m pip install cyclonedx-bom==9.0.2
           mkdir -p sbom
-          cyclonedx-py environment --pyproject python/pyproject.toml --output-reproducible --of JSON -o sbom/frontierfly-python.cdx.json /tmp/sbom-env/bin/python
+          cyclonedx-py environment --pyproject python/pyproject.toml --of JSON -o sbom/frontierfly-python.cdx.json /tmp/sbom-env/bin/python
           cp python/frontierfly/_server/sbom.spdx.json sbom/frontierfly-simulator.spdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -104,14 +104,14 @@ jobs:
         with:
           name: python-sbom
           path: sbom/
-      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist-py/*
-      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist-py/*.whl
           sbom-path: sbom/frontierfly-python.cdx.json
-      - uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist-py/*.whl
           sbom-path: sbom/frontierfly-simulator.spdx.json
