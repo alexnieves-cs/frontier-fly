@@ -6,7 +6,7 @@ import { TeamSim, type Comms, type Role } from '../../team/run';
 import { CoverageChart } from '../race/chart';
 import { DRONE_COLORS, TeamMap } from './draw';
 import { prefersReducedMotion, siteFooter, siteHeader } from '../siteNav';
-import { isUnsupportedBrowserError, showStartError } from '../startError';
+import { showStartError } from '../startError';
 
 const EVAL_SEED_BASE: Record<string, number> = { hard: 70001, large: 71001 };
 const SPEEDS = [
@@ -333,8 +333,7 @@ export function startTeam(root: HTMLElement): void {
 
   void restart().catch((err: unknown) => {
     state.status = 'error';
-    if (isUnsupportedBrowserError(err)) showStartError($('#team-ref'), err);
-    else $('#team-ref').textContent = `Could not start: ${String(err)}`;
+    showStartError($('#team-ref'), err, 'Could not start the team');
   });
   requestAnimationFrame(tick);
 }

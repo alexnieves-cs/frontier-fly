@@ -24,6 +24,7 @@ import { buildingLabel, FLIGHT_DT, prepareFlight, type Flight } from './flight';
 import { createLivePanel, PHASE_LABELS } from './livePanel';
 import { createMissionMap, type MapLayers, type MapSelection, type MapTool } from './map';
 import { siteHeader } from '../siteNav';
+import { showStartError } from '../startError';
 
 const STORAGE_KEY = 'frontier-fly.mission.draft';
 
@@ -513,7 +514,8 @@ export function mountMissionEditor(root: HTMLElement): void {
         (error: unknown) => {
           if (token !== flightToken) return;
           root.dataset.flight = 'error';
-          showBanner(`Could not start the flight: ${error instanceof Error ? error.message : String(error)}`);
+          banner.hidden = false;
+          showStartError(banner, error, 'Could not start the flight');
           syncLive();
         },
       );
