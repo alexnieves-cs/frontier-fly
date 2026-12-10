@@ -5,6 +5,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### One-click releases (2026-12-10)
+
+- A `release-pr` workflow stages a release from one button: it bumps the version in every file that carries it, cuts the changelog's Unreleased section into a dated section, and opens a release pull request with the notes as they will appear. Merging it builds the tech report, the CLI tarball and the wheel and sdist with their bills of materials and a checksum list, signs them, and saves them with the notes as a draft release; publishing the draft is the only step left to a person ([docs/RELEASING.md](docs/RELEASING.md#cutting-a-release)).
+- `release.yml` keeps the report and CLI a staged draft already carries, so what was reviewed is what ships. `npm run release:prepare` and `npm run release:notes` do the same edits locally.
+- A dry run stages a complete draft under a throwaway tag, checks it carries every file, and deletes it; every pull request that changes the release scripts runs one.
+- No simulator, pilot or benchmark code changed; the scoreboard is unchanged.
+
 ### Errors people can act on, and a doctor command (2026-12-10)
 
 - Every CLI error ends with a next step, and exit codes mean one thing each: 0 done, 1 a bug (with where to report it), 2 a usage error, 3 this machine cannot run it (Node older than 22, no WebAssembly, a missing or damaged data file, an output file it cannot write). `--json-errors` or `FRONTIER_FLY_ERRORS=json` prints the error as one JSON line. Closing stdout early (`frontier-fly plan | head`) is no longer an error. See docs/CLI.md.
