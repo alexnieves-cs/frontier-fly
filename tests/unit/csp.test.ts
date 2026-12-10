@@ -41,5 +41,7 @@ describe('content security policy', () => {
     // The CSP spec's own example: an empty script hashes to this.
     expect(scriptHash('')).toBe("'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='");
     expect(cspFor('<script src="a.js"></script>')).not.toContain('sha256');
+    // End tags close a script whatever follows the name, as browsers parse them.
+    expect(inlineScripts('<script>a()</script ><SCRIPT>b()</SCRIPT\n foo>')).toEqual(['a()', 'b()']);
   });
 });

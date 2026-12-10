@@ -38,10 +38,14 @@ export function scriptHash(text) {
   return `'sha256-${createHash('sha256').update(text, 'utf8').digest('base64')}'`;
 }
 
-/** The inline <script> bodies (no src) in a page, in order. */
+/**
+ * The inline <script> bodies (no src) in one of the site's own pages, in order, to hash them. This reads
+ * trusted build output, not visitor input. An end tag closes a script whatever follows its name, as in an
+ * HTML parser (`</script >`, `</SCRIPT\n>`), so a hash always covers the body the browser runs.
+ */
 export function inlineScripts(html) {
   const out = [];
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (/\bsrc\s*=/i.test(m[1])) continue;
     out.push(m[2]);
   }
