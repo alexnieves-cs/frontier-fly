@@ -10,7 +10,7 @@ import { INTRO_S, SwarmDirector } from './director';
 import { fetchSwarm, Track } from './film';
 import { SwarmHud } from './hud';
 import { SwarmScene } from './scene';
-import { isUnsupportedBrowserError, showStartError } from '../ui/startError';
+import { showStartError } from '../ui/startError';
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -183,7 +183,7 @@ async function start(root: HTMLElement): Promise<void> {
     const message = error instanceof Error ? error.message : String(error);
     api.error = message;
     step(`Could not build the film: ${message}`, 0);
-    if (isUnsupportedBrowserError(error)) showStartError(loadingText, error);
+    showStartError(loadingText, error, 'Could not build the film');
     loading.classList.add('is-error');
   }
 }

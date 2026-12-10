@@ -24,6 +24,11 @@ Each CI run also builds the wheel (the `python-dist` artifact of the
 [pypi workflow](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/pypi.yml)), which installs
 with `pip install frontierfly-*.whl`. Once the package is published, `pip install frontierfly` will work too.
 
+Check the install with `python -m frontierfly.doctor` (`--json` for a report). It checks Python, numpy and
+gymnasium, Node.js, the bundled simulator, starts it, steps an env, and flies one published FrontierBench flight
+to compare it with the leaderboard's copy; each failure comes with its fix. It exits 3 if a check fails.
+Errors from the simulator process (`frontierfly.BridgeError`) also say what to do next.
+
 ## Train
 
 ```python

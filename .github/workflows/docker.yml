@@ -19,6 +19,7 @@ on:
       - scripts/**
       - public/checkpoints/policy.bin
       - public/plans/**
+      - bench/results/planner.json
       - .github/workflows/docker.yml
   pull_request:
     paths:
@@ -30,6 +31,7 @@ on:
       - scripts/**
       - public/checkpoints/policy.bin
       - public/plans/**
+      - bench/results/planner.json
       - .github/workflows/docker.yml
   workflow_dispatch:
 
@@ -73,6 +75,9 @@ jobs:
         run: |
           set -euo pipefail
           docker run --rm frontier-fly:smoke --version
+          # doctor checks the image can run everything and flies one published flight bit for bit.
+          docker run --rm frontier-fly:smoke doctor | tee doctor.txt
+          grep -q 'identical to the published result' doctor.txt
           docker run --rm frontier-fly:smoke list
           mkdir -p out && chmod 777 out
           docker run --rm -v "$PWD/out:/work" frontier-fly:smoke mission --scenario cabin-day --json mission.json --track track.csv | tee mission.txt
@@ -83,9 +88,11 @@ jobs:
           test -s out/mission.json && test -s out/track.csv && test -s out/bench.json && test -s out/woods.plan
           # The CLI's bill of materials ships in the image.
           docker run --rm --entrypoint node frontier-fly:smoke -e 'const d=require("/opt/frontier-fly/sbom.spdx.json"); if (d.spdxVersion !== "SPDX-2.3" || d.packages.length < 2) process.exit(1)'
-          # A usage error exits 2.
-          set +e; docker run --rm frontier-fly:smoke mission --sed 1; code=$?; set -e
-          test "$code" = 2
+          # A usage error exits 2; a file it cannot write exits 3; both say what to do next.
+          set +e; docker run --rm frontier-fly:smoke mission --sed 1 2> usage.txt; code=$?; set -e
+          test "$code" = 2 && grep -q 'next: ' usage.txt
+          set +e; docker run --rm frontier-fly:smoke plan --out /nope/woods.plan --json-errors 2> env.json; code=$?; set -e
+          test "$code" = 3 && node -e 'const e=JSON.parse(require("fs").readFileSync("env.json","utf8")).error; if (e.kind !== "environment" || !e.hint) process.exit(1)'
           docker image ls frontier-fly:smoke --format 'Image size: {{.Size}}' >> "$GITHUB_STEP_SUMMARY"
 
       - if: github.event_name != 'pull_request'

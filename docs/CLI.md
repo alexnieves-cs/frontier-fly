@@ -25,8 +25,33 @@ npm run build:cli && node dist-cli/frontier-fly.mjs --help   # the bundle the im
 docker build -t frontier-fly .                               # the image itself
 ```
 
-Progress goes to stderr and results to stdout, so `frontier-fly plan > woods.plan` works. A usage error
-(unknown command, option, scenario or pilot) exits with code 2 before anything flies.
+Progress goes to stderr and results to stdout, so `frontier-fly plan > woods.plan` works. If something does not
+work, `frontier-fly doctor` says what and how to fix it.
+
+## Errors and exit codes
+
+Every error prints what went wrong and a next step on stderr:
+
+```text
+$ frontier-fly plan --out results/woods.plan
+frontier-fly: cannot write results/woods.plan: the folder results does not exist.
+  next: Create it first (mkdir -p results) or write somewhere else.
+```
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Done |
+| 1 | A bug in frontier-fly (the message says where to report it; `FRONTIER_FLY_DEBUG=1` prints the stack trace) |
+| 2 | Usage error: an unknown command, option, scenario, pilot or value. Nothing ran |
+| 3 | This machine cannot run it: Node older than 22, no WebAssembly, a missing or damaged data file, an output file it cannot write, or a failed `doctor` check |
+
+For scripts, `--json-errors` (or `FRONTIER_FLY_ERRORS=json`) prints the error as one JSON line instead:
+
+```json
+{"error":{"kind":"environment","exitCode":3,"message":"cannot write results/woods.plan: the folder results does not exist.","hint":"Create it first (mkdir -p results) or write somewhere else.","frontierFly":"1.4.0"}}
+```
+
+`kind` is `usage`, `environment`, `failure` or `internal`; `code` is added when Node gave one (`EACCES`, ...).
 
 ## Commands
 
@@ -82,10 +107,38 @@ see [QGC_EXPORT.md](QGC_EXPORT.md). `--seed` (4242), `--home` (`px4-sitl` or `ar
 
 Scenarios, mission pilots, bench pilots, and the tasks of every track.
 
+### `doctor`: check this machine
+
+One line per check, each failure with its fix: Node.js (22 or newer), WebAssembly, the data files (the policy
+network and the floor plans, each parsed), the physics engine, and whether the working folder takes output
+files. Last, it flies one published FrontierBench flight (the sensor-only planner on the first `room` test seed)
+and compares it field by field with `bench/results/planner.json`, so a pass means this machine flies the same
+flights as the leaderboard, not only that it starts. Exits 0, or 3 if a check fails; `--json` prints the report.
+CI runs it on the bundle and inside the Docker image.
+
+```text
+$ docker run --rm ghcr.io/alexnieves-cs/frontier-fly doctor
+frontier-fly 1.4.0 doctor
+
+  ok    Node.js           v22.23.5 (needs 22 or newer)
+  ok    Machine           linux x64, 4 CPUs, 15.7 GB memory
+  ok    WebAssembly       available (the physics engine needs it)
+  ok    Data files        in /opt/frontier-fly/assets
+  ok    Policy network    checkpoints/policy.bin: 1088 inputs, 4 outputs, 512x256 hidden
+  ok    Floor plans       80 real floor plans
+  ok    Physics engine    Rapier started in 25 ms
+  ok    Reference flight  planner on room, seed 82001: 95.1% in 920 steps, identical to the published result (481 ms)
+  ok    Output folder     /work is writable
+
+All 9 checks passed: this machine can run every frontier-fly command.
+```
+
+The Python package has its own: `python -m frontierfly.doctor` (see [python/README.md](../python/README.md)).
+
 ## What is in the image
 
 `node:22-bookworm-slim`, plus `/opt/frontier-fly/`: the bundled CLI (`frontier-fly.mjs`, about 3 MB), the
-actor-only shipped policy, the Swiss Dwellings floor-plan set (CC BY 4.0, see [REAL_PLANS.md](REAL_PLANS.md)),
+actor-only shipped policy, the published flight `doctor` compares against, the Swiss Dwellings floor-plan set (CC BY 4.0, see [REAL_PLANS.md](REAL_PLANS.md)),
 and the licenses of everything bundled (`BUNDLED.txt` lists the npm packages: Rapier, Apache-2.0). It runs as
 the unprivileged `node` user. Images are tagged `latest` (main), `sha-<commit>`, and the version of each
 release tag; see [RELEASING.md](RELEASING.md).

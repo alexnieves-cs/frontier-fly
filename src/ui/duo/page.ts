@@ -2,7 +2,7 @@ import { createDuo, TWO_WAYS_IN, type DuoFlight } from '../../mission/autonomy/d
 import type { LogEntry, RunnerSnapshot } from '../../mission/autonomy/contracts';
 import { formatClock, PHASE_LABELS } from '../demo/format';
 import { siteHeader } from '../siteNav';
-import { isUnsupportedBrowserError, showStartError } from '../startError';
+import { showStartError } from '../startError';
 import { DRONE_COLOURS, DRONE_DRAW_SCALE, DuoView, type DroneName, type DuoCamera } from './view';
 
 type Speed = 1 | 4 | 16;
@@ -111,13 +111,9 @@ class DuoPage {
       }
     } catch (error) {
       this.api.error = String(error);
-      if (isUnsupportedBrowserError(error)) {
-        const el = this.root.querySelector<HTMLElement>('[data-status]')!;
-        showStartError(el, error);
-        el.hidden = false;
-      } else {
-        this.setStatus(`Could not build this flight: ${String(error)}`);
-      }
+      const el = this.root.querySelector<HTMLElement>('[data-status]')!;
+      showStartError(el, error, 'Could not build this flight');
+      el.hidden = false;
     }
   }
 

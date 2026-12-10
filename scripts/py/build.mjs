@@ -2,13 +2,14 @@
 // headless sim it imports) into one ES module, and copy the two data files it reads.
 //
 //   npm run build:py   ->  python/frontierfly/_server/server.mjs
-//                          python/frontierfly/_server/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json}
+//                          python/frontierfly/_server/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json, reference-flight.json}
 //                          python/frontierfly/_server/LICENSE.* (Rapier's Apache-2.0 and this repo's MIT)
 //                          python/frontierfly/_server/sbom.spdx.json (SPDX bill of materials: every npm package in the bundle)
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { bundledPackages, spdxJson } from '../security/sbom.mjs';
+import { writeReferenceFlight } from '../cli/referenceFlight.mjs';
 
 const out = 'python/frontierfly/_server';
 rmSync(out, { recursive: true, force: true });
@@ -31,6 +32,8 @@ for (const file of ['checkpoints/policy.bin', 'plans/swiss-dwellings.json']) {
   mkdirSync(dirname(dest), { recursive: true });
   copyFileSync(join('public', file), dest);
 }
+// The published flight doctor flies again and compares.
+writeReferenceFlight(join(out, 'assets'));
 // The bundle carries Rapier (Apache-2.0, the only npm package in it) and the frontier-fly code (MIT).
 copyFileSync('node_modules/@dimforge/rapier3d-compat/LICENSE', join(out, 'LICENSE.rapier3d'));
 copyFileSync('LICENSE', join(out, 'LICENSE.frontier-fly'));
