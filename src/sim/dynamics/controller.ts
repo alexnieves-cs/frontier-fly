@@ -1,6 +1,7 @@
 import type { DynParams } from '../../shared/types';
 import { AIRFRAME } from '../../shared/airframe';
 import { GRAVITY, MAX_SPEED_H, MAX_SPEED_V, MAX_YAW_RATE } from '../../shared/constants';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** Direct P gains. Positive pitch is nose-down, so +vx error commands +pitch. */
 const VEL_KP = 2.2;
@@ -132,8 +133,8 @@ export class AngleController {
     const vzCmd = clamp(cmd[2] ?? 0, -this.speedV, this.speedV);
     const yawCmd = clamp(cmd[3] ?? 0, -this.yawRateMax, this.yawRateMax);
 
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     const vxB = vx * cy + vy * sy;
     const vyB = -vx * sy + vy * cy;
 
@@ -186,7 +187,7 @@ export class AngleController {
       azSat = true;
     }
 
-    const cosTilt = Math.cos(roll) * Math.cos(pitch);
+    const cosTilt = fdlibm.cos(roll) * fdlibm.cos(pitch);
     const denom = cosTilt > 0.5 ? cosTilt : 0.5;
     const thrustMax = 4 * this.fMax;
     let thrust = (this.mass * (GRAVITY + az)) / denom;

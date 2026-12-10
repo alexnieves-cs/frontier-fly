@@ -9,6 +9,7 @@ import { buildBuilding } from '../viz/meshBuilding';
 import { loadPbrSet } from '../viz/textures';
 import { applyPbr, makeMaterials } from '../viz/three/materials';
 import type { DroneSample, SwarmBundle, Track } from './film';
+import * as fdlibm from '../shared/fdlibm';
 
 /** One colour per drone, shared with the HUD (swarm.css). */
 export const DRONE_COLORS = ['#3ee0ff', '#ff5ca8', '#ffbe3d', '#9dff5c'] as const;
@@ -343,8 +344,8 @@ export class SwarmScene {
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2;
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, h * 1.08, 8), metal);
-      leg.position.set(Math.cos(a) * 0.22, h * 0.5, Math.sin(a) * 0.22);
-      leg.rotation.set(Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22);
+      leg.position.set(fdlibm.cos(a) * 0.22, h * 0.5, fdlibm.sin(a) * 0.22);
+      leg.rotation.set(fdlibm.sin(a) * 0.22, 0, -fdlibm.cos(a) * 0.22);
       leg.castShadow = true;
       g.add(leg);
     }
@@ -438,12 +439,12 @@ export class SwarmScene {
     for (let k = 0; k < count; k++) {
       const age = t - tr.tileT[k]!;
       const pop = Math.min(1, age / 0.35);
-      const s = 0.55 + 0.45 * (1 - Math.pow(1 - pop, 3)) + 0.12 * Math.exp(-age / 0.25);
+      const s = 0.55 + 0.45 * (1 - fdlibm.pow(1 - pop, 3)) + 0.12 * fdlibm.exp(-age / 0.25);
       this.tmpS.set(s, s, s);
       this.tmpP.set(tr.tileX[k]!, tr.tileZ[k]! + FLOOR_TOP + 0.015, tr.tileY[k]!);
       this.tmpM.compose(this.tmpP, this.flat, this.tmpS);
       this.tiles.setMatrixAt(k, this.tmpM);
-      const bright = 0.42 + 1.9 * Math.exp(-age / 0.55);
+      const bright = 0.42 + 1.9 * fdlibm.exp(-age / 0.55);
       this.tmpC.set(DRONE_COLORS[tr.tileDrone[k]! % DRONE_COLORS.length]!).multiplyScalar(bright);
       this.tiles.setColorAt(k, this.tmpC);
     }
@@ -486,7 +487,7 @@ export class SwarmScene {
         const m = pts.length / 3;
         for (let k = 0; k < m; k++) {
           out.push(pts[k * 3]!, pts[k * 3 + 2]! - 0.04, pts[k * 3 + 1]!);
-          const f = Math.pow(k / Math.max(1, m - 1), 1.6) * (s.mode === 'done' ? 0.4 : 1);
+          const f = fdlibm.pow(k / Math.max(1, m - 1), 1.6) * (s.mode === 'done' ? 0.4 : 1);
           col.push(v.color.r * f, v.color.g * f, v.color.b * f);
         }
         setLine(v.trail, out, col);
@@ -494,7 +495,7 @@ export class SwarmScene {
 
       // The goal the drone is flying to, at flight height.
       if (s.goal && active) {
-        const pulse = 1 + 0.12 * Math.sin(t * 6 + i);
+        const pulse = 1 + 0.12 * fdlibm.sin(t * 6 + i);
         v.goalRing.visible = true;
         v.goalRing.position.set(s.goal[0], s.z, s.goal[1]);
         v.goalRing.scale.setScalar(pulse * (0.8 + 0.2 * scale));
@@ -506,13 +507,13 @@ export class SwarmScene {
       v.homeRing.visible = s.mode === 'returning';
       if (v.homeRing.visible) {
         v.homeRing.position.set(p.x, p.y - 0.16 * scale, p.z);
-        v.homeRing.scale.setScalar(scale * (1 + 0.1 * Math.sin(t * 8)));
+        v.homeRing.scale.setScalar(scale * (1 + 0.1 * fdlibm.sin(t * 8)));
       }
     }
 
     // Radio: a line for every pair that can hear each other, brighter where a packet is more
     // likely to get through, and a packet pulse each way at every exchange.
-    const lamp = 0.65 + 0.35 * Math.max(0, Math.sin(t * 2 * Math.PI * 0.8));
+    const lamp = 0.65 + 0.35 * Math.max(0, fdlibm.sin(t * 2 * Math.PI * 0.8));
     this.beacon.scale.setScalar(1.3 + 0.5 * lamp);
     this.beacon.material.opacity = 0.5 + 0.4 * lamp;
     const pos = (k: number): Point3 | null => {
@@ -537,7 +538,7 @@ export class SwarmScene {
       mat.color.copy(this.tmpC);
       mat.opacity = 0.12 + 0.5 * p;
       const ph = ((t / EXCHANGE_S + l.phase) % 1 + 1) % 1;
-      const fade = Math.sin(Math.PI * ph);
+      const fade = fdlibm.sin(Math.PI * ph);
       for (let dir = 0; dir < 2; dir++) {
         const sp = l.pulses[dir]!;
         sp.visible = true;

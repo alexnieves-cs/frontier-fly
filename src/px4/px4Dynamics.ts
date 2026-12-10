@@ -2,6 +2,7 @@ import { MAX_SPEED_H, MAX_SPEED_V, MAX_YAW_RATE } from '../shared/constants';
 import type { DroneState, DynParams, Dynamics } from '../shared/types';
 import type { Px4Link, Px4LinkState, VisionSource } from '../mission/autonomy/px4Vehicle';
 import { LINK_STEP_US } from './missionLink';
+import * as fdlibm from '../shared/fdlibm';
 
 type V3 = [number, number, number];
 
@@ -101,8 +102,8 @@ export class Px4Dynamics implements Dynamics {
     const vyB = clamp(cmd[1] ?? 0, -this.speedH, this.speedH);
     const vz = clamp(cmd[2] ?? 0, -MAX_SPEED_V, MAX_SPEED_V);
     const rate = clamp(cmd[3] ?? 0, -MAX_YAW_RATE, MAX_YAW_RATE);
-    const cy = Math.cos(s.yaw);
-    const sy = Math.sin(s.yaw);
+    const cy = fdlibm.cos(s.yaw);
+    const sy = fdlibm.sin(s.yaw);
     const sp: V3 = [cy * vxB - sy * vyB, sy * vxB + cy * vyB, vz];
     this.setpoint = sp;
 
@@ -145,18 +146,18 @@ export class Px4Dynamics implements Dynamics {
     const [w, x, y, z] = st.q;
     // NED/FRD Euler angles to the env's z-up frame: heading from north clockwise becomes yaw from
     // +x counter-clockwise; FLU pitch is positive nose down.
-    const psi = Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
-    const roll = Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
-    const pitch = -Math.asin(clamp(2 * (w * y - z * x), -1, 1));
+    const psi = fdlibm.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z));
+    const roll = fdlibm.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y));
+    const pitch = -fdlibm.asin(clamp(2 * (w * y - z * x), -1, 1));
     const tau = Math.PI * 2;
     const yaw = (((Math.PI / 2 - psi) % tau) + tau) % tau;
     s.yaw = yaw;
     s.roll = roll;
     s.pitch = pitch;
     // Body to world, z-y-x: yaw, then pitch, then roll (xyzw).
-    const [cr, sr] = [Math.cos(roll / 2), Math.sin(roll / 2)];
-    const [cp, spi] = [Math.cos(pitch / 2), Math.sin(pitch / 2)];
-    const [cyw, syw] = [Math.cos(yaw / 2), Math.sin(yaw / 2)];
+    const [cr, sr] = [fdlibm.cos(roll / 2), fdlibm.sin(roll / 2)];
+    const [cp, spi] = [fdlibm.cos(pitch / 2), fdlibm.sin(pitch / 2)];
+    const [cyw, syw] = [fdlibm.cos(yaw / 2), fdlibm.sin(yaw / 2)];
     s.quat[0] = sr * cp * cyw - cr * spi * syw;
     s.quat[1] = cr * spi * cyw + sr * cp * syw;
     s.quat[2] = cr * cp * syw - sr * spi * cyw;

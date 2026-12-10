@@ -32,6 +32,7 @@ import { HIDDEN } from '../shared/constants';
 import { RNG } from '../shared/rng';
 import type { Policy } from '../shared/types';
 import { createGemm, type GemmKernel } from './gemm';
+import * as fdlibm from '../shared/fdlibm';
 
 export const WEIGHT_NAMES = [
   'w1',
@@ -52,7 +53,7 @@ export const WEIGHT_NAMES = [
 const LOG_STD_INIT = -0.5;
 const WEIGHT_STD = 0.05;
 const GAUSS_WEIGHTS = [0, 2, 4, 7, 9, 11];
-const LOG_2PI = Math.log(2 * Math.PI);
+const LOG_2PI = fdlibm.log(2 * Math.PI);
 
 export function weightShapes(obsDim: number, actDim: number, hidden: readonly number[]): number[][] {
   const h0 = hidden[0] ?? 0;
@@ -132,7 +133,7 @@ export function linear(
           x[x0 + k + 3]! * weightT[w0 + k + 3]!;
       }
       for (; k < inDim; k++) s += x[x0 + k]! * weightT[w0 + k]!;
-      y[y0 + j] = tanhOut ? Math.tanh(s) : s;
+      y[y0 + j] = tanhOut ? fdlibm.tanh(s) : s;
     }
   }
   return y;
@@ -198,7 +199,7 @@ export class InferPolicy implements Policy {
     const { mean, value } = this.forward(obs, n);
     const logStd = this.weights[6]!;
     const std = new Float32Array(this.actDim);
-    for (let j = 0; j < this.actDim; j++) std[j] = Math.exp(logStd[j]!);
+    for (let j = 0; j < this.actDim; j++) std[j] = fdlibm.exp(logStd[j]!);
     for (let i = 0; i < n; i++) {
       let lp = 0;
       const base = i * this.actDim;
@@ -206,9 +207,9 @@ export class InferPolicy implements Policy {
         const m = mean[base + j]!;
         const s = std[j]!;
         const u = deterministic ? m : m + s * rng.gaussian();
-        const a = Math.tanh(u);
+        const a = fdlibm.tanh(u);
         action[base + j] = a;
-        lp += gaussianLogp(u, m, s, logStd[j]!) - Math.log(1 - a * a + 1e-6);
+        lp += gaussianLogp(u, m, s, logStd[j]!) - fdlibm.log(1 - a * a + 1e-6);
       }
       logp[i] = lp;
     }

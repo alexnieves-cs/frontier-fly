@@ -21,6 +21,7 @@
 import { INTEGRITY } from './integrity';
 import { INTEGRITY_FEATURE_COUNT, INTEGRITY_FEATURES } from '../loc/integrity';
 import type { PoseHealth } from '../loc/types';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Added to the error before the log, m: keeps the target finite on a near-perfect pose. */
 export const ERR_EPS = 0.05;
@@ -65,7 +66,7 @@ export class IntegrityNet {
         let s = l.b[r]!;
         const row = r * l.in;
         for (let c = 0; c < l.in; c++) s += l.w[row + c]! * a[c]!;
-        o[r] = last ? s : Math.tanh(s);
+        o[r] = last ? s : fdlibm.tanh(s);
       }
       a = o;
     }
@@ -75,7 +76,7 @@ export class IntegrityNet {
 
 /** Protection level from a (calibrated) log-error quantile. */
 export function levelFromLog(q: number): number {
-  return Math.max(0, Math.exp(q) - ERR_EPS);
+  return Math.max(0, fdlibm.exp(q) - ERR_EPS);
 }
 
 /** The learned monitor as an IntegrityMonitor: no features (not a drift frame) means no claim. */

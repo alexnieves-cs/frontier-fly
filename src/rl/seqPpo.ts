@@ -21,6 +21,7 @@ import { RNG } from '../shared/rng';
 import type { MemPolicy } from './memPolicy';
 import { memWeightShapes } from './memPolicy';
 import { atanhTargets } from './model';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * S sequences of L steps, sequence-major: row s * L + t is step t of sequence s.
@@ -137,8 +138,8 @@ export interface SeqMetrics {
   entropy: number;
 }
 
-const LOG_2PI = Math.log(2 * Math.PI);
-const LOG_2PIE = Math.log(2 * Math.PI * Math.E);
+const LOG_2PI = fdlibm.log(2 * Math.PI);
+const LOG_2PIE = fdlibm.log(2 * Math.PI * Math.E);
 const SQUASH_EPS = 1e-6;
 
 function squashedLogp(mean: tf.Tensor, logStd: tf.Tensor, action: tf.Tensor): tf.Tensor {

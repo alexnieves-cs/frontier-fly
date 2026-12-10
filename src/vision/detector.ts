@@ -1,6 +1,7 @@
 import * as tf from '@tensorflow/tfjs';
 import { DETECT_CLASSES, type DetectClass } from './dataset';
 import type { Frame } from './scene';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * A small CenterNet-style detector for the drone camera. It reads one
@@ -86,7 +87,7 @@ function iou(a: VisionDetection['bbox'], b: VisionDetection['bbox']): number {
 export function calibrate(score: number, cal?: Calibration): number {
   if (!cal) return score;
   const s = Math.min(1 - 1e-6, Math.max(1e-6, score));
-  return 1 / (1 + Math.exp(-(cal.a * Math.log(s / (1 - s)) + cal.b)));
+  return 1 / (1 + fdlibm.exp(-(cal.a * fdlibm.log(s / (1 - s)) + cal.b)));
 }
 
 /** Peaks of the raw output map [GRID_H, GRID_W, OUT_CHANNELS] (logits). */
@@ -99,7 +100,7 @@ export function decodeOutput(out: Float32Array, opts: DecodeOptions = {}): Visio
     for (let ix = 0; ix < GRID_W; ix++) {
       for (let k = 0; k < NUM_CLASSES; k++) {
         const logit = at(iy, ix, k);
-        const score = 1 / (1 + Math.exp(-logit));
+        const score = 1 / (1 + fdlibm.exp(-logit));
         if (score < minScore) continue;
         let peak = true;
         for (let dy = -1; dy <= 1 && peak; dy++) {
@@ -117,8 +118,8 @@ export function decodeOutput(out: Float32Array, opts: DecodeOptions = {}): Visio
         if (!peak) continue;
         const ox = Math.min(1, Math.max(0, at(iy, ix, NUM_CLASSES)));
         const oy = Math.min(1, Math.max(0, at(iy, ix, NUM_CLASSES + 1)));
-        const w = Math.exp(Math.min(3.2, at(iy, ix, NUM_CLASSES + 2))) / GRID_W;
-        const h = Math.exp(Math.min(3.2, at(iy, ix, NUM_CLASSES + 3))) / GRID_H;
+        const w = fdlibm.exp(Math.min(3.2, at(iy, ix, NUM_CLASSES + 2))) / GRID_W;
+        const h = fdlibm.exp(Math.min(3.2, at(iy, ix, NUM_CLASSES + 3))) / GRID_H;
         const cx = (ix + ox) / GRID_W;
         const cy = (iy + oy) / GRID_H;
         const x0 = Math.max(0, cx - w / 2);

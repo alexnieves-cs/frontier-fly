@@ -6,6 +6,7 @@ import { occlusionFraction } from './occlusion';
 import { smokePath, smokeTransmittance } from '../gen/hazards';
 import { CLASS_PROFILE, CONFUSION, DECOY_FP_BASE, FLASH_HALF, illuminationOf, recallProbability, THERMAL } from './model';
 import { clamp, dist, dot, norm, sub } from './vec';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface Detection {
   id: string;
@@ -45,7 +46,7 @@ export interface DetectRequest {
 }
 
 function angleTo(cam: CameraView, point: Vec3): number {
-  return Math.acos(clamp(dot(cam.forward, norm(sub(point, cam.position))), -1, 1));
+  return fdlibm.acos(clamp(dot(cam.forward, norm(sub(point, cam.position))), -1, 1));
 }
 
 function sampleLabel(classId: TargetClass, rng: RNG): TargetClass {

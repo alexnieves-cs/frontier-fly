@@ -13,6 +13,7 @@
  *
  * docs/QUAD_PICKER.md has the study this is for.
  */
+import * as fdlibm from '../shared/fdlibm';
 
 /** Feature slots, in order. Values are scaled to roughly [0, 1] or [-1, 1]. */
 export const PICK_FEATURES = [
@@ -126,7 +127,7 @@ export function sampleSoftmax(s: ArrayLike<number>, n: number, temperature: numb
   for (let i = 0; i < n; i++) m = Math.max(m, s[i]!);
   let z = 0;
   const p = new Float64Array(n);
-  for (let i = 0; i < n; i++) z += p[i] = Math.exp((s[i]! - m) / temperature);
+  for (let i = 0; i < n; i++) z += p[i] = fdlibm.exp((s[i]! - m) / temperature);
   let u = rand() * z;
   for (let i = 0; i < n; i++) if ((u -= p[i]!) <= 0) return i;
   return n - 1;
@@ -175,7 +176,7 @@ export function mlpScore(m: MlpWeights, x: ArrayLike<number>, xo: number, h: Flo
     let a = m.b1[j]!;
     const r = j * PICK_DIM;
     for (let d = 0; d < PICK_DIM; d++) a += m.w1[r + d]! * x[xo + d]!;
-    const t = Math.tanh(a);
+    const t = fdlibm.tanh(a);
     h[j] = t;
     s += m.w2[j]! * t;
   }
@@ -234,13 +235,13 @@ export class MlpPicker implements GoalPicker {
         let m = -Infinity;
         for (let i = 0; i < c.n; i++) m = Math.max(m, s[i]! / (T || 1));
         let z = 0;
-        for (let i = 0; i < c.n; i++) z += Math.exp(s[i]! / (T || 1) - m);
+        for (let i = 0; i < c.n; i++) z += fdlibm.exp(s[i]! / (T || 1) - m);
         r.steps.push(r.step);
         r.coverage.push(r.cov);
         r.n.push(c.n);
         for (let i = 0; i < MAX_CANDIDATES * PICK_DIM; i++) r.feats.push(i < c.n * PICK_DIM ? c.feats[i]! : 0);
         r.chosen.push(k);
-        r.logp.push(s[k]! / (T || 1) - m - Math.log(z));
+        r.logp.push(s[k]! / (T || 1) - m - fdlibm.log(z));
       }
     }
     return k;

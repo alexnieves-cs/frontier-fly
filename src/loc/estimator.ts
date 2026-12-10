@@ -1,6 +1,7 @@
 import { LikelihoodGrid } from './grid';
 import { DEFAULT_MATCH, eigSym3, endpoints, invert3, matchScan, searchScan, type MatchOptions } from './match';
 import type { AltSample, FlowSample, ImuSample, LocFrame, PoseEstimate, PoseHealth, ScanSample, TrackState, V3 } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Indoor pose estimator: an extended Kalman filter over (x, y, yaw, gyro
@@ -134,7 +135,7 @@ const N = 4;
 const SLAB_BAND_M = 0.35;
 
 function wrap(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a));
+  return fdlibm.atan2(fdlibm.sin(a), fdlibm.cos(a));
 }
 
 export class PoseEstimator {
@@ -260,8 +261,8 @@ export class PoseEstimator {
     const w = imu.gyro[2] - this.bias;
     // Body-velocity filter: accelerometer predicts (with the rotating-frame term), flow corrects.
     // The body frame turns by w dt under the velocity, then the accelerometer adds its part.
-    const cr = Math.cos(w * dt);
-    const sr = Math.sin(w * dt);
+    const cr = fdlibm.cos(w * dt);
+    const sr = fdlibm.sin(w * dt);
     let vx = cr * this.vb[0] + sr * this.vb[1] + imu.accel[0] * dt;
     let vy = -sr * this.vb[0] + cr * this.vb[1] + imu.accel[1] * dt;
     this.vVar += o.accelSigma * o.accelSigma * dt * dt + 1e-4 * dt;
@@ -277,8 +278,8 @@ export class PoseEstimator {
 
     // Heading first, then the step along it: the order both simulated vehicles integrate in.
     this.yaw = wrap(this.yaw + w * dt);
-    const c = Math.cos(this.yaw);
-    const s = Math.sin(this.yaw);
+    const c = fdlibm.cos(this.yaw);
+    const s = fdlibm.sin(this.yaw);
     const dxw = (c * vx - s * vy) * dt;
     const dyw = (s * vx + c * vy) * dt;
     this.x += dxw;
@@ -365,8 +366,8 @@ export class PoseEstimator {
     // Returns that land in space this map has seen as free contradict it.
     let conflicts = 0;
     {
-      const c = Math.cos(m.yaw);
-      const s = Math.sin(m.yaw);
+      const c = fdlibm.cos(m.yaw);
+      const s = fdlibm.sin(m.yaw);
       for (let k = 0; k < pts.n; k++) {
         const px = m.x + c * pts.bx[k]! - s * pts.by[k]!;
         const py = m.y + s * pts.bx[k]! + c * pts.by[k]!;
@@ -465,23 +466,23 @@ export class PoseEstimator {
       if (!(ri < max) || !(rj < max) || ri < 0.2 || rj < 0.2) continue;
       const ai = this.yaw + (i / n) * Math.PI * 2;
       const aj = this.yaw + (j / n) * Math.PI * 2;
-      const dx = Math.cos(aj) * rj - Math.cos(ai) * ri;
-      const dy = Math.sin(aj) * rj - Math.sin(ai) * ri;
+      const dx = fdlibm.cos(aj) * rj - fdlibm.cos(ai) * ri;
+      const dy = fdlibm.sin(aj) * rj - fdlibm.sin(ai) * ri;
       const len = Math.hypot(dx, dy);
       if (len < 0.05 || len > 0.4) continue;
       // Beams at grazing incidence give noisy directions: weight by how square the beam hits.
-      const phi = Math.atan2(dy, dx);
-      const inc = Math.abs(Math.sin(phi - (ai + aj) / 2));
+      const phi = fdlibm.atan2(dy, dx);
+      const inc = Math.abs(fdlibm.sin(phi - (ai + aj) / 2));
       const w = len * inc;
-      C += w * Math.cos(4 * phi);
-      S += w * Math.sin(4 * phi);
+      C += w * fdlibm.cos(4 * phi);
+      S += w * fdlibm.sin(4 * phi);
       W += w;
       segs += 1;
     }
     if (segs < 10 || W <= 0) return;
     const R = Math.hypot(C, S) / W;
     if (R < 0.6) return;
-    const off = Math.atan2(S, C) / 4;
+    const off = fdlibm.atan2(S, C) / 4;
     if (Math.abs(off) > 0.2) return;
     // Scalar EKF update on yaw: measured yaw = yaw - off.
     const P = this.P;
@@ -619,8 +620,8 @@ export class PoseEstimator {
   }
 
   estimate(): PoseEstimate {
-    const c = Math.cos(this.yaw);
-    const s = Math.sin(this.yaw);
+    const c = fdlibm.cos(this.yaw);
+    const s = fdlibm.sin(this.yaw);
     const [vx, vy] = this.vb;
     return {
       pos: [this.x, this.y, this.z],

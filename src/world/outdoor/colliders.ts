@@ -3,6 +3,7 @@ import { buildingAabbs } from '../../gen/parts';
 import { doorPose } from './clearance';
 import { terrainMesh } from './terrain';
 import type { BuildingShell, Opening, OutdoorWorld, Solid } from './types';
+import * as fdlibm from '../../shared/fdlibm';
 
 const IDENTITY = { qx: 0, qy: 0, qz: 0, qw: 1 };
 
@@ -67,8 +68,8 @@ function addBuilding(solids: Solid[], shell: BuildingShell): void {
       hz: box.hz,
       qx: 0,
       qy: 0,
-      qz: Math.sin(box.yaw / 2),
-      qw: Math.cos(box.yaw / 2),
+      qz: fdlibm.sin(box.yaw / 2),
+      qw: fdlibm.cos(box.yaw / 2),
     });
   }
   for (const opening of shell.openings) {

@@ -16,6 +16,7 @@ import type { BuildingSpec, EpisodeConfig, StepResult } from '../shared/types';
 import type { BenchContext, BenchPilot } from './pilot';
 import { planEpisodeSetup } from '../plans';
 import type { BenchRun, BenchTask } from './tasks';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface BenchEpisode {
   task: string;
@@ -78,7 +79,7 @@ export function benchEpisodeSetup(task: BenchTask, run: BenchRun): { spec: Build
   if (task.home || task.person || task.integrity) cfg.stallSteps = cfg.maxSteps + 1;
   if (task.wind) {
     const a = new RNG(seed, 'bench-wind').next() * Math.PI * 2;
-    cfg.wind = [Math.cos(a) * task.wind, Math.sin(a) * task.wind];
+    cfg.wind = [fdlibm.cos(a) * task.wind, fdlibm.sin(a) * task.wind];
   }
   if (task.dynamics === 'quad' && task.dr > 0) {
     const rng = new RNG(seed, 'bench-dr');

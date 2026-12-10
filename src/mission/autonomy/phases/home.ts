@@ -8,6 +8,7 @@ import type { VehicleCommand } from '../vehicle';
 import type { MissionCore } from './core';
 import type { Pilot } from './pilot';
 import { fmt, type Waypoint } from './shared';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /** Landing position integral gain, 1/s^2, and its cap, m/s. */
 const LAND_TRIM_KI = 0.6;
@@ -191,7 +192,7 @@ export class HomePhase {
       const n = Math.max(8, Math.round(r * 4));
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2;
-        const p: V3 = [pos[0] + Math.cos(a) * r, pos[1] + Math.sin(a) * r, pos[2]];
+        const p: V3 = [pos[0] + fdlibm.cos(a) * r, pos[1] + fdlibm.sin(a) * r, pos[2]];
         // A drone that can't hold height sinks on the way over, so the leg must also be clear lower down.
         const low = (q: V3): V3 => [q[0], q[1], q[2] - LAND_SINK_M];
         if (open(p[0], p[1]) && segmentClear(this.c.physics, pos, p) && segmentClear(this.c.physics, low(pos), low(p))) return p;

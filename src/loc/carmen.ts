@@ -1,4 +1,5 @@
 import type { LocFrame, ScanSample } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Real robot logs for the pose estimator: CARMEN laser logs (the format of
@@ -95,7 +96,7 @@ export function ringScan(log: LaserLog, i: number, maxRange: number, ringBeams =
 }
 
 function wrap(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a));
+  return fdlibm.atan2(fdlibm.sin(a), fdlibm.cos(a));
 }
 
 /** Odometry step from sweep i-1 to i: heading change, and the step in the body frame after the turn. */
@@ -106,8 +107,8 @@ function odomStep(log: LaserLog, i: number): { dth: number; bx: number; by: numb
   const th0 = o[(i - 1) * 3 + 2]!;
   const dth = wrap(o[i * 3 + 2]! - th0);
   // The estimator turns first, then steps along the new heading: express the step in that frame.
-  const c = Math.cos(th0 + dth);
-  const s = Math.sin(th0 + dth);
+  const c = fdlibm.cos(th0 + dth);
+  const s = fdlibm.sin(th0 + dth);
   return { dth, bx: c * dx + s * dy, by: -s * dx + c * dy };
 }
 
@@ -131,8 +132,8 @@ export function odomFrame(log: LaserLog, i: number, maxRange: number): LocFrame 
     pvx = p.bx / log.dt[i - 1]!;
     pvy = p.by / log.dt[i - 1]!;
   }
-  const cr = Math.cos(dth);
-  const sr = Math.sin(dth);
+  const cr = fdlibm.cos(dth);
+  const sr = fdlibm.sin(dth);
   const ax = (vx - (cr * pvx + sr * pvy)) / dt;
   const ay = (vy - (-sr * pvx + cr * pvy)) / dt;
   return {
@@ -218,14 +219,14 @@ export function relationError(t: Float64Array, pose: Float64Array, rels: Relatio
     const [xi, yi, ai] = [pose[i * 3]!, pose[i * 3 + 1]!, pose[i * 3 + 2]!];
     const [xj, yj, aj] = [pose[j * 3]!, pose[j * 3 + 1]!, pose[j * 3 + 2]!];
     // δ = x_i⁻¹ x_j
-    const ci = Math.cos(ai);
-    const si = Math.sin(ai);
+    const ci = fdlibm.cos(ai);
+    const si = fdlibm.sin(ai);
     const dx = ci * (xj - xi) + si * (yj - yi);
     const dy = -si * (xj - xi) + ci * (yj - yi);
     const da = wrap(aj - ai);
     // e = δ*⁻¹ δ
-    const cr = Math.cos(r.dyaw);
-    const sr = Math.sin(r.dyaw);
+    const cr = fdlibm.cos(r.dyaw);
+    const sr = fdlibm.sin(r.dyaw);
     const ex = cr * (dx - r.dx) + sr * (dy - r.dy);
     const ey = -sr * (dx - r.dx) + cr * (dy - r.dy);
     const ea = Math.abs(wrap(da - r.dyaw)) * (180 / Math.PI);

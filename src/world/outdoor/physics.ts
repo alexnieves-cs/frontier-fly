@@ -5,6 +5,7 @@ import { inNoFly } from './geofence';
 import { containsPoint } from './geofence';
 import { sampleHeight } from './terrain';
 import type { OutdoorWorld, Solid } from './types';
+import * as fdlibm from '../../shared/fdlibm';
 
 let ready: Promise<void> | null = null;
 
@@ -98,13 +99,13 @@ export class OutdoorPhysics {
     };
     for (let i = 0; i < LIDAR_H; i++) {
       const angle = yaw + (i / LIDAR_H) * Math.PI * 2;
-      out[i] = normRay(Math.cos(angle), Math.sin(angle), 0);
+      out[i] = normRay(fdlibm.cos(angle), fdlibm.sin(angle), 0);
     }
     for (let i = 0; i < LIDAR_TILT; i++) {
       const angle = yaw + (i / LIDAR_TILT) * Math.PI * 2;
       const elev = i % 2 === 0 ? 0.45 : -0.45;
-      const ch = Math.cos(elev);
-      out[LIDAR_H + i] = normRay(Math.cos(angle) * ch, Math.sin(angle) * ch, Math.sin(elev));
+      const ch = fdlibm.cos(elev);
+      out[LIDAR_H + i] = normRay(fdlibm.cos(angle) * ch, fdlibm.sin(angle) * ch, fdlibm.sin(elev));
     }
     return out;
   }

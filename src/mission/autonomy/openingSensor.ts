@@ -2,6 +2,7 @@ import { RNG } from '../../shared/rng';
 import type { Opening } from '../../world/outdoor/types';
 import type { DronePose, V3 } from './contracts';
 import { add, cross, dot, scale, sub, unit } from './planner/geometry';
+import * as fdlibm from '../../shared/fdlibm';
 
 /*
  * Sensor models for openings. Like the lidar and the detector, these are the
@@ -40,8 +41,8 @@ function basis(o: Pick<Opening, 'normal' | 'tangent'>): { t: V3; b: V3; n: V3 } 
 }
 
 function rotZ(v: V3, a: number): V3 {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
+  const c = fdlibm.cos(a);
+  const s = fdlibm.sin(a);
   return [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]];
 }
 
@@ -161,7 +162,7 @@ export class ApertureSensor {
     const rel = sub(pos, T.c);
     const r = Math.hypot(rel[0], rel[1], rel[2]);
     const sigma = APERTURE_ERR.a + APERTURE_ERR.b * r;
-    const k = Math.exp(-dt / APERTURE_ERR.tauSec);
+    const k = fdlibm.exp(-dt / APERTURE_ERR.tauSec);
     const w = Math.sqrt(1 - k * k);
     for (let i = 0; i < 3; i++) this.err[i] = this.ready ? this.err[i]! * k + sigma * w * this.rng.gaussian() : sigma * this.rng.gaussian();
     const u = dot(rel, T.t) + this.err[0];
@@ -173,8 +174,8 @@ export class ApertureSensor {
     const vv = dot(vel, T.b) + vn * this.rng.gaussian();
     const vs = dot(vel, T.n) + vn * this.rng.gaussian();
     this.vel = add(add(scale(M.t, vu), scale(M.b, vv)), scale(M.n, vs));
-    const trueFace = Math.atan2(T.n[1], T.n[0]);
-    const measFace = Math.atan2(M.n[1], M.n[0]);
+    const trueFace = fdlibm.atan2(T.n[1], T.n[0]);
+    const measFace = fdlibm.atan2(M.n[1], M.n[0]);
     this.yaw = measFace + (yaw - trueFace) + APERTURE_ERR.yawSigma * this.rng.gaussian();
     this.range = r;
     this.ready = true;

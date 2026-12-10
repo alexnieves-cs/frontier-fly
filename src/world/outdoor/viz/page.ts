@@ -14,6 +14,7 @@ import type { OutdoorWorld } from '../types';
 import { drawOutdoorMap } from './map';
 import { OutdoorView, type OutdoorCamera } from './scene';
 import { showStartError } from '../../../ui/startError';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /** The one airframe (shared/airframe.ts); the kinematic model reads only what it needs. */
 const DYN: DynParams = defaultDynParams();
@@ -98,7 +99,7 @@ class Session {
   advanceForShot(shot: string | null): void {
     if (!shot) return;
     const yaw = this.state.yaw;
-    const step: [number, number, number] = [Math.cos(yaw) * 0.35, Math.sin(yaw) * 0.35, 0];
+    const step: [number, number, number] = [fdlibm.cos(yaw) * 0.35, fdlibm.sin(yaw) * 0.35, 0];
     for (let i = 0; i < 18; i++) {
       const moved = this.physics.move(this.state.pos, step);
       this.state.pos[0] = moved.pos[0];

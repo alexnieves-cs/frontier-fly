@@ -4,6 +4,7 @@
  * 3 to 20 parameters with it, where episode returns are too noisy for finite differences.
  */
 import { RNG } from '../shared/rng';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface CmaState {
   n: number;
@@ -41,9 +42,9 @@ export class Cma {
   constructor(mean: number[], sigma: number, opts: { lambda?: number; seed?: number } = {}) {
     const n = mean.length;
     this.n = n;
-    this.lambda = opts.lambda ?? 4 + Math.floor(3 * Math.log(n));
+    this.lambda = opts.lambda ?? 4 + Math.floor(3 * fdlibm.log(n));
     this.mu = Math.floor(this.lambda / 2);
-    const raw = Array.from({ length: this.mu }, (_, i) => Math.log(this.mu + 0.5) - Math.log(i + 1));
+    const raw = Array.from({ length: this.mu }, (_, i) => fdlibm.log(this.mu + 0.5) - fdlibm.log(i + 1));
     const sum = raw.reduce((a, b) => a + b, 0);
     this.w = raw.map((x) => x / sum);
     this.mueff = 1 / this.w.reduce((a, b) => a + b * b, 0);
@@ -72,9 +73,9 @@ export class Cma {
     let u = 0;
     while (u <= 1e-12) u = this.rng.next();
     const v = this.rng.next();
-    const r = Math.sqrt(-2 * Math.log(u));
-    this.gauss = r * Math.sin(2 * Math.PI * v);
-    return r * Math.cos(2 * Math.PI * v);
+    const r = Math.sqrt(-2 * fdlibm.log(u));
+    this.gauss = r * fdlibm.sin(2 * Math.PI * v);
+    return r * fdlibm.cos(2 * Math.PI * v);
   }
 
   private decompose(): void {
@@ -117,7 +118,7 @@ export class Cma {
     for (let i = 0; i < n; i++) this.ps[i] = (1 - this.cs) * this.ps[i]! + a * inv[i]!;
     const psn = Math.hypot(...this.ps);
     this.gen += 1;
-    const hsig = psn / Math.sqrt(1 - (1 - this.cs) ** (2 * this.gen)) / this.chiN < 1.4 + 2 / (n + 1) ? 1 : 0;
+    const hsig = psn / Math.sqrt(1 - fdlibm.pow(1 - this.cs, 2 * this.gen)) / this.chiN < 1.4 + 2 / (n + 1) ? 1 : 0;
     const b = Math.sqrt(this.cc * (2 - this.cc) * this.mueff);
     for (let i = 0; i < n; i++) this.pc[i] = (1 - this.cc) * this.pc[i]! + hsig * b * yw[i]!;
     const ys = order.slice(0, this.mu).map((k) => xs[k]!.map((x, i) => (x - old[i]!) / this.sigma));
@@ -132,7 +133,7 @@ export class Cma {
           this.cmu * rmu;
       }
     }
-    this.sigma *= Math.exp((this.cs / this.damps) * (psn / this.chiN - 1));
+    this.sigma *= fdlibm.exp((this.cs / this.damps) * (psn / this.chiN - 1));
     this.mean = mean;
     this.decompose();
   }

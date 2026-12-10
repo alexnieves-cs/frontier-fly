@@ -6,6 +6,7 @@ import { type GridCell, indoorCells } from '../../../../perception/seenEmpty';
 import { type V3 } from '../../contracts';
 import { wrapAngle } from '../geometry';
 import { type IndoorCell, type IndoorGrid, SEE_HALF_FOV, SEE_RANGE, cellCenter, cellsToPath, floorOf, gridDistances, gridLos, nearestNav, unkey } from './grid';
+import * as fdlibm from '../../../../shared/fdlibm';
 
 /** The explorer's own estimate of which seen-empty cells the camera has covered. */
 export class IndoorVisibility {
@@ -40,7 +41,7 @@ export class IndoorVisibility {
       const dy = cell.center[1] - local[1];
       const d = Math.hypot(dx, dy);
       if (d > this.range) continue;
-      if (d > 0.7 && Math.abs(wrapAngle(Math.atan2(dy, dx) - yaw)) > this.halfFov) continue;
+      if (d > 0.7 && Math.abs(wrapAngle(fdlibm.atan2(dy, dx) - yaw)) > this.halfFov) continue;
       if (!gridLos(this.grid, f, local[0], local[1], cell.center[0], cell.center[1])) continue;
       this.seen[i] = 1;
       fresh += 1;

@@ -1,4 +1,5 @@
 import { RNG } from '../shared/rng';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * A room-scale flying arena for a Crazyflie: a rectangle of walls, optional
@@ -58,8 +59,8 @@ export function arenaSegments(a: Arena): Segment[] {
 
 /** Distance along the ray from (x, y) at angle `ang` to the first segment, or Infinity. */
 export function castRay(segs: readonly Segment[], x: number, y: number, ang: number): number {
-  const dx = Math.cos(ang);
-  const dy = Math.sin(ang);
+  const dx = fdlibm.cos(ang);
+  const dy = fdlibm.sin(ang);
   let best = Infinity;
   for (const [ax, ay, bx, by] of segs) {
     const ex = bx - ax;
