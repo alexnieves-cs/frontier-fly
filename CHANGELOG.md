@@ -5,6 +5,17 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Hardened inputs and a Content Security Policy (2026-12-10)
+
+- Every page ships a Content Security Policy (`scripts/security/csp.mjs`): same-origin only, inline scripts by hash, no `eval`, no plugins or frames. `npm run check:pages` fails on a page without it or on any violation, locally and against the live site after each deploy.
+- Fuzz and property tests (`tests/fuzz/`, fast-check, fixed seed and budget, part of `npm test`; `npm run test:fuzz` alone) for share links, mission links, QGroundControl imports, checkpoints, floor plans and CLI options. They found and this fixes:
+  - Share links could reach the simulator with Infinity, NaN, fractional or out-of-range values (`?seed=1e400`, `?tod=-5`, `?drones=2.5`, `?inspect=Infinity`, `?length=-1`); every reader now clamps or falls back, and links the site writes open unchanged.
+  - The PX4 page relayed telemetry to any WebSocket address a link named; it now accepts only this machine.
+  - A checkpoint with a short or missing weight array parsed and then failed inside the network; a binary one with a negative shape threw a RangeError. Both are now refused with "invalid checkpoint" and the reason.
+  - A floor plan with a huge or broken ring made the converter allocate gigabytes; plan and home sets are now checked first.
+  - A `.plan` file whose home altitude was out of range crashed the importer, and a mission link whose budget rounded to zero opened an invalid mission; both are refused with a message.
+  - `frontier-fly --constructor` was taken as an option, and an integer option beyond 2^53 lost digits; both are usage errors now.
+
 ### One-click releases (2026-12-10)
 
 - A `release-pr` workflow stages a release from one button: it bumps the version in every file that carries it, cuts the changelog's Unreleased section into a dated section, and opens a release pull request with the notes as they will appear. Merging it builds the tech report, the CLI tarball and the wheel and sdist with their bills of materials and a checksum list, signs them, and saves them with the notes as a draft release; publishing the draft is the only step left to a person ([docs/RELEASING.md](docs/RELEASING.md#cutting-a-release)).

@@ -8,6 +8,7 @@
  * one is about a sixth of the size.
  */
 import { OBS_DIM, OBS_VERSION } from '../shared/constants';
+import { memWeightShapes } from './memPolicy';
 
 export interface Checkpoint {
   version: number;
@@ -118,6 +119,7 @@ export function parseCheckpoint(data: string | ArrayBuffer | Uint8Array): Checkp
       throw new Error('invalid checkpoint: bad header');
     }
     const shapes = numList(header.weightShapes, 'weightShapes');
+    if (shapes.some((n) => !Number.isSafeInteger(n) || n < 0)) throw new Error('invalid checkpoint: weightShapes');
     let offset = Math.ceil((8 + headerLen) / 4) * 4;
     const weights = shapes.map((n) => {
       if (offset + 4 * n > bytes.length) throw new Error('invalid checkpoint: truncated weights');
@@ -150,7 +152,7 @@ function fromRaw(raw: unknown): Checkpoint {
   if (weights.length !== expected) {
     throw new Error(`invalid checkpoint: expected ${expected} weight arrays`);
   }
-  return {
+  const checkpoint: Checkpoint = {
     version: num(o.version, 'version'),
     obsVersion: o.obsVersion === undefined ? 1 : num(o.obsVersion, 'obsVersion'),
     obsDim: num(o.obsDim, 'obsDim'),
@@ -165,6 +167,41 @@ function fromRaw(raw: unknown): Checkpoint {
     ...(memDim > 0 ? { memDim } : {}),
     ...(actor ? { actorOnly: true } : {}),
   };
+  const issue = shapeIssue(checkpoint);
+  if (issue) throw new Error(`invalid checkpoint: ${issue}`);
+  return checkpoint;
+}
+
+/** Largest layer width a checkpoint may declare; the shipped ones use 1104 inputs and 512 hidden units. */
+const MAX_DIM = 1 << 14;
+/** Largest weight magnitude; trained weights stay under 10, and this keeps every forward pass finite. */
+const MAX_WEIGHT = 1e4;
+/** Largest magnitude of an observation mean or variance. */
+const MAX_STAT = 1e9;
+
+/**
+ * Null when the arrays fit the declared network, otherwise what does not. A file picked in the sim page is
+ * outside input: a checkpoint that parses must also fly, so a short array or an absurd weight is refused here
+ * with a reason rather than failing inside the network (or flying on NaN).
+ */
+function shapeIssue(c: Checkpoint): string | null {
+  const dim = (n: number, min: number) => Number.isInteger(n) && n >= min && n <= MAX_DIM;
+  if (!dim(c.obsDim, 1)) return 'obsDim';
+  if (!dim(c.actDim, 1)) return 'actDim';
+  if (c.hidden.length !== 2 || !c.hidden.every((h) => dim(h, 1))) return 'hidden';
+  const memDim = c.memDim ?? 0;
+  if (!dim(memDim, 0)) return 'memDim';
+  const shapes = memWeightShapes(c.actDim, c.obsDim, c.hidden, memDim).slice(0, c.weights.length);
+  for (let i = 0; i < shapes.length; i++) {
+    const size = shapes[i]!.reduce((n, d) => n * d, 1);
+    if (c.weights[i]!.length !== size) return `weights[${i}] has ${c.weights[i]!.length} values, expected ${size}`;
+    if (c.weights[i]!.some((w) => Math.abs(w) > MAX_WEIGHT)) return `weights[${i}] out of range`;
+  }
+  const stats = c.obsMean.length;
+  if (stats !== 0 && stats !== c.obsDim) return 'obsMean length';
+  if (c.obsVar.length !== stats) return 'obsVar length';
+  if (c.obsMean.some((m) => Math.abs(m) > MAX_STAT) || c.obsVar.some((v) => v < 0 || v > MAX_STAT)) return 'observation statistics';
+  return null;
 }
 
 /**

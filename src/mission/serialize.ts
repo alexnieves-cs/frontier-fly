@@ -105,7 +105,10 @@ export function decodeMissionHash(hash: string): MissionValidation {
   }
   const validated = validateMission(data);
   if (validated.ok && validated.mission) {
-    return { ...validated, mission: canonicalMission(validated.mission) };
+    // Canonical form rounds every number, so check it again: a value that is valid only below the rounding
+    // (a battery budget of 1e-320 %, say) must be refused, not opened as an invalid mission.
+    const canonical = validateMission(canonicalMission(validated.mission));
+    return canonical.ok ? { ...canonical, mission: canonicalMission(validated.mission) } : canonical;
   }
   return validated;
 }
