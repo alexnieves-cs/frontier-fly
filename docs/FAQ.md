@@ -1,0 +1,103 @@
+# Frequently asked questions
+
+Short answers, each with the page that has the long one. For what the project is for and not for, read
+[INTENDED_USE.md](INTENDED_USE.md) first.
+
+## Getting started
+
+**What is frontier-fly, in one sentence?**
+A search-and-rescue drone simulator and benchmark that runs in a browser: a drone explores a building it has never
+seen, finds a person or confirms the place is clear, and flies home, and every pilot is scored on the same held-out
+buildings ([README](../README.md)).
+
+**Do I need to install anything?**
+No, to look around: the [live site](https://alexnieves-cs.github.io/frontier-fly/) runs every page in the tab. To
+benchmark or train, you need Node 22 or newer, or Docker, or Python 3.10 or newer with Node 22 for the Python
+package. A [Codespace](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1) has everything set up
+([README: Run it](../README.md#run-it)).
+
+**Do I need a GPU?**
+No. The site renders with WebGL2, which any recent laptop or phone browser has, and the benchmark, the CLI, the
+Docker image and the Python package run on the CPU.
+
+**What is the fastest way to see if it is useful to me?**
+Open the [live site](https://alexnieves-cs.github.io/frontier-fly/), then score a pilot from a terminal:
+`docker run --rm ghcr.io/alexnieves-cs/frontier-fly bench --track hard --pilot planner-view --split dev`.
+The [team brief](TEAM_BRIEF.md) has a 30-minute evaluation plan.
+
+## Using it in your work
+
+**How do I score my own pilot?**
+Write a pilot module, tune it on the dev split, then run the test split once:
+`npm run bench:hard -- --pilot bench/entries/<you>/pilot.ts --track <track> --split dev`.
+[LEADERBOARD.md](LEADERBOARD.md#submit-an-entry) has the pilot interface, the rules and how to get onto the board.
+
+**Can I use it from Python and my usual RL library?**
+Yes: `gym.make("FrontierFly-hard-v0")` gives a Gymnasium env, and `frontierfly.bench.evaluate` scores a pilot on any
+track. It installs from a checkout for now; it is not on PyPI yet ([python/README.md](../python/README.md)).
+
+**Does it work with PX4, ArduPilot or ROS?**
+PX4: yes, in simulation. PX4 SITL flies the plans the mission editor exports, and frontier-fly can stand in as PX4's
+simulator ([PX4.md](PX4.md)). ArduPilot and ROS are not supported today. Plans export in the QGroundControl format
+([QGC_EXPORT.md](QGC_EXPORT.md)).
+
+**Can I bring my own building?**
+The real-plan track reads Swiss Dwellings floor plans, and the indoor sim opens one with `sim.html?plan=`
+([REAL_PLANS.md](REAL_PLANS.md)). Other floor-plan formats need a converter.
+
+**Can I run it in CI?**
+Yes. The CLI and the Docker image score a pilot without a browser and exit non-zero on a usage error
+([CLI.md](CLI.md)), and a seed gives the same flight on every operating system and processor CI uses.
+
+## Trusting the results
+
+**Are the results reproducible?**
+Exactly. The same pilot, task and seed give the same flight, bit for bit, on Linux, macOS and Windows, x64 and ARM,
+under Node 22 and 24, and CI checks it on every change ([DETERMINISM.md](DETERMINISM.md)).
+
+**Which numbers should I trust?**
+Test-split numbers with their 95% intervals. Every number in the docs is regenerated from a committed result file on
+each build, and CI fails if a page drifts from its data. The scoreboard's test seeds are public, so a number is only
+as honest as the tuning behind it ([LEADERBOARD.md](LEADERBOARD.md)).
+
+**How realistic is the physics?**
+The quadrotor model was flown against PX4's own simulator and published rotor measurements. It agrees at cruise
+speed and in climbs, and stops later than PX4's simulator, which the page explains
+([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)). The sensors are models, not recorded data.
+
+**Does the learned pilot beat the hand-written one?**
+On most scoreboard tracks the learned explorer leads by a small margin, and it steers the hand-written planner
+rather than replacing it. Two tracks are led by published methods. On the quadrotor, the original learned policy
+loses to the planner ([scoreboard](../README.md#frontierbench-scoreboard), [GUIDE.md](GUIDE.md#honest-limits)).
+
+**What does it get wrong?**
+Over a realistic mix of conditions fewer than half of missions end as expected, and the drone sometimes calls a
+building clear with a person inside. Both are measured and published ([MISSION_MIX.md](MISSION_MIX.md),
+[ATLAS.md](ATLAS.md)).
+
+## Rules and licences
+
+**Can I fly a real drone with it?**
+No. Nothing here has flown on real hardware, and it is not certified for any real use
+([INTENDED_USE.md](INTENDED_USE.md)).
+
+**Can I use it commercially?**
+The code is MIT. Assets and data are CC0, MIT, Apache-2.0 or CC BY 4.0; the CC BY ones, including the floor-plan
+data, need attribution ([CREDITS.md](../CREDITS.md)). It is still simulation only and civilian only.
+
+**Can I use it for military or policing work?**
+No. The project is civilian and defensive only, and contributions that add pursuit, targeting, weapons or
+surveillance of real people are closed ([CONTRIBUTING.md](../CONTRIBUTING.md)).
+
+**How do I cite it?**
+With [CITATION.cff](../CITATION.cff), DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793). Name the
+release and the seed split you used.
+
+**How does it compare with Gazebo, AirSim or Isaac Sim?**
+It is narrower: indoor search, measured, with nothing to install. Those tools are broader and more photorealistic,
+and some are much faster on a GPU. [COMPARISON.md](COMPARISON.md) has a sourced table and when to pick each.
+
+**Who maintains it, and where do I get help?**
+One maintainer, [Alex Nieves](https://github.com/alexnieves-cs). Ask on the
+[issue tracker](https://github.com/alexnieves-cs/frontier-fly/issues); report security problems privately as
+[SECURITY.md](../SECURITY.md) describes. There is no support promise yet.
