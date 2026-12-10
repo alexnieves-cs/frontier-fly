@@ -192,6 +192,34 @@ export function releaseNotes(changelog, version, { dryRun = false } = {}) {
   return parts.join('\n');
 }
 
+/**
+ * Whether a push to main should stage (or restage) the draft release for the version it carries.
+ * A staged draft stays at the commit it was cut from: later pushes leave it alone unless they change
+ * the release itself, which is its version or its section of the changelog. Without this rule every
+ * merge that touched package.json would rebuild the draft on top of unreleased work.
+ *
+ * `notes` are the release notes of `version` at the pushed commit (null when the changelog has no
+ * such section); `before` is the same pair at the commit main pointed to before the push, or null
+ * when that commit cannot be read.
+ */
+export function stagePlan({ version, published, notes, before }) {
+  if (published) return { stage: false, reason: `v${version} is already published: nothing to stage.` };
+  if (notes == null) {
+    return {
+      stage: false,
+      warn: true,
+      reason: `package.json says ${version}, but CHANGELOG.md has no ${version} section, so there are no notes to stage. Cut releases with the release-pr workflow.`,
+    };
+  }
+  if (!before) return { stage: true, reason: `Staging v${version}: the commit before this push cannot be read, so the draft is built from this one.` };
+  if (before.version !== version) return { stage: true, reason: `Staging v${version}: this push moves the version from ${before.version}.` };
+  if (before.notes !== notes) return { stage: true, reason: `Restaging v${version}: this push changes its section of the changelog.` };
+  return {
+    stage: false,
+    reason: `v${version} is not published yet, and this push changes neither the version nor its section of the changelog, so the staged draft stays at the commit it was cut from. To put a later commit in the release, say so in that section.`,
+  };
+}
+
 /** Every file a staged release must carry, by name. */
 export function expectedAssets(version) {
   return [

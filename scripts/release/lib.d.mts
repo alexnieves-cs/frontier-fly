@@ -15,3 +15,13 @@ export function unwrap(md: string): string;
 export function releaseNotes(changelog: string, version: string, opts?: { dryRun?: boolean }): string;
 export function expectedAssets(version: string): string[];
 export function absoluteLinks(md: string, tag: string): string;
+export interface ReleaseState {
+  version: string;
+  notes: string | null;
+}
+export function stagePlan(state: {
+  version: string;
+  published: boolean;
+  notes: string | null;
+  before: ReleaseState | null;
+}): { stage: boolean; reason: string; warn?: boolean };
