@@ -4,6 +4,8 @@ name: release
 #   report  attaches the tech report PDF (Zenodo archives each release and gives it a DOI)
 #   cli     attaches the headless CLI as frontier-fly-cli-<version>.tar.gz, with its SPDX bill of
 #           materials, a signed build provenance attestation and a signed SBOM attestation
+# A release staged by release-pr.yml already carries both, built and attested from the same commit;
+# then the jobs see the files on the release and stop, so what was reviewed in the draft is what ships.
 # A pull request that touches the CLI build runs the cli job too, up to the attestation; a manual
 # run also attests (so the signing path can be rehearsed) but uploads nothing.
 on:
@@ -13,6 +15,7 @@ on:
     paths:
       - scripts/cli/**
       - scripts/security/**
+      - scripts/release/**
       - .github/workflows/release.yml
   workflow_dispatch:
 
@@ -20,8 +23,31 @@ permissions:
   contents: read
 
 jobs:
-  report:
+  # Which files the published release already carries (a staged draft carries all of them).
+  staged:
     if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      report: ${{ steps.check.outputs.report }}
+      cli: ${{ steps.check.outputs.cli }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          # If the lookup fails, build everything, as before staging existed.
+          assets=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name') || assets=""
+          has() { grep -qx "$1" <<< "$assets" && echo true || echo false; }
+          echo "report=$(has frontier-fly-report.pdf)" >> "$GITHUB_OUTPUT"
+          echo "cli=$(has "frontier-fly-cli-${TAG#v}.tar.gz")" >> "$GITHUB_OUTPUT"
+          echo "Already on the release:" >> "$GITHUB_STEP_SUMMARY"
+          echo "${assets:-nothing}" | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+
+  report:
+    needs: staged
+    if: always() && github.event_name == 'release' && needs.staged.outputs.report != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -43,6 +69,8 @@ jobs:
 
   # Builds and packages with a read-only token; signing and uploading happen in cli-publish.
   cli:
+    needs: staged
+    if: always() && (github.event_name != 'release' || needs.staged.outputs.cli != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
@@ -56,18 +84,10 @@ jobs:
       - run: npm ci
       - run: npm run build:cli
       - run: node dist-cli/frontier-fly.mjs list > /dev/null
-      # A reproducible tarball: sorted names, the commit's time, no owners, no gzip timestamp.
       - name: Package
         id: pack
         run: |
-          set -euo pipefail
-          version=$(node -p 'require("./package.json").version')
-          name="frontier-fly-cli-${version}"
-          epoch=$(git log -1 --format=%ct)
-          mkdir out
-          tar --sort=name --mtime="@${epoch}" --owner=0 --group=0 --numeric-owner \
-            --transform "s,^dist-cli,${name}," -cf - dist-cli | gzip -n9 > "out/${name}.tar.gz"
-          cp dist-cli/sbom.spdx.json "out/${name}.spdx.json"
+          name=$(scripts/release/pack-cli.sh out | tail -n1)
           (cd out && sha256sum "${name}.tar.gz") | tee -a "$GITHUB_STEP_SUMMARY"
           echo "name=${name}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -77,7 +97,7 @@ jobs:
 
   cli-publish:
     needs: cli
-    if: github.event_name != 'pull_request'
+    if: always() && needs.cli.result == 'success' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
