@@ -1,7 +1,7 @@
 import { roundTo } from '../polygon';
 import type { Mission, MissionIssue, NoFlyZone, Point } from '../types';
 import { validateMission } from '../validate';
-import { haversineM, localFrame, type GeoPoint } from './geo';
+import { haversineM, isValidOrigin, localFrame, type GeoPoint } from './geo';
 
 /**
  * Read the geofence and no-fly zones back from a QGroundControl `.plan`.
@@ -187,6 +187,7 @@ export function importQgcPlan(text: string, base: Mission): PlanImport {
     return refuse([err('The planned home position is not a valid latitude and longitude.')]);
   }
   const home: GeoPoint = { latDeg: lat, lonDeg: lon, altM: isNum(alt) ? alt : 0 };
+  if (!isValidOrigin(home)) return refuse([err('The planned home altitude is out of range (-500 m to 9000 m).')]);
   const frame = localFrame(home);
   const toLocal = ([la, lo]: number[]): Point => {
     const local = frame.toLocal({ latDeg: la!, lonDeg: lo!, altM: home.altM });

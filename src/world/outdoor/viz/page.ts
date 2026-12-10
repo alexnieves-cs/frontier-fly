@@ -14,6 +14,7 @@ import type { OutdoorWorld } from '../types';
 import { drawOutdoorMap } from './map';
 import { OutdoorView, type OutdoorCamera } from './scene';
 import { showStartError } from '../../../ui/startError';
+import { readSeed as parseSeed } from '../../../shared/urlParams';
 
 /** The one airframe (shared/airframe.ts); the kinematic model reads only what it needs. */
 const DYN: DynParams = defaultDynParams();
@@ -211,8 +212,7 @@ function nearestOpening(world: OutdoorWorld, pos: [number, number, number]): str
 }
 
 function readSeed(input: HTMLInputElement): number {
-  const value = Number(input.value);
-  return Number.isFinite(value) ? value >>> 0 : 1;
+  return parseSeed(input.value, 1);
 }
 
 function markup(): string {

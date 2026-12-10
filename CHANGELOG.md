@@ -3,6 +3,19 @@
 Notable changes to frontier-fly. Each release on GitHub carries the full notes and the tech report PDF, and
 Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793).
 
+## Unreleased
+
+### Hardened inputs and a Content Security Policy (2026-12-10)
+
+- Every page ships a Content Security Policy (`scripts/security/csp.mjs`): same-origin only, inline scripts by hash, no `eval`, no plugins or frames. `npm run check:pages` fails on a page without it or on any violation, locally and against the live site after each deploy.
+- Fuzz and property tests (`tests/fuzz/`, fast-check, fixed seed and budget, part of `npm test`; `npm run test:fuzz` alone) for share links, mission links, QGroundControl imports, checkpoints, floor plans and CLI options. They found and this fixes:
+  - Share links could reach the simulator with Infinity, NaN, fractional or out-of-range values (`?seed=1e400`, `?tod=-5`, `?drones=2.5`, `?inspect=Infinity`, `?length=-1`); every reader now clamps or falls back, and links the site writes open unchanged.
+  - The PX4 page relayed telemetry to any WebSocket address a link named; it now accepts only this machine.
+  - A checkpoint with a short or missing weight array parsed and then failed inside the network; a binary one with a negative shape threw a RangeError. Both are now refused with "invalid checkpoint" and the reason.
+  - A floor plan with a huge or broken ring made the converter allocate gigabytes; plan and home sets are now checked first.
+  - A `.plan` file whose home altitude was out of range crashed the importer, and a mission link whose budget rounded to zero opened an invalid mission; both are refused with a message.
+  - `frontier-fly --constructor` was taken as an option, and an integer option beyond 2^53 lost digits; both are usage errors now.
+
 ## 1.4.0 (2026-12-10)
 
 The landing release. A learned explorer now leads the scoreboard, a dynamic-hazards track joins it, the own-pose
