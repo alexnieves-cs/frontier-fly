@@ -6,6 +6,7 @@ import { GustTable, type GustSpec } from '../sim/dynamics/gust';
 import type { DynParams } from '../shared/types';
 import { FrontierPlant } from './frontierPlant';
 import { eulerOf } from './quad';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * The air, the pack and the surfaces around the physics validation's vehicle,
@@ -58,7 +59,7 @@ export class RigEnvironment {
     if (!g) return [0, 0, 0];
     if (t === null) {
       const d = (g.spec.dirDeg * Math.PI) / 180;
-      return [g.spec.meanMps * Math.cos(d), g.spec.meanMps * Math.sin(d), 0];
+      return [g.spec.meanMps * fdlibm.cos(d), g.spec.meanMps * fdlibm.sin(d), 0];
     }
     const [e, n] = g.at(t);
     return [e, n, 0];
@@ -75,7 +76,7 @@ export class RigEnvironment {
     let shaft = 0;
     for (let i = 0; i < 4; i++) {
       const t = this.params.kf * (rotorRadS[i] ?? 0) ** 2;
-      shaft += t ** 1.5 / Math.sqrt(2 * c.airDensity * area) / c.figureOfMerit;
+      shaft += fdlibm.pow(t, 1.5) / Math.sqrt(2 * c.airDensity * area) / c.figureOfMerit;
     }
     return shaft / c.electricalEfficiency + c.avionicsW;
   }

@@ -11,6 +11,7 @@ import type { LocMetrics } from '../loc/metrics';
 import { LOG_STRIDE, replay, type TrajectoryLog } from '../loc/replay';
 import { evalEpisodeSetup } from './coverage';
 import { classicalPilot } from './pilots';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Offline localization benchmark. A trajectory is flown once in the coverage
@@ -109,7 +110,7 @@ const ring = new Float64Array(LIDAR_H);
 function castRing(world: PhysicsWorld, pos: [number, number, number], yaw: number): Float64Array {
   for (let i = 0; i < LIDAR_H; i++) {
     const a = yaw + (i / LIDAR_H) * Math.PI * 2;
-    const hit = world.cast(pos[0], pos[1], pos[2], Math.cos(a), Math.sin(a), 0, LIDAR_MAX);
+    const hit = world.cast(pos[0], pos[1], pos[2], fdlibm.cos(a), fdlibm.sin(a), 0, LIDAR_MAX);
     ring[i] = hit ? hit.dist : LIDAR_MAX;
   }
   return ring;

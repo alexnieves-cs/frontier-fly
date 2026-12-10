@@ -1,6 +1,7 @@
 import { SURFACE } from '../shared/constants';
 import { RNG } from '../shared/rng';
 import type { LocFrame, V3 } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Noise model of the localization sensors: a consumer MEMS gyro and
@@ -119,8 +120,8 @@ export class LocSensors {
     this.cosTable = new Float64Array(noise.beams);
     this.sinTable = new Float64Array(noise.beams);
     for (let i = 0; i < noise.beams; i++) {
-      this.cosTable[i] = Math.cos((i / noise.beams) * Math.PI * 2);
-      this.sinTable[i] = Math.sin((i / noise.beams) * Math.PI * 2);
+      this.cosTable[i] = fdlibm.cos((i / noise.beams) * Math.PI * 2);
+      this.sinTable[i] = fdlibm.sin((i / noise.beams) * Math.PI * 2);
     }
   }
 
@@ -132,8 +133,8 @@ export class LocSensors {
   read(t: TruthSample): LocFrame {
     const n = this.noise;
     const rng = this.rng;
-    const c = Math.cos(t.yaw);
-    const s = Math.sin(t.yaw);
+    const c = fdlibm.cos(t.yaw);
+    const s = fdlibm.sin(t.yaw);
     this.gyroBias += n.gyroBiasRW * Math.sqrt(Math.max(t.dt, 0)) * rng.gaussian();
     const gyroZ = t.yawRate + this.gyroBias + n.gyroSigma * rng.gaussian();
     const abx = c * t.accel[0] + s * t.accel[1];

@@ -26,6 +26,7 @@ import { RNG } from '../shared/rng';
 import type { Checkpoint } from './checkpoint';
 import { createGemm, type GemmKernel } from './gemm';
 import { gaussianLogp, linear, transpose, WEIGHT_NAMES, weightShapes } from './infer';
+import * as fdlibm from '../shared/fdlibm';
 
 export const MEM_WEIGHT_NAMES = ['gW', 'gU', 'gB', 'wMem'] as const;
 
@@ -41,7 +42,7 @@ function numel(shape: readonly number[]): number {
   return shape.reduce((n, d) => n * d, 1);
 }
 
-const sigmoid = (v: number) => 1 / (1 + Math.exp(-v));
+const sigmoid = (v: number) => 1 / (1 + fdlibm.exp(-v));
 
 export interface MemAct {
   action: Float32Array;
@@ -182,14 +183,14 @@ export class MemPolicy {
       for (let j = 0; j < m; j++) {
         const r = sigmoid(gx[g + j]! + gs[g + j]!);
         const z = sigmoid(gx[g + m + j]! + gs[g + m + j]!);
-        const c = Math.tanh(gx[g + 2 * m + j]! + r * gs[g + 2 * m + j]!);
+        const c = fdlibm.tanh(gx[g + 2 * m + j]! + r * gs[g + 2 * m + j]!);
         state[s + j] = (1 - z) * state[s + j]! + z * c;
       }
     }
     // h2 pre-activation = h W2 + b2 + s' wMem
     const pre = this.dense(h, n, h0, h1, 2, 3, false);
     const fromMem = linear(state, n, m, h1, this.transposed[16]!, new Float32Array(h1), false);
-    for (let k = 0; k < pre.length; k++) pre[k] = Math.tanh(pre[k]! + fromMem[k]!);
+    for (let k = 0; k < pre.length; k++) pre[k] = fdlibm.tanh(pre[k]! + fromMem[k]!);
     return this.dense(pre, n, h1, this.actDim, 4, 5, false);
   }
 
@@ -203,11 +204,11 @@ export class MemPolicy {
       let lp = 0;
       for (let j = 0; j < this.actDim; j++) {
         const k = i * this.actDim + j;
-        const sd = Math.exp(logStd[j]!);
+        const sd = fdlibm.exp(logStd[j]!);
         const u = deterministic ? mean[k]! : mean[k]! + sd * rng.gaussian();
-        const a = Math.tanh(u);
+        const a = fdlibm.tanh(u);
         action[k] = a;
-        lp += gaussianLogp(u, mean[k]!, sd, logStd[j]!) - Math.log(1 - a * a + 1e-6);
+        lp += gaussianLogp(u, mean[k]!, sd, logStd[j]!) - fdlibm.log(1 - a * a + 1e-6);
       }
       logp[i] = lp;
     }

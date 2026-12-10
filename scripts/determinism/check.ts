@@ -6,18 +6,18 @@
 //   npm run determinism                 # check; exits 1 on any difference
 //   npm run determinism -- --write      # re-record tests/fixtures/platform-fingerprints.json (after an intended change)
 //   npm run determinism -- --quick      # first two groups only, for a fast local look
-//   npm run determinism -- --dump DIR   # also write the raw Math outputs to DIR, to compare platforms value by value
 //
-// Three kinds of check:
+// Four kinds of check:
 // - flights: the first test flight of every task, for the pilots below, re-flown and compared field by field with
 //   its record in bench/results (the files the scoreboard is built from). Nothing here is re-recorded: a flight that
 //   moves means the scoreboard moved.
 // - missions and env traces: hashes of whole mission runs (scripts/mission-fingerprint.ts) and of raw env step
 //   streams (tests/support/envTrace.ts), compared with tests/fixtures/platform-fingerprints.json.
-// - math: hashes of the Math functions the simulator calls, over fixed inputs. Not a gate: if a flight ever moves
-//   on one platform, these rows say which function differs there.
+// - fdlibm: hashes of the portable math the simulator calls (src/shared/fdlibm.ts) over fixed inputs. A gate.
+// - math: the same for the engine's own Math. Not a gate: Math differs between processors (Linux and macOS on ARM
+//   round a few last bits differently), which is why the simulator does not call it; these rows show where.
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { arch, platform } from 'node:os';
 import { HARD_TRACKS, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
 import { runBenchEpisode } from '../../src/bench/run';
@@ -29,10 +29,10 @@ import { runMission } from '../../src/mission/autonomy/runner';
 import { SCENARIOS } from '../../src/mission/autonomy/scenarios';
 import { buildMissionWorld, missionForWorld } from '../../src/mission/autonomy/world';
 import { SHIPPED_CHECKPOINT_PATH } from '../../src/rl/checkpoint';
-import { RNG } from '../../src/shared/rng';
 import { createEnv, type ExplorerEnv } from '../../src/sim/env';
 import { runTrace, TRACE_CASES } from '../../tests/support/envTrace';
 import { loadPilot, loadPlanSet } from '../bench/lib';
+import { mathHashes, mathValues } from './math';
 
 export const FINGERPRINTS_PATH = 'tests/fixtures/platform-fingerprints.json';
 
@@ -110,44 +110,11 @@ async function traceHashes(): Promise<Record<string, string>> {
   return rows;
 }
 
-/** The Math functions src/ calls, each over 20 000 fixed inputs (wide and near-zero ranges, plus edge values). */
-export function mathValues(): Record<string, Float64Array> {
-  const rng = new RNG(20261210, 'math-fingerprint');
-  const xs: number[] = [0, -0, 1, -1, 0.5, Math.PI, -Math.PI, Math.PI / 2, 1e-300, 1e300, 709.7, -745, Infinity, -Infinity, NaN];
-  while (xs.length < 20000) {
-    const r = rng.next();
-    xs.push(r < 0.5 ? rng.range(-10, 10) : r < 0.8 ? rng.range(-1e-3, 1e-3) : rng.range(-1e4, 1e4));
-  }
-  const ys = xs.map((_, i) => xs[(i * 7919) % xs.length]!);
-  const unary = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'exp', 'expm1', 'log', 'log1p', 'log2', 'log10', 'sqrt', 'cbrt', 'fround'] as const;
-  const out: Record<string, Float64Array> = { input: Float64Array.from(xs) };
-  for (const f of unary) out[f] = Float64Array.from(xs.map((x) => Math[f](x)));
-  out.atan2 = Float64Array.from(xs.map((x, i) => Math.atan2(x, ys[i]!)));
-  out.pow = Float64Array.from(xs.map((x, i) => Math.pow(Math.abs(x) % 50, ys[i]! % 8)));
-  out.hypot = Float64Array.from(xs.map((x, i) => Math.hypot(x, ys[i]!)));
-  out.hypot3 = Float64Array.from(xs.map((x, i) => Math.hypot(x, ys[i]!, xs[(i * 31) % xs.length]!)));
-  return out;
-}
-
-/**
- * Hashes of mathValues. Every NaN hashes the same: x64 and ARM produce NaNs with different sign bits, which no
- * flight can observe (NaN compares and propagates the same whatever its bits).
- */
-export function mathHashes(values = mathValues()): Record<string, string> {
-  const rows: Record<string, string> = {};
-  for (const [f, vals] of Object.entries(values)) {
-    if (f === 'input') continue;
-    const bytes = new Float64Array(vals.length);
-    for (let i = 0; i < vals.length; i++) bytes[i] = Number.isNaN(vals[i]) ? 0x7ff8 : vals[i]!;
-    rows[f] = sha(Buffer.from(bytes.buffer));
-  }
-  return rows;
-}
-
 interface Fingerprints {
   note: string;
   missions: Record<string, string>;
   traces: Record<string, string>;
+  fdlibm: Record<string, string>;
   math: Record<string, string>;
 }
 
@@ -191,21 +158,13 @@ async function main(): Promise<number> {
   const t0 = Date.now();
   console.log(`Cross-platform determinism check on ${where}`);
 
-  const math = mathValues();
   const fingerprints: Fingerprints = {
     note: 'Recorded by scripts/determinism/check.ts --write. Must match on every platform in CI (docs/DETERMINISM.md).',
     missions: quick ? {} : await missionHashes(),
     traces: await traceHashes(),
-    math: mathHashes(math),
+    fdlibm: mathHashes(mathValues('fdlibm')),
+    math: mathHashes(mathValues('Math')),
   };
-  // --dump DIR: the raw Math outputs, so two platforms can be compared value by value (CI uploads them on failure).
-  const dump = process.argv.indexOf('--dump');
-  if (process.env.DETERMINISM_PRINT_MATH) for (const [k, v] of Object.entries(math)) console.log(`MATHVALS ${k} ${Buffer.from(v.buffer, 0, 8 * 400).toString('base64')}`);
-  if (dump >= 0 && process.argv[dump + 1]) {
-    const dir = process.argv[dump + 1]!;
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/math-${platform()}-${arch()}-node${process.versions.node.split('.')[0]}.json`, JSON.stringify(Object.fromEntries(Object.entries(math).map(([k, v]) => [k, Buffer.from(v.buffer).toString('base64')]))));
-  }
   if (write) {
     writeFileSync(FINGERPRINTS_PATH, `${JSON.stringify(fingerprints, null, 2)}\n`);
     console.log(`wrote ${FINGERPRINTS_PATH}`);
@@ -216,6 +175,7 @@ async function main(): Promise<number> {
   const committed = JSON.parse(readFileSync(FINGERPRINTS_PATH, 'utf8')) as Fingerprints;
   if (!quick) compareTable('mission', fingerprints.missions, committed.missions, true, rows);
   compareTable('env trace', fingerprints.traces, committed.traces, true, rows);
+  compareTable('fdlibm', fingerprints.fdlibm, committed.fdlibm, true, rows);
   compareTable('math', fingerprints.math, committed.math, false, rows);
   const env = await createEnv();
   for (const g of quick ? flightGroups().slice(0, 2) : flightGroups()) await flyGroup(env, g, rows);

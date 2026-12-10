@@ -1,4 +1,5 @@
 import { HIDDEN, OBS_DIM } from '../shared/constants';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * SIMD f32 gemm used by policy inference. The module is assembled from a
@@ -94,7 +95,7 @@ export function createGemm(): GemmKernel | null {
           const produced = f32.subarray(ACT_FLOATS, ACT_FLOATS + batch * outDim);
           const dest = done * outDim;
           if (tanhOut) {
-            for (let i = 0; i < produced.length; i++) y[dest + i] = Math.tanh(produced[i]!);
+            for (let i = 0; i < produced.length; i++) y[dest + i] = fdlibm.tanh(produced[i]!);
           } else {
             y.set(produced, dest);
           }

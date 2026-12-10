@@ -16,6 +16,7 @@ import { nightFactor } from './lighting';
 import type { EgoMaps, SeenMap } from './seenMap';
 import type { PhysicsWorld } from './world';
 import { VOXELS_PER_CELL } from '../shared/voxels';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Observation v2 offsets; re-exported from shared/constants. Layout in sim/OBS_LAYOUT.md. */
 export { OBS };
@@ -142,7 +143,7 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
       // March the beam through the smoke cells: each step can return off the particles.
       const floor = spec.floors[smokeFloor]!;
       const mask = smoke.cells[smokeFloor]!;
-      const p = 1 - Math.exp(-SMOKE_STEP / (LIDAR_SMOKE_MFP * smoke.visibility));
+      const p = 1 - fdlibm.exp(-SMOKE_STEP / (LIDAR_SMOKE_MFP * smoke.visibility));
       for (let t = SMOKE_STEP / 2; t < meters; t += SMOKE_STEP) {
         const gx = Math.floor((state.pos[0] + dx * t) / spec.cellSize);
         const gy = Math.floor((state.pos[1] + dy * t) / spec.cellSize);
@@ -164,7 +165,7 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
 
   for (let i = 0; i < LIDAR_H; i++) {
     const ang = yaw + (i / LIDAR_H) * Math.PI * 2;
-    const v = castNorm(Math.cos(ang), Math.sin(ang), 0);
+    const v = castNorm(fdlibm.cos(ang), fdlibm.sin(ang), 0);
     out[OBS.lidar + i] = v;
     ringMeters[i] = v * LIDAR_MAX;
     ringSurface[i] = lastSurface;
@@ -172,13 +173,13 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
   for (let i = 0; i < LIDAR_TILT; i++) {
     const ang = yaw + (i / LIDAR_TILT) * Math.PI * 2;
     const elev = i % 2 === 0 ? 0.45 : -0.45;
-    const ch = Math.cos(elev);
-    const sh = Math.sin(elev);
-    out[OBS.tilt + i] = castNorm(Math.cos(ang) * ch, Math.sin(ang) * ch, sh);
+    const ch = fdlibm.cos(elev);
+    const sh = fdlibm.sin(elev);
+    out[OBS.tilt + i] = castNorm(fdlibm.cos(ang) * ch, fdlibm.sin(ang) * ch, sh);
   }
 
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
+  const cy = fdlibm.cos(yaw);
+  const sy = fdlibm.sin(yaw);
   const dt = 1 / 20;
   const ax = (state.vel[0] - ctx.prevVel[0]) / dt;
   const ay = (state.vel[1] - ctx.prevVel[1]) / dt;
@@ -190,8 +191,8 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
   out[OBS.vel + 1] = (-sy * state.vel[0] + cy * state.vel[1] + (accel[1] - truthAccel[1]) * dt) / MAX_SPEED_H;
   out[OBS.vel + 2] = (state.vel[2] + (accel[2] - truthAccel[2]) * dt) / MAX_SPEED_V;
   out[OBS.yawRate] = gyro[2] / MAX_YAW_RATE;
-  out[OBS.sinYaw] = Math.sin(yaw);
-  out[OBS.cosYaw] = Math.cos(yaw);
+  out[OBS.sinYaw] = fdlibm.sin(yaw);
+  out[OBS.cosYaw] = fdlibm.cos(yaw);
 
   const down = world.cast(state.pos[0], state.pos[1], originZ, 0, 0, -1, spec.floorHeight * 2);
   const up = world.cast(state.pos[0], state.pos[1], originZ, 0, 0, 1, spec.floorHeight * 2);

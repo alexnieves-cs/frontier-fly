@@ -25,6 +25,7 @@ import { checkpointMismatch, type Checkpoint } from './checkpoint';
 import { Curriculum } from './curriculum';
 import { InferPolicy } from './infer';
 import { TfTrainer, type BcData } from './model';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Anything that can produce actions the way InferPolicy.actWith does. */
 export interface StudentPolicy {
@@ -543,7 +544,7 @@ export async function trainDagger(opts: TrainDaggerOpts = {}): Promise<TrainDagg
   for (let iter = 0; iter <= iterations; iter++) {
     const started = Date.now();
     const bcRound = iter === 0 && !opts.init;
-    const beta = bcRound ? 1 : beta0 * Math.pow(betaDecay, Math.max(0, iter - 1));
+    const beta = bcRound ? 1 : beta0 * fdlibm.pow(betaDecay, Math.max(0, iter - 1));
     const episodes = bcRound ? (opts.bcEpisodes ?? 16) : (opts.episodesPerIter ?? 12);
     let samples = 0;
     let divergent = 0;

@@ -1,6 +1,7 @@
 import { OBJECT_IDS, type TargetClass } from '../../../targets/types';
 import type { Mission } from '../../types';
 import type { ConfirmedContact, Contact, V3 } from '../contracts';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * Target confirmation. Contacts of a mission target class are associated
@@ -208,7 +209,7 @@ export class ConfirmTracker {
     for (let i = 0; i < 3; i++) track.estimate[i] = track.estimate[i]! * (1 - w) + contact.estimate[i]! * w;
     const maxRange = track.buildingId === null ? this.maxRange * this.outdoorRangeScale : this.maxRange;
     if (contact.range <= maxRange) {
-      const angle = Math.atan2(contact.bearing[1], contact.bearing[0]);
+      const angle = fdlibm.atan2(contact.bearing[1], contact.bearing[0]);
       const near = track.views.find((v) => angleDiff(v.angle, angle) < this.minSeparation);
       if (near) {
         if (contact.confidence > near.confidence) near.confidence = contact.confidence;
@@ -315,8 +316,8 @@ export function confirmViewpoints(
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2;
     // A camera at angle a around the target looks along bearing a + pi.
-    const p: V3 = [center[0] + Math.cos(a) * radius, center[1] + Math.sin(a) * radius, z];
-    const bearing = Math.atan2(-Math.sin(a), -Math.cos(a));
+    const p: V3 = [center[0] + fdlibm.cos(a) * radius, center[1] + fdlibm.sin(a) * radius, z];
+    const bearing = fdlibm.atan2(-fdlibm.sin(a), -fdlibm.cos(a));
     cands.push({ p, angle: bearing, d: Math.hypot(p[0] - from[0], p[1] - from[1]) });
   }
   cands.sort((a, b) => a.d - b.d);
@@ -333,7 +334,7 @@ export function confirmViewpoints(
   }
   // Too few fresh bearings: re-view old ones closer, which can raise their best confidence.
   // The weakest views first: they hold the mean down.
-  const mine = out.map((p) => Math.atan2(center[1] - p[1], center[0] - p[0]));
+  const mine = out.map((p) => fdlibm.atan2(center[1] - p[1], center[0] - p[0]));
   const weakness = (angle: number): number => {
     let best = Infinity;
     for (const v of track.views) if (angleDiff(v.angle, angle) < sep / 2 && v.confidence < best) best = v.confidence;

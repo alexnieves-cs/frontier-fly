@@ -2,6 +2,7 @@ import * as C from '../shared/constants';
 import { SensorPlanner, type SensorFrame } from '../sim/sensorPlanner';
 import type { Arena } from './arena';
 import { CF_BRAKING, CF_HEIGHT, CF_SPEED, CF_YAW_RATE, MULTIRANGER } from './profile';
+import * as fdlibm from '../shared/fdlibm';
 
 const LIDAR_H = C.LIDAR_H;
 /** Braking-filter margin past DRONE_RADIUS (0.15 m), meters. Picked on dev arenas 1-20 (docs/CRAZYFLIE.md). */
@@ -179,8 +180,8 @@ export class CrazyflieExplorer {
     if (Number.isNaN(r)) return;
     const hit = r < MULTIRANGER.maxRange;
     const free = hit ? Math.max(0, r - 0.15) : MULTIRANGER.maxRange;
-    const ux = Math.cos(ang);
-    const uy = Math.sin(ang);
+    const ux = fdlibm.cos(ang);
+    const uy = fdlibm.sin(ang);
     const n = Math.max(1, Math.ceil(free / (VOXEL * 0.5)));
     let last = -1;
     for (let s = 1; s <= n && free > 0; s++) {
@@ -204,8 +205,8 @@ export class CrazyflieExplorer {
 
   /** Range from (x, y) along `ang` to the first occupied voxel of the own map, or LIDAR_MAX. */
   private mapRange(x: number, y: number, ang: number): number {
-    const ux = Math.cos(ang);
-    const uy = Math.sin(ang);
+    const ux = fdlibm.cos(ang);
+    const uy = fdlibm.sin(ang);
     for (let d = VOXEL * 0.25; d < LIDAR_MAX; d += VOXEL * 0.25) {
       const k = this.voxel(x + ux * d, y + uy * d);
       if (k < 0 || this.occupied[k]) return d;
@@ -266,13 +267,13 @@ export class CrazyflieExplorer {
     const sp = Math.hypot(vx, vy);
     let yawRate = Math.max(-CF_YAW_RATE, Math.min(CF_YAW_RATE, cmd.yawRate));
     if (sp > 1e-3 && !r.ring) {
-      const err = wrap(Math.atan2(vy, vx) - r.yaw);
+      const err = wrap(fdlibm.atan2(vy, vx) - r.yaw);
       // Turn, then fly: full speed within 30° of the nose, none past 60°.
       const k = Math.max(0, Math.min(1, (Math.PI / 3 - Math.abs(err)) / (Math.PI / 6)));
       vx *= k;
       vy *= k;
       // Sweep the nose side to side while cruising so the front beam fans over the corners beside the path.
-      const sweepErr = err + this.sweep * Math.sin(2 * Math.PI * SWEEP_HZ * r.t);
+      const sweepErr = err + this.sweep * fdlibm.sin(2 * Math.PI * SWEEP_HZ * r.t);
       yawRate = Math.max(-CF_YAW_RATE, Math.min(CF_YAW_RATE, 3 * sweepErr));
     }
     const cap = this.speed / Math.max(this.speed, Math.hypot(vx, vy));

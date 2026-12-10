@@ -1,5 +1,6 @@
 import { MAX_SPEED_H, MAX_SPEED_V, MAX_YAW_RATE } from '../shared/constants';
 import type { DroneState } from '../shared/types';
+import * as fdlibm from '../shared/fdlibm';
 
 export function makeDroneState(pos: [number, number, number], yaw = 0): DroneState {
   const half = yaw * 0.5;
@@ -8,7 +9,7 @@ export function makeDroneState(pos: [number, number, number], yaw = 0): DroneSta
     vel: [0, 0, 0],
     yaw,
     t: 0,
-    quat: [0, 0, Math.sin(half), Math.cos(half)],
+    quat: [0, 0, fdlibm.sin(half), fdlibm.cos(half)],
     motors: new Float32Array(4),
     roll: 0,
     pitch: 0,

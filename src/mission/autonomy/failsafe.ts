@@ -1,6 +1,7 @@
 import { LIDAR_MAX } from '../../shared/constants';
 import type { Phase, SafetyAction, SafetyActionKind, V3 } from './contracts';
 import { authorityLimits, headwindCostScale, THRUST_TO_WEIGHT } from './faults';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Fault failsafe: a health monitor that turns symptoms into actions.
@@ -494,7 +495,7 @@ export function createFailsafe(config?: Partial<FailsafeConfig>): Failsafe {
       const w = input.windEstimate;
       const cruise = input.cruiseMps ?? 5.5;
       if (!inside && w) {
-        const k = 1 - Math.exp(-input.dt / cfg.windAvgSec);
+        const k = 1 - fdlibm.exp(-input.dt / cfg.windAvgSec);
         windMean = windMean ? [windMean[0] + (w[0] - windMean[0]) * k, windMean[1] + (w[1] - windMean[1]) * k] : [w[0] * k, w[1] * k];
         const speed = Math.hypot(windMean[0], windMean[1]);
         if (input.toHome) {

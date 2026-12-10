@@ -12,6 +12,7 @@ import { PERSON_STATES } from '../../targets/types';
 import type { Fault } from '../../mission/autonomy/faults';
 import type { MissionForWorldOptions, MissionWorldOptions, TargetWant } from '../../mission/autonomy/contracts';
 import { RNG } from '../../shared/rng';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** Bins per continuous dimension. */
 export const BINS = 10;
@@ -115,13 +116,13 @@ export function sampleCase(proposal: Proposal, seedBase: number, i: number): Atl
 /** log of q(case) for a proposal; the uniform draw inside a bin cancels in every ratio, so it is left out. */
 export function logDensity(proposal: Proposal, c: AtlasCase): number {
   let l = 0;
-  for (let d = 0; d < DIMS.length; d++) l += Math.log(proposal[d]![c.k[d]!]!);
+  for (let d = 0; d < DIMS.length; d++) l += fdlibm.log(proposal[d]![c.k[d]!]!);
   return l;
 }
 
 /** Likelihood ratio p/q of a case drawn from q. */
 export function weight(sampling: Proposal, c: AtlasCase): number {
-  return Math.exp(logDensity(nominalProposal(), c) - logDensity(sampling, c));
+  return fdlibm.exp(logDensity(nominalProposal(), c) - logDensity(sampling, c));
 }
 
 /**
@@ -135,7 +136,7 @@ export function sampleMixture(learned: Proposal, alpha: number, seedBase: number
 }
 
 export function mixtureWeight(learned: Proposal, alpha: number, c: AtlasCase): number {
-  const ratio = Math.exp(logDensity(learned, c) - logDensity(nominalProposal(), c));
+  const ratio = fdlibm.exp(logDensity(learned, c) - logDensity(nominalProposal(), c));
   return 1 / (alpha + (1 - alpha) * ratio);
 }
 

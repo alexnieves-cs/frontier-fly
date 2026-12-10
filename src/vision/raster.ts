@@ -1,4 +1,5 @@
 import type { CameraView } from '../perception/camera';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Surface look for one triangle. Colors are linear 0..1. */
 export interface Paint {
@@ -61,7 +62,7 @@ export class Raster {
     [this.rx, this.ry, this.rz] = view.right;
     [this.ux, this.uy, this.uz] = view.up;
     [this.fx, this.fy, this.fz] = view.forward;
-    const tanY = Math.tan(view.fovY / 2);
+    const tanY = fdlibm.tan(view.fovY / 2);
     const tanX = tanY * Math.max(0.05, view.aspect);
     this.sx = this.width / (2 * tanX);
     this.sy = this.height / (2 * tanY);
@@ -270,8 +271,8 @@ export class Raster {
   /** Box turned by `yaw` about +z around its center. */
   orientedBox(cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, yaw: number, paint: Paint, inst: number): void {
     if (!this.visible(cx, cy, cz, Math.hypot(hx, hy, hz))) return;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
+    const c = fdlibm.cos(yaw);
+    const s = fdlibm.sin(yaw);
     const corner = (sx: number, sy: number, sz: number): [number, number, number] => [
       cx + c * sx * hx - s * sy * hy,
       cy + s * sx * hx + c * sy * hy,

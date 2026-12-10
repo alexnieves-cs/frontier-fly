@@ -1,6 +1,7 @@
 import { CELL, SURFACE } from '../shared/constants';
 import type { RNG } from '../shared/rng';
 import type { BuildingSpec } from '../shared/types';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Indoor radio link model for a drone team: the multi-wall model (COST 231),
@@ -123,7 +124,7 @@ export class RadioModel {
     // Walls on the transmitter's floor; slabs between the two floors.
     const walls = this.wallLossDb(a, b, fa);
     const slabs = Math.abs(fa - fb) * p.floorLoss;
-    return p.txPower - (p.pl0 + 10 * p.exponent * Math.log10(d)) - walls - slabs - p.sensitivity;
+    return p.txPower - (p.pl0 + 10 * p.exponent * fdlibm.log10(d)) - walls - slabs - p.sensitivity;
   }
 
   /** One packet from a to b: true when it arrives. */
@@ -142,7 +143,7 @@ export class RadioModel {
 /** Standard normal CDF (Abramowitz and Stegun 7.1.26, error below 1.5e-7). */
 export function normalCdf(x: number): number {
   const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2);
-  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
+  const y = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * fdlibm.exp(-(x * x) / 2);
   return x >= 0 ? 0.5 * (1 + y) : 0.5 * (1 - y);
 }
 

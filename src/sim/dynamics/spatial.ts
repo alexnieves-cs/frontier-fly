@@ -1,4 +1,5 @@
 /** Body-to-world quaternion helpers. xyzw, right-handed, Z-up. No allocations on the hot path. */
+import * as fdlibm from '../../shared/fdlibm';
 
 export interface Mut3 {
   0: number;
@@ -106,12 +107,12 @@ export function rotateWorldToBody(q: ArrayLike<number>, v: ArrayLike<number>, ou
  * Positive pitch is nose-down (right-handed about +Y): body +Z tilts toward world +X.
  */
 export function quatFromEulerZXY(roll: number, pitch: number, yaw: number, out: Mut4): void {
-  const c1 = Math.cos(roll * 0.5);
-  const c2 = Math.cos(pitch * 0.5);
-  const c3 = Math.cos(yaw * 0.5);
-  const s1 = Math.sin(roll * 0.5);
-  const s2 = Math.sin(pitch * 0.5);
-  const s3 = Math.sin(yaw * 0.5);
+  const c1 = fdlibm.cos(roll * 0.5);
+  const c2 = fdlibm.cos(pitch * 0.5);
+  const c3 = fdlibm.cos(yaw * 0.5);
+  const s1 = fdlibm.sin(roll * 0.5);
+  const s2 = fdlibm.sin(pitch * 0.5);
+  const s3 = fdlibm.sin(yaw * 0.5);
   out[0] = s1 * c2 * c3 - c1 * s2 * s3;
   out[1] = c1 * s2 * c3 + s1 * c2 * s3;
   out[2] = c1 * c2 * s3 + s1 * s2 * c3;
@@ -142,15 +143,15 @@ export function quatToEulerInto(q: ArrayLike<number>, out: Euler): void {
   const m32 = yz + wx;
   const m33 = 1 - (xx + yy);
   const m32c = m32 > 1 ? 1 : m32 < -1 ? -1 : m32;
-  out.roll = nzero(Math.asin(m32c));
+  out.roll = nzero(fdlibm.asin(m32c));
   if (Math.abs(m32c) < 0.9999999) {
-    out.pitch = nzero(Math.atan2(-m31, m33));
-    out.yaw = nzero(Math.atan2(-m12, m22));
+    out.pitch = nzero(fdlibm.atan2(-m31, m33));
+    out.yaw = nzero(fdlibm.atan2(-m12, m22));
   } else {
     out.pitch = 0;
     const m11 = 1 - (yy + zz);
     const m21 = xy + wz;
-    out.yaw = nzero(Math.atan2(m21, m11));
+    out.yaw = nzero(fdlibm.atan2(m21, m11));
   }
 }
 

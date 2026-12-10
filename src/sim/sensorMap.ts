@@ -1,5 +1,6 @@
 import * as C from '../shared/constants';
 import { voxelCount } from '../shared/voxels';
+import * as fdlibm from '../shared/fdlibm';
 
 // Module-local copies (imported bindings are getter calls under vite-node).
 const LIDAR_H = C.LIDAR_H;
@@ -19,8 +20,8 @@ const STEP = [1, 1, 1, 1, Math.SQRT2, Math.SQRT2, Math.SQRT2, Math.SQRT2];
 const RAY_COS = new Float64Array(LIDAR_H);
 const RAY_SIN = new Float64Array(LIDAR_H);
 for (let i = 0; i < LIDAR_H; i++) {
-  RAY_COS[i] = Math.cos((i / LIDAR_H) * Math.PI * 2);
-  RAY_SIN[i] = Math.sin((i / LIDAR_H) * Math.PI * 2);
+  RAY_COS[i] = fdlibm.cos((i / LIDAR_H) * Math.PI * 2);
+  RAY_SIN[i] = fdlibm.sin((i / LIDAR_H) * Math.PI * 2);
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -86,8 +87,8 @@ export class OccupancyMap {
   mark(floor: number, x: number, y: number, yaw: number, lidar: ArrayLike<number>, z = NaN): void {
     const { vw, vd } = this;
     const base = floor * vw * vd;
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     for (let i = 0; i < LIDAR_H; i++) {
       const r = lidar[i]!;
       // A beam flagged invalid (NaN) says nothing about free or occupied space.
@@ -133,8 +134,8 @@ export class OccupancyMap {
   expected(floor: number, x: number, y: number, z: number, yaw: number, out: Float64Array, minHits = 3, dz = 0.25): Float64Array {
     const { vw, vd } = this;
     const base = floor * vw * vd;
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     const step = VOXEL * 0.5;
     for (let i = 0; i < LIDAR_H; i++) {
       const ux = cy * RAY_COS[i]! - sy * RAY_SIN[i]!;

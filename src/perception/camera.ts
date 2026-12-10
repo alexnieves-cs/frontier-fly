@@ -1,5 +1,6 @@
 import type { Aabb, Vec3 } from '../targets/types';
 import { clamp, cross, dot, len, norm, sub } from './vec';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface CameraView {
   position: Vec3;
@@ -29,8 +30,8 @@ export function cameraLookingAt(eye: Vec3, look: Vec3, upHint: Vec3, fovY: numbe
 
 /** Drone-mounted camera. Matches the FPV pose: 110° and a slight downward tilt. */
 export function fpvCameraFromDrone(pos: Vec3, yaw: number, aspect: number): CameraView {
-  const noseX = Math.cos(yaw);
-  const noseY = Math.sin(yaw);
+  const noseX = fdlibm.cos(yaw);
+  const noseY = fdlibm.sin(yaw);
   const eye: Vec3 = [pos[0] + noseX * 0.1, pos[1] + noseY * 0.1, pos[2] + 0.02];
   const look: Vec3 = [pos[0] + noseX * 3, pos[1] + noseY * 3, pos[2] - 0.55];
   return cameraLookingAt(eye, look, [0, 0, 1], (110 * Math.PI) / 180, aspect);
@@ -49,7 +50,7 @@ function toCamera(cam: CameraView, p: Vec3): CamPoint {
 
 function projectCam(cam: CameraView, p: CamPoint): { x: number; y: number } | null {
   if (p.z <= cam.near) return null;
-  const tanY = Math.tan(cam.fovY / 2);
+  const tanY = fdlibm.tan(cam.fovY / 2);
   const tanX = tanY * Math.max(0.05, cam.aspect);
   const ndcX = p.x / p.z / tanX;
   const ndcY = p.y / p.z / tanY;

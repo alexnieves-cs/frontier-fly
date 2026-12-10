@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { DroneSample, StudyRow, SwarmBundle, Track } from './film';
 import { DRONE_COLORS } from './scene';
+import * as fdlibm from '../shared/fdlibm';
 
 const MODE_LABEL = { waiting: 'Waiting', searching: 'Searching', returning: 'Heading back', done: 'Finished' } as const;
 const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
@@ -295,7 +296,7 @@ export class SwarmHud {
       c.share.textContent = `${(shares[d]! * 100).toFixed(0)}%`;
       c.bar.style.width = `${(shares[d]! * 100).toFixed(1)}%`;
       c.ekf.textContent = `${s.ekfErr.toFixed(2)} m`;
-      c.tilt.textContent = `${((Math.acos(Math.cos(s.roll) * Math.cos(s.pitch)) * 180) / Math.PI).toFixed(0)}°`;
+      c.tilt.textContent = `${((fdlibm.acos(fdlibm.cos(s.roll) * fdlibm.cos(s.pitch)) * 180) / Math.PI).toFixed(0)}°`;
       c.speed.textContent = `${Math.hypot(s.vx, s.vy).toFixed(1)} m/s`;
       this.place(c.label, droneWorld[d]!, camera, live && s.mode !== 'waiting' ? liveOp : 0, -34);
     }

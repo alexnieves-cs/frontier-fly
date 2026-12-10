@@ -7,6 +7,7 @@
 import * as C from '../../shared/constants';
 import type { SensorCommand, SensorFrame } from '../sensorPlanner';
 import { cellX, cellY, clamp, Follower, Grid, type Explorer, type ExplorerOptions } from './common';
+import * as fdlibm from '../../shared/fdlibm';
 
 const MAX_YAW_RATE = C.MAX_YAW_RATE;
 
@@ -20,7 +21,7 @@ export interface WatchOptions extends ExplorerOptions {
 }
 
 function wrap(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a));
+  return fdlibm.atan2(fdlibm.sin(a), fdlibm.cos(a));
 }
 
 export class WatchExplorer implements Explorer {
@@ -105,8 +106,8 @@ export class WatchExplorer implements Explorer {
     let uy = f.pos[1] - py;
     const r = Math.hypot(ux, uy);
     if (r < 1e-3) {
-      ux = Math.cos(f.yaw + Math.PI);
-      uy = Math.sin(f.yaw + Math.PI);
+      ux = fdlibm.cos(f.yaw + Math.PI);
+      uy = fdlibm.sin(f.yaw + Math.PI);
     } else {
       ux /= r;
       uy /= r;
@@ -146,6 +147,6 @@ export class WatchExplorer implements Explorer {
   }
 
   private face(f: SensorFrame, x: number, y: number): number {
-    return clamp(wrap(Math.atan2(y - f.pos[1], x - f.pos[0]) - f.yaw) * 2.5, -MAX_YAW_RATE, MAX_YAW_RATE);
+    return clamp(wrap(fdlibm.atan2(y - f.pos[1], x - f.pos[0]) - f.yaw) * 2.5, -MAX_YAW_RATE, MAX_YAW_RATE);
   }
 }

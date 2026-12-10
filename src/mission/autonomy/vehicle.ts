@@ -4,6 +4,7 @@ import type { OutdoorPhysics } from '../../world/outdoor/physics';
 import { sampleHeight } from '../../world/outdoor/terrain';
 import type { OutdoorWorld } from '../../world/outdoor/types';
 import type { BatteryModel, DronePose, V3 } from './contracts';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Deterministic kinematic multirotor for autonomous missions. Velocity
@@ -156,8 +157,8 @@ export class Vehicle {
 
   /** Noise-free IMU reading for the last step. */
   imu(): ImuReading {
-    const c = Math.cos(this.yaw);
-    const s = Math.sin(this.yaw);
+    const c = fdlibm.cos(this.yaw);
+    const s = fdlibm.sin(this.yaw);
     const a = this.accel;
     return {
       accelBody: [c * a[0] + s * a[1], -s * a[0] + c * a[1], a[2] + GRAVITY],
@@ -174,7 +175,7 @@ export class Vehicle {
     const [cx, cy] = clampMag2(cmd.vel[0], cmd.vel[1], limits.speedH);
     const cz = Math.max(-limits.speedV, Math.min(limits.speedV, cmd.vel[2]));
     // First-order lag gives the desired acceleration; then limit accel and jerk.
-    const lag = 1 - Math.exp(-dt / limits.tau);
+    const lag = 1 - fdlibm.exp(-dt / limits.tau);
     let ax = ((cx - this.vel[0]) * lag) / dt;
     let ay = ((cy - this.vel[1]) * lag) / dt;
     let az = ((cz - this.vel[2]) * lag) / dt;
@@ -285,8 +286,8 @@ export class Vehicle {
       let oz = pos[2];
       if (k >= 0) {
         const a = (k / 8) * Math.PI * 2;
-        const cs = Math.cos(a) * BUNDLE_RADIUS;
-        const sn = Math.sin(a) * BUNDLE_RADIUS;
+        const cs = fdlibm.cos(a) * BUNDLE_RADIUS;
+        const sn = fdlibm.sin(a) * BUNDLE_RADIUS;
         ox += side[0] * cs + up[0] * sn;
         oy += side[1] * cs + up[1] * sn;
         oz += side[2] * cs + up[2] * sn;

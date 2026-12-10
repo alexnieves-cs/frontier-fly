@@ -1,4 +1,5 @@
 /** Small polygon helpers for flat rings [x0, y0, x1, y1, ...]. */
+import * as fdlibm from '../shared/fdlibm';
 
 export interface Box {
   x0: number;
@@ -52,8 +53,8 @@ export function ringArea(ring: number[]): number {
 }
 
 export function rotateRing(ring: number[], angle: number): number[] {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
+  const c = fdlibm.cos(angle);
+  const s = fdlibm.sin(angle);
   const out = new Array<number>(ring.length);
   for (let i = 0; i < ring.length; i += 2) {
     const x = ring[i]!;
@@ -81,7 +82,7 @@ export function dominantRotation(rings: number[][]): number {
       const dy = ring[i * 2 + 1]! - ring[j * 2 + 1]!;
       const w = Math.hypot(dx, dy);
       if (w < 1e-6) continue;
-      let a = Math.atan2(dy, dx) % quarter;
+      let a = fdlibm.atan2(dy, dx) % quarter;
       if (a < 0) a += quarter;
       edges.push({ a, w });
       hist[Math.min(BINS - 1, Math.floor((a / quarter) * BINS))]! += w;
@@ -116,7 +117,7 @@ export function axisAlignedShare(rings: number[][], tol = (2 * Math.PI) / 180): 
       const dx = ring[i * 2]! - ring[j * 2]!;
       const dy = ring[i * 2 + 1]! - ring[j * 2 + 1]!;
       const w = Math.hypot(dx, dy);
-      let a = Math.atan2(dy, dx) % quarter;
+      let a = fdlibm.atan2(dy, dx) % quarter;
       if (a < 0) a += quarter;
       if (a < tol || quarter - a < tol) on += w;
       total += w;

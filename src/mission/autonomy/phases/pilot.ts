@@ -7,6 +7,7 @@ import { descentClear } from '../../../sim/lidarSafety';
 import { INDOOR_LIMITS, type VehicleCommand } from '../vehicle';
 import type { MissionCore } from './core';
 import { type Job, PLAN_ACCEL, SHIELD_STALL_SEC, type Waypoint, hold, scaleTo } from './shared';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * The motion primitives every phase flies with: waypoint following, holds, the indoor lidar shield,
@@ -168,9 +169,9 @@ export class Pilot {
             wp.yaw !== undefined && wp.yaw !== null && d < 4
               ? wp.yaw
               : blind !== 0 && Math.hypot(want[0], want[1]) > 0.1
-                ? Math.atan2(want[1], want[0]) - blind
+                ? fdlibm.atan2(want[1], want[0]) - blind
                 : moving
-                  ? Math.atan2(vel[1], vel[0])
+                  ? fdlibm.atan2(vel[1], vel[0])
                   : null;
           return { vel, yaw };
         }

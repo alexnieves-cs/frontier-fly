@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Track } from './film';
 import { CUT_H, toThree } from './scene';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Film seconds before the sim starts (title over the establishing shot) and after it ends (results). */
 export const INTRO_S = 4;
@@ -175,7 +176,7 @@ export class SwarmDirector {
   }
 
   private orbitPoint(az: number, elev: number, radius: number, target: THREE.Vector3, out: THREE.Vector3): void {
-    out.set(target.x + Math.cos(az) * Math.cos(elev) * radius, target.y + Math.sin(elev) * radius, target.z + Math.sin(az) * Math.cos(elev) * radius);
+    out.set(target.x + fdlibm.cos(az) * fdlibm.cos(elev) * radius, target.y + fdlibm.sin(elev) * radius, target.z + fdlibm.sin(az) * fdlibm.cos(elev) * radius);
   }
 
   private place(shot: Shot, tau: number, t: number, start: number, cam: Cam): void {
@@ -232,8 +233,8 @@ export class SwarmDirector {
         }
         const s = tr.sample(t, shot.drone);
         if (Math.hypot(hx, hy) < 0.3) {
-          hx = Math.cos(s.yaw);
-          hy = Math.sin(s.yaw);
+          hx = fdlibm.cos(s.yaw);
+          hy = fdlibm.sin(s.yaw);
         }
         const h = Math.hypot(hx, hy);
         hx /= h;

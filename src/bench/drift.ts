@@ -23,6 +23,7 @@ import { voxelLayout } from '../shared/voxels';
 import { SeenMap } from '../sim/seenMap';
 import { measuredVelocity, type SensorFrame } from '../sim/sensorPlanner';
 import type { ExplorerEnv } from '../sim/env';
+import * as fdlibm from '../shared/fdlibm';
 
 /** 1-sigma error of the take-off pose the estimator starts from, m and rad (as in missions). */
 const START_SIGMA_XY = 0.1;
@@ -163,7 +164,7 @@ export class DriftFrames {
         yaw: s.yaw,
         vel: [s.vel[0], s.vel[1], s.vel[2]],
         accel: [(s.vel[0] - this.prevVel[0]) / dt, (s.vel[1] - this.prevVel[1]) / dt, (s.vel[2] - this.prevVel[2]) / dt],
-        yawRate: Math.atan2(Math.sin(dyaw), Math.cos(dyaw)) / dt,
+        yawRate: fdlibm.atan2(fdlibm.sin(dyaw), fdlibm.cos(dyaw)) / dt,
         dt,
       };
       const lf = this.sensors.read(truth);

@@ -1,4 +1,5 @@
 import * as C from '../shared/constants';
+import * as fdlibm from '../shared/fdlibm';
 
 // Module-local copies: under vite-node/vitest an imported binding is a getter
 // call on every read, which dominated these loops.
@@ -19,8 +20,8 @@ const MISS_RANGE = LIDAR_MAX - 1e-3;
 const RAY_COS = new Float64Array(LIDAR_H);
 const RAY_SIN = new Float64Array(LIDAR_H);
 for (let i = 0; i < LIDAR_H; i++) {
-  RAY_COS[i] = Math.cos((i / LIDAR_H) * Math.PI * 2);
-  RAY_SIN[i] = Math.sin((i / LIDAR_H) * Math.PI * 2);
+  RAY_COS[i] = fdlibm.cos((i / LIDAR_H) * Math.PI * 2);
+  RAY_SIN[i] = fdlibm.sin((i / LIDAR_H) * Math.PI * 2);
 }
 
 /**
@@ -74,8 +75,8 @@ export class SeenMap {
     const flyable = this.flyable;
     const ox = x / VOXEL;
     const oy = y / VOXEL;
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     let added = 0;
     for (let i = 0; i < LIDAR_H; i++) {
       const meters = ranges[i]!;
@@ -142,8 +143,8 @@ export class EgoMaps {
     y: number,
     yaw: number,
   ): void {
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     if (floor < 0 || floor >= floors || vw === 0) {
       out.fill(0, offsets.localVisited, offsets.localVisited + MAP_SIZE * MAP_SIZE);
       out.fill(0, offsets.localFrontier, offsets.localFrontier + MAP_SIZE * MAP_SIZE);

@@ -22,6 +22,7 @@ import { type V3 } from '../../contracts';
 import { clamp, wrapAngle } from '../geometry';
 import { floorBase, inPlane, voxelCount, voxelIndex, voxelLayout } from '../../../../shared/voxels';
 import { type IndoorGrid, LOOK_RANGE, SEE_HALF_FOV, floorOf } from './grid';
+import * as fdlibm from '../../../../shared/fdlibm';
 
 /**
  * Safety-filter horizon indoors, seconds. The mission vehicle brakes at
@@ -83,8 +84,8 @@ const LOOK_POINT_Z = 0.25;
 
 /** Angle between the camera axis (perception/camera.ts fpvCameraFromDrone) and a point. */
 function coneAngle(local: V3, yaw: number, px: number, py: number, pz: number): number {
-  const nx = Math.cos(yaw);
-  const ny = Math.sin(yaw);
+  const nx = fdlibm.cos(yaw);
+  const ny = fdlibm.sin(yaw);
   const ex = local[0] + nx * 0.1;
   const ey = local[1] + ny * 0.1;
   const ez = local[2] + 0.02;
@@ -95,7 +96,7 @@ function coneAngle(local: V3, yaw: number, px: number, py: number, pz: number): 
   const dy = py - ey;
   const dz = pz - ez;
   const c = (fx * dx + fy * dy + fz * dz) / (Math.hypot(fx, fy, fz) * Math.hypot(dx, dy, dz));
-  return Math.acos(clamp(c, -1, 1));
+  return fdlibm.acos(clamp(c, -1, 1));
 }
 
 export class IndoorSensing implements SensorGrid {
@@ -304,8 +305,8 @@ export class IndoorSensing implements SensorGrid {
       const r = this.obs[OBS.lidar + i]! * LIDAR_MAX;
       if (r > DOOR_SEE_M) continue;
       const ang = yaw + (i / LIDAR_H) * Math.PI * 2;
-      const dx = Math.cos(ang);
-      const dy = Math.sin(ang);
+      const dx = fdlibm.cos(ang);
+      const dy = fdlibm.sin(ang);
       const gx = Math.floor((local[0] + dx * (r + 0.05)) / this.grid.cs);
       const gy = Math.floor((local[1] + dy * (r + 0.05)) / this.grid.cs);
       if (gx < 0 || gy < 0 || gx >= w || gy >= d) continue;
@@ -395,7 +396,7 @@ export class IndoorSensing implements SensorGrid {
         if (d > r) continue;
         if (this.lookCone !== null) {
           if (coneAngle(local, yaw, cx, cy, f * this.grid.H + LOOK_POINT_Z) > this.lookCone) continue;
-        } else if (d > 0.7 && Math.abs(wrapAngle(Math.atan2(cy - local[1], cx - local[0]) - yaw)) > this.lookHalf) continue;
+        } else if (d > 0.7 && Math.abs(wrapAngle(fdlibm.atan2(cy - local[1], cx - local[0]) - yaw)) > this.lookHalf) continue;
         if (!sensorLos(this, f, local[0], local[1], cx, cy)) continue;
         if (smoke && smokeTransmittance(smokePath(this.grid.spec, f, local[0], local[1], cx, cy), smoke.visibility) < LOOK_SMOKE_MIN_T) continue;
         this.looked[k] = 1;

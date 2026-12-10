@@ -8,6 +8,7 @@ import { sampleHeight } from '../../../world/outdoor/terrain';
 import type { MissionBuilding, MissionWorld } from '../contracts';
 import { plantingObstacles, type GroundBox } from '../world';
 import { cellCenter, type SearchGrid } from './grid';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /*
  * Lost-person behavior, two ways.
@@ -86,8 +87,8 @@ export interface PriorOptions {
 
 function lognormalPdf(d: number, median: number, sigma: number): number {
   if (d <= 0) return 0;
-  const z = (Math.log(d) - Math.log(median)) / sigma;
-  return Math.exp(-0.5 * z * z) / (d * sigma * Math.sqrt(2 * Math.PI));
+  const z = (fdlibm.log(d) - fdlibm.log(median)) / sigma;
+  return fdlibm.exp(-0.5 * z * z) / (d * sigma * Math.sqrt(2 * Math.PI));
 }
 
 /** Planar density of a distance ring at distance d: pdf(d) / (2 pi d). */
@@ -111,13 +112,13 @@ function feature(strategy: Strategy, grid: SearchGrid, k: number, ippGround: num
   switch (strategy) {
     case 'trail': {
       const d = grid.trailDist[k]!;
-      return 0.15 + 6 * Math.exp(-(d * d) / (2 * 3 * 3));
+      return 0.15 + 6 * fdlibm.exp(-(d * d) / (2 * 3 * 3));
     }
     case 'view':
-      return Math.exp(0.5 * Math.max(-6, Math.min(6, grid.ground[k]! - ippGround)));
+      return fdlibm.exp(0.5 * Math.max(-6, Math.min(6, grid.ground[k]! - ippGround)));
     case 'shelter': {
       const d = grid.structureDist[k]!;
-      return 0.05 + 8 * Math.exp(-(d * d) / (2 * 3 * 3));
+      return 0.05 + 8 * fdlibm.exp(-(d * d) / (2 * 3 * 3));
     }
     default:
       return 1;
@@ -274,7 +275,7 @@ function gradient(world: MissionWorld, x: number, y: number): [number, number] {
 }
 
 function lognormal(rng: RNG, median: number, sigma: number): number {
-  return median * Math.exp(sigma * rng.gaussian());
+  return median * fdlibm.exp(sigma * rng.gaussian());
 }
 
 /**
@@ -285,8 +286,8 @@ function stepFrom(w: WalkWorld, pos: [number, number], heading: number, rng: RNG
   for (let k = 0; k < 12; k++) {
     const turn = k === 0 ? 0 : (Math.ceil(k / 2) * (k % 2 ? 1 : -1) * Math.PI) / 6 + rng.range(-0.2, 0.2);
     const h = heading + turn;
-    const x = pos[0] + Math.cos(h);
-    const y = pos[1] + Math.sin(h);
+    const x = pos[0] + fdlibm.cos(h);
+    const y = pos[1] + fdlibm.sin(h);
     if (blockedAt(w, x, y)) continue;
     pos[0] = x;
     pos[1] = y;
@@ -345,7 +346,7 @@ export function simulateLostPerson(world: MissionWorld, ipp: [number, number], s
     for (let i = 0; i < meters; i++) {
       const want = steer();
       if (want !== null) {
-        const diff = Math.atan2(Math.sin(want - heading), Math.cos(want - heading));
+        const diff = fdlibm.atan2(fdlibm.sin(want - heading), fdlibm.cos(want - heading));
         heading += diff * 0.5;
       }
       heading += rng.gaussian() * 0.35;
@@ -364,7 +365,7 @@ export function simulateLostPerson(world: MissionWorld, ipp: [number, number], s
       // Correlated random walk with a slight downhill pull.
       walk(Math.round(Math.min(60, lognormal(rng, 15, 0.6))), () => {
         const [gx, gy] = gradient(world, pos[0], pos[1]);
-        return Math.hypot(gx, gy) > 0.08 && rng.bool(0.3) ? Math.atan2(-gy, -gx) : null;
+        return Math.hypot(gx, gy) > 0.08 && rng.bool(0.3) ? fdlibm.atan2(-gy, -gx) : null;
       });
       break;
     }
@@ -372,7 +373,7 @@ export function simulateLostPerson(world: MissionWorld, ipp: [number, number], s
       const meters = Math.round(Math.min(50, lognormal(rng, 14, 0.5)));
       walk(meters, () => {
         const [gx, gy] = gradient(world, pos[0], pos[1]);
-        return Math.hypot(gx, gy) > 0.02 ? Math.atan2(gy, gx) : null;
+        return Math.hypot(gx, gy) > 0.02 ? fdlibm.atan2(gy, gx) : null;
       });
       break;
     }
@@ -383,7 +384,7 @@ export function simulateLostPerson(world: MissionWorld, ipp: [number, number], s
         break;
       }
       const to = near.p;
-      walk(Math.ceil(near.d), () => Math.atan2(to[1] - pos[1], to[0] - pos[0]));
+      walk(Math.ceil(near.d), () => fdlibm.atan2(to[1] - pos[1], to[0] - pos[0]));
       const sign = rng.bool() ? 1 : -1;
       const along = Math.round(Math.min(45, lognormal(rng, 12, 0.6)));
       walk(along, () => {
@@ -392,7 +393,7 @@ export function simulateLostPerson(world: MissionWorld, ipp: [number, number], s
         // Follow the trail direction, pulled back onto the centerline.
         const fx = t.dir[0] * sign * 2 + (t.p[0] - pos[0]);
         const fy = t.dir[1] * sign * 2 + (t.p[1] - pos[1]);
-        return Math.atan2(fy, fx);
+        return fdlibm.atan2(fy, fx);
       });
       if (rng.bool(0.5)) walk(Math.floor(rng.range(2, 9)), () => null);
       break;
@@ -413,7 +414,7 @@ export function simulateLostPerson(world: MissionWorld, ipp: [number, number], s
         const dx = Math.max(box.minX - pos[0], 0, pos[0] - box.maxX);
         const dy = Math.max(box.minY - pos[1], 0, pos[1] - box.maxY);
         if (Math.hypot(dx, dy) < 2.6) break;
-        walk(1, () => Math.atan2(goal[1] - pos[1], goal[0] - pos[0]));
+        walk(1, () => fdlibm.atan2(goal[1] - pos[1], goal[0] - pos[0]));
       }
       if (rng.bool(0.65)) building = pick.i;
       break;
@@ -445,8 +446,8 @@ export function plantPersonAt(world: MissionWorld, xy: [number, number], state: 
     const a0 = rng.range(0, Math.PI * 2);
     for (let s = 0; s < steps; s++) {
       const a = a0 + (s / steps) * Math.PI * 2;
-      const x = xy[0] + Math.cos(a) * r;
-      const y = xy[1] + Math.sin(a) * r;
+      const x = xy[0] + fdlibm.cos(a) * r;
+      const y = xy[1] + fdlibm.sin(a) * r;
       if (!fits(x, y)) continue;
       return {
         id: `outdoor/person-${state}-lost`,

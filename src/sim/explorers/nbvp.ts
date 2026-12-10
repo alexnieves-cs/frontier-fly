@@ -21,6 +21,7 @@ import * as C from '../../shared/constants';
 import { RNG } from '../../shared/rng';
 import type { SensorCommand, SensorFrame } from '../sensorPlanner';
 import { cellX, cellY, Follower, Grid, Watchdog, type Explorer, type ExplorerOptions } from './common';
+import * as fdlibm from '../../shared/fdlibm';
 
 const VOXEL = C.VOXEL;
 
@@ -117,8 +118,8 @@ export class NbvpExplorer implements Explorer {
     let n = 0;
     for (let i = 0; i < this.rays; i++) {
       const a = (i / this.rays) * Math.PI * 2;
-      const ux = Math.cos(a);
-      const uy = Math.sin(a);
+      const ux = fdlibm.cos(a);
+      const uy = fdlibm.sin(a);
       for (let d = step; d <= this.range; d += step) {
         const k = g.cellIn(x + ux * d, y + uy * d);
         if (k < 0 || g.occupied(k)) break;
@@ -134,7 +135,7 @@ export class NbvpExplorer implements Explorer {
     const p = this.nodes[parent]!;
     const cost = p.cost + Math.hypot(x - p.x, y - p.y);
     const gain = this.gain(x, y);
-    const node = { x, y, parent, cost, gain, score: p.score + gain * Math.exp(-this.lambda * cost) };
+    const node = { x, y, parent, cost, gain, score: p.score + gain * fdlibm.exp(-this.lambda * cost) };
     this.nodes.push(node);
     return node;
   }

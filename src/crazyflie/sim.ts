@@ -2,6 +2,7 @@ import { RNG } from '../shared/rng';
 import { arenaSegments, castRay, clearance, reachableCells, type Arena, type Segment } from './arena';
 import { CrazyflieExplorer, type CfCommand, type CfReading, type ExplorerOptions } from './explorer';
 import { CF_HEIGHT, CRAZYFLIE, FLOW_DECK, MULTIRANGER } from './profile';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * A Crazyflie in an arena, at the level the explorer sees it: the stock
@@ -75,8 +76,8 @@ export function flyArena(arena: Arena, opts: CfSimOptions = {}): CfFlight {
     const ex = (1 + sx) * dx;
     const ey = (1 + sy) * dy;
     return {
-      x: arena.start.x + Math.cos(th) * ex - Math.sin(th) * ey,
-      y: arena.start.y + Math.sin(th) * ex + Math.cos(th) * ey,
+      x: arena.start.x + fdlibm.cos(th) * ex - fdlibm.sin(th) * ey,
+      y: arena.start.y + fdlibm.sin(th) * ex + fdlibm.cos(th) * ey,
       yaw: truth.yaw + th,
     };
   };
@@ -99,7 +100,7 @@ export function flyArena(arena: Arena, opts: CfSimOptions = {}): CfFlight {
         const cy = (j + 0.5) * cell;
         const d = Math.hypot(cx - truth.x, cy - truth.y);
         if (d > 1) continue;
-        if (castRay(segs, truth.x, truth.y, Math.atan2(cy - truth.y, cx - truth.x)) < d) continue;
+        if (castRay(segs, truth.x, truth.y, fdlibm.atan2(cy - truth.y, cx - truth.x)) < d) continue;
         seenCells[k] = 1;
       }
     }
@@ -108,8 +109,8 @@ export function flyArena(arena: Arena, opts: CfSimOptions = {}): CfFlight {
   for (; t < maxSec; t += DT) {
     const est = estimate();
     // Velocity estimate in the estimate's frame: the flow deck sees true velocity, rotated by the misalignment.
-    const evx = Math.cos(th) * truth.vx - Math.sin(th) * truth.vy;
-    const evy = Math.sin(th) * truth.vx + Math.cos(th) * truth.vy;
+    const evx = fdlibm.cos(th) * truth.vx - fdlibm.sin(th) * truth.vy;
+    const evy = fdlibm.sin(th) * truth.vx + fdlibm.cos(th) * truth.vy;
     const reading: CfReading = {
       t,
       x: est.x,
@@ -138,8 +139,8 @@ export function flyArena(arena: Arena, opts: CfSimOptions = {}): CfFlight {
     queue.push(cmd);
     const applied = queue.length > delaySteps ? queue.shift()! : { vx: 0, vy: 0, yawRate: 0, z: CF_HEIGHT, phase: 'spin' as const };
     // The command is in the estimate's frame; the drone flies it in its body frame, so the misalignment carries over.
-    const cvx = Math.cos(-th) * applied.vx - Math.sin(-th) * applied.vy;
-    const cvy = Math.sin(-th) * applied.vx + Math.cos(-th) * applied.vy;
+    const cvx = fdlibm.cos(-th) * applied.vx - fdlibm.sin(-th) * applied.vy;
+    const cvy = fdlibm.sin(-th) * applied.vx + fdlibm.cos(-th) * applied.vy;
     const ax = Math.max(-2, Math.min(2, (cvx - truth.vx) / tau));
     const ay = Math.max(-2, Math.min(2, (cvy - truth.vy) / tau));
     truth.vx += ax * DT;

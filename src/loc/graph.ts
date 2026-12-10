@@ -1,5 +1,6 @@
 import { LikelihoodGrid } from './grid';
 import { DEFAULT_MATCH, eigSym3, endpoints, invert3, matchScan, searchScan, type MatchOptions } from './match';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Loop closure for the pose estimator: a pose-graph back end (graph SLAM,
@@ -30,20 +31,20 @@ import { DEFAULT_MATCH, eigSym3, endpoints, invert3, matchScan, searchScan, type
 export type Pose2 = [number, number, number];
 
 export function wrapAngle(a: number): number {
-  return Math.atan2(Math.sin(a), Math.cos(a));
+  return fdlibm.atan2(fdlibm.sin(a), fdlibm.cos(a));
 }
 
 /** a ⊕ b: pose b, given in a's frame, in the world frame. */
 export function compose(a: ArrayLike<number>, b: ArrayLike<number>): Pose2 {
-  const c = Math.cos(a[2]!);
-  const s = Math.sin(a[2]!);
+  const c = fdlibm.cos(a[2]!);
+  const s = fdlibm.sin(a[2]!);
   return [a[0]! + c * b[0]! - s * b[1]!, a[1]! + s * b[0]! + c * b[1]!, wrapAngle(a[2]! + b[2]!)];
 }
 
 /** a⁻¹ ⊕ b: pose b in a's frame. */
 export function between(a: ArrayLike<number>, b: ArrayLike<number>): Pose2 {
-  const c = Math.cos(a[2]!);
-  const s = Math.sin(a[2]!);
+  const c = fdlibm.cos(a[2]!);
+  const s = fdlibm.sin(a[2]!);
   const dx = b[0]! - a[0]!;
   const dy = b[1]! - a[1]!;
   return [c * dx + s * dy, -s * dx + c * dy, wrapAngle(b[2]! - a[2]!)];
@@ -137,15 +138,15 @@ export class PoseGraph {
         const w = e.kind === 'loop' ? 1 / (1 + chi / (this.cauchy * this.cauchy)) : 1;
         e.weight = w;
         // Jacobians of e = [Rzᵀ(Riᵀ(tj - ti) - tz); θj - θi - θz] (Grisetti et al. 2010, eq. 31-33).
-        const ci = Math.cos(ti);
-        const si = Math.sin(ti);
-        const cz = Math.cos(e.z[2]);
-        const sz = Math.sin(e.z[2]);
+        const ci = fdlibm.cos(ti);
+        const si = fdlibm.sin(ti);
+        const cz = fdlibm.cos(e.z[2]);
+        const sz = fdlibm.sin(e.z[2]);
         const dx = xj - xi;
         const dy = yj - yi;
         // RzᵀRiᵀ = R(-(θi + θz)).
-        const c = Math.cos(ti + e.z[2]);
-        const s = Math.sin(ti + e.z[2]);
+        const c = fdlibm.cos(ti + e.z[2]);
+        const s = fdlibm.sin(ti + e.z[2]);
         // d(Riᵀ)/dθ (tj - ti) = [-si dx + ci dy; -ci dx - si dy], then Rzᵀ.
         const gx = -si * dx + ci * dy;
         const gy = -ci * dx - si * dy;
@@ -570,8 +571,8 @@ export class LoopCloser {
     // Sequential: match against the last keyframes, with the front end's motion as the prior (rotated into the world frame).
     const from = Math.max(0, k - o.seqWindow);
     const grid = this.submap(from, k - 1);
-    const c = Math.cos(g.pose(k - 1)[2]);
-    const s = Math.sin(g.pose(k - 1)[2]);
+    const c = fdlibm.cos(g.pose(k - 1)[2]);
+    const s = fdlibm.sin(g.pose(k - 1)[2]);
     const R = new Float64Array([c, -s, 0, s, c, 0, 0, 0, 1]);
     const prior = new Float64Array(9);
     const tmp = new Float64Array(9);
@@ -724,8 +725,8 @@ function ringPoints(rings: readonly { rel: Pose2; ranges: Float64Array }[], maxR
   const by = new Float64Array(total);
   let n = 0;
   for (const { rel, pts } of parts) {
-    const c = Math.cos(rel[2]);
-    const s = Math.sin(rel[2]);
+    const c = fdlibm.cos(rel[2]);
+    const s = fdlibm.sin(rel[2]);
     for (let i = 0; i < pts.n; i++) {
       bx[n] = rel[0] + c * pts.bx[i]! - s * pts.by[i]!;
       by[n] = rel[1] + s * pts.bx[i]! + c * pts.by[i]!;
@@ -740,8 +741,8 @@ function ringPoints(rings: readonly { rel: Pose2; ranges: Float64Array }[], maxR
  * matched pose's own frame: R(a) Ω R(a)ᵀ with a = -yaw of that pose (yaw row untouched).
  */
 function rotInfo(info: ArrayLike<number>, a: number): Float64Array {
-  const c = Math.cos(a);
-  const s = Math.sin(a);
+  const c = fdlibm.cos(a);
+  const s = fdlibm.sin(a);
   const R = [c, -s, 0, s, c, 0, 0, 0, 1];
   const tmp = new Float64Array(9);
   mul3(R, info, tmp);

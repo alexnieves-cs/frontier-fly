@@ -16,6 +16,7 @@ import {
   type TargetScene,
   type Vec3,
 } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 interface CellRef {
   f: number;
@@ -105,8 +106,8 @@ function coversFit(spec: BuildingSpec, masks: Uint8Array[], f: number, feet: Vec
   // Furniture is solid too: a target inside a table or shelf is hidden from the camera.
   for (const part of spec.furniture?.boxes ?? []) {
     if (part.floor !== f) continue;
-    const c = Math.abs(Math.cos(part.yaw));
-    const s = Math.abs(Math.sin(part.yaw));
+    const c = Math.abs(fdlibm.cos(part.yaw));
+    const s = Math.abs(fdlibm.sin(part.yaw));
     const ex = c * part.hx + s * part.hy;
     const ey = s * part.hx + c * part.hy;
     const solid: Aabb = { min: [part.cx - ex, part.cy - ey, part.cz - part.hz], max: [part.cx + ex, part.cy + ey, part.cz + part.hz] };
@@ -129,7 +130,7 @@ export function sweptPoses(feet: Vec3, yaw: number, path?: Vec3[]): Array<{ at: 
   for (let i = 0; i < path.length; i++) {
     const a = path[i]!;
     const b = path[(i + 1) % path.length]!;
-    const face = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const face = fdlibm.atan2(b[1] - a[1], b[0] - a[0]);
     const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / PATH_STEP));
     for (let k = 0; k <= n; k++) {
       const t = k / n;
@@ -240,7 +241,7 @@ function commit(
 ): boolean {
   const size = sizeOfClass(classId, state);
   const poseFeet = path?.[0] ?? feet;
-  const poseYaw = path && path.length > 1 ? Math.atan2(path[1]![1] - path[0]![1], path[1]![0] - path[0]![0]) : yaw;
+  const poseYaw = path && path.length > 1 ? fdlibm.atan2(path[1]![1] - path[0]![1], path[1]![0] - path[0]![0]) : yaw;
   if (!coversFit(spec, masks, floor, poseFeet, poseYaw, size)) return false;
   if (hitsPlaced(placed, poseFeet, poseYaw, size, path)) return false;
   // The whole walk must stay on open floor, clear of walls and furniture.
@@ -423,7 +424,7 @@ export function placeOutdoor(area: OutdoorArea, options: PlaceOptions): TargetSc
     for (const p of sweptPoses(samples[0]!, yaw, walk)) if (outdoorBlocked(area, bodyAabb(p.at, p.yaw, size.hx, size.hy, size.height))) return false;
     if (hitsPlaced(placed, samples[0]!, yaw, size, walk)) return false;
     const pose = samples[0]!;
-    const poseYaw = samples.length > 1 ? Math.atan2(samples[1]![1] - pose[1], samples[1]![0] - pose[0]) : yaw;
+    const poseYaw = samples.length > 1 ? fdlibm.atan2(samples[1]![1] - pose[1], samples[1]![0] - pose[0]) : yaw;
     placed.push({
       classId,
       state,
@@ -451,7 +452,7 @@ export function placeOutdoor(area: OutdoorArea, options: PlaceOptions): TargetSc
           // A short walk (3 to 12 m) somewhere in the woods: a long one almost always crosses a tree.
           const heading = rng.range(-Math.PI, Math.PI);
           const length = rng.range(3, 12);
-          const b: Vec3 = [feet[0] + Math.cos(heading) * length, feet[1] + Math.sin(heading) * length, area.groundZ];
+          const b: Vec3 = [feet[0] + fdlibm.cos(heading) * length, feet[1] + fdlibm.sin(heading) * length, area.groundZ];
           path = [feet, b];
         }
         feet = path[0]!;

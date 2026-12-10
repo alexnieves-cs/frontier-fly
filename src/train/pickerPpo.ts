@@ -7,6 +7,7 @@
  */
 import { MAX_CANDIDATES, PICK_DIM, type MlpWeights } from '../sim/picker';
 import type { PickerEpisodeResult } from './pickerJob';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface Decisions {
   m: number;
@@ -65,7 +66,7 @@ function criticForward(c: Critic, x: Float64Array, h: Float64Array): number {
   for (let j = 0; j < c.hidden; j++) {
     let a = c.b1[j]!;
     for (let d = 0; d < CRIT_IN; d++) a += c.w1[j * CRIT_IN + d]! * x[d]!;
-    h[j] = Math.tanh(a);
+    h[j] = fdlibm.tanh(a);
     v += c.w2[j]! * h[j]!;
   }
   return v;
@@ -113,7 +114,7 @@ export function buildDecisions(eps: DecisionEpisode[], critic: Critic, cfg: PpoP
       if (last && e.crashed) r -= cfg.crashCost;
       if (last && e.penalty) r -= e.penalty * 100;
       const dt = (last ? e.steps : t.steps[i + 1]!) - t.steps[i]!;
-      const g = cfg.gamma ** dt;
+      const g = fdlibm.pow(cfg.gamma, dt);
       const vNext = last ? 0 : v[i + 1]!;
       const delta = r + g * vNext - v[i]!;
       gae = delta + g * cfg.lambda * (last ? 0 : gae);
@@ -150,8 +151,8 @@ class Adam {
     this.t++;
     const b1 = 0.9;
     const b2 = 0.999;
-    const c1 = 1 - b1 ** this.t;
-    const c2 = 1 - b2 ** this.t;
+    const c1 = 1 - fdlibm.pow(b1, this.t);
+    const c2 = 1 - fdlibm.pow(b2, this.t);
     params.forEach((p, k) => {
       const g = grads[k]!;
       const m = this.m[k]!;
@@ -228,7 +229,7 @@ export class PickerLearner {
             for (let j = 0; j < H; j++) {
               let z = a.b1[j]!;
               for (let k = 0; k < PICK_DIM; k++) z += a.w1[j * PICK_DIM + k]! * d.feats[off + i * PICK_DIM + k]!;
-              const h = Math.tanh(z);
+              const h = fdlibm.tanh(z);
               hs[i * H + j] = h;
               si += a.w2[j]! * h;
             }
@@ -236,15 +237,15 @@ export class PickerLearner {
             if (si > mx) mx = si;
           }
           let z = 0;
-          for (let i = 0; i < n; i++) z += p[i] = Math.exp(s[i]! - mx);
+          for (let i = 0; i < n; i++) z += p[i] = fdlibm.exp(s[i]! - mx);
           for (let i = 0; i < n; i++) p[i]! /= z;
           const k = d.chosen[r]!;
-          const logp = Math.log(Math.max(p[k]!, 1e-30));
-          const ratio = Math.exp(logp - d.logp[r]!);
+          const logp = fdlibm.log(Math.max(p[k]!, 1e-30));
+          const ratio = fdlibm.exp(logp - d.logp[r]!);
           const A = d.adv[r]!;
           kl += d.logp[r]! - logp;
           let h = 0;
-          for (let i = 0; i < n; i++) if (p[i]! > 0) h -= p[i]! * Math.log(p[i]!);
+          for (let i = 0; i < n; i++) if (p[i]! > 0) h -= p[i]! * fdlibm.log(p[i]!);
           ent += h;
           const clipped = (A > 0 && ratio > 1 + this.cfg.clip) || (A < 0 && ratio < 1 - this.cfg.clip);
           if (clipped) clipN++;
@@ -252,7 +253,7 @@ export class PickerLearner {
           const gpg = clipped ? 0 : -A * ratio;
           for (let i = 0; i < n; i++) {
             let g = gpg * ((i === k ? 1 : 0) - p[i]!);
-            if (p[i]! > 0) g += this.cfg.entropy * p[i]! * (Math.log(p[i]!) + h);
+            if (p[i]! > 0) g += this.cfg.entropy * p[i]! * (fdlibm.log(p[i]!) + h);
             g *= inv;
             if (g === 0) continue;
             const xo = off + i * PICK_DIM;
