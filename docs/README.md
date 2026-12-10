@@ -12,6 +12,15 @@ running, extending or shipping the code.
 | [LEADERBOARD.md](LEADERBOARD.md) | FrontierBench: every track's full board against five published methods, the tasks, and how to submit a pilot. The summary is the [scoreboard](../README.md#frontierbench-scoreboard) |
 | [REPORT.md](REPORT.md) | The tech report: methods and every study, with 95% intervals. Also a [PDF](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) |
 
+**Thinking of using it?** Four short pages for anyone deciding whether frontier-fly fits their work:
+
+| Page | What it covers |
+| --- | --- |
+| [INTENDED_USE.md](INTENDED_USE.md) | What it is for and not for: simulation only, civilian only, not a certified tool, and how far the numbers go |
+| [FAQ.md](FAQ.md) | Short answers on setup, GPUs, PX4, Python, reproducibility, licences and citing |
+| [COMPARISON.md](COMPARISON.md) | An honest, sourced comparison with Gazebo, AirSim, Isaac Lab, Pegasus, Aerial Gym, gym-pybullet-drones, Flightmare and Webots |
+| [TEAM_BRIEF.md](TEAM_BRIEF.md) | One page to hand to a team: what it is, what it has shown, and a 30-minute evaluation |
+
 ## Deep dives
 
 **How the pilots decide**

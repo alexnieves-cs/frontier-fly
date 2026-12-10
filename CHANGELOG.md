@@ -12,6 +12,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - Every page shows one error screen when it cannot start: what happened, then the next step (turn on WebGL or WebAssembly, reload after a failed download, or reload and report a bug through a prefilled issue), then a link to the recorded flights. Before, only an unsupported browser got an explanation; other failures showed the raw error.
 - No flight, score or default changed.
 
+### An adoption kit for people deciding whether to use it (2026-12-10)
+
+- Four new pages, linked from the README and the docs index: [intended use and limits](docs/INTENDED_USE.md) (simulation only, civilian only, not a certified tool, and how far the numbers go), an [FAQ](docs/FAQ.md), an [honest comparison with eight other drone simulators](docs/COMPARISON.md) with every claim backed by a source read on 2026-12-10, and a [one-page brief for teams](docs/TEAM_BRIEF.md) with a 30-minute evaluation.
+- The brief's headline numbers are generated from the same data as the README's, and a unit test checks that every comparison claim cites a listed, dated source and that the pages' links resolve.
+- No simulator, pilot or benchmark code changed; the scoreboard is unchanged.
+
 ### Tests cover the pages and 3D scenes (2026-12-10)
 
 - Unit test line coverage of `src/` rises from 61.1% to 78.8%, and the CI floor from 60% to 77%. The simulator, mission, benchmark, generator, localization, team and plan-conversion folders each get a floor of their own (88% to 99%), so a drop in the library cannot hide behind page tests.
