@@ -15,7 +15,8 @@ What CI checks, and what every shipped artifact carries:
 | Check | Workflow | Fails when |
 | --- | --- | --- |
 | Code scanning (CodeQL: TypeScript/JavaScript, Python, the workflows) | `codeql.yml`, every pull request, main and weekly | a pull request adds a high-severity alert |
-| Dependency review | `supply-chain.yml`, every pull request | a change adds an npm, pip or Actions dependency with a known vulnerability of moderate severity or worse |
+| Dependency review | `supply-chain.yml`, every pull request | a change adds an npm, pip or Actions dependency with a known vulnerability of moderate severity or worse (needs the repository's dependency graph on) |
+| Vulnerability audit | `supply-chain.yml`, every pull request and main | any npm package in the lockfile has a known vulnerability of high severity or worse (`npm audit`), or any Python package the wheel installs has one at all (`pip-audit`) |
 | Licences | `supply-chain.yml`, every pull request and main | any npm package in `package-lock.json`, or any Python package the wheel installs, has a licence outside [.github/license-policy.json](.github/license-policy.json) (permissive licences anywhere; MPL-2.0 only in build and test tools that never ship); `npm run check:licenses` runs the npm half locally |
 | Pinned actions | all workflows | every third-party action is pinned to a full commit, and Dependabot bumps them weekly |
 

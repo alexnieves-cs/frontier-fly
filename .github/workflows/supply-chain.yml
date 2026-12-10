@@ -2,7 +2,11 @@ name: supply-chain
 
 # Dependency gates for every pull request (the licence check also runs on main):
 #   dependency-review  a pull request may not add a dependency with a known vulnerability of
-#                      moderate severity or worse (GitHub advisory database), npm, pip or Actions
+#                      moderate severity or worse (GitHub advisory database), npm, pip or Actions.
+#                      Needs the repository's dependency graph (Settings, Advanced Security); while
+#                      that is off the job says so and passes, and the audit job below still gates.
+#   audit              no npm package in the lockfile may have a known vulnerability of high severity
+#                      or worse (npm audit), and no Python package the wheel installs any (pip-audit)
 #   licenses           every npm package in package-lock.json and every Python package the wheel
 #                      installs must carry a licence allowed by .github/license-policy.json
 # Bills of materials and build attestations are made where each artifact is built: pages.yml (site),
@@ -26,12 +30,46 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      - id: graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RANGE: ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/dependency-graph/compare/$RANGE" > /dev/null 2>&1; then
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            msg="The dependency graph is off for this repository, so dependency review cannot run. Turn it on in Settings, Advanced Security, Dependency graph. The audit job still gates known vulnerabilities."
+            echo "::notice title=Dependency review skipped::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - if: steps.graph.outputs.on == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: steps.graph.outputs.on == 'true'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
           # Licences are gated by the licenses job below, over the whole tree and not only the change.
           license-check: false
+
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # Reads package-lock.json against the npm advisory database: no install needed.
+      - run: npm audit --audit-level=high
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      # The wheel's runtime dependencies as pip resolves them, checked against the PyPI advisory data
+      # (frontierfly itself is skipped with a warning: it is not on PyPI).
+      - run: |
+          python -m venv /tmp/audit && /tmp/audit/bin/pip install ./python
+          python -m pip install pip-audit==2.10.1
+          pip-audit --path "$(/tmp/audit/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" --desc
 
   licenses:
     runs-on: ubuntu-latest
