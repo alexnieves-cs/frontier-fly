@@ -328,9 +328,12 @@ jobs:
           if [ "$DRY" = true ]; then title="v${VERSION} (dry run)"; fi
           notes="$RUNNER_TEMP/cut/notes.md"
           # A draft for this tag from an earlier run (say, a fix noted in the changelog before publishing) is refreshed.
-          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and .tag_name == \"${TAG}\") | .id" | head -n1)
+          # GitHub puts a placeholder "untagged-..." tag on a draft that is edited without naming its tag, so the
+          # edit names it every time, and a draft that lost its tag that way is still found by its title.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.draft and (.tag_name == \"${TAG}\" or .name == \"${title}\")) | .id" | head -n1)
           if [ -n "$id" ]; then
-            jq -n --arg body "$(cat "$notes")" --arg target "$TARGET" --arg name "$title" '{body: $body, target_commitish: $target, name: $name}' |
+            jq -n --arg tag "$TAG" --arg body "$(cat "$notes")" --arg target "$TARGET" --arg name "$title" \
+              '{tag_name: $tag, body: $body, target_commitish: $target, name: $name}' |
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" --input - > /dev/null
             for old in $(gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[].id'); do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$old"
@@ -355,6 +358,8 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases/$ID/assets?per_page=100" --jq '.[] | "\(.name)\t\(.size)"' | sort > "$RUNNER_TEMP/have"
           cut -f1 "$RUNNER_TEMP/have" | diff -u "$RUNNER_TEMP/want" - || { echo "::error::The draft release does not carry exactly the expected files."; exit 1; }
           awk -F'\t' '$2 == 0 { bad = 1; print "::error::" $1 " is empty" } END { exit bad }' "$RUNNER_TEMP/have"
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq .tag_name)
+          if [ "$tag" != "$TAG" ]; then echo "::error::The draft release carries the tag ${tag}, not ${TAG}: publishing it would make the wrong tag."; exit 1; fi
           url=$(gh api "repos/$GITHUB_REPOSITORY/releases/$ID" --jq .html_url)
           {
             if [ "$DRY" = true ]; then echo "### Dry run: v${VERSION} staged completely"; else echo "### v${VERSION} is staged as a draft"; fi
