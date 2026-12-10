@@ -3,6 +3,14 @@
 Notable changes to frontier-fly. Each release on GitHub carries the full notes and the tech report PDF, and
 Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793).
 
+## Unreleased
+
+### Tests cover the pages and 3D scenes (2026-12-10)
+
+- Unit test line coverage of `src/` rises from 61.1% to LINES%, and the CI floor from 60% to 77%. The simulator, mission, benchmark, generator, localization, team and plan-conversion folders each get a floor of their own (88% to 99%), so a drop in the library cannot hide behind page tests.
+- New tests run page and scene code in a DOM test environment (happy-dom, a dev dependency) with a stand-in canvas context and WebGL renderer (`tests/helpers/fakeDom.ts`): the mission editor (drawing with mouse, touch and keyboard, links, QGroundControl export and import, and three full flights with operator prompts), the mission console, the film page (standalone, embedded, record mode and a PX4 replay with the flight-controller panel), the swarm film, the team page, the How it works explorer and the failure atlas (every replay link on the page decodes to a valid case).
+- No page or library code changed.
+
 ## 1.4.0 (2026-12-10)
 
 The landing release. A learned explorer now leads the scoreboard, a dynamic-hazards track joins it, the own-pose
