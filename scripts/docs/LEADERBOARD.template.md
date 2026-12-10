@@ -1,8 +1,14 @@
 # FrontierBench leaderboard
 
-FrontierBench is this repository's indoor exploration benchmark, frozen so that anyone can score a pilot the same way [REPORT.md](REPORT.md) scores ours. A pilot flies seven tasks: six on 30 generated test buildings each, and one on 60 real apartment plans, and its **score** is the mean fraction of the reachable building it flew through, averaged over tasks. Each building gets a fixed flight time: 1,000 policy steps (50 s) for one room, 2,400 (120 s) for the rest. Version 3 flies under the same crash rule as every study in the report: a contact faster than 0.5 m/s ends the flight, and coverage counts what was flown until then.
+FrontierBench is this repository's indoor exploration benchmark. Every pilot flies the same seeded test buildings on eight tracks, and each track scores one thing a search drone needs: what its camera saw, whether it came home, whether it kept a lost person in view, whether it knew its position had gone bad. The scoreboard below is the whole board; the homepage and the README show a compact version of it. Each track's own table, and the rules for entering, follow it.
 
-## Leaderboard
+## Scoreboard
+
+{{SCOREBOARD_FULL}}
+
+## FrontierBench v3 (legacy)
+
+Version 3 is the first version of the bench, frozen so that anyone can score a pilot the same way [REPORT.md](REPORT.md) scores ours, and kept for history: it is the scoreboard's legacy row and is not ranked. A pilot flies seven tasks: six on 30 generated test buildings each, and one on 60 real apartment plans, and its **score** is the mean fraction of the reachable building it flew through, averaged over tasks. Each building gets a fixed flight time: 1,000 policy steps (50 s) for one room, 2,400 (120 s) for the rest. Version 3 flies under the same crash rule as every study in the report: a contact faster than 0.5 m/s ends the flight, and coverage counts what was flown until then.
 
 {{BENCH_BOARD}}
 

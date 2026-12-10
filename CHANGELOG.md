@@ -5,6 +5,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### One identity and a shorter first screen (2026-12-10)
+
+- The README, the homepage, the social card and the page metadata lead with one line: a search-and-rescue drone autopilot that runs in your browser, measured against five published methods on held-out tests. Three generated numbers follow it (tracks the learned explorer leads, the false-clear rate, the PX4 swarm).
+- The homepage and the README show a compact scoreboard: the learned explorer, the view-first planner, the strongest published method on each track and a random walk. The full board is one click away on the homepage and now heads docs/LEADERBOARD.md.
+- The README results table includes the learned explorer and says one sentence per cell.
+- The site nav has four items (Home, Watch, Try it, Scoreboard) and a More menu; on phones the menu scrolls and labels its groups.
+- The README no longer names a release version the badge may not show yet.
+
 ### The Python package scores the scoreboard tracks (2026-12-09)
 
 - `python -m frontierfly.bench --track <id>` and `evaluate(..., track=...)` score all eight FrontierBench Hard tracks (hard, return, drift, sensor, drift-hard, overwatch, integrity, dynamic), the same flights as `frontier-fly bench --track`. Drift tracks run the pose estimator every step whether or not the pilot reads its frame; `env.sensor_frame()` returns the estimate (`estimated`, `health`) there and the lost person's sighting on overwatch; an integrity pilot reports a protection level with `protection_level()` or `env.step(action, protection_level=r)`. `--list-tracks` prints the tasks.

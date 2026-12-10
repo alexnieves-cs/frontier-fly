@@ -18,7 +18,7 @@ import { speedSection } from './speed.mjs';
 import { footprintSection } from './footprint.mjs';
 import { benchPair, benchSection } from './bench.mjs';
 import { integritySection, learnedSection } from './integrity.mjs';
-import { scoreboard, scoreboardMarkdown } from './scoreboard.mjs';
+import { bestPublished, scoreboard, scoreboardCompactMarkdown, scoreboardLeads, scoreboardMarkdown } from './scoreboard.mjs';
 import { visionSection } from './vision.mjs';
 import { floorsBudgetNote, hazardsSection } from './hazards.mjs';
 import { storeysControlTable, storeysFirstRunTable, storeysLimit, storeysNote, storeysTables } from './storeys.mjs';
@@ -777,8 +777,9 @@ function benchmarks() {
 
 
 /** The coverage-study cells the homepage shows (src/landing/results.ts reads docs/headline.json). */
-function studyHeadline(study, mb, atlas) {
+function studyHeadline(study, mb, atlas, px4) {
   if (!study) return null;
+  const swarm = px4?.rows.find((r) => r.cond === 'hard' && r.arm === 'px4' && r.drones === 4);
   const quadCell = (pilot) => {
     const c = study.cells.find((x) => x.condition === 'quad' && x.lighting === 'day' && x.pilot === pilot);
     return c ? { coverage: c.coverage, crashes: c.crashes ?? null, episodes: c.episodes } : null;
@@ -800,6 +801,8 @@ function studyHeadline(study, mb, atlas) {
     atlas: atlas
       ? { falseClear: atlas.rates.falseClear.importance, collision: atlas.rates.collision.monteCarlo, occupiedSweep: atlas.conditional.falseClearSweepOccupied }
       : null,
+    // The homepage's third proof number: four drones, each flown by its own PX4 SITL, on the 30 hard test buildings.
+    px4Swarm: swarm ? { drones: swarm.drones, coverage: swarm.coverage, crashes: swarm.crashes, flights: swarm.flights, buildings: swarm.buildings } : null,
     cells: study.cells
       .filter((c) => (c.condition === 'easy' || c.condition === 'hard') && keep.includes(c.pilot))
       .map((c) => ({
@@ -940,84 +943,106 @@ function readmeMissions(mb, control) {
 }
 
 /**
- * The README's results table: one line per question a reader asks first, each from its own study.
- * The false-clear and collision rates come from the failure atlas, which samples a declared mix of
- * missions, light, wind and faults; the mission bench beside it uses fixed scenarios.
+ * The README's results table: one line per question a reader asks first, each from its own study, one sentence
+ * a cell. The false-clear and collision rates come from the failure atlas, which samples a declared mix of
+ * missions, light, wind and faults; the mission bench beside it uses fixed scenarios. The learned explorer's row
+ * reads the scoreboard, so it cannot disagree with the board above it.
  */
-function readmeHeadline(study, mb, atlas, faults, tracking, mc, mcControl) {
+function readmeHeadline(study, mb, atlas, faults, tracking, mc, mcControl, board) {
   const qs = quadStudentValues();
   if (!study || !mb || !atlas || !faults) return '_Not measured yet. Run the studies behind docs/REPORT.md._';
   const ci1 = ([lo, hi]) => `${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}%`;
   const ci2 = ([lo, hi]) => `${(lo * 100).toFixed(2)}–${(hi * 100).toFixed(2)}%`;
   const pct2 = (v) => `${(v * 100).toFixed(2)}%`;
   const cell = (lighting, pilot) => study.cells.find((c) => c.condition === 'hard' && c.lighting === lighting && c.pilot === pilot);
-  // The guarded policy leads, as on the homepage: it is what missions fly indoors.
-  const day = cell('day', 'guarded');
   const night = cell('night-dark', 'guarded');
-  const alone = cell('day', 'policy');
-  const crashed = (c) => (c.crashes != null ? `, ${c.crashes} of ${c.episodes} crashed` : '');
-  const touched = (c) => `${c.episodesWithCollision} of ${c.episodes} touched a wall`;
   const missions = mb.modes.policyQuad.all;
   const fc = atlas.rates.falseClear.importance;
-  const fcMc = atlas.rates.falseClear.monteCarlo;
   // The collision search never moved its proposal off the nominal mix, so its "importance" run is a
   // plain draw from the mix; the larger plain run is the one to quote.
   const col = atlas.rates.collision.monteCarlo;
   const safe = faults.vehicles.quad.all;
   const resp = safe.responses ?? {};
-  const quadOf = (pilot) => study.cells.find((c) => c.condition === 'quad' && c.lighting === 'day' && c.pilot === pilot);
-  const quadPlanner = quadOf('classicalBrakeTrack');
-  const quadPolicy = quadOf('policy');
   const mix = atlasMix(atlas, mc, mcControl);
+  const hard = board.tracks.find((t) => t.id === 'hard');
+  const learned = board.cells.hard?.['learned-view'];
+  const planner = board.cells.hard?.['planner-view'];
+  const pub = bestPublished(board, 'hard');
+  const { tracks, leads } = scoreboardLeads(board);
+  const learnedLeads = leads.find((w) => w.id === 'learned-view')?.n ?? 0;
   return table(
     ['Question', 'Measured', 'On'],
     [
+      ...(learned && planner && pub
+        ? [
+            [
+              '**Does learning make the search better?**',
+              `**Yes, as the goal picker:** the [learned explorer](docs/LEARNED_EXPLORER.md) leads ${learnedLeads} of ${tracks} scoreboard tracks and sees ${pct(learned.value)} of the Hard buildings, against ${pct(planner.value)} for the hand-built planner it steers and ${pct(pub.cell.value)} for the best published method (${pub.pilot.short}).`,
+              `${hard.tasks.length * hard.seeds.count} held-out Hard test flights per pilot, scored by a forward camera`,
+            ],
+          ]
+        : []),
       [
         'Do staged missions end the right way?',
-        `${pct(missions.expectedOutcome)} (${ci1(missions.expectedOutcomeCi)}) found the target or correctly cleared`,
-        `${missions.flights} missions on the quadrotor: four fixed scenarios, calm air, no faults, any person lying still`,
+        `${pct(missions.expectedOutcome)} (${ci1(missions.expectedOutcomeCi)}) find the target or correctly clear the site.`,
+        `${missions.flights} quadrotor missions: four fixed scenarios, calm air, no faults`,
       ],
       ...(mix
         ? [
             [
               '**And over a realistic mix of conditions?**',
-              `**${pct(mix.all.p)}** (${ci1(mix.all.ci)}) end as expected${mix.control ? ` (${pct(mix.control.p)} on the same seeds before missions waited out passing faults on the pad; ${fmt(mix.resumed)} flights took off again)` : ''}, ${pct(mix.noFault.p)} with no fault injected; an empty site is correctly cleared in ${pct(mix.emptySweep.p)} of sweeps. ${mix.causes ? `The rest hand back to a person: wind over the 3 m/s limit sent ${pct(mix.causes.wind)} of all flights home, a fault that did not pass ${pct(mix.causes.fault)}, ${pct(mix.causes.missedTarget)} searched everything and missed the target, ${pct(mix.causes.budget)} ran out of time or battery, ${pct(mix.causes.crashed)} crashed and ${pct(mix.causes.other)} ended another way (most left a building undecided); see [MISSION_MIX.md](docs/MISSION_MIX.md)` : 'Most of the rest end *incomplete* and hand back to a person'}`,
-              `${fmt(mix.all.n)} flights drawn from the failure atlas's declared mix of missions, people who walk or hide, wind, and a fault on 40% of flights`,
+              `**${pct(mix.all.p)}** (${ci1(mix.all.ci)}) end as expected, and most of the rest hand the job back to a person ([why](docs/MISSION_MIX.md)).`,
+              `${fmt(mix.all.n)} flights with wind, people who walk or hide, and a fault on 40% of them`,
             ],
           ]
         : []),
       [
         '**How often does it call a building clear with someone inside?**',
-        `**${pct2(fc.p)} per flight** (${ci2(fc.ci)}); a plain draw gives ${pct2(fcMc.p)} (${fmt(fcMc.failures)} of ${fmt(fcMc.flights)})${tracking ? `. It was ${pct2(tracking.ctrl.rates.falseClear.p)} before unconfirmed people blocked a clear (${pct2(tracking.now.rates.falseClear.p)} after, both versions on the same ${fmt(tracking.now.flights)} seeds)` : ''}`,
+        `**${pct2(fc.p)} of flights** (${ci2(fc.ci)})${tracking ? `, down from ${pct2(tracking.ctrl.rates.falseClear.p)} before an unconfirmed person could block a clear` : ''}.`,
         `${fmt(fc.flights)} importance-sampled flights over the same mix`,
       ],
-      ['How often does it hit something?', `${pct2(col.p)} per flight (${ci2(col.ci)})`, `${fmt(col.flights)} flights drawn from the same mix`],
+      ['How often does it hit something?', `${pct2(col.p)} of flights (${ci2(col.ci)}).`, `${fmt(col.flights)} flights drawn from the same mix`],
       [
         'Does it end safely when something breaks?',
-        `${pct(safe.safeRate)} (${ci1(safe.safeRateCi)}) of faulted flights end safely: ${fmt(resp.completed ?? 0)} finished the mission, ${fmt(resp.returned_home ?? 0)} flew home, ${fmt(resp.landed ?? 0)} landed where they were, ${fmt(resp.crashed ?? 0)} crashed`,
+        `${pct(safe.safeRate)} (${ci1(safe.safeRateCi)}) of faulted flights finish, fly home or land, and ${fmt(resp.crashed ?? 0)} of ${fmt(safe.flights)} crash.`,
         `${fmt(safe.flights)} flights with sensor, motor, battery, link, GNSS or wind faults`,
-      ],
-      [
-        'What does the learned policy add?',
-        `On the simple airframe, more coverage: ${pct(day.coverage)} (${ci1(day.coverageCi)}) behind its lidar guard${crashed(day)}, against ${pct(cell('day', 'classical').coverage)} for the sensor-only planner, which touched nothing; alone it covers ${pct(alone.coverage)}${crashed(alone)} and ${touched(alone)} (contacts slower than ${study.crashSpeed ?? 0.5} m/s do not end a flight). On quadrotor dynamics this policy loses: the planner covers ${pct(quadPlanner.coverage)} with ${quadPlanner.crashes} crashes, the policy ${pct(quadPolicy.coverage)} and crashes in ${quadPolicy.crashes} of ${quadPolicy.episodes}`,
-        `${day.episodes} hard buildings per airframe`,
       ],
       ...(qs.R_QS_SHIELD
         ? [
             [
-              'And a network trained on the quadrotor?',
-              `It ties the planner and trails its teacher: the [quad student](docs/QUAD_STUDENT.md) flies the quadrotor end to end, ${qs.R_QS_SHIELD} behind the braking shield with ${qs.R_QS_SHIELD_CRASHES} of ${qs.R_QS_N} crashed, against ${qs.R_QS_PLANNER} for the hand-built planner-only pilot and ${qs.R_QS_DEFAULT} for the default quad pilot that taught it`,
+              'Can a network fly the quadrotor itself?',
+              `It ties the planner: the [quad student](docs/QUAD_STUDENT.md) covers ${qs.R_QS_SHIELD} behind its braking shield (${qs.R_QS_SHIELD_CRASHES} of ${qs.R_QS_N} crashed), against ${qs.R_QS_PLANNER} for the planner and ${qs.R_QS_DEFAULT} for the pilot that taught it.`,
               `${qs.R_QS_N} report-only quad flights, day and night`,
             ],
           ]
         : []),
       [
         'Does it need light?',
-        `No: it flies on lidar. With every room light off and its flashlight on it covers ${pct(night.coverage)} (guarded policy; the planner ${pct(cell('night-dark', 'classical').coverage)}). In this simulator darkness only adds 5% lidar dropout, so this checks the design, not a harder condition`,
-        'the same buildings',
+        `No: it flies on lidar and covers ${pct(night.coverage)} with every room light off, though darkness here only adds 5% lidar dropout.`,
+        `${night.episodes} hard buildings, flashlight on`,
       ],
     ],
   );
+}
+
+/**
+ * The three numbers under the README's title, each from its own result file: who leads the scoreboard, the
+ * failure atlas's false-clear rate, and the PX4 swarm on unseen buildings.
+ */
+function readmeProof(board, atlas, px4) {
+  const { tracks, leads } = scoreboardLeads(board);
+  const learned = leads.find((w) => w.id === 'learned-view');
+  const fc = atlas?.rates.falseClear.importance;
+  const swarm = px4?.rows.find((r) => r.cond === 'hard' && r.arm === 'px4' && r.drones === 4);
+  const lines = [];
+  const rest = leads.filter((w) => w.id !== 'learned-view').map((w) => w.short);
+  if (learned)
+    lines.push(
+      `- **Leads ${learned.n} of ${tracks} benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk${rest.length ? `; ${rest.join(' and ')} ${rest.length === 1 ? 'wins' : 'win'} the other ${['none', 'one', 'two', 'three', 'four'][tracks - learned.n] ?? tracks - learned.n}` : ''} ([scoreboard](#frontierbench-scoreboard)).`,
+    );
+  if (fc) lines.push(`- **${(fc.p * 100).toFixed(2)}% of flights** call a building clear with someone inside, measured by a failure atlas over ${fmt(fc.flights)} sampled flights ([safety numbers](https://alexnieves-cs.github.io/frontier-fly/atlas.html)).`);
+  if (swarm) lines.push(`- **${pct(swarm.coverage)} of unseen buildings searched** by four drones, each flown by its own PX4 autopilot, with ${swarm.crashes === 0 ? 'no crashes' : `${swarm.crashes} crashes`} in ${fmt(swarm.flights)} drone flights ([swarm replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).`);
+  return lines.join('\n');
 }
 
 /** Wilson 95% interval for k of n. */
@@ -1472,7 +1497,10 @@ const team = teamSection(readJson('docs/team-bench.json'));
 const px4Team = px4TeamSection(readJson('docs/px4-team.json'));
 const speed = speedSection(readJson('docs/speed-study.json'));
 const footprint = footprintSection(readJson('docs/study.json'), readJson('docs/speed-study.json'));
+// The FrontierBench scoreboard (homepage, README and LEADERBOARD): every track by every baseline, from bench/results.
+const board = scoreboard(ROOT);
 const values = {
+  SCOREBOARD_FULL: scoreboardMarkdown(board, { inDocs: true }),
   ...architecture(),
   ...benchmarks(),
   ...ablations.values,
@@ -1516,14 +1544,13 @@ const outputs = {
 };
 // The homepage and the tour quote the coverage study through this small extract, so the page does not ship
 // the study's per-episode rows (docs/study.json is ~700 KB).
-const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'));
+const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/px4-team.json'));
 if (headline) outputs['docs/headline.json'] = `${JSON.stringify(headline, null, 2)}\n`;
-// The FrontierBench scoreboard (homepage and README): every track by every baseline, from bench/results.
-const board = scoreboard(ROOT);
 outputs['docs/scoreboard.json'] = `${JSON.stringify(board, null, 2)}\n`;
 let readme = read('README.md');
-readme = replaceBlock(readme, 'scoreboard', scoreboardMarkdown(board));
-readme = replaceBlock(readme, 'headline', readmeHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/fault-bench.json'), trackingRuns(), readJson('docs/atlas/mc-mix.json') ?? readJson('docs/atlas/mc.json'), readJson('docs/atlas/mc-mix-control.json')));
+readme = replaceBlock(readme, 'proof', readmeProof(board, readJson('docs/atlas.json'), readJson('docs/px4-team.json')));
+readme = replaceBlock(readme, 'scoreboard', scoreboardCompactMarkdown(board));
+readme = replaceBlock(readme, 'headline', readmeHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/fault-bench.json'), trackingRuns(), readJson('docs/atlas/mc-mix.json') ?? readJson('docs/atlas/mc.json'), readJson('docs/atlas/mc-mix-control.json'), board));
 outputs['README.md'] = readme;
 // The full tables live in the project guide, one directory down, so their links drop the docs/ prefix.
 const fromDocs = (text) => text.replaceAll('](docs/', '](');

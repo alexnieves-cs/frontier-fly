@@ -47,7 +47,8 @@ function headline() {
     return row;
   };
   return {
-    coverage: find(/learned policy add|search/i),
+    coverage: find(/learning make the search|learned policy add/i),
+    mix: find(/realistic mix/i),
     night: find(/dark|need light/i),
     missions: find(/missions/i),
     falseClear: find(/clear with someone inside/i),
@@ -153,18 +154,18 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 
 const cards = {
-  title: `<div class="card"><div class="kicker">frontier-fly</div><h1>A search-and-rescue drone that flies itself, from the treeline to the last room</h1>
-    <p>Physics, sensors, a trained pilot and rendering, all running in a web browser.</p><div class="who">Built by <b>Alex Nieves</b></div></div>`,
+  title: `<div class="card"><div class="kicker">frontier-fly</div><h1>A search-and-rescue drone autopilot that runs in your browser</h1>
+    <p>Measured against five published methods on held-out tests. Physics, sensors, learning and rendering all run in the tab.</p><div class="who">Built by <b>Alex Nieves</b></div></div>`,
   problem: `<div class="card"><div class="kicker">The problem</div><h2>Someone is missing near a cabin in the woods.</h2>
     <p>With no pilot at the sticks, a drone has to sweep the area, find the building, get inside through whatever opening it fits, search every room, and come back with an answer: found, or clear.</p></div>`,
   fails: `<div class="card"><div class="kicker">Where it fails</div><h2>The numbers it is least proud of, measured on seeds it never trained on</h2><div class="grid">
     <div class="stat warn"><div class="big">${esc(pct(h.falseClear.measured))}</div><div class="lbl">of flights call a building clear with someone still inside (it was ${esc(h.falseClear.measured.match(/(?:from|was) (\d+(?:\.\d+)?%)/)?.[1] ?? 'higher')} before unconfirmed people blocked a clear)</div></div>
     <div class="stat warn"><div class="big">${esc(pct(h.crash.measured))}</div><div class="lbl">of flights hit something hard enough to count as a crash</div></div>
-    <div class="stat warn"><div class="big">${esc(h.coverage.measured.match(/alone(?: it covers)? [\d.]+%, (\d+ of \d+)/)?.[1] ?? 'Most')}</div><div class="lbl">flights crash when the learned pilot flies alone, without its lidar guard</div></div>
+    <div class="stat warn"><div class="big">${esc(pct(h.mix.measured))}</div><div class="lbl">of missions end as expected over a realistic mix of wind, moving people and faults; the rest hand back to a person</div></div>
     <div class="stat warn"><div class="big">Sim only</div><div class="lbl">It has not flown a real drone yet. The project guide lists every known limit.</div></div>
   </div></div>`,
   numbers: `<div class="card"><div class="kicker">What it does well</div><div class="grid">
-    <div class="stat"><div class="big">${esc(pct(h.coverage.measured))}</div><div class="lbl">of a new, hard building searched by the trained pilot under its lidar guard</div></div>
+    <div class="stat"><div class="big">${esc(pct(h.coverage.measured))}</div><div class="lbl">of a new, hard building seen by the learned explorer's camera, ahead of five published methods</div></div>
     <div class="stat"><div class="big">${esc(h.night.measured.match(/(\d+(?:\.\d+)?%) of day/)?.[1] ?? pct(h.night.measured))}</div><div class="lbl">${/of day/.test(h.night.measured) ? 'of its daytime coverage at night with the lights off' : 'of a hard building searched at night with every light off'}</div></div>
     <div class="stat"><div class="big">${esc(pct(h.missions.measured))}</div><div class="lbl">of whole missions end the right way: target found, or correctly cleared</div></div>
     <div class="stat"><div class="big">${esc(pct(h.faults.measured))}</div><div class="lbl">of flights end safely after a sensor, motor, battery, link, GNSS or wind fault</div></div>

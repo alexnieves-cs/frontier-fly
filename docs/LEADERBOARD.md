@@ -2,9 +2,27 @@
 
 # FrontierBench leaderboard
 
-FrontierBench is this repository's indoor exploration benchmark, frozen so that anyone can score a pilot the same way [REPORT.md](REPORT.md) scores ours. A pilot flies seven tasks: six on 30 generated test buildings each, and one on 60 real apartment plans, and its **score** is the mean fraction of the reachable building it flew through, averaged over tasks. Each building gets a fixed flight time: 1,000 policy steps (50 s) for one room, 2,400 (120 s) for the rest. Version 3 flies under the same crash rule as every study in the report: a contact faster than 0.5 m/s ends the flight, and coverage counts what was flown until then.
+FrontierBench is this repository's indoor exploration benchmark. Every pilot flies the same seeded test buildings on eight tracks, and each track scores one thing a search drone needs: what its camera saw, whether it came home, whether it kept a lost person in view, whether it knew its position had gone bad. The scoreboard below is the whole board; the homepage and the README show a compact version of it. Each track's own table, and the rules for entering, follow it.
 
-## Leaderboard
+## Scoreboard
+
+| Track (test seeds) | Learned explorer | View-first planner | Information gain | Nearest frontier | NBVP | Rapid frontier | Random walk | BA* coverage | Mission planner |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **Hard** (93001+, 30 per task × 5) | **89.0%** | 87.9% | 74.1% | 65.1% | 69.4% | 62.8% | 51.7% | 45.2% | 39.3% |
+| **Return** (97001+, 30 per task × 4) | **76.6%** | 75.3% | 62.0% | 53.1% | 49.7% | 50.6% | 37.8% | 32.3% | 26.0% |
+| **Drift** (99001+, 30 per task × 4) | **80.1%** | 78.0% | 63.0% | 51.0% | 55.9% | 55.5% | 44.9% | 41.5% | 36.2% |
+| **Hard drift** (111001+, 30 per task × 4) | **62.1%** | 58.9% | 43.6% | 38.8% | 33.9% | 34.6% | 29.8% | 25.2% | 20.1% |
+| **Degraded sensors** (141001+, 30 per task × 4) | **80.7%** | 80.0% | 50.0% | 47.1% | 53.0% | 48.4% | 42.2% | 45.9% | 30.3% |
+| **Overwatch** (151001+, 30 per task × 3) | 57.1% | 56.3% | **61.8%** | 55.7% | 48.2% | 54.1% | 47.2% | 45.8% | 40.8% |
+| **Integrity** (161001+, 30 per task × 4) | 80.9% | 76.1% | 56.9% | 59.5% | 52.7% | 72.3% | 66.2% | **81.5%** | −7.9% |
+| **Dynamic hazards** (211001+, 30 per task × 4) | **77.2%** | 76.0% | 62.4% | 51.3% | 59.0% | 50.2% | 44.3% | 36.2% | 32.0% |
+| *Legacy: FrontierBench v3* (82001+, 30 per task × 7) | 68.6% | 67.6% | 13.8% | 8.8% | 27.1% | 9.7% | 47.1% | 65.4% | 68.0% |
+
+Each cell is the mean over the track's tasks of the per-task mean on the test seeds, every pilot on the same flights; bold is the best in the row. Columns are ordered by mean rank over every row but the legacy one, which is last and in italics. The legacy row is the first version of the bench, kept for history and not counted in the ranking. It scores the share flown through, not what the camera saw, so the frontier and next-best-view methods, which stop once their lidar has mapped every room, rank low and a random walk beats NBVP; judge pilots on the camera tracks above. Learned explorer: this repository (the camera-first planner with a learned goal choice, docs/LEARNED_EXPLORER.md); View-first planner: this repository (the camera-first planner); Information gain: Gonzalez-Banos & Latombe 2002; Nearest frontier: Yamauchi 1997; NBVP: Bircher et al. 2016; Rapid frontier: Cieslewski et al. 2017; Random walk: the floor, no map and no plan; BA* coverage: Viet et al. 2013; Mission planner: this repository (the planner the missions fly). Intervals, crashes, the control runs and the commit of every cell are in [scoreboard.json](scoreboard.json), and each track has its own table below.
+
+## FrontierBench v3 (legacy)
+
+Version 3 is the first version of the bench, frozen so that anyone can score a pilot the same way [REPORT.md](REPORT.md) scores ours, and kept for history: it is the scoreboard's legacy row and is not ranked. A pilot flies seven tasks: six on 30 generated test buildings each, and one on 60 real apartment plans, and its **score** is the mean fraction of the reachable building it flew through, averaged over tasks. Each building gets a fixed flight time: 1,000 policy steps (50 s) for one room, 2,400 (120 s) for the rest. Version 3 flies under the same crash rule as every study in the report: a contact faster than 0.5 m/s ends the flight, and coverage counts what was flown until then.
 
 | # | Pilot | Score | Footprint score | room | hard | dark | fast | floors | quad | apartments | Flights ended by a crash | Flights that touched nothing | Score vs the row above (95% CI) | Commit |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
