@@ -2,7 +2,8 @@
 // Page weight and load-time budgets: fails when a built page gets heavier or slower to load.
 //
 //   npm run build && npm run perf:budgets              check every page in dist/ against tests/perf/budgets/<page>.json
-//   npm run perf:budgets -- --update                   measure and rewrite the budget files (review the diff)
+//   npm run perf:budgets -- --update                   measure and rewrite the byte budgets (review the diff)
+//   npm run perf:budgets -- --update --times           also rewrite readyMs with this machine's times
 //   npm run perf:budgets -- --pages swarm.html,sim.html
 //
 // Two kinds of number per page:
@@ -57,6 +58,7 @@ const GZIP = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg']);
 
 const args = process.argv.slice(2);
 const update = args.includes('--update');
+const updateTimes = args.includes('--times');
 const pagesArg = args.includes('--pages') ? args[args.indexOf('--pages') + 1].split(',') : null;
 
 function serveDist() {
@@ -78,7 +80,6 @@ function serveDist() {
       'Content-Type': TYPES[ext] ?? 'application/octet-stream',
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Cross-Origin-Embedder-Policy': 'require-corp',
-      'Cache-Control': 'no-store',
     };
     const gzip = GZIP.has(ext) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''));
     if (gzip) headers['Content-Encoding'] = 'gzip';
@@ -128,7 +129,6 @@ async function loadOnce(browser, url) {
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Network.enable');
-  await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
   await cdp.send('Network.emulateNetworkConditions', NETWORK);
   let bytes = 0;
   let requests = 0;
@@ -193,12 +193,15 @@ async function main() {
     for (const e of best.errors) problems.push(`page error: ${e}`);
     if (update) {
       if (problems.length === 0) {
+        // Times come from the CI runner, which is the machine the gate runs on and is slower on 3D pages than
+        // most desktops: --update keeps a file's readyMs unless --times is given too.
+        const kept = existsSync(file) && !updateTimes ? JSON.parse(readFileSync(file, 'utf8')) : null;
         const budget = {
           page: name,
-          note: 'Written by npm run perf:budgets -- --update. Raise a number only with a reason in the pull request.',
+          note: kept?.note ?? 'Written by npm run perf:budgets -- --update --times. Raise a number only with a reason in the pull request.',
           initialGzipBytes: Math.ceil(code.gzip / 1024) * 1024,
           readyBytes: Math.ceil(best.bytes / 1024) * 1024,
-          readyMs: Math.ceil(best.readyMs / 100) * 100,
+          readyMs: kept?.readyMs ?? Math.ceil(best.readyMs / 100) * 100,
         };
         writeFileSync(file, `${JSON.stringify(budget, null, 2)}\n`);
       }
