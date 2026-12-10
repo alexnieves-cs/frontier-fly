@@ -195,7 +195,7 @@ async function main(): Promise<number> {
   if (summary) {
     const lines = [`### Same seed, same flight: ${platform()} ${arch()}, Node ${process.versions.node}`, '', `${failed.length ? 'Failed' : 'Passed'}: ${verdict} (${secs} s).`, ''];
     const shown = [...failed, ...mathDiffs];
-    if (shown.length) lines.push('| check | result |', '|---|---|', ...shown.map((r) => `| ${r.check} | ${r.gate ? 'differs' : 'differs (informational)'}: ${r.detail.replace(/\|/g, '\\|')} |`), '');
+    if (shown.length) lines.push('| check | result |', '|---|---|', ...shown.map((r) => `| ${r.check} | ${r.gate ? 'differs' : 'differs (informational)'}: ${r.detail.replace(/[\\|]/g, '\\$&')} |`), '');
     appendFileSync(summary, `${lines.join('\n')}\n`);
   }
   return failed.length ? 1 : 0;
