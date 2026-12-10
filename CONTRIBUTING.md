@@ -35,6 +35,8 @@ npm run check:pages   # loads every built page without COOP/COEP headers, like G
 
 `npm run test:e2e` runs headless Chrome checks and writes its screenshots to `test-results/media/`. CI runs it on every pull request. `tests/e2e/a11y.spec.ts` runs axe (WCAG 2.1 A/AA) on every page in the site nav and checks that each canvas is either `role="img"` with an `aria-label` or `aria-hidden`; add a new page to its list. `npm run test:browsers` loads every page in Firefox, WebKit (Safari's engine), an Android phone, an iPhone and an iPad (`tests/e2e/browsers.spec.ts`; run `npx playwright install firefox webkit` once first), and CI runs each in its own job; add a new page to that file's `PAGES` list too. The same file switches WebGL and WebAssembly off and checks every page that needs them says so instead of going blank (`src/ui/startError.ts`). To refresh the committed screenshots in `docs/media/`, run `UPDATE_MEDIA=1 npm run test:e2e`.
 
+`npm run test:coverage` is the unit suite with line counts, and CI fails it under the floor in `vitest.config.ts` (lines 77%, and a higher floor for each core library folder). Page and 3D scene code counts too: a test file that starts with `// @vitest-environment happy-dom` runs a page in a DOM with the helpers in `tests/helpers/fakeDom.ts`, which open a blank page that serves `public/`, hand out animation frames one at a time, and stand in for the canvas context and the WebGL renderer. `tests/unit/missionPage.test.ts` is the one to copy: it draws on the map with pointer events, saves a link and flies the plan. A new page comes with a test like it.
+
 If your change affects the policy, the simulator's speed, or what a page renders, refresh the measured numbers and commit the outputs:
 
 ```bash

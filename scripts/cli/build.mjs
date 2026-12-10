@@ -4,9 +4,11 @@
 //   npm run build:cli   ->  dist-cli/frontier-fly.mjs
 //                           dist-cli/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json}
 //                           dist-cli/LICENSE.* (this repo's MIT, and the Apache-2.0 of Rapier and TensorFlow.js if bundled)
+//                           dist-cli/sbom.spdx.json (SPDX bill of materials: every npm package in the bundle)
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { bundledPackages, spdxJson } from '../security/sbom.mjs';
 
 const out = 'dist-cli';
 const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
@@ -51,6 +53,7 @@ for (const pkg of [...pkgs].sort()) {
     }
   }
 }
+writeFileSync(join(out, 'sbom.spdx.json'), spdxJson({ name: 'frontier-fly-cli', summary: 'The headless frontier-fly CLI bundle (also the Docker image).', packages: bundledPackages(Object.keys(result.metafile.inputs)) }));
 writeFileSync(join(out, 'BUNDLED.txt'), `frontier-fly ${version} CLI bundle. npm packages inside:\n${bundled.map((b) => `  ${b}`).join('\n')}\n`);
 const mb = (p) => (statSync(p).size / 1e6).toFixed(1);
 console.log(`dist-cli: frontier-fly.mjs ${mb(join(out, 'frontier-fly.mjs'))} MB; bundles ${bundled.join(', ') || 'no npm packages'}`);
