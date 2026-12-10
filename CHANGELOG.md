@@ -5,6 +5,31 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+## 1.5.0 (2026-12-10)
+
+The hardening release. Nothing a pilot flies or scores changed: every committed flight and the scoreboard are
+bit for bit what 1.4.0 shipped. What changed is how far the project can be trusted outside the machine it was
+built on. Every page is tested in Chrome, Firefox and Safari engines and on phones; one seed gives the same
+flight on Linux, macOS and Windows, Intel and ARM; everything that reads outside input is fuzzed and every page
+ships a Content Security Policy; each artifact carries a bill of materials and signed provenance; unit tests
+cover more than three quarters of the code, pages included; CI fails when a page gets heavier or the simulator
+slower; every error ends with a next step; scheduled health checks open an issue when something breaks with no
+commit behind it; and a release is staged from one button. The sections below are in reverse order of landing.
+
+### Scheduled health checks (2026-12-10)
+
+- `.github/workflows/health.yml` checks the things that break without a commit: the live site (daily), and weekly the newest browser releases, every link in the Markdown, the scoreboard re-scored and re-flown bit for bit, dependency advisories and majors fallen behind, the published container image flying the reference flight, and the PX4 SITL flight check on main.
+- A failing check opens an issue titled "Health check failing: <check>" with the label `health-check`, comments on each repeat, and closes it the first time the check passes again, so the open issues are what is broken now ([docs/HEALTH.md](docs/HEALTH.md)).
+- The PX4 flight check relaunches a vehicle that never armed (a simulated sensor stalling at startup), up to three launches; nothing after arming is flown again, each report records `launchAttempts`, and a relaunch leaves a warning on the run.
+- No simulator code or score changed.
+
+### Speed budgets (2026-12-10)
+
+- CI's new `budgets` job fails when a page gets heavier or slower to load, or the simulator's steps per second drop. `npm run perf:budgets` loads each of the 13 pages in headless Chromium over a throttled link (10 Mbit/s, 40 ms) and checks three numbers against `tests/perf/budgets/<page>.json`: gzipped code loaded up front and bytes on the wire until the page is ready (each may grow 5%), and time to ready (may grow 50% plus 3 s, since CI machines vary).
+- `npm run perf:throughput` times three single-thread workloads (kinematic step, stage-3 lidar heuristic, stage-5 rigid-body quad) against a calibration loop and fails one that falls more than 25% below `tests/perf/budgets/throughput.json`. CONTRIBUTING.md explains the tolerances and how to re-baseline.
+- The swarm page no longer waits on its code before fetching its replay: an 8.8 kB entry starts the replay download and loads the 3D player at the same time (211.3 kB of gzipped code up front before). Replays are stored as column deltas in thousandths (schema 2), 1.78 MB to 1.01 MB raw; every frame decodes to the same double, and schema 1 files still load.
+- No flight or score changed, and no media needs re-rendering.
+
 ### Hardened inputs and a Content Security Policy (2026-12-10)
 
 - Every page ships a Content Security Policy (`scripts/security/csp.mjs`): same-origin only, inline scripts by hash, no `eval`, no plugins or frames. `npm run check:pages` fails on a page without it or on any violation, locally and against the live site after each deploy.
@@ -36,11 +61,31 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - The brief's headline numbers are generated from the same data as the README's, and a unit test checks that every comparison claim cites a listed, dated source and that the pages' links resolve.
 - No simulator, pilot or benchmark code changed; the scoreboard is unchanged.
 
+### Same seed, same flight, on every platform (2026-12-10)
+
+- CI's `same flight` job re-flies 61 committed benchmark flights, 9 whole missions and 5 environment traces on twelve machines (Linux, macOS and Windows, each on x64 and ARM, under Node 22 and 24) and fails if any differs by one bit from `bench/results`. `npm run determinism` runs the same check locally, and [docs/DETERMINISM.md](docs/DETERMINISM.md) states the guarantee, how it is checked and its limits.
+- The first run found a real difference: on ARM, V8's `Math.sin`, `cos`, `tan`, `log`, `pow` and friends differ from x64 in the last bit, and 17 of 61 flights drifted. The simulator now calls `src/shared/fdlibm.ts`, a TypeScript port of V8's own implementation of those 15 functions, so the answer no longer depends on how the platform's compiler built them. Drawing code still uses `Math`.
+- On x64 the port matches `Math` bit for bit, so every committed result and the scoreboard are unchanged.
+
+### Every page tested in Firefox, Safari's engine, phones and a tablet (2026-12-10)
+
+- `tests/e2e/browsers.spec.ts` loads all 13 pages and checks that each starts, throws no uncaught error and does not scroll sideways. It runs in desktop Chromium with the existing end-to-end suite, and in Firefox, WebKit (Safari's engine), an Android phone, an iPhone and an iPad in a new `e2e-browsers` CI matrix. `npm run test:browsers` runs the matrix locally.
+- A browser that cannot run a page now gets a message, tested: with WebGL off, the six 3D pages explain it and link to the recorded flights, and the 2D pages still run; without WebAssembly, the six physics pages say so. Before, the two-drone page and the swarm film showed a raw `Error creating WebGL context`, and five pages a raw `WebAssembly is not defined`.
+- No default, simulator code or score changed.
+
 ### Tests cover the pages and 3D scenes (2026-12-10)
 
 - Unit test line coverage of `src/` rises from 61.1% to 78.8%, and the CI floor from 60% to 77%. The simulator, mission, benchmark, generator, localization, team and plan-conversion folders each get a floor of their own (88% to 99%), so a drop in the library cannot hide behind page tests.
 - New tests run page and scene code in a DOM test environment (happy-dom, a dev dependency) with a stand-in canvas context and WebGL renderer (`tests/helpers/fakeDom.ts`): the mission editor (drawing with mouse, touch and keyboard, links, QGroundControl export and import, and three full flights with operator prompts), the mission console, the film page (standalone, embedded, record mode and a PX4 replay with the flight-controller panel), the swarm film, the team page, the How it works explorer and the failure atlas (every replay link on the page decodes to a valid case).
 - No page or library code changed.
+
+### Supply-chain security (2026-12-10)
+
+- Code scanning: `codeql.yml` runs CodeQL on the TypeScript and JavaScript, the Python package and the workflows themselves, on every pull request, on main and weekly.
+- `supply-chain.yml` adds three gates. Dependency review fails a pull request that adds a dependency with a moderate-or-worse advisory (it needs the repository's dependency graph; until that is on, the job says so and passes). An audit job runs `npm audit --audit-level=high` and `pip-audit`; it found two dev-only packages with advisories (cross-spawn, minimatch), bumped here. A licence gate (`npm run check:licenses`) checks every npm and Python package against `.github/license-policy.json`: permissive licences pass, MPL-2.0 passes only for dev tools that never ship.
+- Every artifact carries a bill of materials: `scripts/security/sbom.mjs` writes a deterministic SPDX file into the site, the CLI bundle (so the Docker image) and the wheel, and the wheel's Python dependencies get a CycloneDX one.
+- Signed build provenance and SBOM attestations for the site archive, the container image, the wheel and sdist, and a new reproducible CLI tarball attached to each release. [SECURITY.md](SECURITY.md#supply-chain) shows how to verify one with `gh attestation verify`.
+- No simulator code changed.
 
 ## 1.4.0 (2026-12-10)
 
