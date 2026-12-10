@@ -63,6 +63,7 @@ running, extending or shipping the code.
 | [QGC_EXPORT.md](QGC_EXPORT.md) | Exporting a planned mission to QGroundControl |
 | [CRAZYFLIE.md](CRAZYFLIE.md) | A Crazyflie version of the explorer, its room-scale simulator and flight script (simulation only) |
 | [RELEASING.md](RELEASING.md) | How the site, the image, the Python package and releases ship |
+| [HEALTH.md](HEALTH.md) | Scheduled health checks (live site, newest browsers, links, scoreboard, dependencies, image, PX4) that open an issue when one fails and close it when it recovers |
 
 ### Data in this folder
 
