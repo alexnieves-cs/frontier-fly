@@ -3,7 +3,7 @@ import './landing.css';
 import type { FilmStatus } from '../film/page';
 import { savingData } from '../ui/network';
 import { AUTHOR, prefersReducedMotion, REPO_URL as REPO, siteFooter, siteHeader } from '../ui/siteNav';
-import { isWebglError } from '../ui/startError';
+import { isWasmError, isWebglError } from '../ui/startError';
 import { atlasRates } from '../ui/tour/claims';
 import { pct, results, type PilotResult } from './results';
 import { mountBenchReplay } from './benchReplay';
@@ -280,6 +280,7 @@ function start(root: HTMLElement): void {
       // The recording keeps playing; say why it is not live and offer the full film page.
       badge.classList.add('failed');
       if (isWebglError(message)) text.textContent = 'Recorded flight · the live replay needs WebGL, which is off in this browser';
+      else if (isWasmError(message)) text.textContent = 'Recorded flight · the live replay needs WebAssembly, which is off in this browser';
       else text.innerHTML = 'Recorded flight · the live replay could not start here. <a href="./film.html">Open the mission film</a>';
       console.warn('Landing hero:', message);
     }
