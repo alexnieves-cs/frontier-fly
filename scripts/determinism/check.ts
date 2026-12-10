@@ -200,6 +200,7 @@ async function main(): Promise<number> {
   };
   // --dump DIR: the raw Math outputs, so two platforms can be compared value by value (CI uploads them on failure).
   const dump = process.argv.indexOf('--dump');
+  if (process.env.DETERMINISM_PRINT_MATH) for (const [k, v] of Object.entries(math)) console.log(`MATHVALS ${k} ${Buffer.from(v.buffer, 0, 8 * 400).toString('base64')}`);
   if (dump >= 0 && process.argv[dump + 1]) {
     const dir = process.argv[dump + 1]!;
     mkdirSync(dir, { recursive: true });
