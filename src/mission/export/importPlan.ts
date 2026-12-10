@@ -2,6 +2,7 @@ import { roundTo } from '../polygon';
 import type { Mission, MissionIssue, NoFlyZone, Point } from '../types';
 import { validateMission } from '../validate';
 import { haversineM, isValidOrigin, localFrame, type GeoPoint } from './geo';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Read the geofence and no-fly zones back from a QGroundControl `.plan`.
@@ -154,7 +155,7 @@ function circleRing(center: Point, radius: number): Point[] {
   const ring: Point[] = [];
   for (let k = 0; k < CIRCLE_SIDES; k++) {
     const a = (2 * Math.PI * k) / CIRCLE_SIDES;
-    ring.push({ x: center.x + radius * Math.cos(a), y: center.y + radius * Math.sin(a) });
+    ring.push({ x: center.x + radius * fdlibm.cos(a), y: center.y + radius * fdlibm.sin(a) });
   }
   return ring;
 }

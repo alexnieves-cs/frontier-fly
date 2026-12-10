@@ -4,6 +4,7 @@ import { sampleHeight } from '../../../world/outdoor/terrain';
 import type { Terrain } from '../../../world/outdoor/types';
 import type { Mission, Point } from '../../types';
 import type { MissionBuilding, MissionWorld, V3 } from '../contracts';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /** Cruise height above ground. Canopy tops reach about 10 m. */
 export const CRUISE_AGL = 13;
@@ -68,7 +69,7 @@ export function wrapAngle(a: number): number {
 }
 
 export function headingTo(from: V3, to: V3): number {
-  return Math.atan2(to[1] - from[1], to[0] - from[0]);
+  return fdlibm.atan2(to[1] - from[1], to[0] - from[0]);
 }
 
 // ------------------------------------------------------------- airspace
@@ -259,7 +260,7 @@ export function groundMax(terrain: Terrain, x: number, y: number, radius = 3): n
   let best = sampleHeight(terrain, x, y);
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
-    best = Math.max(best, sampleHeight(terrain, x + Math.cos(a) * radius, y + Math.sin(a) * radius));
+    best = Math.max(best, sampleHeight(terrain, x + fdlibm.cos(a) * radius, y + fdlibm.sin(a) * radius));
   }
   return best;
 }
@@ -358,7 +359,7 @@ export function columnClear(physics: OutdoorPhysics, x: number, y: number, zLow:
   const pts: [number, number][] = [[0, 0]];
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2;
-    pts.push([Math.cos(a) * radius, Math.sin(a) * radius]);
+    pts.push([fdlibm.cos(a) * radius, fdlibm.sin(a) * radius]);
   }
   for (const [ox, oy] of pts) {
     if (physics.cast(x + ox, y + oy, zHigh, 0, 0, -1, span)) return false;

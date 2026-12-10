@@ -1,5 +1,6 @@
 import { AIRFRAME, ROTORS } from '../../shared/airframe';
 import type { BatteryModel, V3 } from './contracts';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Small-quad energy model from rotor momentum theory.
@@ -93,9 +94,9 @@ export function powerFor(config: BatteryConfig, vel: V3, accel: V3): number {
   const thrust = Math.max(0.2 * m * GRAVITY, Math.hypot(tx, ty, tz));
   // Glauert: v_i^2 = (-V^2 + sqrt(V^4 + 4 v_h^4)) / 2, with v_h the hover induced velocity.
   const vh2 = thrust / (2 * rho * area);
-  const vi = Math.sqrt((-hSpeed * hSpeed + Math.sqrt(hSpeed ** 4 + 4 * vh2 * vh2)) / 2);
+  const vi = Math.sqrt((-hSpeed * hSpeed + Math.sqrt(fdlibm.pow(hSpeed, 4) + 4 * vh2 * vh2)) / 2);
   const induced = (thrust * vi) / config.figureOfMerit;
-  const parasite = 0.5 * rho * config.cdaM2 * speed ** 3;
+  const parasite = 0.5 * rho * config.cdaM2 * fdlibm.pow(speed, 3);
   const vz = vel[2];
   const climb = vz >= 0 ? m * GRAVITY * vz : m * GRAVITY * vz * config.descentRecovery;
   // Kinetic energy rate. No regenerative braking.

@@ -1,5 +1,6 @@
 import type { PersonState, PlacedTarget, Vec3 } from './types';
 import { followPath } from './motion';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Joint names follow the KayKit Rig_Medium skeleton so a later animation
@@ -45,7 +46,7 @@ export interface PersonMotionSample {
 }
 
 function pose(state: PersonState, time: number): Record<JointName, Vec3> {
-  const sway = Math.sin(time * 2) * 0.008;
+  const sway = fdlibm.sin(time * 2) * 0.008;
   const p: Record<JointName, Vec3> = {
     hips: [0, 0, 0.95 + sway],
     spine: [0, 0, 1.12 + sway],
@@ -67,7 +68,7 @@ function pose(state: PersonState, time: number): Record<JointName, Vec3> {
   };
   if (state === 'walking') {
     const phase = time * Math.PI * 2 * 0.9;
-    const swing = Math.sin(phase) * 0.28;
+    const swing = fdlibm.sin(phase) * 0.28;
     p['foot.l'][0] += swing;
     p['lowerleg.l'][0] += swing * 0.55;
     p['foot.r'][0] -= swing;
@@ -108,8 +109,8 @@ function pose(state: PersonState, time: number): Record<JointName, Vec3> {
 }
 
 function toWorld(local: Vec3, feet: Vec3, yaw: number): Vec3 {
-  const c = Math.cos(yaw);
-  const s = Math.sin(yaw);
+  const c = fdlibm.cos(yaw);
+  const s = fdlibm.sin(yaw);
   return [feet[0] + c * local[0] - s * local[1], feet[1] + s * local[0] + c * local[1], feet[2] + local[2]];
 }
 

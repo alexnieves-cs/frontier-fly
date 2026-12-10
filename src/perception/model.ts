@@ -2,6 +2,7 @@ import { skyFromTime } from '../sim/lighting';
 import type { SensorMode } from '../shared/types';
 import type { TargetClass } from '../targets/types';
 import { clamp } from './vec';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Calibrated per-class sensor parameters. Distances are meters. */
 export interface ClassProfile {
@@ -97,9 +98,9 @@ export const THERMAL = { classes: ['person'] as readonly TargetClass[], smokeGai
 
 export function recallProbability(input: RecallInput): number {
   const profile = CLASS_PROFILE[input.classId];
-  const dist = 1 / (1 + Math.exp((input.distance - profile.d50) / profile.dWidth));
-  const occ = Math.pow(Math.max(0, 1 - input.occlusion), 1.35);
-  const light = Math.pow(clamp(input.illumination, 0.02, 1), profile.lightSensitivity);
+  const dist = 1 / (1 + fdlibm.exp((input.distance - profile.d50) / profile.dWidth));
+  const occ = fdlibm.pow(Math.max(0, 1 - input.occlusion), 1.35);
+  const light = fdlibm.pow(clamp(input.illumination, 0.02, 1), profile.lightSensitivity);
   const blur = (input.speed + input.cameraSpeed) / Math.max(input.distance, 0.4);
   const motion = 1 / (1 + profile.blur * blur);
   const area = input.area < profile.minArea ? input.area / profile.minArea : 1;

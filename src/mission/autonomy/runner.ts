@@ -27,6 +27,7 @@ import { centerDist, DETECT_PERIOD, fmt, RANK, TRACK_PERIOD, type Waypoint } fro
 import { DEFAULT_BATTERY } from './battery';
 import type { HealthFlag, HealthInput } from './failsafe';
 import { CRASH_SPEED, DRONE_RADIUS } from '../../shared/constants';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** Free air the up range finder must see above the airframe's centre before an indoor climb, m. */
 const HEADROOM_M = DRONE_RADIUS + 0.2;
@@ -296,7 +297,7 @@ class Runner implements MissionRunner {
     const wind: V3 = this.c.faults && !this.c.inside ? this.c.faults.wind() : (this.c.options.wind?.(this.c.t) ?? [0, 0, 0]);
     const step = this.c.vehicle.step(cmd, this.c.dt, this.c.limits(), { wind });
     this.c.lastPowerW = step.powerW;
-    const k = 1 - Math.exp(-this.c.dt / WIND_ESTIMATE_TAU);
+    const k = 1 - fdlibm.exp(-this.c.dt / WIND_ESTIMATE_TAU);
     for (let i = 0; i < 3; i++) this.c.windEstimate[i] = this.c.windEstimate[i]! + (wind[i]! - this.c.windEstimate[i]!) * k;
     this.c.lastCollided = step.collided;
     // Sensor models read the airframe's true state once it has moved; the planners read their output next tick.
@@ -374,8 +375,8 @@ class Runner implements MissionRunner {
     if (this.locLostSince >= 0) this.c.log('info', `Pose estimate re-acquired after ${fmt(this.c.t - this.locLostSince)} s.`);
     this.locLostSince = -1;
     const d = l.yawError;
-    const c = Math.cos(d);
-    const s = Math.sin(d);
+    const c = fdlibm.cos(d);
+    const s = fdlibm.sin(d);
     const [vx, vy, vz] = cmd.vel;
     return {
       ...cmd,

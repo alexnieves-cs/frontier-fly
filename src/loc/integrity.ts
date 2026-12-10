@@ -14,6 +14,7 @@
  */
 import type { PoseEstimator } from './estimator';
 import type { LocFrame } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Feature names, in vector order (the model file stores them too, so a reorder is caught). */
 export const INTEGRITY_FEATURES = [
@@ -119,13 +120,13 @@ export class IntegrityFeatures {
     }
     const h = e.health;
     const o = this.out;
-    o[0] = Math.log(Math.max(1e-3, h.sigmaM));
-    o[1] = Math.log(Math.max(1e-3, h.sigmaMapM));
-    o[2] = Math.log(Math.max(1e-4, h.sigmaYawRad));
+    o[0] = fdlibm.log(Math.max(1e-3, h.sigmaM));
+    o[1] = fdlibm.log(Math.max(1e-3, h.sigmaMapM));
+    o[2] = fdlibm.log(Math.max(1e-4, h.sigmaYawRad));
     o[3] = h.state === 'degraded' ? 1 : 0;
     o[4] = h.state === 'lost' ? 1 : 0;
-    o[5] = Math.log1p(this.sinceMatch);
-    o[6] = Math.log1p(this.sinceFlow);
+    o[5] = fdlibm.log1p(this.sinceMatch);
+    o[6] = fdlibm.log1p(this.sinceFlow);
     o[7] = this.flowQ;
     o[8] = this.returnShare;
     o[9] = this.returnMax - this.returnShare;
@@ -133,12 +134,12 @@ export class IntegrityFeatures {
     o[11] = this.inlier;
     o[12] = this.conflict;
     o[13] = this.reject;
-    o[14] = Math.log(Math.max(1e-6, est.velocityVariance));
+    o[14] = fdlibm.log(Math.max(1e-6, est.velocityVariance));
     o[15] = Math.min(1, est.inconsistentSweeps / Math.max(1, est.opts.lostAfter));
     o[16] = this.recovery;
-    o[17] = Math.log1p(this.deadReckon);
-    o[18] = Math.log1p(this.jump * 10);
-    o[19] = Math.log1p(this.jumpNis);
+    o[17] = fdlibm.log1p(this.deadReckon);
+    o[18] = fdlibm.log1p(this.jump * 10);
+    o[19] = fdlibm.log1p(this.jumpNis);
     o[20] = Math.hypot(e.vel[0], e.vel[1]);
     o[21] = this.t / 120;
     return o;

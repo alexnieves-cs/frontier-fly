@@ -1,6 +1,7 @@
 import type { V3 } from '../contracts';
 import { add, clamp, dot, len, scale, sub } from './geometry';
 import { ALIGN_OUT, PASS_IN, type PassageAxis } from './entry';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * Fly-through-opening controller. Aligns on the opening axis outside the
@@ -65,7 +66,7 @@ export class FlyThrough {
     this.alignSpeed = options.alignSpeed ?? 0.7;
     this.kp = options.kp ?? 2.4;
     this.kd = options.kd ?? 0.25;
-    this.yaw = axis.vertical ? null : Math.atan2(this.dir[1], this.dir[0]);
+    this.yaw = axis.vertical ? null : fdlibm.atan2(this.dir[1], this.dir[0]);
   }
 
   private seek(pos: V3, target: V3, cap: number): V3 {

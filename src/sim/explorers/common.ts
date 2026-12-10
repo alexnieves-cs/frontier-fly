@@ -9,6 +9,7 @@
 import * as C from '../../shared/constants';
 import { brakingFilter, descentClear, filterVelocity, SAFETY_HORIZON, SAFETY_MARGIN, type BrakingModel } from '../lidarSafety';
 import type { SensorCommand, SensorFrame } from '../sensorPlanner';
+import * as fdlibm from '../../shared/fdlibm';
 
 // Module-local copies (imported bindings are getter calls under vite-node).
 const VOXEL = C.VOXEL;
@@ -262,7 +263,7 @@ export class Follower {
     let vx = el > 1e-6 ? (ex / el) * speed : 0;
     let vy = el > 1e-6 ? (ey / el) * speed : 0;
     [vx, vy] = this.braking ? brakingFilter(vx, vy, f.yaw, f.lidar, f.vel, this.braking) : filterVelocity(vx, vy, f.yaw, f.lidar, SAFETY_MARGIN, SAFETY_HORIZON);
-    const yawRate = el > 0.2 ? clamp(wrap(Math.atan2(ey, ex) - f.yaw) * 2, -MAX_YAW_RATE, MAX_YAW_RATE) : 0;
+    const yawRate = el > 0.2 ? clamp(wrap(fdlibm.atan2(ey, ex) - f.yaw) * 2, -MAX_YAW_RATE, MAX_YAW_RATE) : 0;
     return { vx, vy, vz: this.vz(f, floor), yawRate, exploring: true };
   }
 

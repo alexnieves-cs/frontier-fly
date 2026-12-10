@@ -4,6 +4,7 @@ import { GRAVITY, MAX_SPEED_V, MAX_YAW_RATE } from '../../shared/constants';
 import { integrateQuat, quatFromEulerZXY, quatNormalize, quatToEulerInto, rotateBodyToWorld, rotateWorldToBody } from './spatial';
 import { AngleController } from './controller';
 import type { AeroModel } from './aero';
+import * as fdlibm from '../../shared/fdlibm';
 
 const MOTOR_MAX = 1100;
 const ACCEL_MAX = 50;
@@ -196,7 +197,7 @@ export class QuadrotorDynamics implements Dynamics {
     if (!s) throw new Error('QuadrotorDynamics.reset must be called before step');
     const motors = s.motors;
     const aero = this.aero;
-    const lag = 1 - Math.exp(-dt / this.motorTau);
+    const lag = 1 - fdlibm.exp(-dt / this.motorTau);
     const wMax = aero ? MOTOR_MAX * aero.motorMaxScale : MOTOR_MAX;
     for (let i = 0; i < 4; i++) {
       const cur = motors[i] ?? 0;

@@ -2,6 +2,7 @@ import { illuminationOf, recallProbability } from '../../../perception/model';
 import type { SensorMode } from '../../../shared/types';
 import { FLASH_HALF } from '../../../perception/model';
 import { GIMBAL_ASPECT, GIMBAL_FOV_Y, GIMBAL_RANGE_SCALE } from '../perception';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /*
  * Probability of detection (POD) for the downward gimbal camera.
@@ -28,7 +29,7 @@ export const PERSON_AREA_M2 = 0.5;
  */
 export const POD_CALIBRATION = 1;
 
-const TAN_Y = Math.tan(GIMBAL_FOV_Y / 2);
+const TAN_Y = fdlibm.tan(GIMBAL_FOV_Y / 2);
 const TAN_X = TAN_Y * GIMBAL_ASPECT;
 
 export interface SensorConditions {
@@ -51,7 +52,7 @@ export function framePod(h: number, along: number, across: number, speed: number
   if (h <= 0.3) return 0;
   if (Math.abs(along) > h * TAN_Y || Math.abs(across) > h * TAN_X) return 0;
   const dist = Math.sqrt(along * along + across * across + h * h);
-  const angle = Math.acos(h / dist);
+  const angle = fdlibm.acos(h / dist);
   const illumination = illuminationOf({
     timeOfDay: sensor.timeOfDay,
     interiorOn: false,

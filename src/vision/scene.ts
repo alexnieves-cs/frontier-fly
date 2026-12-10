@@ -13,6 +13,7 @@ import type { TreeInstance } from '../world/outdoor/types';
 import { PART, poseIndex, type HumanoidPoses } from './humanoid';
 import { defaultPalette, type Palette } from './palette';
 import { Raster, type Paint } from './raster';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Camera image size. 4:3 like the FPV and gimbal lenses. */
 export const VISION_W = 160;
@@ -75,7 +76,7 @@ interface BuildingGeom {
 const GAMMA_STEPS = 4096;
 const GAMMA_LUT = (() => {
   const lut = new Uint8Array(GAMMA_STEPS);
-  for (let i = 0; i < GAMMA_STEPS; i++) lut[i] = Math.round(Math.pow(i / (GAMMA_STEPS - 1), 1 / 2.2) * 255);
+  for (let i = 0; i < GAMMA_STEPS; i++) lut[i] = Math.round(fdlibm.pow(i / (GAMMA_STEPS - 1), 1 / 2.2) * 255);
   return lut;
 })();
 const NOISE_MASK = 65535;
@@ -89,7 +90,7 @@ const NOISE_TABLE = (() => {
     s ^= s << 5;
     return ((s >>> 0) + 0.5) / 4294967296;
   };
-  for (let i = 0; i < t.length; i++) t[i] = Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+  for (let i = 0; i < t.length; i++) t[i] = Math.sqrt(-2 * fdlibm.log(u())) * fdlibm.cos(2 * Math.PI * u());
   return t;
 })();
 
@@ -360,7 +361,7 @@ export class VisionScene {
       for (let k = 0; k < 8; k++) {
         const a0 = tree.yaw + (k * Math.PI) / 4;
         const a1 = a0 + Math.PI / 4;
-        r.triangle(tree.x + Math.cos(a0) * rad, tree.y + Math.sin(a0) * rad, base, tree.x + Math.cos(a1) * rad, tree.y + Math.sin(a1) * rad, base, tree.x, tree.y, apex, p, 0);
+        r.triangle(tree.x + fdlibm.cos(a0) * rad, tree.y + fdlibm.sin(a0) * rad, base, tree.x + fdlibm.cos(a1) * rad, tree.y + fdlibm.sin(a1) * rad, base, tree.x, tree.y, apex, p, 0);
       }
       return;
     }
@@ -373,10 +374,10 @@ export class VisionScene {
     for (let k = 0; k < 8; k++) {
       const a0 = yaw + (k * Math.PI) / 4;
       const a1 = a0 + Math.PI / 4;
-      const ax = x + Math.cos(a0) * rad;
-      const ay = y + Math.sin(a0) * rad;
-      const bx = x + Math.cos(a1) * rad;
-      const by = y + Math.sin(a1) * rad;
+      const ax = x + fdlibm.cos(a0) * rad;
+      const ay = y + fdlibm.sin(a0) * rad;
+      const bx = x + fdlibm.cos(a1) * rad;
+      const by = y + fdlibm.sin(a1) * rad;
       r.triangle(ax, ay, z, bx, by, z, x, y, z + radZ, p, 0);
       r.triangle(ax, ay, z, bx, by, z, x, y, z - radZ * 0.7, p, 0);
     }
@@ -399,8 +400,8 @@ export class VisionScene {
       const poses = this.poses;
       const k = poseIndex(poses, state, target.id, tSec);
       const base = k * poses.verts * 3;
-      const c = Math.cos(target.yaw);
-      const s = Math.sin(target.yaw);
+      const c = fdlibm.cos(target.yaw);
+      const s = fdlibm.sin(target.yaw);
       const pos = poses.positions;
       const idx = poses.indices;
       const parts = poses.parts;
@@ -432,8 +433,8 @@ export class VisionScene {
     if (target.classId === 'backpack') {
       // Dark top flap and straps: what a real pack has and the look-alike bag lacks.
       r.orientedBox(fx, fy, fz + size.height * 0.86, size.hx * 1.06, size.hy * 1.06, size.height * 0.14, target.yaw, pal.strap, inst);
-      const c = Math.cos(target.yaw);
-      const s = Math.sin(target.yaw);
+      const c = fdlibm.cos(target.yaw);
+      const s = fdlibm.sin(target.yaw);
       for (const side of [-0.5, 0.5]) {
         const ly = side * size.hy * 1.2;
         r.orientedBox(fx - s * ly, fy + c * ly, fz + hz, size.hx * 1.08, 0.025, hz * 0.95, target.yaw, pal.strap, inst);
@@ -463,10 +464,10 @@ export class VisionScene {
     const [fx, fy, fz] = view.forward;
     const [rx, ry, rz] = view.right;
     const [ux, uy, uz] = view.up;
-    const tanY = Math.tan(view.fovY / 2);
+    const tanY = fdlibm.tan(view.fovY / 2);
     const tanX = tanY * Math.max(0.05, view.aspect);
-    const flashCos0 = Math.cos(FLASH_HALF + 0.07);
-    const flashCos1 = Math.cos(FLASH_HALF - 0.07);
+    const flashCos0 = fdlibm.cos(FLASH_HALF + 0.07);
+    const flashCos1 = fdlibm.cos(FLASH_HALF - 0.07);
     const ir = lighting.sensorMode === 'ir';
     const depthMode = lighting.sensorMode === 'depth';
     let lumSum = 0;
@@ -564,7 +565,7 @@ export class VisionScene {
         }
         light *= gainL;
         const gloss = r.paint[po + 5]!;
-        const spec = gloss > 0 ? gloss * 0.6 * Math.pow(nv, 10) * spot * gainL : 0;
+        const spec = gloss > 0 ? gloss * 0.6 * fdlibm.pow(nv, 10) * spot * gainL : 0;
         color[o] = r.paint[po]! * tex * light + spec;
         color[o + 1] = r.paint[po + 1]! * tex * light + spec;
         color[o + 2] = r.paint[po + 2]! * tex * light + spec;

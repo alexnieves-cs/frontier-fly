@@ -7,6 +7,7 @@
  * fields last). The unit tests check every frame byte for byte against
  * pymavlink's own encoder.
  */
+import * as fdlibm from '../shared/fdlibm';
 
 export const MSG = {
   HEARTBEAT: 0,
@@ -156,7 +157,7 @@ export class MavlinkWriter {
     v.setInt16(26, Math.round(g.vn * 100), true);
     v.setInt16(28, Math.round(g.ve * 100), true);
     v.setInt16(30, Math.round(g.vd * 100), true);
-    const cog = ((Math.atan2(g.ve, g.vn) * 180) / Math.PI + 360) % 360;
+    const cog = ((fdlibm.atan2(g.ve, g.vn) * 180) / Math.PI + 360) % 360;
     v.setUint16(32, Math.hypot(g.vn, g.ve) > 0.2 ? Math.round(cog * 100) % 36000 : 65535, true);
     b[34] = g.fixType;
     b[35] = g.satellites;

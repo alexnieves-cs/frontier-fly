@@ -10,6 +10,7 @@ import { sampleHeight } from '../world/outdoor/terrain';
 import type { HumanoidPoses } from './humanoid';
 import { defaultPalette, randomPalette } from './palette';
 import { VisionScene, type Frame } from './scene';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Classes the detector reports. Decoys are not a class: they are what it must learn to ignore. */
 export const DETECT_CLASSES = ['person', ...OBJECT_IDS] as const satisfies readonly TargetClass[];
@@ -156,8 +157,8 @@ function cellFree(world: MissionWorld, index: number, x: number, y: number, z: n
     if (part.floor !== k) continue;
     const dx = lx - part.cx;
     const dy = ly - part.cy;
-    const c = Math.cos(-part.yaw);
-    const s = Math.sin(-part.yaw);
+    const c = fdlibm.cos(-part.yaw);
+    const s = fdlibm.sin(-part.yaw);
     const ux = c * dx - s * dy;
     const uy = s * dx + c * dy;
     const zLocal = z - b.shell.origin[2];
@@ -195,11 +196,11 @@ export function sampleViews(world: MissionWorld, count: number, seed: number): S
     const u = rng.next();
     if (u < 0.55 && anchors.length > 0) {
       const a = anchors[Math.floor(rng.next() * anchors.length)]!;
-      const d = Math.exp(Math.log(1.2) + rng.next() * (Math.log(14) - Math.log(1.2)));
+      const d = fdlibm.exp(fdlibm.log(1.2) + rng.next() * (fdlibm.log(14) - fdlibm.log(1.2)));
       const th = rng.next() * Math.PI * 2;
       const z = a.floorZ + 0.7 + rng.next() * 1.2;
-      const x = a.c[0] - Math.cos(th) * d;
-      const y = a.c[1] - Math.sin(th) * d;
+      const x = a.c[0] - fdlibm.cos(th) * d;
+      const y = a.c[1] - fdlibm.sin(th) * d;
       if (!cellFree(world, a.building, x, y, z)) continue;
       const yaw = th + rng.gaussian() * 0.45;
       out.push({ view: fpvCameraFromDrone([x, y, z], yaw, FPV_ASPECT), kind: 'target' });
@@ -226,8 +227,8 @@ export function sampleViews(world: MissionWorld, count: number, seed: number): S
           })();
       const d = 3 + rng.next() * 16;
       const th = rng.next() * Math.PI * 2;
-      const x = near[0] - Math.cos(th) * d;
-      const y = near[1] - Math.sin(th) * d;
+      const x = near[0] - fdlibm.cos(th) * d;
+      const y = near[1] - fdlibm.sin(th) * d;
       if (world.buildings.some((b) => {
         const xs = b.footprint.map((p) => p.x);
         const ys = b.footprint.map((p) => p.y);
@@ -246,7 +247,7 @@ export function sampleViews(world: MissionWorld, count: number, seed: number): S
       const z = sampleHeight(terrain, x, y) + agl;
       const yaw = rng.next() * Math.PI * 2;
       const eye: V3 = [x, y, z - 0.08];
-      out.push({ view: cameraLookingAt(eye, [x, y, z - 1.08], [Math.cos(yaw), Math.sin(yaw), 0], GIMBAL_FOV_Y, 4 / 3, 0.05, 120), kind: 'gimbal' });
+      out.push({ view: cameraLookingAt(eye, [x, y, z - 1.08], [fdlibm.cos(yaw), fdlibm.sin(yaw), 0], GIMBAL_FOV_Y, 4 / 3, 0.05, 120), kind: 'gimbal' });
     }
   }
   return out;

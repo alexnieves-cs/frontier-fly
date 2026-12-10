@@ -26,6 +26,7 @@
 import * as C from '../../shared/constants';
 import type { SensorCommand, SensorFrame } from '../sensorPlanner';
 import { DX, DY, cellX, cellY, Follower, Grid, Watchdog, type Explorer, type ExplorerOptions } from './common';
+import * as fdlibm from '../../shared/fdlibm';
 
 const VOXEL = C.VOXEL;
 
@@ -102,8 +103,8 @@ export class InformationGainExplorer implements Explorer {
     let n = 0;
     for (let i = 0; i < this.rays; i++) {
       const a = (i / this.rays) * Math.PI * 2;
-      const ux = Math.cos(a);
-      const uy = Math.sin(a);
+      const ux = fdlibm.cos(a);
+      const uy = fdlibm.sin(a);
       for (let d = step; d <= this.range; d += step) {
         const k = g.cellIn(x + ux * d, y + uy * d);
         if (k < 0 || g.occupied(k)) break;
@@ -152,7 +153,7 @@ export class InformationGainExplorer implements Explorer {
         }
       const a = this.gain(cellX(k, vw), cellY(k, vw));
       if (a < this.minGain) continue;
-      const u = a * Math.exp(-this.lambda * g.dist[k]! * VOXEL);
+      const u = a * fdlibm.exp(-this.lambda * g.dist[k]! * VOXEL);
       if (u > bestU) {
         bestU = u;
         best = k;

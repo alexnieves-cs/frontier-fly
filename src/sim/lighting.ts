@@ -1,5 +1,6 @@
 import { RNG } from '../shared/rng';
 import type { LightingState, SensorMode, SkySample } from '../shared/types';
+import * as fdlibm from '../shared/fdlibm';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -35,13 +36,13 @@ export function sampleLighting(seed: number, nRooms: number, stage: number): Lig
 
 export function skyFromTime(timeOfDay: number): SkySample {
   const hour = ((timeOfDay % 24) + 24) % 24;
-  const elev = Math.sin(((hour - 6) / 12) * Math.PI);
+  const elev = fdlibm.sin(((hour - 6) / 12) * Math.PI);
   const night = clamp((0.15 - elev) / 0.55, 0, 1);
   const az = ((hour - 6) / 12) * Math.PI;
-  const horiz = Math.cos(Math.max(elev, -0.15));
-  let sx = Math.cos(az) * horiz;
-  let sy = Math.sin(az) * horiz;
-  let sz = Math.sin(Math.max(elev, -0.08));
+  const horiz = fdlibm.cos(Math.max(elev, -0.15));
+  let sx = fdlibm.cos(az) * horiz;
+  let sy = fdlibm.sin(az) * horiz;
+  let sz = fdlibm.sin(Math.max(elev, -0.08));
   const len = Math.hypot(sx, sy, sz) || 1;
   sx /= len;
   sy /= len;

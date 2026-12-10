@@ -1,4 +1,5 @@
 import type { PoseEstimate, TrackState, V3 } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Accuracy of an estimated trajectory against the truth, and how honest the
@@ -79,7 +80,7 @@ export class LocScorer {
     this.sqErr += e * e;
     this.maxErr = Math.max(this.maxErr, e);
     this.lastErr = e;
-    const dyaw = Math.atan2(Math.sin(est.yaw - truth.yaw), Math.cos(est.yaw - truth.yaw));
+    const dyaw = fdlibm.atan2(fdlibm.sin(est.yaw - truth.yaw), fdlibm.cos(est.yaw - truth.yaw));
     this.sqYaw += dyaw * dyaw;
     const dz = est.pos[2] - truth.pos[2];
     this.sqZ += dz * dz;

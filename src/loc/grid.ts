@@ -9,6 +9,7 @@
  * (normal from its neighbours) or point-to-point at corners. It never sees
  * the floor plan.
  */
+import * as fdlibm from '../shared/fdlibm';
 
 const HIT = 0.85;
 const MISS = -0.4;
@@ -123,8 +124,8 @@ export class LikelihoodGrid {
       const r = ranges[i]!;
       if (!(r < maxRange - 1e-3) || r <= 0) continue;
       const a = yaw + (i / n) * Math.PI * 2;
-      const ex = sx + (Math.cos(a) * r) / res;
-      const ey = sy + (Math.sin(a) * r) / res;
+      const ex = sx + (fdlibm.cos(a) * r) / res;
+      const ey = sy + (fdlibm.sin(a) * r) / res;
       // DDA from the sensor cell to the return cell; every cell before the return is free.
       let cx = Math.floor(sx);
       let cy = Math.floor(sy);

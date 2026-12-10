@@ -6,6 +6,7 @@
  * altitude, then converts through ECEF so the mapping is exact on the
  * ellipsoid (no flat-earth drift across a 1 km site).
  */
+import * as fdlibm from '../../shared/fdlibm';
 
 /** WGS84 semi-major axis, meters. */
 const A = 6378137;
@@ -64,28 +65,28 @@ type Vec3 = [number, number, number];
 function geodeticToEcef(p: GeoPoint): Vec3 {
   const lat = p.latDeg * RAD;
   const lon = p.lonDeg * RAD;
-  const s = Math.sin(lat);
+  const s = fdlibm.sin(lat);
   const n = A / Math.sqrt(1 - E2 * s * s);
-  const r = (n + p.altM) * Math.cos(lat);
-  return [r * Math.cos(lon), r * Math.sin(lon), (n * (1 - E2) + p.altM) * s];
+  const r = (n + p.altM) * fdlibm.cos(lat);
+  return [r * fdlibm.cos(lon), r * fdlibm.sin(lon), (n * (1 - E2) + p.altM) * s];
 }
 
 function ecefToGeodetic([x, y, z]: Vec3): GeoPoint {
-  const lon = Math.atan2(y, x);
+  const lon = fdlibm.atan2(y, x);
   const p = Math.hypot(x, y);
   // Bowring's closed form, then two Newton refinements: sub-millimeter anywhere off the poles.
-  let lat = Math.atan2(z * A, p * B);
+  let lat = fdlibm.atan2(z * A, p * B);
   {
-    const s = Math.sin(lat);
-    const c = Math.cos(lat);
-    lat = Math.atan2(z + EP2 * B * s * s * s, p - E2 * A * c * c * c);
+    const s = fdlibm.sin(lat);
+    const c = fdlibm.cos(lat);
+    lat = fdlibm.atan2(z + EP2 * B * s * s * s, p - E2 * A * c * c * c);
   }
   let h = 0;
   for (let i = 0; i < 2; i++) {
-    const s = Math.sin(lat);
+    const s = fdlibm.sin(lat);
     const n = A / Math.sqrt(1 - E2 * s * s);
-    h = p / Math.cos(lat) - n;
-    lat = Math.atan2(z, p * (1 - (E2 * n) / (n + h)));
+    h = p / fdlibm.cos(lat) - n;
+    lat = fdlibm.atan2(z, p * (1 - (E2 * n) / (n + h)));
   }
   return { latDeg: lat / RAD, lonDeg: lon / RAD, altM: h };
 }
@@ -102,10 +103,10 @@ export function localFrame(origin: GeoPoint): LocalFrame {
   const o = geodeticToEcef(origin);
   const lat = origin.latDeg * RAD;
   const lon = origin.lonDeg * RAD;
-  const sl = Math.sin(lat);
-  const cl = Math.cos(lat);
-  const so = Math.sin(lon);
-  const co = Math.cos(lon);
+  const sl = fdlibm.sin(lat);
+  const cl = fdlibm.cos(lat);
+  const so = fdlibm.sin(lon);
+  const co = fdlibm.cos(lon);
   return {
     origin: { ...origin },
     toGeo(east, north, up = 0) {
@@ -133,6 +134,6 @@ export function haversineM(a: GeoPoint, b: GeoPoint): number {
   const r = 6371008.8;
   const dLat = (b.latDeg - a.latDeg) * RAD;
   const dLon = (b.lonDeg - a.lonDeg) * RAD;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latDeg * RAD) * Math.cos(b.latDeg * RAD) * Math.sin(dLon / 2) ** 2;
-  return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+  const h = fdlibm.sin(dLat / 2) ** 2 + fdlibm.cos(a.latDeg * RAD) * fdlibm.cos(b.latDeg * RAD) * fdlibm.sin(dLon / 2) ** 2;
+  return 2 * r * fdlibm.asin(Math.min(1, Math.sqrt(h)));
 }

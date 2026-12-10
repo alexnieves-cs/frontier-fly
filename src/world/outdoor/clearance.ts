@@ -1,6 +1,7 @@
 import { DOOR_THICKNESS, PASS_RADIUS, REQUIRED_CLEARANCE } from './constants';
 import { add, cross, norm, quatFromBasis, scale, type Vec3 } from './math';
 import type { Opening, OpeningKind } from './types';
+import * as fdlibm from '../../shared/fdlibm';
 
 export interface Clearance {
   clearWidth: number;
@@ -54,8 +55,8 @@ export function doorPose(opening: Pick<Opening, 'kind' | 'center' | 'normal' | '
   const angle = Math.max(0, Math.min(Math.PI / 2, opening.angle));
   const tangent = norm(opening.tangent);
   const normal = norm(opening.normal);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
+  const cos = fdlibm.cos(angle);
+  const sin = fdlibm.sin(angle);
   const axisX = norm([
     cos * tangent[0] - sin * normal[0],
     cos * tangent[1] - sin * normal[1],

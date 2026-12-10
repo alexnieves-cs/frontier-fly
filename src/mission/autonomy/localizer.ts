@@ -6,6 +6,7 @@ import { RNG } from '../../shared/rng';
 import type { V3 } from './contracts';
 import { readLocSensors, type LocSensorHook } from './locSensors';
 import type { IndoorGrid, LidarWorld } from './planner/indoor';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** 1-sigma error of the pose the estimator starts from at the doorway, m and rad. */
 export const ENTRY_SIGMA_XY = 0.1;
@@ -96,7 +97,7 @@ export class Localizer {
     // The gyro is read at the IMU's own rate and integrated over the control tick, so the rate the
     // estimator gets is the tick's mean: the heading change over the tick, not the body rate at its end.
     const dyaw = truth.yaw - this.truth.yaw;
-    truth = { ...truth, yawRate: Math.atan2(Math.sin(dyaw), Math.cos(dyaw)) / Math.max(truth.dt, 1e-6) };
+    truth = { ...truth, yawRate: fdlibm.atan2(fdlibm.sin(dyaw), fdlibm.cos(dyaw)) / Math.max(truth.dt, 1e-6) };
     this.truth = truth;
     this.dt = truth.dt;
     const frame = readLocSensors(this.sensors, truth);
@@ -140,7 +141,7 @@ export class Localizer {
   /** Heading error, true minus estimated: rotate a command by this to fly it in the real world. */
   get yawError(): number {
     const d = this.truth.yaw - this.current.yaw;
-    return Math.atan2(Math.sin(d), Math.cos(d));
+    return fdlibm.atan2(fdlibm.sin(d), fdlibm.cos(d));
   }
 
   /**
@@ -154,8 +155,8 @@ export class Localizer {
       cast: (x, y, z, dx, dy, dz, maxDist) => {
         const e = this.current.pos;
         const t = this.truth.pos;
-        const c = Math.cos(this.yawError);
-        const s = Math.sin(this.yawError);
+        const c = fdlibm.cos(this.yawError);
+        const s = fdlibm.sin(this.yawError);
         const rx = x - e[0];
         const ry = y - e[1];
         return real.cast(
@@ -179,8 +180,8 @@ export class Localizer {
   toEstimateFrame(local: V3): V3 {
     const e = this.current.pos;
     const t = this.truth.pos;
-    const c = Math.cos(-this.yawError);
-    const s = Math.sin(-this.yawError);
+    const c = fdlibm.cos(-this.yawError);
+    const s = fdlibm.sin(-this.yawError);
     const rx = local[0] - t[0];
     const ry = local[1] - t[1];
     return [e[0] + c * rx - s * ry, e[1] + s * rx + c * ry, e[2] + (local[2] - t[2])];
@@ -188,8 +189,8 @@ export class Localizer {
 
   /** A world-frame direction as the estimate's frame sees it. */
   toEstimateDir(d: V3): V3 {
-    const c = Math.cos(-this.yawError);
-    const s = Math.sin(-this.yawError);
+    const c = fdlibm.cos(-this.yawError);
+    const s = fdlibm.sin(-this.yawError);
     return [c * d[0] - s * d[1], s * d[0] + c * d[1], d[2]];
   }
 

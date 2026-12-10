@@ -16,6 +16,7 @@ import * as C from '../../shared/constants';
 import { RNG } from '../../shared/rng';
 import type { SensorCommand, SensorFrame } from '../sensorPlanner';
 import { Follower, Grid, type Explorer, type ExplorerOptions } from './common';
+import * as fdlibm from '../../shared/fdlibm';
 
 const LIDAR_H = C.LIDAR_H;
 
@@ -90,8 +91,8 @@ export class RandomWalkExplorer implements Explorer {
       this.still = 0;
     } else this.still += 1;
     if (++this.leg > this.legSteps || this.range(f, this.heading) < this.blocked || this.still > 30) this.draw(f);
-    const tx = f.pos[0] + Math.cos(this.heading) * 2;
-    const ty = f.pos[1] + Math.sin(this.heading) * 2;
+    const tx = f.pos[0] + fdlibm.cos(this.heading) * 2;
+    const ty = f.pos[1] + fdlibm.sin(this.heading) * 2;
     return this.fly.toward(f, floor, tx, ty);
   }
 }

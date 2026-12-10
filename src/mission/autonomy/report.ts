@@ -4,6 +4,7 @@ import { sampleHeight } from '../../world/outdoor/terrain';
 import { bounds, pointInRing } from '../polygon';
 import { MISSION_TYPE_LABELS, type Mission, type Point } from '../types';
 import type { AutonomyReport, LiveDetectionSource, MissionWorld, RunRecord, TruthTarget, V3 } from './contracts';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Report metrics for one autonomous run.
@@ -27,7 +28,7 @@ const TRACK_STEP_M = 1;
 /** Ground footprint radius for a downward camera at `aglM` meters above ground. */
 export function cameraFootprintRadius(aglM: number): number {
   if (!(aglM > 0)) return 0;
-  return Math.min(FOOTPRINT_MAX_RADIUS_M, aglM * Math.tan(FOOTPRINT_HALF_ANGLE_RAD));
+  return Math.min(FOOTPRINT_MAX_RADIUS_M, aglM * fdlibm.tan(FOOTPRINT_HALF_ANGLE_RAD));
 }
 
 /** Mission target classes: person kind -> 'person', object kind -> any object class. */

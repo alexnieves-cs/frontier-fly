@@ -1,4 +1,5 @@
 import type { LikelihoodGrid } from './grid';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Scan-to-map matching. Gauss-Newton over (x, y, yaw) minimizes the squared
@@ -122,8 +123,8 @@ export function endpoints(ranges: ArrayLike<number>, maxRange: number): { bx: Fl
     const r = ranges[i]!;
     if (!(r < maxRange - 1e-3) || r <= 0.05) continue;
     const a = (i / total) * Math.PI * 2;
-    bx[n] = Math.cos(a) * r;
-    by[n] = Math.sin(a) * r;
+    bx[n] = fdlibm.cos(a) * r;
+    by[n] = fdlibm.sin(a) * r;
     n += 1;
   }
   return { bx, by, n };
@@ -154,8 +155,8 @@ export function matchScan(
     info.fill(0);
     used = 0;
     inliers = 0;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
+    const c = fdlibm.cos(yaw);
+    const s = fdlibm.sin(yaw);
     for (let k = 0; k < pts.n; k++) {
       const bx = pts.bx[k]!;
       const by = pts.by[k]!;
@@ -189,7 +190,7 @@ export function matchScan(
       const ex = x - x0;
       const ey = y - y0;
       let ew = yaw - yaw0;
-      ew = Math.atan2(Math.sin(ew), Math.cos(ew));
+      ew = fdlibm.atan2(fdlibm.sin(ew), fdlibm.cos(ew));
       for (let r = 0; r < 3; r++) {
         g[r] += priorInfo[r * 3]! * ex + priorInfo[r * 3 + 1]! * ey + priorInfo[r * 3 + 2]! * ew;
       }
@@ -247,8 +248,8 @@ export function searchScan(
   const inl = opts.inlier;
   for (let a = -nYaw; a <= nYaw; a++) {
     const yaw = yaw0 + a * stepYaw;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
+    const c = fdlibm.cos(yaw);
+    const s = fdlibm.sin(yaw);
     for (let k = 0, j = 0; k < pts.n; k += stride, j++) {
       rx[j] = c * pts.bx[k]! - s * pts.by[k]!;
       ry[j] = s * pts.bx[k]! + c * pts.by[k]!;

@@ -1,4 +1,5 @@
 import * as C from '../shared/constants';
+import * as fdlibm from '../shared/fdlibm';
 
 // Module-local copies (imported bindings are getter calls under vite-node).
 const COARSE_VOXELS = C.COARSE_VOXELS;
@@ -216,8 +217,8 @@ export class FrontierNav {
     yaw: number,
     stall: number,
   ): void {
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     const r = this.search(visited, seen, vw, vd, floor, floors, x, y);
     if (r.found) {
       bodyUnit(out, OBS.wpDir, r.wx - x, r.wy - y, cy, sy);

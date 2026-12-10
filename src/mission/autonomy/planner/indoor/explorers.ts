@@ -9,6 +9,7 @@ import { type V3 } from '../../contracts';
 import { clamp, wrapAngle } from '../geometry';
 import { INDOOR_FLY_Z, type IndoorGrid, floorOf } from './grid';
 import { INDOOR_FILTER_HORIZON, type IndoorSensing } from './sensing';
+import * as fdlibm from '../../../../shared/fdlibm';
 
 /** What the explorer needs from a policy: a deterministic mean action. */
 export type ActingPolicy = Pick<InferPolicy, 'actWith'>;
@@ -57,8 +58,8 @@ export class PolicyExplorer {
     const k = this.speedCap / MAX_SPEED_H;
     const bx = this.scaled[0]! * k;
     const by = this.scaled[1]! * k;
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
+    const cy = fdlibm.cos(yaw);
+    const sy = fdlibm.sin(yaw);
     const vx = cy * bx - sy * by;
     const vy = sy * bx + cy * by;
     const vz = clamp(this.scaled[2]!, -0.6, 0.6);
@@ -212,7 +213,7 @@ export class SensorExplorer {
     }
     const sp = Math.min(this.speedCap, 0.3 + d);
     const [vx, vy] = this.sensing.filter((dx / d) * sp, (dy / d) * sp, yaw);
-    const yawRate = clamp(wrapAngle(Math.atan2(dy, dx) - yaw) * 2, -MAX_YAW_RATE_INDOOR, MAX_YAW_RATE_INDOOR);
+    const yawRate = clamp(wrapAngle(fdlibm.atan2(dy, dx) - yaw) * 2, -MAX_YAW_RATE_INDOOR, MAX_YAW_RATE_INDOOR);
     this.sensing.yawRate = yawRate;
     out.cmd = { vel: [vx, vy, this.hold(local)], yawRate };
     return false;

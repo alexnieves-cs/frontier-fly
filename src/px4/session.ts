@@ -11,6 +11,7 @@ import {
 } from './mavlink';
 import { Px4Quad, rotateInv, type QuadState, type Vec3 } from './quad';
 import { DECLINATION, INCLINATION, STRENGTH } from './wmmTables';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Frontier-fly as PX4's simulator.
@@ -82,13 +83,13 @@ export function earthField(latDeg: number, lonDeg: number): Vec3 {
   const dec = wmmLookup(DECLINATION, latDeg, lonDeg) * 1e-4;
   const inc = wmmLookup(INCLINATION, latDeg, lonDeg) * 1e-4;
   const strength = wmmLookup(STRENGTH, latDeg, lonDeg) * 1e-4;
-  const h = strength * Math.cos(inc);
-  return [h * Math.cos(dec), h * Math.sin(dec), strength * Math.sin(inc)];
+  const h = strength * fdlibm.cos(inc);
+  return [h * fdlibm.cos(dec), h * fdlibm.sin(dec), strength * fdlibm.sin(inc)];
 }
 
 /** International Standard Atmosphere pressure at an AMSL altitude, hPa. */
 export function isaPressureHpa(altM: number): number {
-  return 1013.25 * Math.pow(1 - 2.25577e-5 * altM, 5.25588);
+  return 1013.25 * fdlibm.pow(1 - 2.25577e-5 * altM, 5.25588);
 }
 
 /** Small deterministic Gaussian noise (mulberry32 + Box-Muller). */
@@ -113,9 +114,9 @@ class Noise {
     }
     const u = Math.max(1e-12, this.uniform());
     const v = this.uniform();
-    const r = Math.sqrt(-2 * Math.log(u));
-    this.spare = r * Math.sin(2 * Math.PI * v);
-    return r * Math.cos(2 * Math.PI * v) * sigma;
+    const r = Math.sqrt(-2 * fdlibm.log(u));
+    this.spare = r * fdlibm.sin(2 * Math.PI * v);
+    return r * fdlibm.cos(2 * Math.PI * v) * sigma;
   }
 }
 
