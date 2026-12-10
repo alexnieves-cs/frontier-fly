@@ -119,6 +119,18 @@ export function cutChangelog(changelog, version, date, previous, summary) {
   return [...lines.slice(0, sec.start), ...cut, ...lines.slice(sec.end)].join('\n');
 }
 
+/**
+ * While the Unreleased section lists breaking changes (a `### Breaking` subsection, docs/API.md), only a
+ * major release may ship them. Returns why `next` is refused, or null when it may go ahead.
+ */
+export function breakingGuard(changelog, current, next) {
+  const sec = section(changelog, 'Unreleased');
+  if (!sec || !/^### Breaking\b/m.test(sec.body)) return null;
+  const major = (v) => Number(v.split('.')[0]);
+  if (major(next) > major(current)) return null;
+  return `the Unreleased section of CHANGELOG.md has a "### Breaking" subsection, so ${next} must be a major release (major, or ${major(current) + 1}.0.0); see docs/API.md`;
+}
+
 /** Wraps a paragraph at about 112 columns, as the changelog's hand-written paragraphs are. */
 export function wrap(text, width = 112) {
   if (text.includes('\n')) return text;

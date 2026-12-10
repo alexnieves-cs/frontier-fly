@@ -123,6 +123,27 @@ jobs:
       # The PX4 results table in docs/PX4.md must match docs/px4-flight-check.json.
       - run: npx vite-node scripts/px4/report.ts -- --check
 
+  # The public API contract (docs/API.md): api/frontier-fly.api.md must match the code, and on a pull request
+  # a stable line that disappears or changes must be announced in CHANGELOG.md (### Breaking or ### API changes).
+  # The step summary lists every API change, experimental ones included.
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run api:check
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npm run api:compat -- --base "origin/$BASE_REF"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15

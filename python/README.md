@@ -145,6 +145,12 @@ what a bench pilot may see besides the observation (never the floor plan).
 leaderboard, follow [`docs/BENCHMARKS.md`](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/BENCHMARKS.md); entries are
 re-scored from their TypeScript pilot code in CI.
 
+## Stability
+
+What this package promises to keep working is listed in [docs/API.md](../docs/API.md): the env, `evaluate`,
+`frontierfly.obs` and the command-line options are stable; the pilot hooks on the env (`sensor_frame`,
+`pilot_action`, `step_pilot`, `bench_reset`) are experimental until the pilot plug-in interface lands.
+
 ## Tests
 
 ```bash
