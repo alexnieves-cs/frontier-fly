@@ -30,6 +30,9 @@ work, `frontier-fly doctor` says what and how to fix it.
 
 ## Errors and exit codes
 
+The commands, options, accepted values, exit codes and JSON error fields below are stable API: they keep
+working for the whole major version ([API.md](API.md)). The wording of messages and progress lines is not.
+
 Every error prints what went wrong and a next step on stderr:
 
 ```text

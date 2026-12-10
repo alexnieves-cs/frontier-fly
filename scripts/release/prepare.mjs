@@ -9,7 +9,7 @@
 //
 // Prints the new version on stdout. .github/workflows/release-pr.yml runs it and opens the pull request.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { cutChangelog, nextVersion, VERSION_FILES } from './lib.mjs';
+import { breakingGuard, cutChangelog, nextVersion, VERSION_FILES } from './lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name) => {
@@ -30,6 +30,8 @@ if (!bump || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
 try {
   const current = JSON.parse(readFileSync('package.json', 'utf8')).version;
   const version = nextVersion(current, bump);
+  const refused = breakingGuard(readFileSync('CHANGELOG.md', 'utf8'), current, version);
+  if (refused) throw new Error(refused);
   // Everything is computed before anything is written, so a failure leaves the tree untouched.
   const writes = VERSION_FILES.map((f) => [f.path, f.set(readFileSync(f.path, 'utf8'), version, date)]);
   writes.push(['CHANGELOG.md', cutChangelog(readFileSync('CHANGELOG.md', 'utf8'), version, date, current, summary)]);

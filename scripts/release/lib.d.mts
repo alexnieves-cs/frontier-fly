@@ -9,6 +9,7 @@ export function compareVersions(a: string, b: string): number;
 export function topics(body: string): string[];
 export function autoSummary(body: string, previous: string): string;
 export function cutChangelog(changelog: string, version: string, date: string, previous: string, summary?: string): string;
+export function breakingGuard(changelog: string, current: string, next: string): string | null;
 export function wrap(text: string, width?: number): string;
 export function anchor(heading: string): string;
 export function unwrap(md: string): string;

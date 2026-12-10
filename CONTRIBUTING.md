@@ -31,7 +31,10 @@ npm run typecheck
 npm test
 npm run build
 npm run check:pages   # loads every built page without COOP/COEP headers, like GitHub Pages
+npm run api:check     # the public API report matches the code
 ```
+
+If `npm run api:check` fails, the public API changed: run `npm run api:report`, look at the diff of `api/frontier-fly.api.md`, and commit it. A stable line that disappears or changes is a breaking change, and CI's `api` job fails it until CHANGELOG.md announces it; [docs/API.md](docs/API.md) says what is stable, what counts as breaking, and how to deprecate.
 
 `npm run test:e2e` runs headless Chrome checks and writes its screenshots to `test-results/media/`. CI runs it on every pull request. `tests/e2e/a11y.spec.ts` runs axe (WCAG 2.1 A/AA) on every page in the site nav and checks that each canvas is either `role="img"` with an `aria-label` or `aria-hidden`; add a new page to its list. `npm run test:browsers` loads every page in Firefox, WebKit (Safari's engine), an Android phone, an iPhone and an iPad (`tests/e2e/browsers.spec.ts`; run `npx playwright install firefox webkit` once first), and CI runs each in its own job; add a new page to that file's `PAGES` list too. The same file switches WebGL and WebAssembly off and checks every page that needs them says so instead of going blank (`src/ui/startError.ts`). To refresh the committed screenshots in `docs/media/`, run `UPDATE_MEDIA=1 npm run test:e2e`.
 

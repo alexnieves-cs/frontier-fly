@@ -5,6 +5,7 @@ import {
   absoluteLinks,
   anchor,
   autoSummary,
+  breakingGuard,
   cutChangelog,
   expectedAssets,
   nextVersion,
@@ -92,6 +93,19 @@ describe('release: changelog cut', () => {
     expect(out).toContain(`## ${next} (2031-01-02)`);
     expect(out.length).toBeGreaterThan(real.length);
     expect(releaseNotes(out, next)).toContain(`/blob/v${next}/CHANGELOG.md#${next.replace(/\./g, '')}-2031-01-02`);
+  });
+});
+
+describe('release: breaking changes need a major release', () => {
+  const log = (unreleased: string) => `# Changelog\n\n## Unreleased\n\n${unreleased}\n## 1.5.0 (2026-12-10)\n\n### Breaking\n\n- old\n`;
+  it('lets any release through when Unreleased lists no breaking change', () => {
+    expect(breakingGuard(log('### API changes\n\n- `x`\n'), '1.5.0', '1.6.0')).toBeNull();
+  });
+  it('refuses a minor or patch release while Unreleased has a Breaking subsection', () => {
+    const l = log('### Breaking\n\n- `BenchPilot`: changed.\n');
+    expect(breakingGuard(l, '1.5.0', '1.6.0')).toMatch(/must be a major release \(major, or 2\.0\.0\)/);
+    expect(breakingGuard(l, '2.0.0', '2.0.1')).toMatch(/3\.0\.0/);
+    expect(breakingGuard(l, '1.5.0', '2.0.0')).toBeNull();
   });
 });
 

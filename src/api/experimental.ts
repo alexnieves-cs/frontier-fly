@@ -1,0 +1,51 @@
+/**
+ * frontier-fly's experimental API: `import { ... } from 'frontier-fly/experimental'`.
+ *
+ * These are the engine pieces the CLI, the Python package and the pages are built from: real, tested and
+ * used every day, but still being reshaped by the v2 work (configurable drones, imported buildings, the
+ * pilot plug-in interface, standard outputs). Any minor release may change them; every change is listed in
+ * the changelog and in api/frontier-fly.api.md. docs/API.md says how a name graduates to the stable API.
+ */
+
+// Fly FrontierBench headless: the env, one scored episode, and the built-in pilots.
+export { createEnv } from '../sim/env';
+export type { ExplorerEnv } from '../sim/env';
+export { BenchEpisodeRecorder, benchEpisodeSetup, runBenchEpisode } from '../bench/run';
+export type { BenchEpisode } from '../bench/run';
+export { BENCH_TASKS, benchRuns } from '../bench/tasks';
+export type { BenchRun, BenchTask } from '../bench/tasks';
+export { trackRuns, trackTasks } from '../bench/hard';
+export type { DriftProfile, SensorFaults } from '../bench/drift';
+export type { DynamicParams } from '../bench/dynamic';
+export { BASELINES, STAIR_BASELINES, plannerPilot, policyPilot, statelessPilot, viewPilot } from '../bench/baselines';
+
+// The whole woods-to-building mission, headless.
+export { createMissionRunner, runMission } from '../mission/autonomy/runner';
+export { buildMissionWorld, missionForWorld } from '../mission/autonomy/world';
+export { createPerceptionSource } from '../mission/autonomy/perception';
+export type { PerceptionOptions } from '../mission/autonomy/perception';
+export { policyFromCheckpoint } from '../mission/autonomy/policy';
+export { buildReport, reportMarkdown } from '../mission/autonomy/report';
+export { SCENARIOS, loadScenario } from '../mission/autonomy/scenarios';
+export type { Scenario, ScenarioId } from '../mission/autonomy/scenarios';
+export { BENCH_SCENARIOS, MISSION_MODES, MISSION_MODE_SPECS, missionModeOptions } from '../eval/missions';
+export type { MissionMode, MissionModeSpec } from '../eval/missions';
+export type {
+  AutonomyReport,
+  LiveDetectionSource,
+  MissionForWorldOptions,
+  MissionRunner,
+  MissionWorld,
+  MissionWorldOptions,
+  RunRecord,
+  RunnerOptions,
+} from '../mission/autonomy/contracts';
+export { routeFromCoverage } from '../mission/export';
+export { woodsSampleMission } from '../mission/outdoorWorld';
+
+// Buildings: generated from a seed, read from and written to JSON, or converted from real floor plans.
+export { generateBuilding } from '../gen/building';
+export { buildingFromJson, buildingToJson } from '../shared/serialize';
+export type { BuildingSpec, GenParams } from '../shared/types';
+export { parsePlanSet, planBuilding, planToBuilding } from '../plans';
+export type { ConvertedPlan, PlanRecord, PlanSet } from '../plans';

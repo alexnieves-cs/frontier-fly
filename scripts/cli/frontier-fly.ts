@@ -329,6 +329,35 @@ const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args
   doctor: { options: { json: 'flag' }, run: doctor },
 };
 
+/** Environment variables the CLI reads. */
+const ENV_VARS = ['FRONTIER_FLY_ASSETS', 'FRONTIER_FLY_DEBUG', 'FRONTIER_FLY_ERRORS'] as const;
+
+/**
+ * The command line as the API contract sees it (docs/API.md): each command, its options, and the values an
+ * option accepts. scripts/api/report.ts writes it into api/frontier-fly.api.md, so removing a command, an
+ * option or an accepted value shows up there as a breaking change.
+ */
+export function cliSurface(): {
+  global: Readonly<Record<string, OptionKind>>;
+  commands: Record<string, { options: Readonly<Record<string, OptionKind>>; values: Record<string, readonly string[]> }>;
+  exitCodes: typeof EXIT;
+  env: readonly string[];
+} {
+  const values: Record<string, Record<string, readonly string[]>> = {
+    mission: { scenario: BENCH_SCENARIOS.map((s) => s.id), pilot: MISSION_MODES },
+    bench: {
+      track: HARD_TRACKS,
+      pilot: [...Object.keys(BASELINES), 'policy', 'guarded'],
+      split: ['dev', 'test'],
+      tasks: [...new Set([...HARD_TRACKS.flatMap((t) => trackTasks(t).map((x) => x.id)), ...BENCH_TASKS.map((t) => t.id)])],
+    },
+    plan: { home: Object.keys(GEO_ORIGINS), firmware: ['px4', 'ardupilot'], finish: ['rtl', 'land'] },
+  };
+  const commands: ReturnType<typeof cliSurface>['commands'] = {};
+  for (const [name, spec] of Object.entries(COMMANDS)) commands[name] = { options: spec.options, values: values[name] ?? {} };
+  return { global: GLOBAL, commands, exitCodes: EXIT, env: ENV_VARS };
+}
+
 /**
  * Runs one command and returns its exit code (errors.ts lists them). Never throws: every error is
  * written to stderr as a message and a next step (one JSON line with --json-errors).

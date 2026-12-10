@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (355 files, 74,784 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (357 files, 74,940 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -78,6 +78,7 @@ Edges are relative imports between modules. The label is the number of import st
 
 ```mermaid
 flowchart LR
+  api["api"]
   app["app"]
   bench["bench"]
   crazyflie["crazyflie"]
@@ -104,6 +105,15 @@ flowchart LR
   workers["workers"]
   world_outdoor["world/outdoor"]
   world_outdoor_viz["world/outdoor/viz"]
+  api -->|4| app
+  api -->|15| bench
+  api -->|2| eval
+  api -->|1| gen
+  api -->|1| loc
+  api -->|20| mission
+  api -->|2| rl
+  api -->|3| shared
+  api -->|5| sim
   app -->|1| ui
   bench -->|2| app
   bench -->|2| eval
@@ -233,6 +243,7 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
+| `src/api` | 2 | 156 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/bench` | 12 | 2,223 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
