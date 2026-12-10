@@ -1,6 +1,6 @@
 # A learned policy that flies the quadrotor
 
-Short answer: it does now. [QUAD_POLICY.md](QUAD_POLICY.md) ended with the learned policy covering 11.9% of a hard building on the quadrotor and crashing in 30 of 30 flights. The quad student is a new network trained for the quadrotor from scratch. It flies the randomized quadrotor end to end, from the same sensor observation every other pilot gets, and the planner, picker and tracker are not running. On 664 report-only flights it covers 52.4% behind a braking shield that changes 1.4% of its commands, with 7 crashes. The hand-built planner-only quad pilot covers 51.4% of the same flights with 4 crashes. Its teacher, the default quad pilot (planner, learned goal picker, braking filter and tracker), covers 54.3% with 8 crashes. So the student beats the hand-built pilot by about a point and trails its teacher by about two. With no shield at all it covers 50.6% and crashes in 100 of 664 flights (15%).
+Short answer: it does now. [An earlier attempt](#before-the-student-a-negative-result) ended with the learned policy covering 11.9% of a hard building on the quadrotor and crashing in 30 of 30 flights. The quad student is a new network trained for the quadrotor from scratch. It flies the randomized quadrotor end to end, from the same sensor observation every other pilot gets, and the planner, picker and tracker are not running. On 664 report-only flights it covers 52.4% behind a braking shield that changes 1.4% of its commands, with 7 crashes. The hand-built planner-only quad pilot covers 51.4% of the same flights with 4 crashes. Its teacher, the default quad pilot (planner, learned goal picker, braking filter and tracker), covers 54.3% with 8 crashes. So the student beats the hand-built pilot by about a point and trails its teacher by about two. With no shield at all it covers 50.6% and crashes in 100 of 664 flights (15%).
 
 ## Held-out results
 
@@ -60,7 +60,7 @@ All rows are the student flying alone on practice seeds, day and dark night. "+ 
 
 | Step | Coverage | Crashes | Notes |
 | --- | --- | --- | --- |
-| Starting point: the shipped kinematic policy on the quad (published) | 11.9% | 30 of 30 | [QUAD_POLICY.md](QUAD_POLICY.md) |
+| Starting point: the shipped kinematic policy on the quad (published) | 11.9% | 30 of 30 | [Below](#before-the-student-a-negative-result) |
 | DAgger, loss on pre-tanh means against atanh(labels) | about 1% | every flight | the loss ignored the small climb and yaw labels |
 | DAgger, action-space loss weighted 1, 1, 4, 2 | about 30% | 21 of 32 | crashes head-on at 1-2 m/s, lidar 0.2 m |
 | + braking-clearance features | 33-35% | 1-8 of 80 | the student starts braking |
@@ -103,6 +103,34 @@ npx vite-node scripts/study/quad-student-diag.ts public/checkpoints/quad-student
 ```
 
 `QuadStudentPilot` in [`src/rl/quadStudent.ts`](../src/rl/quadStudent.ts) flies a checkpoint as a coverage-env pilot. Its `act(obs, filter)` takes a shield as the filter, so the command history records what was actually executed.
+
+## Before the student: a negative result
+
+The student exists because fine-tuning the shipped policy for the quadrotor did not work. The shipped policy
+learned on a kinematic airframe that stops in about 0.15 s; the quadrotor has to tilt back to stop, and from 2 m/s
+it needs about 0.8 m. Nine training runs (about 45 runner-hours, November 2026) started from the shipped checkpoint
+and tried planner imitation, braking labels from the policy's own guarded actions, a GRU memory, and quad-only or
+mixed training. On the 32-flight tuning block (66301-66332):
+
+| Pilot | Flown coverage | Crashes |
+| --- | --- | --- |
+| Planner with braking filter and trajectory tracker | 47.8% | 0 of 32 |
+| Best fine-tuned policy behind the braking guard | about 41% | about 1 in 10 |
+| Shipped policy behind the braking guard | 32.1% | 14 of 32 |
+| Shipped policy alone | 9.2% | 32 of 32 |
+
+- **Nothing reached the planner.** Every run levelled off between 36% and 42% behind the guard.
+- **Imitating the planner is what cut crashes**, from 44% to about 10% behind the guard. Alone, the best run still
+  crashed in four flights of five: the braking filter did the stopping, and the policy never learned to.
+- **Memory did not help**, and **quadrotor skill cost kinematic skill**: quad-only runs lost most of their
+  kinematic coverage.
+- The planner's lead came from its trajectory tracker, a model of the airframe that was cheaper to write down than
+  to learn.
+
+No checkpoint from that work was shipped, and no report-only seeds were flown. It pointed at the two things that
+did work: learning only the goal choice and leaving the flying to the planner ([QUAD_PICKER.md](QUAD_PICKER.md)),
+and this student, trained on the quadrotor from scratch with braking features. The full write-up, with every run,
+is kept in [history/QUAD_POLICY.md](history/QUAD_POLICY.md).
 
 ## Limits
 

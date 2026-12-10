@@ -5,6 +5,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Docs consolidated into three tiers (2026-12-10)
+
+- `docs/README.md` is now a three-tier index: start here (guide, leaderboard, report), deep dives grouped by topic, and reference.
+- Retired two write-ups the scoreboard superseded, kept in `docs/history/` with a status line: the view-first planner's round-by-round log (`VIEW_FIRST_LOG.md`) and the quadrotor fine-tuning negative result (`QUAD_POLICY.md`).
+- `docs/VIEW_FIRST.md` is rewritten as how the planner works and why each rule is there; its results now live only on the scoreboard and leaderboard. `docs/QUAD_STUDENT.md` opens its backstory with a short version of the negative result.
+- Fixed the broken `#scoreboard` README links (the heading is "FrontierBench scoreboard").
+
 ### The Python package scores the scoreboard tracks (2026-12-09)
 
 - `python -m frontierfly.bench --track <id>` and `evaluate(..., track=...)` score all eight FrontierBench Hard tracks (hard, return, drift, sensor, drift-hard, overwatch, integrity, dynamic), the same flights as `frontier-fly bench --track`. Drift tracks run the pose estimator every step whether or not the pilot reads its frame; `env.sensor_frame()` returns the estimate (`estimated`, `health`) there and the lost person's sighting on overwatch; an integrity pilot reports a protection level with `protection_level()` or `env.step(action, protection_level=r)`. `--list-tracks` prints the tasks.
