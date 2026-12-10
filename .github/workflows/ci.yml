@@ -135,14 +135,14 @@ jobs:
   e2e-browsers:
     # WebKit's system libraries (GStreamer, libvpx, ...) are only packaged for the Ubuntu releases this
     # Playwright version knows; ubuntu-latest images on a newer release cannot install them, so WebKit
-    # stays on 24.04 until Playwright adds the newer one.
+    # (and Firefox, which needs xvfb) stay on 24.04 until Playwright adds the newer one.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: firefox, engine: firefox, os: ubuntu-latest, projects: --project=firefox }
+          - { name: firefox, engine: firefox, os: ubuntu-24.04, projects: --project=firefox, display: xvfb-run -a, env: FIREFOX_HEADED=1 }
           - { name: safari, engine: webkit, os: ubuntu-24.04, projects: --project=webkit }
           - { name: iphone-ipad, engine: webkit, os: ubuntu-24.04, projects: --project=phone-iphone --project=tablet-ipad }
           - { name: android, engine: chromium, os: ubuntu-latest, projects: --project=phone-android }
@@ -162,10 +162,13 @@ jobs:
       - run: npx playwright install-deps ${{ matrix.engine }}
       - if: steps.playwright.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.engine }}
-      # PROJECTS holds fixed --project flags from the matrix above; word splitting is intended.
+      # PROJECTS, DISPLAY_CMD and EXTRA_ENV hold fixed values from the matrix above; word splitting is intended.
+      # Firefox runs headed on a virtual display (xvfb-run), since headless Firefox on Linux has no WebGL.
       - env:
           PROJECTS: ${{ matrix.projects }}
-        run: npx playwright test $PROJECTS
+          DISPLAY_CMD: ${{ matrix.display }}
+          EXTRA_ENV: ${{ matrix.env }}
+        run: env $EXTRA_ENV $DISPLAY_CMD npx playwright test $PROJECTS
 
   # FrontierBench entries: re-score every submitted pilot from its code (scripts/bench/verify.ts).
   # Runs for fork pull requests too: it needs no secrets, and the token here is read-only.
