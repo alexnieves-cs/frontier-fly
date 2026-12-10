@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Regenerates docs/ARCHITECTURE.md, docs/BENCHMARKS.md, the results table in README.md and the benchmark blocks in docs/GUIDE.md.
+// Regenerates docs/ARCHITECTURE.md, docs/BENCHMARKS.md, the results table in README.md, the benchmark blocks in docs/GUIDE.md
+// and the model and data cards in docs/cards/ (scripts/docs/cards.mjs).
 //
 //   node scripts/docs/generate.mjs           write the files
 //   node scripts/docs/generate.mjs --check   exit 1 if any file is out of date
@@ -21,6 +22,7 @@ import { integritySection, learnedSection } from './integrity.mjs';
 import { bestPublished, scoreboard, scoreboardCompactMarkdown, scoreboardLeads, scoreboardMarkdown } from './scoreboard.mjs';
 import { visionSection } from './vision.mjs';
 import { floorsBudgetNote, hazardsSection } from './hazards.mjs';
+import { cardOutputs } from './cards.mjs';
 import { storeysControlTable, storeysFirstRunTable, storeysLimit, storeysNote, storeysTables } from './storeys.mjs';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '../..');
@@ -1569,6 +1571,8 @@ multiFloor = replaceBlock(multiFloor, 'storeys', storeysTables(storeys));
 multiFloor = replaceBlock(multiFloor, 'storeys-control', storeysControlTable(storeys));
 multiFloor = replaceBlock(multiFloor, 'storeys-first', storeysFirstRunTable(storeys));
 outputs['docs/MULTI_FLOOR.md'] = multiFloor;
+// Model and data cards (docs/cards/), from docs/cards/manifest.json and the results JSON above.
+Object.assign(outputs, cardOutputs(ROOT));
 
 let stale = false;
 for (const [path, text] of Object.entries(outputs)) {

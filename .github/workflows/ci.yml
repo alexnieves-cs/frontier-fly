@@ -116,6 +116,8 @@ jobs:
       - run: npm run lint
       # Generated docs (README tables, BENCHMARKS.md, REPORT.md) must match the committed JSON.
       - run: npm run docs:check
+      # THIRD_PARTY_NOTICES.md must list every runtime package in package-lock.json with its licence text.
+      - run: npm run notices:check
       # The failure atlas page and docs/ATLAS.md are rendered from docs/atlas/*.json by their own script.
       - run: npx vite-node scripts/study/atlas-report.ts && git diff --exit-code docs/ATLAS.md docs/atlas.json
       # The PX4 results table in docs/PX4.md must match docs/px4-flight-check.json.

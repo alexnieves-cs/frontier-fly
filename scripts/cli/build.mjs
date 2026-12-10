@@ -5,10 +5,12 @@
 //                           dist-cli/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json, reference-flight.json}
 //                           dist-cli/LICENSE.* (this repo's MIT, and the Apache-2.0 of Rapier and TensorFlow.js if bundled)
 //                           dist-cli/sbom.spdx.json (SPDX bill of materials: every npm package in the bundle)
+//                           THIRD_PARTY_NOTICES.txt (licence and NOTICE text of every npm package in the bundle, and data attributions)
 import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { bundledPackages, spdxJson } from '../security/sbom.mjs';
+import { noticesText } from '../security/notices.mjs';
 import { writeReferenceFlight } from '../cli/referenceFlight.mjs';
 
 const out = 'dist-cli';
@@ -56,6 +58,7 @@ for (const pkg of [...pkgs].sort()) {
     }
   }
 }
+writeFileSync(join(out, 'THIRD_PARTY_NOTICES.txt'), noticesText('.', { only: bundledPackages(Object.keys(result.metafile.inputs)), heading: 'Third-party software in the CLI bundle and the Docker image, and data that needs attribution. frontier-fly itself is MIT (LICENSE.frontier-fly).' }));
 writeFileSync(join(out, 'sbom.spdx.json'), spdxJson({ name: 'frontier-fly-cli', summary: 'The headless frontier-fly CLI bundle (also the Docker image).', packages: bundledPackages(Object.keys(result.metafile.inputs)) }));
 writeFileSync(join(out, 'BUNDLED.txt'), `frontier-fly ${version} CLI bundle. npm packages inside:\n${bundled.map((b) => `  ${b}`).join('\n')}\n`);
 const mb = (p) => (statSync(p).size / 1e6).toFixed(1);
