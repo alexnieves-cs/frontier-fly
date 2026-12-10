@@ -1,0 +1,183 @@
+{
+  "about": "Facts for the model and data cards in docs/cards/. Numbers are not written here: scripts/docs/cards.mjs reads them from the same results JSON the other docs use, and from the shipped files themselves (size, SHA-256, parameter count). Edit this file, then run `npm run docs`.",
+  "models": [
+    {
+      "id": "indoor-policy",
+      "title": "Indoor exploration policy",
+      "files": ["public/checkpoints/policy.bin", "public/checkpoints/pretrained.bin"],
+      "format": "ffw1",
+      "default": "Flies the indoor part of the kinematic drone in the simulator, the CLI and the Python package, under a lidar guard that brakes before contact. Missions add the sensor-only planner as a fallback when it stalls.",
+      "what": "A small network that flies the indoor part of a search on lidar alone. Input: the observation every pilot gets (lidar ring, local and coarse occupancy and frontier maps, velocity, heading and a waypoint to the nearest frontier; [src/sim/OBS_LAYOUT.md](../../src/sim/OBS_LAYOUT.md)). Output: forward, lateral and vertical velocity and yaw rate at 20 Hz. `policy.bin` is the actor only; `pretrained.bin` adds the value head and observation statistics, to fine-tune from.",
+      "training": "Imitation first: DAgger on a privileged teacher that sees the true floor plan, across a curriculum of generated buildings. Then 800 PPO updates from that checkpoint on cloud CPUs, with a small behaviour-cloning term to keep it near the teacher, and a crash-aware reward. Training buildings come from seed streams that no evaluation draws. `npm run train:dagger`, `npm run train:ppo`.",
+      "trainingData": "Generated buildings only (see the [FrontierBench buildings card](frontierbench-buildings.md)). No real floor plan and no outside dataset was used in training.",
+      "limits": [
+        "Alone, the network crashes in a share of hard buildings (table above): it is meant to fly under the guard.",
+        "On the quadrotor airframe it loses to the planner; the [quad student](quad-student.md) is the network for that airframe.",
+        "The real Swiss floor plans are harder for it than generated buildings of the same size ([docs/REAL_PLANS.md](../REAL_PLANS.md))."
+      ],
+      "docs": ["docs/REPORT.md", "docs/GUIDE.md"],
+      "reproduce": ["npm run study:coverage", "npm run bench:score"]
+    },
+    {
+      "id": "quad-student",
+      "title": "Quad student (learned quadrotor pilot)",
+      "files": ["public/checkpoints/quad-student.bin"],
+      "format": "ffw1",
+      "default": "A research checkpoint, flown by the study scripts (`scripts/study/quad-student-study.ts`). It is not wired into the site's pilots or the CLI; the default quad pilot is the planner with the [quad goal picker](quad-picker.md).",
+      "what": "A tanh MLP that flies the randomized quadrotor end to end from the same observation every pilot gets, plus its last two commands and 8 braking-clearance features ([src/rl/quadStudent.ts](../../src/rl/quadStudent.ts)). Output: forward, left, climb and yaw rate; the horizontal part is scaled by a fixed gain of 1.15. The braking shield, when used, only changes the horizontal command.",
+      "training": "DAgger from a cautious version of the default quad pilot, then PPO with a behaviour-cloning anchor, then shielded PPO that penalizes every shield correction. All long training ran on GitHub Actions (`train.yml`, option `train:quad`). Checkpoints were picked on practice flights 180001-180200, never on the report seeds.",
+      "trainingData": "Generated buildings 170001-179999 with randomized quadrotor dynamics, sensor noise, day and dark night, and the 0.5 m/s crash rule.",
+      "limits": [
+        "It trails its teacher, the default quad pilot, by about two points of coverage.",
+        "Without the shield it crashes in about one flight in seven (table above).",
+        "It has no memory beyond its last two commands and the observation's maps, and it never sees the floor plan or its true pose."
+      ],
+      "docs": ["docs/QUAD_STUDENT.md"],
+      "reproduce": ["npm run train:quad", "`scripts/study/quad-student-study.ts`, on GitHub Actions (`study.yml`)"]
+    },
+    {
+      "id": "quad-picker",
+      "title": "Quad goal picker (default quad pilot)",
+      "files": ["src/sim/quadPickerDefault.json"],
+      "format": "picker",
+      "default": "Part of the default quad pilot. It only chooses where the quadrotor goes next; the planner, the lidar braking filter and the trajectory tracker still do all the flying.",
+      "what": "Scores each candidate goal the planner offers with `lin · x + w2 · tanh(W1 x + b1)` and takes the best. The linear part starts as the planner's hand-written rule and the hidden layer starts at zero, so training begins from exactly the planner's behaviour. The file also holds the braking settings (reaction 0.25 s, deceleration 4 m/s²) chosen with it.",
+      "training": "Decision-level PPO (one decision is one choice among candidates; reward = coverage gained, minus a crash cost), started from the planner's knobs tuned by CMA-ES. The braking settings were then chosen on practice flights for the fewest crashes within a point of the picker's coverage.",
+      "trainingData": "Generated buildings, practice seeds 66001-66160 and 66701-66764, a held-out practice gate 66801-66960.",
+      "limits": [
+        "It learns the goal choice only; control stays hand-written.",
+        "Trained and scored on generated buildings with randomized quadrotor dynamics, not on real airframes."
+      ],
+      "docs": ["docs/QUAD_PICKER.md"],
+      "reproduce": ["npm run train:picker -- --mode eval --picker src/sim/quadPickerDefault.json --set tune"]
+    },
+    {
+      "id": "learned-explorer",
+      "title": "Learned explorer (view-first goal picker)",
+      "files": ["src/bench/learnedExplorer.json"],
+      "format": "picker",
+      "default": "An opt-in pilot on the FrontierBench scoreboard (`learned-view`). It makes one decision: which candidate viewpoint the view-first planner goes to next. It does not fly the drone.",
+      "what": "Every replan the view-first planner offers up to 13 candidates (the 12 best clusters by the rule's own score, plus the current goal). The picker scores each with `lin · x + w2 · tanh(W1 x + b1)` and the planner flies to the best one. Before training it flies exactly the view-first planner's flights ([tests/unit/learnedExplorer.test.ts](../../tests/unit/learnedExplorer.test.ts)).",
+      "training": "Decision-level PPO ([src/train/pickerPpo.ts](../../src/train/pickerPpo.ts)) on the score the board counts, across five training tracks. One network was chosen among 12 finished runs on practice flights; the frozen file's SHA-256 is in `results/learned-explorer/frozen.sha256`.",
+      "trainingData": "Generated buildings 186001-186999; practice 187001+ for checkpoint choice and selection.",
+      "limits": [
+        "It loses to the rule on the dynamic-hazards track, which it never trained on (table above).",
+        "On overwatch it ties information gain rather than beating it."
+      ],
+      "docs": ["docs/LEARNED_EXPLORER.md"],
+      "reproduce": ["npm run bench:hard -- --split test --only learned-view"]
+    },
+    {
+      "id": "integrity-monitor",
+      "title": "Learned integrity monitor",
+      "files": ["src/bench/integrity-monitor.json"],
+      "format": "integrity",
+      "default": "Used by the integrity board to give a protection level for the drone's own position estimate. It does not change how the drone flies.",
+      "what": "A 32 × 32 tanh network ([src/bench/integrityModel.ts](../../src/bench/integrityModel.ts)) that reads only the estimator's own health (22 features) and predicts the 0.9 quantile of log(error + 5 cm). The protection level is exp(output + c) − 5 cm, where the offset c comes from conformal risk control on calibration flights. With exchangeable flights it bounds the expected hazardous share of a flight by α.",
+      "training": "Pinball loss on steps of view-first planner flights. Network settings and α were picked on validation flights 160001+, then frozen before calibration (191001+) and test (192001+) were flown.",
+      "trainingData": "Flights of the view-first planner on its own pose estimate, seeds 190001+, 100 per task.",
+      "limits": [
+        "The guarantee is marginal over flights and tasks, not per flight, and holds only for the same pilot, estimator and task mix.",
+        "Against the board's leader on the same seeds it is a tie, not a win ([docs/INTEGRITY.md](../INTEGRITY.md))."
+      ],
+      "docs": ["docs/INTEGRITY.md"],
+      "reproduce": ["npm run bench:integrity-learn -- score --model src/bench/integrity-monitor.json --sigma-cal src/bench/integrity-sigma-calibration.json --data test.bin --out docs/integrity-learned.json"]
+    },
+    {
+      "id": "vision-detector",
+      "title": "Camera detector (people and objects)",
+      "files": ["public/models/vision-detector/model.json", "public/models/vision-detector/weights.bin", "public/models/vision-detector/meta.json"],
+      "format": "tfjs",
+      "default": "Runs on the drone's camera in the search-by-sight pages and missions, to find people and search objects.",
+      "what": "A small single-stage convolutional detector (TensorFlow.js layers model) on 160 × 120 frames, with a calibrated confidence. Classes: person, backpack, phone, toolbox, medkit, bottle, radio, helmet, blanket.",
+      "training": "Trained in this repository (`scripts/vision/train-detector.ts`) on frames rendered by the simulator; confidence calibrated by Platt scaling on a separate block of worlds. No outside dataset or pretrained weights were used.",
+      "trainingData": "Rendered frames of simulated worlds, seeds 66001-66400 (80 frames per world); calibration on 66501-66560. People are the CC0 KayKit mannequin in ten poses ([CREDITS.md](../../CREDITS.md#simulated-people)).",
+      "limits": [
+        "It has only seen this simulator's renderer, palette, lighting and mannequin; it is not a real-world person detector.",
+        "Small or rare classes are weak: the phone class has an AP of 0 on the evaluation frames (table above).",
+        "It must not be used to identify, track or target real people."
+      ],
+      "docs": ["docs/REPORT.md"],
+      "reproduce": ["`scripts/vision/make-dataset.ts`, then `scripts/vision/train-detector.ts` and `scripts/vision/eval-detector.ts` (see each file's header)"]
+    },
+    {
+      "id": "map-predictor",
+      "title": "Map predictor (hidden-gain estimate)",
+      "files": ["public/models/mappred.json"],
+      "format": "mappred",
+      "default": "Opt-in. The planner can subtract its predicted hidden gain from a frontier's path cost (`classicalPredict`); the default planner does not.",
+      "what": "A 128 × 64 MLP on a two-scale patch of the drone's own maps (0.5, 1 and 2 m; known-flyable, flown, unknown and inside-the-footprint fractions) around a frontier candidate. It predicts how many flyable voxels the drone has not seen lie within 4 m of flight ([src/sim/mapPredict.ts](../../src/sim/mapPredict.ts)).",
+      "training": "Supervised regression on candidates sampled while the planner explores, labelled by a breadth-first search on the building's true flight map (`scripts/study/mappred.ts`). At run time it reads only the drone's maps, so the planner stays sensor-only.",
+      "trainingData": "Generated buildings from a seed stream no evaluation draws (`trainingBuilding(stage, seed, 'mappred')`).",
+      "limits": [
+        "It predicts the hidden gain well, but ranking frontiers by it hardly changes flown coverage: in these buildings coverage is limited by flight time, not by which frontier comes next.",
+        "Its labels assume the simulator's voxel grid and sensor ranges."
+      ],
+      "docs": ["docs/REPORT.md", "docs/BENCHMARKS.md"],
+      "reproduce": ["`scripts/study/mappred.ts` (see its header)"]
+    }
+  ],
+  "data": [
+    {
+      "id": "swiss-dwellings",
+      "title": "Swiss Dwellings apartments (single floor)",
+      "files": ["public/plans/swiss-dwellings.json"],
+      "plans": "public/plans/swiss-dwellings.json",
+      "license": "CC BY 4.0",
+      "attribution": "Standfest, M., Franzen, M., Schröder, Y., Gonzalez Medina, L., Villanueva Hernandez, Y., Buck, J. H., Tan, Y.-L., Niedzwiecka, M., Colmegna, R. (2023). Swiss Dwellings: A large dataset of apartment models (v3.0.0). Archilyse AG. Zenodo. doi:10.5281/zenodo.7788422.",
+      "source": "https://zenodo.org/records/7788422",
+      "use": "The real-plan benchmark (`npm run study:plans`), `sim.html?plan=`, and the plans the CLI and the Python package fly. Evaluation only: no model was trained on these plans.",
+      "limits": [
+        "Swiss apartments only: residential, mostly orthogonal walls, one floor. Not representative of offices, schools, industrial sites or damaged buildings.",
+        "Furniture is placed by the simulator, not taken from the data."
+      ],
+      "docs": ["docs/REAL_PLANS.md"],
+      "importer": "scripts/plans/import-swiss-dwellings.ts"
+    },
+    {
+      "id": "swiss-homes",
+      "title": "Swiss Dwellings multi-storey homes",
+      "files": ["public/plans/swiss-homes.json", "public/plans/swiss-homes-holdout.json"],
+      "plans": "public/plans/swiss-homes.json",
+      "holdout": "public/plans/swiss-homes-holdout.json",
+      "license": "CC BY 4.0",
+      "attribution": "Standfest, M., Franzen, M., Schröder, Y., Gonzalez Medina, L., Villanueva Hernandez, Y., Buck, J. H., Tan, Y.-L., Niedzwiecka, M., Colmegna, R. (2023). Swiss Dwellings: A large dataset of apartment models (v3.0.0). Archilyse AG. Zenodo. doi:10.5281/zenodo.7788422.",
+      "source": "https://zenodo.org/records/7788422",
+      "use": "The multi-floor real-home study (`docs/storeys-study.json`). Evaluation only. The held-out homes are a separate file, kept apart from the study homes.",
+      "limits": [
+        "Two- and three-storey Swiss maisonettes only; staircases are the only way between floors.",
+        "Small (92 homes), so per-home differences are noisy."
+      ],
+      "docs": ["docs/MULTI_FLOOR.md"],
+      "importer": "scripts/plans/import-swiss-homes.ts"
+    },
+    {
+      "id": "intel-lab",
+      "title": "Intel Research Lab laser log",
+      "files": ["data/intel-lab/intel.flaser.gz", "data/intel-lab/intel.relations"],
+      "license": "CC BY 1.0 (log) and CC BY 3.0 (relations)",
+      "attribution": "Intel Research Lab (Seattle) laser log recorded by Dirk Hähnel, published on Radish; benchmark relations from Kümmerle, R. et al. (2009), On measuring the accuracy of SLAM algorithms, Autonomous Robots 27(4), Freiburg SLAM benchmark.",
+      "source": "http://ais.informatik.uni-freiburg.de/slamevaluation/datasets.php",
+      "changes": "Only the FLASER lines of intel.clf are kept, unchanged and gzipped; the relations file is unchanged.",
+      "use": "A real-data check of the indoor pose estimator (`npm run study:intel`). Evaluation only; the first sweeps are a development split for the estimator's settings.",
+      "limits": [
+        "One building, one robot, one 2D laser at wheel height: not a drone and not 3D.",
+        "Twenty years old; modern lidars are denser and longer range."
+      ],
+      "docs": ["data/intel-lab/README.md"]
+    },
+    {
+      "id": "frontierbench-buildings",
+      "title": "FrontierBench generated buildings",
+      "files": ["src/world/", "src/bench/"],
+      "license": "MIT (generated by this repository's code)",
+      "use": "Every benchmark track and every training run. A building is a pure function of its stage and seed, so a seed range is the dataset: nothing is stored, and any machine regenerates the same buildings bit for bit ([docs/DETERMINISM.md](../DETERMINISM.md)).",
+      "limits": [
+        "Procedural: rectangular rooms, hallways, loops, shafts and stairs on a voxel grid. Real plans are harder for the learned pilots ([docs/REAL_PLANS.md](../REAL_PLANS.md)).",
+        "Simulated lidar, camera, physics and faults; validated against PX4 for the airframe only ([docs/PHYSICS_VALIDATION.md](../PHYSICS_VALIDATION.md)).",
+        "Training and tuning seeds are kept apart from test seeds by the seed ledger; results on a seed range flown for tuning are not test results."
+      ],
+      "docs": ["docs/BENCHMARKS.md", "docs/LEADERBOARD.md"]
+    }
+  ]
+}

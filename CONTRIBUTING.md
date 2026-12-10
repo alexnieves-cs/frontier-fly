@@ -42,8 +42,10 @@ If your change affects the policy, the simulator's speed, or what a page renders
 ```bash
 npm run bench    # docs/benchmarks.json
 npm run media    # docs/media/*.mp4, *.gif, media.json (needs ffmpeg)
-npm run docs     # docs/ARCHITECTURE.md, docs/BENCHMARKS.md, README tables
+npm run docs     # docs/ARCHITECTURE.md, docs/BENCHMARKS.md, README tables, docs/cards/
 ```
+
+A new or retrained model, a re-run study and a changed dataset all change a card in `docs/cards/`: the numbers come from the results JSON and the size and SHA-256 from the shipped file, so `npm run docs` updates the card and CI fails until it is committed. A model or dataset that is new needs its entry in [`docs/cards/manifest.json`](docs/cards/manifest.json) first (the test `cards.test.ts` checks every shipped model file has one). A change to a runtime dependency in `package-lock.json` (Dependabot's `runtime-patches` included) needs `npm run notices` after `npm ci`, which rewrites [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 The films (`npm run media:film`) take about six hours on one machine. Re-rendering the cabin film also refreshes the homepage hero's poster frame and recorded loop in `public/hero/` (`npm run media:hero` redoes just that from `docs/media/film-hero.mp4`). The `media` workflow re-renders the films, clips and screenshots on GitHub's runners instead, splitting each film over several of them, and pushes the result to a `media/<run id>` branch to review and merge in a pull request: `gh workflow run media` (inputs pick the films, clips and runner count).
 
@@ -58,7 +60,7 @@ Never edit the generated tables by hand. Edit `scripts/docs/*.template.md` for p
 
 ## Assets
 
-Only add assets with a clear free license (CC0, MIT, or similar) and record each one in [CREDITS.md](CREDITS.md) with its source. Keep each file under 5 MB. Larger videos go on a GitHub Release, linked from the README.
+Only add assets with a clear free license (CC0, MIT, or similar) and record each one in [CREDITS.md](CREDITS.md) with its source. A dataset also gets a data card: an entry in [`docs/cards/manifest.json`](docs/cards/manifest.json) and a results function in `scripts/docs/cards.mjs`; one whose licence asks for attribution is then listed in THIRD_PARTY_NOTICES.md and in every build's notices. Keep each file under 5 MB. Larger videos go on a GitHub Release, linked from the README.
 
 ## Commits and pull requests
 

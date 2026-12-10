@@ -5,6 +5,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Model cards, data cards and third-party notices (2026-12-10)
+
+- Every learned model frontier-fly ships has a model card in [docs/cards](docs/cards/README.md): the indoor policy, the quad student, the quad goal picker, the learned explorer, the integrity monitor, the camera detector and the map predictor. Each says what the model does by default, how it was trained and on which seeds, its held-out results, its limits and how to reproduce it, with the size and SHA-256 of each file.
+- Every dataset has a data card: the Swiss Dwellings apartments and multi-storey homes, the Intel Research Lab log, and the generated FrontierBench buildings (the seed ranges of every test split).
+- The cards are written by `npm run docs` from `docs/cards/manifest.json` and the same results JSON the README and the study pages use, so `docs:check` fails in CI when a checkpoint, a study or a dataset changes and its card does not. The Hugging Face card for the policy is now built by the same code.
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every runtime npm package in `package-lock.json` with its licence text and any NOTICE file, and the data that needs attribution. `npm run notices` writes it and CI checks it. The site, the CLI, the Docker image and the Python wheel now each carry the same notices for exactly what they bundle.
+- No simulator, pilot or benchmark code changed; the scoreboard is unchanged.
+
 ### One-click releases (2026-12-10)
 
 - A `release-pr` workflow stages a release from one button: it bumps the version in every file that carries it, cuts the changelog's Unreleased section into a dated section, and opens a release pull request with the notes as they will appear. Merging it builds the tech report, the CLI tarball and the wheel and sdist with their bills of materials and a checksum list, signs them, and saves them with the notes as a draft release; publishing the draft is the only step left to a person ([docs/RELEASING.md](docs/RELEASING.md#cutting-a-release)).
