@@ -7,6 +7,7 @@ import type { OutdoorPhysics } from '../../world/outdoor/physics';
 import type { OutdoorWorld } from '../../world/outdoor/types';
 import type { BatteryModel, V3 } from './contracts';
 import { Vehicle, type ImuReading, type StepOptions, type VehicleCommand, type VehicleLimits, type VehicleStep } from './vehicle';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** Physics rate inside one mission tick, Hz (the coverage env's quad runs at the same rate). */
 const PHYSICS_HZ = 400;
@@ -104,8 +105,8 @@ export class QuadVehicle extends Vehicle {
     const prevVel: V3 = [s.vel[0], s.vel[1], s.vel[2]];
     for (let i = 0; i < n; i++) {
       // The controller works in the body frame; re-express the world command as the airframe turns.
-      const c = Math.cos(s.yaw);
-      const sn = Math.sin(s.yaw);
+      const c = fdlibm.cos(s.yaw);
+      const sn = fdlibm.sin(s.yaw);
       this.cmd[0] = c * cmd.vel[0] + sn * cmd.vel[1];
       this.cmd[1] = -sn * cmd.vel[0] + c * cmd.vel[1];
       this.cmd[2] = cmd.vel[2];

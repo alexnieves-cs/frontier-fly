@@ -28,6 +28,7 @@ import {
 import { RNG } from '../shared/rng';
 import type { PpoBatch } from './buffer';
 import { WEIGHT_NAMES, weightShapes, type InferPolicy } from './infer';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface TrainOpts {
   epochs?: number;
@@ -79,8 +80,8 @@ export interface PpoMetrics {
   bcLoss?: number;
 }
 
-const LOG_2PI = Math.log(2 * Math.PI);
-const LOG_2PIE = Math.log(2 * Math.PI * Math.E);
+const LOG_2PI = fdlibm.log(2 * Math.PI);
+const LOG_2PIE = fdlibm.log(2 * Math.PI * Math.E);
 const SQUASH_EPS = 1e-6;
 
 let nextTrainerId = 0;
@@ -127,7 +128,7 @@ export function atanhTargets(actions: Float32Array, count: number): Float32Array
   const out = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     const clipped = Math.min(0.999, Math.max(-0.999, actions[i] ?? 0));
-    out[i] = Math.atanh(clipped);
+    out[i] = fdlibm.atanh(clipped);
   }
   return out;
 }

@@ -3,6 +3,7 @@ import { containsPoint } from '../../../world/outdoor/geofence';
 import { sampleHeight } from '../../../world/outdoor/terrain';
 import type { MissionWorld } from '../contracts';
 import { CANOPY_CORE, plantingObstacles, type GroundBox } from '../world';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * The search area as a grid of ground cells, with the map layers a search
@@ -202,8 +203,8 @@ export function buildSearchGrid(world: MissionWorld, cell = SAR_CELL_M): SearchG
         skyStart[k * SKY_SECTORS + s] = lo.length;
         if (!near.length) continue;
         const a = (s / SKY_SECTORS) * Math.PI * 2;
-        const dx = Math.cos(a);
-        const dy = Math.sin(a);
+        const dx = fdlibm.cos(a);
+        const dy = fdlibm.sin(a);
         for (const b of near) {
           const hit = rayBox2d(cx, cy, dx, dy, b);
           if (!hit) continue;

@@ -1,6 +1,7 @@
 import { RNG } from '../../shared/rng';
 import { distToSegment, pointInPolygon } from './math';
 import type { Corridor, Geofence, NoFlyZone } from './types';
+import * as fdlibm from '../../shared/fdlibm';
 
 export function makeGeofence(cx: number, cy: number, radius: number, rng: RNG): Geofence {
   const count = 14;
@@ -8,7 +9,7 @@ export function makeGeofence(cx: number, cy: number, radius: number, rng: RNG): 
   for (let i = 0; i < count; i++) {
     const angle = (i / count) * Math.PI * 2;
     const wobble = 1 + rng.next() * 0.07;
-    polygon.push([cx + Math.cos(angle) * radius * wobble, cy + Math.sin(angle) * radius * wobble]);
+    polygon.push([cx + fdlibm.cos(angle) * radius * wobble, cy + fdlibm.sin(angle) * radius * wobble]);
   }
   return { polygon };
 }
@@ -62,8 +63,8 @@ export function makeNoFlyZones(
   for (const angle of angles) {
     if (zones.length >= 1) break;
     const dist = 30 + rng.range(0, 2);
-    const qx = cx + Math.cos(angle) * dist;
-    const qy = cy + Math.sin(angle) * dist;
+    const qx = cx + fdlibm.cos(angle) * dist;
+    const qy = cy + fdlibm.sin(angle) * dist;
     const polygon = axisQuad(qx, qy, 5.5, 4.5);
     if (zoneHitsWork(polygon, blocks, corridors)) continue;
     zones.push({

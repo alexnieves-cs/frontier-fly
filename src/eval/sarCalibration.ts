@@ -8,6 +8,7 @@ import { framePod, PERSON_CENTER_M } from '../mission/autonomy/sar/pod';
 import { buildMissionWorld } from '../mission/autonomy/world';
 import { RNG } from '../shared/rng';
 import { sampleHeight } from '../world/outdoor/terrain';
+import * as fdlibm from '../shared/fdlibm';
 
 export interface PodCalibration {
   frames: number;
@@ -44,15 +45,15 @@ export function calibratePod(seedBase: number, worlds: number, peoplePerWorld = 
         const yaw = rng.range(-Math.PI, Math.PI);
         const along = rng.range(-12, 12);
         const across = rng.range(-16, 16);
-        const x = person.feet[0] - (Math.cos(yaw) * along - Math.sin(yaw) * across);
-        const y = person.feet[1] - (Math.sin(yaw) * along + Math.cos(yaw) * across);
+        const x = person.feet[0] - (fdlibm.cos(yaw) * along - fdlibm.sin(yaw) * across);
+        const y = person.feet[1] - (fdlibm.sin(yaw) * along + fdlibm.cos(yaw) * across);
         const z = sampleHeight(base.outdoor.terrain, x, y) + agl;
         const speed = rng.range(0, 5.5);
         const obs = source.observe({ pos: [x, y, z], yaw, vel: [speed, 0, 0] }, f * 0.2);
         const hit = obs.contacts.some((c) => c.classId === 'person') ? 1 : 0;
         const h = z - 0.08 - (person.feet[2] + PERSON_CENTER_M);
         const flat = Math.hypot(along, across);
-        const seen = k < 0 || skyVisible(grid, k, sectorOf(Math.atan2(y - person.feet[1], x - person.feet[0])), h / Math.max(flat, 0.01));
+        const seen = k < 0 || skyVisible(grid, k, sectorOf(fdlibm.atan2(y - person.feet[1], x - person.feet[0])), h / Math.max(flat, 0.01));
         const p = framePod(h, along, across, speed, seen ? 0 : 1, sensor);
         const bin = bins.find((b) => p >= b.lo && p < b.hi) ?? bins[bins.length - 1]!;
         bin.n += 1;

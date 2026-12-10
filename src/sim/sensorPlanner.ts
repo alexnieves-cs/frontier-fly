@@ -7,6 +7,7 @@ import { BRAKING_MARGIN, brakingFilter, descentClear, filterVelocity, SAFETY_HOR
 import { voxelLayout } from '../shared/voxels';
 import type { PersonSighting } from '../bench/overwatch';
 import type { PoseHealth } from '../loc/types';
+import * as fdlibm from '../shared/fdlibm';
 
 // Module-local copies (imported bindings are getter calls under vite-node).
 const LIDAR_H = C.LIDAR_H;
@@ -324,8 +325,8 @@ export class SensorPlanner {
       out[i] = r;
       if (r < LIDAR_MAX - 1e-3) continue;
       const a = f.yaw + (i / LIDAR_H) * Math.PI * 2;
-      const dx = Math.cos(a);
-      const dy = Math.sin(a);
+      const dx = fdlibm.cos(a);
+      const dy = fdlibm.sin(a);
       // Start past the drone's own voxel: a drifted map can put a wall voxel under it.
       for (let t = 0.3; t < LIDAR_MAX; t += 0.1) {
         const vx = Math.floor((f.pos[0] + dx * t) / VOXEL);
@@ -386,8 +387,8 @@ export class SensorPlanner {
     for (let i = 0; i < v.rays; i++) {
       const a = (i / v.rays) * Math.PI * 2;
       const inCam = look && Math.abs(wrap(a - f.yaw)) <= v.look / 2;
-      const ux = Math.cos(a);
-      const uy = Math.sin(a);
+      const ux = fdlibm.cos(a);
+      const uy = fdlibm.sin(a);
       let left = 0;
       for (let s = 1; s <= n; s++) {
         const x = Math.floor((f.pos[0] + ux * s * step) / VOXEL);
@@ -768,7 +769,7 @@ export class SensorPlanner {
       meters += l;
       time += l / this.speed;
       if (j > 0 && l > 1e-6 && Math.hypot(lx, ly) > 1e-6) {
-        const th = Math.acos(clamp((ax * lx + ay * ly) / (l * Math.hypot(lx, ly)), -1, 1));
+        const th = fdlibm.acos(clamp((ax * lx + ay * ly) / (l * Math.hypot(lx, ly)), -1, 1));
         turns += th;
         const vc = cornerSpeed(th, tr, this.speed);
         time += ((this.speed - vc) * (this.speed - vc)) / (tr.accel * this.speed);
@@ -821,7 +822,7 @@ export class SensorPlanner {
     out[o + 1] = Math.hypot(gx - f.pos[0], gy - f.pos[1]) / 10;
     out[o + 2] = c.ruleScore[i]! / 40;
     out[o + 3] = this.edgeCount(f, base, k) / 8;
-    out[o + 4] = Math.log1p(this.candSize[i]!) / 5;
+    out[o + 4] = fdlibm.log1p(this.candSize[i]!) / 5;
     out[o + 5] = tot ? unk / tot : 0;
     out[o + 6] = (cosH * vmag) / 2;
     out[o + 7] = ((1 - cosH) * vmag) / 2;
@@ -1107,7 +1108,7 @@ export class SensorPlanner {
       yawRate = clamp(wrap(aim - f.yaw) * 2, -cap, cap);
     } else if (this.faceTravel && el > 0.2) {
       const cap = tr ? Math.min(tr.yawRate, MAX_YAW_RATE) : MAX_YAW_RATE;
-      yawRate = clamp(wrap(Math.atan2(ey, ex) - f.yaw) * 2, -cap, cap);
+      yawRate = clamp(wrap(fdlibm.atan2(ey, ex) - f.yaw) * 2, -cap, cap);
     }
     return { vx, vy, vz, yawRate, exploring: true };
   }
@@ -1211,8 +1212,8 @@ const lidarScratch = new Float64Array(LIDAR_H);
 export function measuredVelocity(obs: Float32Array, yaw: number): [number, number] {
   const f = obs[C.OBS.vel]! * C.MAX_SPEED_H;
   const l = obs[C.OBS.vel + 1]! * C.MAX_SPEED_H;
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
+  const cy = fdlibm.cos(yaw);
+  const sy = fdlibm.sin(yaw);
   return [cy * f - sy * l, sy * f + cy * l];
 }
 
@@ -1242,8 +1243,8 @@ export function commandToAction(
   out = new Float32Array(4),
   speedH = MAX_SPEED_H,
 ): Float32Array {
-  const cy = Math.cos(yaw);
-  const sy = Math.sin(yaw);
+  const cy = fdlibm.cos(yaw);
+  const sy = fdlibm.sin(yaw);
   const fwd = cy * cmd.vx + sy * cmd.vy;
   const left = -sy * cmd.vx + cy * cmd.vy;
   out[0] = clamp(fwd / speedH, -1, 1);

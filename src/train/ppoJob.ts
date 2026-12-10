@@ -27,6 +27,7 @@ import { lightingPreset } from '../sim/lighting';
 import type { PooledWorld } from '../sim/worldPool';
 import { makeConfig } from '../workers/rollout';
 import type { EvalJob, JobContext, JobFn } from './rolloutCore';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Size of the critic-only privileged vector (see privileged()). */
 export const PRIV_DIM = 12;
@@ -323,7 +324,7 @@ const seqRollout: JobFn = (ctx, raw) => {
         const yaw = env.snapshot().yaw;
         const f = clamp1(exec[0]!) * MAX_SPEED_H;
         const l = clamp1(exec[1]!) * MAX_SPEED_H;
-        slot.cmd = [Math.cos(yaw) * f - Math.sin(yaw) * l, Math.sin(yaw) * f + Math.cos(yaw) * l];
+        slot.cmd = [fdlibm.cos(yaw) * f - fdlibm.sin(yaw) * l, fdlibm.sin(yaw) * f + fdlibm.cos(yaw) * l];
       }
       const step = env.step(exec);
       let reward = step.reward;

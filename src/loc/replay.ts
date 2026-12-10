@@ -3,6 +3,7 @@ import { LocScorer, type LocMetrics } from './metrics';
 import { LocSensors, locNoise, type Caster, type LocNoise, type TruthSample } from './sensors';
 import type { LocFrame, V3 } from './types';
 import { RNG } from '../shared/rng';
+import * as fdlibm from '../shared/fdlibm';
 
 /** A flown trajectory: truth pose and world velocity every tick. */
 export interface TrajectoryLog {
@@ -24,7 +25,7 @@ export function truthAt(log: TrajectoryLog, i: number): TruthSample {
   const q = Math.max(0, i - 1) * LOG_STRIDE;
   const dt = log.dt;
   let dyaw = p[o + 3]! - p[q + 3]!;
-  dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
+  dyaw = fdlibm.atan2(fdlibm.sin(dyaw), fdlibm.cos(dyaw));
   return {
     pos: [p[o]!, p[o + 1]!, p[o + 2]!],
     yaw: p[o + 3]!,

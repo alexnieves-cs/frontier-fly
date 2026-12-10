@@ -14,6 +14,7 @@ import type { Mission } from '../mission/types';
 import { RNG } from '../shared/rng';
 import { containsPoint } from '../world/outdoor/geofence';
 import { wilson } from './missions';
+import * as fdlibm from '../shared/fdlibm';
 
 /**
  * Seeds. 7100-7139 are development seeds: the planner, prior and POD model were tuned on them and on
@@ -91,7 +92,7 @@ export function sarScene(seed: number, condition: SarCondition): SarScene {
   const ipp = freeSpot(base, rng, () => {
     const a = rng.range(0, Math.PI * 2);
     const r = rng.range(8, 20);
-    return [home[0] + Math.cos(a) * r, home[1] + Math.sin(a) * r];
+    return [home[0] + fdlibm.cos(a) * r, home[1] + fdlibm.sin(a) * r];
   });
   let strategy: Strategy | 'uniform';
   let xy: [number, number];

@@ -12,6 +12,7 @@
 import { wilson } from '../missions';
 import type { AtlasEvent, AtlasFlight } from './flight';
 import { DIMS, mixtureWeight, nominalProposal, weight, type Proposal } from './space';
+import * as fdlibm from '../../shared/fdlibm';
 
 /** Share of a batch kept as the elite. */
 export const RHO = 0.1;
@@ -27,7 +28,7 @@ export const SCREEN_Z = 3.09;
 /** Wilson-Hilferty approximation of the chi-square quantile with `df` degrees of freedom at normal quantile z. */
 export function chiSquareQuantile(df: number, z: number): number {
   const a = 2 / (9 * df);
-  return df * (1 - a + z * Math.sqrt(a)) ** 3;
+  return df * fdlibm.pow(1 - a + z * Math.sqrt(a), 3);
 }
 
 /** Pearson chi-square of observed category counts against expected shares. */

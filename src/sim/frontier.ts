@@ -3,6 +3,7 @@ import type { BuildingSpec } from '../shared/types';
 import { furnitureIndex, type FurnitureIndex } from '../gen/furniture';
 import { FLIGHT_ALTITUDE, flightMap, isWalkable, wallHits, type FlightMap } from '../gen/validate';
 import { VOXELS_PER_CELL } from '../shared/voxels';
+import * as fdlibm from '../shared/fdlibm';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -509,16 +510,16 @@ export function frontierAction(
 
   const dx = goalX - pos[0];
   const dy = goalY - pos[1];
-  const bx = Math.cos(yaw) * dx + Math.sin(yaw) * dy;
-  const by = -Math.sin(yaw) * dx + Math.cos(yaw) * dy;
-  let err = Math.atan2(dy, dx) - yaw;
+  const bx = fdlibm.cos(yaw) * dx + fdlibm.sin(yaw) * dy;
+  const by = -fdlibm.sin(yaw) * dx + fdlibm.cos(yaw) * dy;
+  let err = fdlibm.atan2(dy, dx) - yaw;
   const tau = Math.PI * 2;
   err = ((err + Math.PI) % tau + tau) % tau - Math.PI;
   let forward = clamp(bx * 2.2, -0.35, 0.9);
   let strafe = clamp(by * 2.2, -0.75, 0.75);
   const yawCmd = clamp(err / (Math.PI / 3), -0.8, 0.8);
-  const wx = Math.cos(yaw) * forward - Math.sin(yaw) * strafe;
-  const wy = Math.sin(yaw) * forward + Math.cos(yaw) * strafe;
+  const wx = fdlibm.cos(yaw) * forward - fdlibm.sin(yaw) * strafe;
+  const wy = fdlibm.sin(yaw) * forward + fdlibm.cos(yaw) * strafe;
   const ahead = (ox: number, oy: number) => {
     const cx = Math.floor((pos[0] + ox) / cs);
     const cz = Math.floor((pos[1] + oy) / cs);

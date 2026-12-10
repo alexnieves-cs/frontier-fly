@@ -5,6 +5,7 @@ import { bodyAabb } from './motion';
 import { resolveTarget } from './motion';
 import { sweptPoses } from './placement';
 import type { Aabb, PlacedTarget, TargetScene, Vec3 } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 function cellsOf(spec: BuildingSpec, floor: number, box: Aabb): Array<{ ix: number; iy: number; cell: number; reachable: number }> {
   const grid = spec.floors[floor];
@@ -84,8 +85,8 @@ export function placementIssues(scene: TargetScene, spec?: BuildingSpec): string
     if (scene.space === 'indoor' && spec) {
       for (const part of spec.furniture?.boxes ?? []) {
         if (part.floor !== target.floor) continue;
-        const c = Math.abs(Math.cos(part.yaw));
-        const sn = Math.abs(Math.sin(part.yaw));
+        const c = Math.abs(fdlibm.cos(part.yaw));
+        const sn = Math.abs(fdlibm.sin(part.yaw));
         const ex = c * part.hx + sn * part.hy;
         const ey = sn * part.hx + c * part.hy;
         const solid: Aabb = { min: [part.cx - ex, part.cy - ey, part.cz - part.hz], max: [part.cx + ex, part.cy + ey, part.cz + part.hz] };

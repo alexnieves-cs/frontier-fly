@@ -21,6 +21,7 @@ import { ACT_DIM, LIDAR_H, LIDAR_MAX, OBS, OBS_DIM } from '../shared/constants';
 import { RNG } from '../shared/rng';
 import { InferPolicy } from './infer';
 import type { Checkpoint } from './checkpoint';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Body-frame sectors of the braking-clearance features. */
 export const SECTORS = 8;
@@ -45,7 +46,7 @@ export function clearanceFeatures(obs: Float32Array, out: Float32Array, at: numb
       r = Math.min(r, obs[OBS.lidar + j]! * LIDAR_MAX);
     }
     const th = (k * 2 * Math.PI) / SECTORS;
-    const v = Math.max(0, vf * Math.cos(th) + vl * Math.sin(th));
+    const v = Math.max(0, vf * fdlibm.cos(th) + vl * fdlibm.sin(th));
     const stop = v * CLEAR_REACTION + (v * v) / (2 * CLEAR_DECEL);
     out[at + k] = Math.max(-1, Math.min(1, (r - stop) / CLEAR_SCALE));
   }

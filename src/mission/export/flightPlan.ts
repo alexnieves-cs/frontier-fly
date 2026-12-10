@@ -2,6 +2,7 @@ import type { Mission, Point } from '../types';
 import { localFrame, type GeoPoint, type LocalFrame } from './geo';
 import { MAV_CMD, MAV_FRAME, NAV_COMMANDS, SPEED_TYPE_GROUND, type MavFrame } from './mavlink';
 import { routeLength, type LegKind, type MissionRoute, type RoutePoint } from './route';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * A mission as an autopilot sees it: geodetic mission items, fence polygons
@@ -83,7 +84,7 @@ export const ITEM_WARN_LIMIT = 500;
 const VERTICAL_SPEED_MPS = 1.5;
 
 function round(value: number, digits: number): number {
-  const k = 10 ** digits;
+  const k = fdlibm.pow(10, digits);
   const out = Math.round(value * k) / k;
   return Object.is(out, -0) ? 0 : out;
 }

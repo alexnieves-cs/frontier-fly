@@ -24,6 +24,7 @@
  */
 
 import { AIRFRAME } from '../../shared/airframe';
+import * as fdlibm from '../../shared/fdlibm';
 
 export interface PackConfig {
   cells: number;
@@ -38,7 +39,7 @@ export const MISSION_PACK: PackConfig = { cells: AIRFRAME.pack.cells, capacityAh
 /** Open-circuit cell voltage at state of charge s (0..1). */
 export function cellOcv(s: number): number {
   const x = Math.max(0, Math.min(1, s));
-  return -1.031 * Math.exp(-35 * x) + 3.685 + 0.2156 * x - 0.1178 * x * x + 0.3201 * x * x * x;
+  return -1.031 * fdlibm.exp(-35 * x) + 3.685 + 0.2156 * x - 0.1178 * x * x + 0.3201 * x * x * x;
 }
 
 /** Cell voltage under a pack current, V. */

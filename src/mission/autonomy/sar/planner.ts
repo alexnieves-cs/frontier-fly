@@ -2,6 +2,7 @@ import { operable, type Airspace } from '../planner/geometry';
 import type { SearchBelief } from './belief';
 import { cellCenter, sectorOf, skyVisible } from './grid';
 import { framePod, PERSON_CENTER_M, type SensorConditions } from './pod';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /*
  * Receding-horizon search planner on the belief.
@@ -122,15 +123,15 @@ export class ProbabilityPlanner {
     this.kernels = [];
     for (let k = 0; k < this.cfg.headings; k++) {
       const yaw = (k / this.cfg.headings) * Math.PI * 2;
-      const c = Math.cos(yaw);
-      const s = Math.sin(yaw);
+      const c = fdlibm.cos(yaw);
+      const s = fdlibm.sin(yaw);
       const out: KernelCell[] = [];
       for (let dj = -reach; dj <= reach; dj++) {
         for (let di = -reach; di <= reach; di++) {
           const dx = di * g.cell;
           const dy = dj * g.cell;
           const p = framePod(h, dx * c + dy * s, -dx * s + dy * c, this.cfg.speed, 0, sensor);
-          if (p > 1e-4) out.push({ di, dj, p, sector: sectorOf(Math.atan2(-dy, -dx)), tanE: h / Math.max(Math.hypot(dx, dy), 0.01) });
+          if (p > 1e-4) out.push({ di, dj, p, sector: sectorOf(fdlibm.atan2(-dy, -dx)), tanE: h / Math.max(Math.hypot(dx, dy), 0.01) });
         }
       }
       this.kernels.push(out);
@@ -150,12 +151,12 @@ export class ProbabilityPlanner {
     const cfg = this.cfg;
     const g = this.belief.grid;
     const yaw = (hi / cfg.headings) * Math.PI * 2;
-    const x1 = parent.x + Math.cos(yaw) * cfg.legM;
-    const y1 = parent.y + Math.sin(yaw) * cfg.legM;
+    const x1 = parent.x + fdlibm.cos(yaw) * cfg.legM;
+    const y1 = parent.y + fdlibm.sin(yaw) * cfg.legM;
     const xm = (parent.x + x1) / 2;
     const ym = (parent.y + y1) / 2;
     if (!operable(this.air, x1, y1) || !operable(this.air, xm, ym)) return null;
-    const turn = Math.abs(Math.atan2(Math.sin(yaw - parent.heading), Math.cos(yaw - parent.heading)));
+    const turn = Math.abs(fdlibm.atan2(fdlibm.sin(yaw - parent.heading), fdlibm.cos(yaw - parent.heading)));
     const dt = cfg.legM / cfg.speed + (turn / cfg.yawRate) * 0.6;
     const frames = Math.max(1, Math.round(cfg.legM / (cfg.speed * cfg.framePeriod)));
     const kernel = this.kernels[hi]!;
@@ -182,7 +183,7 @@ export class ProbabilityPlanner {
       }
     }
     const t = parent.t + dt;
-    const score = parent.score + gain * Math.exp(-t / cfg.discountSec);
+    const score = parent.score + gain * fdlibm.exp(-t / cfg.discountSec);
     return { x: x1, y: y1, heading: yaw, t, score, gain: parent.gain + gain, local, parent, value: score };
   }
 
@@ -222,7 +223,7 @@ export class ProbabilityPlanner {
     let best = 0;
     for (const b of blocks) {
       const d = Math.hypot(b.x - node.x, b.y - node.y);
-      const v = b.m * 0.7 * Math.exp(-(node.t + d / cfg.speed) / cfg.discountSec);
+      const v = b.m * 0.7 * fdlibm.exp(-(node.t + d / cfg.speed) / cfg.discountSec);
       if (v > best) best = v;
     }
     return best;

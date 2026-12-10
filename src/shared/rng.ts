@@ -1,4 +1,5 @@
 /** sfc32 seeded PRNG. `fork(label)` is deterministic and does not consume the parent stream. */
+import * as fdlibm from './fdlibm';
 
 function xmur3(str: string): () => number {
   let h = 1779033703 ^ str.length;
@@ -73,7 +74,7 @@ export class RNG {
   gaussian(): number {
     const u1 = Math.max(this.next(), 1e-12);
     const u2 = this.next();
-    return Math.sqrt(-2 * Math.log(u1)) * Math.cos(Math.PI * 2 * u2);
+    return Math.sqrt(-2 * fdlibm.log(u1)) * fdlibm.cos(Math.PI * 2 * u2);
   }
 
   pick<T>(items: readonly T[]): T {

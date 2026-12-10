@@ -1,5 +1,6 @@
 import { KINEMATIC_TAU, MAX_SPEED_H, MAX_SPEED_V, MAX_YAW_RATE } from '../../shared/constants';
 import type { DroneState, DynParams, Dynamics } from '../../shared/types';
+import * as fdlibm from '../../shared/fdlibm';
 
 function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
@@ -30,11 +31,11 @@ export class KinematicDynamics implements Dynamics {
     const vy = clamp(cmd[1] ?? 0, -this.speedH, this.speedH);
     const vz = clamp(cmd[2] ?? 0, -MAX_SPEED_V, MAX_SPEED_V);
     const yawRate = clamp(cmd[3] ?? 0, -MAX_YAW_RATE, MAX_YAW_RATE);
-    const cy = Math.cos(s.yaw);
-    const sy = Math.sin(s.yaw);
+    const cy = fdlibm.cos(s.yaw);
+    const sy = fdlibm.sin(s.yaw);
     const targetX = cy * vx - sy * vy;
     const targetY = sy * vx + cy * vy;
-    const lag = 1 - Math.exp(-dt / KINEMATIC_TAU);
+    const lag = 1 - fdlibm.exp(-dt / KINEMATIC_TAU);
     s.vel[0] += (targetX - s.vel[0]) * lag;
     s.vel[1] += (targetY - s.vel[1]) * lag;
     s.vel[2] += (vz - s.vel[2]) * lag;
@@ -50,8 +51,8 @@ export class KinematicDynamics implements Dynamics {
     const half = s.yaw * 0.5;
     s.quat[0] = 0;
     s.quat[1] = 0;
-    s.quat[2] = Math.sin(half);
-    s.quat[3] = Math.cos(half);
+    s.quat[2] = fdlibm.sin(half);
+    s.quat[3] = fdlibm.cos(half);
     const spin = 500 + Math.hypot(s.vel[0], s.vel[1], s.vel[2]) * 80;
     s.motors[0] = spin;
     s.motors[1] = spin;

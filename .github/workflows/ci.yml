@@ -80,6 +80,29 @@ jobs:
       - run: python -m frontierfly.doctor
         working-directory: ${{ runner.temp }}
 
+  # Same seed, same flight, everywhere: re-fly a sample of the committed scoreboard flights, a few whole missions
+  # and the env traces on Linux, macOS and Windows, x64 and ARM, Node 22 and 24, and require every one to match
+  # bench/results and tests/fixtures/platform-fingerprints.json bit for bit (scripts/determinism/check.ts,
+  # docs/DETERMINISM.md). The step summary says which flight moved, and which Math function differs, if any.
+  cross-platform:
+    name: same flight (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # x64: ubuntu-latest, macos-15-intel, windows-latest. ARM: ubuntu-24.04-arm, macos-latest, windows-11-arm.
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run determinism
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10

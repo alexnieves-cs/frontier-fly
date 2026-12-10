@@ -1,9 +1,10 @@
 import type { Point } from './types';
+import * as fdlibm from '../shared/fdlibm';
 
 const EPS = 1e-8;
 
 export function roundTo(n: number, digits: number): number {
-  const p = 10 ** digits;
+  const p = fdlibm.pow(10, digits);
   const v = Math.round(n * p) / p;
   return Object.is(v, -0) ? 0 : v;
 }

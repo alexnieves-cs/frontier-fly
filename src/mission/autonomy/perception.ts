@@ -22,6 +22,7 @@ import type {
   V3,
 } from './contracts';
 import { CANOPY_CORE, plantingObstacles, type GroundBox } from './world';
+import * as fdlibm from '../../shared/fdlibm';
 
 /*
  * Camera model.
@@ -46,7 +47,7 @@ export const GIMBAL_PITCH = Math.PI / 2;
 /** Below this height above ground, outdoors, the FPV camera is used. */
 export const GIMBAL_MIN_AGL_M = 4;
 /** Pixel-density gain of the gimbal lens over the FPV lens. */
-export const GIMBAL_RANGE_SCALE = Math.tan(FPV_FOV_Y / 2) / Math.tan(GIMBAL_FOV_Y / 2);
+export const GIMBAL_RANGE_SCALE = fdlibm.tan(FPV_FOV_Y / 2) / fdlibm.tan(GIMBAL_FOV_Y / 2);
 /** Seen-empty cells are sampled at chest height. */
 export const CELL_SAMPLE_HEIGHT_M = 1.15;
 /** Outdoor seen-empty cell edge. */
@@ -71,7 +72,7 @@ interface Gate {
 function passGate(gate: Gate, pos: V3, yaw: number, gimbal: boolean, meters: number): boolean {
   if (gate.pos) {
     const moved = Math.hypot(pos[0] - gate.pos[0], pos[1] - gate.pos[1], pos[2] - gate.pos[2]);
-    const turned = Math.abs(Math.atan2(Math.sin(yaw - gate.yaw), Math.cos(yaw - gate.yaw)));
+    const turned = Math.abs(fdlibm.atan2(fdlibm.sin(yaw - gate.yaw), fdlibm.cos(yaw - gate.yaw)));
     if (moved < meters && turned < SEEN_REFRESH.turnRad && gimbal === gate.gimbal) return false;
   }
   gate.pos = [pos[0], pos[1], pos[2]];
@@ -89,7 +90,7 @@ export function gimbalFootprint(aglM: number, category: 'person' | 'object' = 'p
   const h = aglM - CELL_SAMPLE_HEIGHT_M;
   const reach = RESOLVE_DISTANCE[category] * GIMBAL_RANGE_SCALE;
   if (h <= 0 || h >= reach) return { halfAlongM: 0, halfAcrossM: 0 };
-  let along = h * Math.tan(GIMBAL_FOV_Y / 2);
+  let along = h * fdlibm.tan(GIMBAL_FOV_Y / 2);
   let across = along * GIMBAL_ASPECT;
   const ground = Math.sqrt(reach * reach - h * h);
   const corner = Math.hypot(along, across);
@@ -109,8 +110,8 @@ export type RawContact = Omit<Contact, 'sensor'>;
  * renders there; this is the step that turns their output into what the drone's camera reports.
  */
 export function withSensorFrame(c: RawContact, pose: DronePose): Contact {
-  const cy = Math.cos(pose.yaw);
-  const sy = Math.sin(pose.yaw);
+  const cy = fdlibm.cos(pose.yaw);
+  const sy = fdlibm.sin(pose.yaw);
   const toBody = (v: V3): V3 => [cy * v[0] + sy * v[1], -sy * v[0] + cy * v[1], v[2]];
   const eye: V3 = [
     c.estimate[0] - c.bearing[0] * c.range - pose.pos[0],
@@ -126,8 +127,8 @@ export function withSensorFrame(c: RawContact, pose: DronePose): Contact {
  * mission turns a detection into a position.
  */
 export function placeContact(c: Contact, pose: { pos: V3; yaw: number }): Contact {
-  const cy = Math.cos(pose.yaw);
-  const sy = Math.sin(pose.yaw);
+  const cy = fdlibm.cos(pose.yaw);
+  const sy = fdlibm.sin(pose.yaw);
   const toWorld = (v: V3): V3 => [cy * v[0] - sy * v[1], sy * v[0] + cy * v[1], v[2]];
   const eye = toWorld(c.sensor.eye);
   const ray = toWorld(c.sensor.ray);
@@ -446,7 +447,7 @@ function add3(a: V3, b: V3): V3 {
 }
 
 export function bboxRay(view: CameraView, bbox: Detection['bbox']): V3 {
-  const tanY = Math.tan(view.fovY / 2);
+  const tanY = fdlibm.tan(view.fovY / 2);
   const tanX = tanY * Math.max(0.05, view.aspect);
   const ndcX = (bbox.x + bbox.w / 2 - 0.5) * 2;
   const ndcY = (0.5 - (bbox.y + bbox.h / 2)) * 2;
@@ -510,7 +511,7 @@ function siteGeometry(world: MissionWorld, useGimbal: boolean) {
     if (useGimbal && agl >= GIMBAL_MIN_AGL_M && !insideOf(pos)) {
       const eye: V3 = [pos[0], pos[1], pos[2] - 0.08];
       const look: V3 = [eye[0], eye[1], eye[2] - 1];
-      const nose: V3 = [Math.cos(pose.yaw), Math.sin(pose.yaw), 0];
+      const nose: V3 = [fdlibm.cos(pose.yaw), fdlibm.sin(pose.yaw), 0];
       return { view: cameraLookingAt(eye, look, nose, GIMBAL_FOV_Y, GIMBAL_ASPECT, 0.05, 120), gimbal: true, agl };
     }
     return { view: fpvCameraFromDrone([pos[0], pos[1], pos[2]], pose.yaw, FPV_ASPECT), gimbal: false, agl };
@@ -521,8 +522,8 @@ function siteGeometry(world: MissionWorld, useGimbal: boolean) {
     const [px, py] = view.position;
     if (gimbal) {
       const fp = gimbalFootprint(agl, 'person');
-      const c = Math.abs(Math.cos(yaw));
-      const s = Math.abs(Math.sin(yaw));
+      const c = Math.abs(fdlibm.cos(yaw));
+      const s = Math.abs(fdlibm.sin(yaw));
       const hx = fp.halfAlongM * c + fp.halfAcrossM * s + 1;
       const hy = fp.halfAlongM * s + fp.halfAcrossM * c + 1;
       return { minX: px - hx, minY: py - hy, maxX: px + hx, maxY: py + hy };

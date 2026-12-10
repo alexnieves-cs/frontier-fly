@@ -25,6 +25,7 @@ import { RNG } from '../shared/rng';
 import type { BuildingSpec, ClosedDoor, FloorGrid, FurnitureBox, HazardLayout, HazardParams, PropPlacement } from '../shared/types';
 import { propBoxes } from './furniture';
 import { computeFlightMap, isWalkable, reachableMasks } from './validate';
+import * as fdlibm from '../shared/fdlibm';
 
 /** Shut doors never cut the building below this share of its reachable cells. */
 export const HAZARD_MIN_REACHABLE = 0.5;
@@ -152,12 +153,12 @@ function ajarLeaves(spec: BuildingSpec, door: Doorway, rng: RNG): PropPlacement[
       : [rng.bool(0.5) ? { across: door.from * cs, dir: 1 } : { across: (door.to + 1) * cs, dir: -1 }];
   return hinges.map((h) => {
     // Leaf direction: shut lies along the doorway (dir), opening swings toward the side s.
-    const da = s * Math.sin(theta);
-    const dp = h.dir * Math.cos(theta);
+    const da = s * fdlibm.sin(theta);
+    const dp = h.dir * fdlibm.cos(theta);
     const [ux, uy] = door.axis === 'x' ? [da, dp] : [dp, da];
     const [hx, hy] = door.axis === 'x' ? [hingeAlong, h.across] : [h.across, hingeAlong];
     // propBoxes maps local +x to (cos(-rot), sin(-rot)).
-    return { kind: 'door', x: hx, y: door.floor * spec.floorHeight, z: hy, rot: -Math.atan2(uy, ux), floor: door.floor };
+    return { kind: 'door', x: hx, y: door.floor * spec.floorHeight, z: hy, rot: -fdlibm.atan2(uy, ux), floor: door.floor };
   });
 }
 
@@ -299,7 +300,7 @@ export function smokePath(spec: BuildingSpec, f: number, x0: number, y0: number,
 
 /** Camera contrast left after `meters` of smoke at this visibility (Koschmieder: 2% at the visibility range). */
 export function smokeTransmittance(meters: number, visibility: number): number {
-  return meters <= 0 ? 1 : Math.exp((-3.912 * meters) / visibility);
+  return meters <= 0 ? 1 : fdlibm.exp((-3.912 * meters) / visibility);
 }
 
 /** True when the cell under (x, y) on floor f is in smoke. */

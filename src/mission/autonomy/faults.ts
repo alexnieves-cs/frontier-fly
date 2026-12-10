@@ -2,6 +2,7 @@ import { LIDAR_MAX } from '../../shared/constants';
 import { RNG } from '../../shared/rng';
 import { GRAVITY } from './battery';
 import type { BatteryModel, Phase, V3 } from './contracts';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * Seeded fault injection for autonomous missions.
@@ -328,8 +329,8 @@ export class FaultInjector {
     for (const f of this.active('wind')) {
       const a = (f.dirDeg * Math.PI) / 180;
       const g = this.gust.get(f.id) ?? [0, 0];
-      x += f.meanMps * Math.cos(a) + g[0];
-      y += f.meanMps * Math.sin(a) + g[1];
+      x += f.meanMps * fdlibm.cos(a) + g[0];
+      y += f.meanMps * fdlibm.sin(a) + g[1];
     }
     return [x, y, 0];
   }
@@ -454,7 +455,7 @@ export class FaultInjector {
     for (const f of this.active('wind')) {
       const g = this.gust.get(f.id) ?? [0, 0];
       // Exact discretisation of dx = -x / tau dt + sigma sqrt(2 / tau) dW.
-      const a = Math.exp(-dt / Math.max(1e-3, f.gustTauSec));
+      const a = fdlibm.exp(-dt / Math.max(1e-3, f.gustTauSec));
       const s = f.gustMps * Math.sqrt(1 - a * a);
       this.gust.set(f.id, [g[0] * a + s * this.windRng.gaussian(), g[1] * a + s * this.windRng.gaussian()]);
     }
@@ -470,7 +471,7 @@ export class FaultInjector {
     if (!this.gnssWasLost) {
       this.gnssWasLost = true;
       const a = this.gnssRng.next() * Math.PI * 2;
-      this.gnssDir = [Math.cos(a), Math.sin(a)];
+      this.gnssDir = [fdlibm.cos(a), fdlibm.sin(a)];
       this.gnssError = [0, 0, 0];
     }
     if (dt <= 0) return;

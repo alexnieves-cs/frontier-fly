@@ -5,6 +5,7 @@ import { SiteDressing } from '../../../viz/site/site';
 import { loadPbrSet } from '../../../viz/textures';
 import { sampleHeight } from '../terrain';
 import type { OutdoorWorld } from '../types';
+import * as fdlibm from '../../../shared/fdlibm';
 
 type PbrSet = Awaited<ReturnType<typeof loadPbrSet>>;
 
@@ -133,8 +134,8 @@ export class OutdoorView {
   }
 
   private placeFpv(pos: [number, number, number], yaw: number): void {
-    const nx = Math.cos(yaw);
-    const ny = Math.sin(yaw);
+    const nx = fdlibm.cos(yaw);
+    const ny = fdlibm.sin(yaw);
     this.camera.position.set(pos[0] + nx * 0.12, pos[2] + 0.04, pos[1] + ny * 0.12);
     this.camera.up.set(0, 1, 0);
     this.camera.lookAt(pos[0] + nx * 8, pos[2] - 0.85, pos[1] + ny * 8);
@@ -142,8 +143,8 @@ export class OutdoorView {
 
   /** Damped chase: trails a few metres behind and above, eases toward the heading. */
   private placeChase(world: OutdoorWorld, pos: [number, number, number], yaw: number): void {
-    const nx = Math.cos(yaw);
-    const ny = Math.sin(yaw);
+    const nx = fdlibm.cos(yaw);
+    const ny = fdlibm.sin(yaw);
     const x = pos[0] - nx * 5.2;
     const y = pos[1] - ny * 5.2;
     let z = pos[2] + 2.1;

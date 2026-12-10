@@ -1,4 +1,5 @@
 import { RNG } from '../../shared/rng';
+import * as fdlibm from '../../shared/fdlibm';
 
 /**
  * A recorded wind: the same steady mean plus Gauss-Markov gusts as the fault
@@ -31,13 +32,13 @@ export class GustTable {
     this.n = new Float64Array(count);
     const rng = new RNG(spec.seed, 'gust');
     const dt = 1 / GRID_HZ;
-    const a = Math.exp(-dt / Math.max(1e-3, spec.gustTauSec));
+    const a = fdlibm.exp(-dt / Math.max(1e-3, spec.gustTauSec));
     const s = spec.gustMps * Math.sqrt(1 - a * a);
     let ge = rng.gaussian() * spec.gustMps;
     let gn = rng.gaussian() * spec.gustMps;
     const dir = (spec.dirDeg * Math.PI) / 180;
-    const me = spec.meanMps * Math.cos(dir);
-    const mn = spec.meanMps * Math.sin(dir);
+    const me = spec.meanMps * fdlibm.cos(dir);
+    const mn = spec.meanMps * fdlibm.sin(dir);
     for (let i = 0; i < count; i++) {
       this.e[i] = me + ge;
       this.n[i] = mn + gn;

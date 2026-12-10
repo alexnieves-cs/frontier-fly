@@ -1,6 +1,7 @@
 import { cellIndex, sectorOf, skyVisible, type SearchGrid } from './grid';
 import type { LostPersonPrior } from './lostPerson';
 import { framePod, frameHalfExtents, PERSON_CENTER_M, type SensorConditions } from './pod';
+import * as fdlibm from '../../../shared/fdlibm';
 
 /**
  * Bayesian search belief. Holds, for every grid cell, building and the rest
@@ -64,8 +65,8 @@ export class SearchBelief {
     const g = this.grid;
     const { along: maxA, across: maxC } = frameHalfExtents(Math.max(0.5, z - minGround(g)));
     const reach = Math.hypot(maxA, maxC) + g.cell;
-    const c = Math.cos(yaw);
-    const s = Math.sin(yaw);
+    const c = fdlibm.cos(yaw);
+    const s = fdlibm.sin(yaw);
     const i0 = Math.max(0, Math.floor((x - reach - g.x0) / g.cell));
     const i1 = Math.min(g.nx - 1, Math.floor((x + reach - g.x0) / g.cell));
     const j0 = Math.max(0, Math.floor((y - reach - g.y0) / g.cell));
@@ -86,7 +87,7 @@ export class SearchBelief {
         const across = -dx * s + dy * c;
         const h = z - (g.ground[k]! + PERSON_CENTER_M);
         const flat = Math.hypot(dx, dy);
-        const seen = skyVisible(g, k, sectorOf(Math.atan2(-dy, -dx)), h / Math.max(flat, 0.01));
+        const seen = skyVisible(g, k, sectorOf(fdlibm.atan2(-dy, -dx)), h / Math.max(flat, 0.01));
         const p = framePod(h, along, across, speed, seen ? 0 : 1, this.sensor);
         if (p <= 0) continue;
         const d = m * p;
