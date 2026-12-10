@@ -146,6 +146,7 @@ npm run build      # typecheck and production bundle in dist/
 | Script | What it does |
 | --- | --- |
 | `npm run test:e2e` | Headless Chrome checks and screenshots |
+| `npm run test:browsers` | Every page in Firefox, WebKit (Safari), an Android phone, an iPhone and an iPad |
 | `npm run bench` | Coverage and throughput, written to `docs/benchmarks.json` |
 | `npm run media` | Record the demo clips into `docs/media/` (needs ffmpeg) |
 | `npm run study:coverage` / `npm run study:missions` | Every pilot on fresh buildings, and the indoor explorers on fresh mission worlds, with 95% intervals |
