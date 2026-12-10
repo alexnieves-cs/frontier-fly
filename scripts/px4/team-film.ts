@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { TEAM_CONDITIONS, teamEpisodeSetup } from '../../src/team/conditions';
 import { basePosition } from '../../src/team/radio';
+import { packFrames } from '../../src/swarm/film';
 
 interface Episode {
   arm: string;
@@ -87,7 +88,7 @@ const study = ARMS.flatMap((arm) =>
 );
 
 const bundle = {
-  schema: 1,
+  schema: 2,
   id: `${condId}-${seed}-${n}`,
   cond: condId,
   condLabel: cond.label,
@@ -99,7 +100,8 @@ const bundle = {
   autopilot: film.autopilot,
   columns: film.columns,
   perDrone: film.perDrone,
-  frames: film.frames,
+  // Rows to columns of thousandth steps (src/swarm/film.ts packFrames): 45% smaller, and exact.
+  framesDelta: packFrames(film.frames),
   flown: film.flown,
   result: film.result,
   spec,

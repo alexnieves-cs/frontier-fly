@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { INTRO_S, OUTRO_S, SwarmDirector } from '../../src/swarm/director';
-import { Track, type SwarmBundle } from '../../src/swarm/film';
+import { Track, unpackSwarm, type SwarmBundle, type SwarmFile } from '../../src/swarm/film';
 import { CUT_H, toThree } from '../../src/swarm/scene';
 
 const PER = 18;
@@ -541,7 +541,7 @@ describe('swarm director motion', () => {
   });
 
   it('keeps both drones of the shipped close pass in view at true speed', () => {
-    const b = JSON.parse(readFileSync(join(__dirname, '../../public/swarm/hard-83102-4.json'), 'utf8')) as SwarmBundle;
+    const b = unpackSwarm(JSON.parse(readFileSync(join(__dirname, '../../public/swarm/hard-83102-4.json'), 'utf8')) as SwarmFile);
     const track = new Track(b);
     const pass = track.events.find((e) => e.warn && e.pair)!;
     const f0 = b.spec.floors[0]!;

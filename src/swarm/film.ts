@@ -27,9 +27,9 @@ export interface EpisodeResult {
   px4?: { ekfErrRmsM: number; ekfErrMaxM: number; offboardDrops: number; wallStops: number; lockstepTimeouts: number }[];
 }
 
-/** What scripts/px4/team-film.ts writes to public/swarm/<id>.json. */
+/** A film in memory: what fetchSwarm and unpackSwarm return (frames row by row, cells as typed arrays). */
 export interface SwarmBundle {
-  schema: 1;
+  schema: 1 | 2;
   id: string;
   cond: string;
   condLabel: string;
@@ -53,6 +53,69 @@ export interface SwarmBundle {
 }
 
 /**
+ * What scripts/px4/team-film.ts writes to public/swarm/<id>.json. Schema 2 stores the frames as
+ * `framesDelta` (see packFrames), about 45% smaller than schema 1's plain rows; schema 1 files still load.
+ */
+export type SwarmFile = (Omit<SwarmBundle, 'schema' | 'frames'> & { schema: 2; framesDelta: number[][] }) | (SwarmBundle & { schema: 1 });
+
+/** Frame values are stored to the millimetre (three decimals); packFrames stores them as whole thousandths. */
+const FRAME_SCALE = 1000;
+
+/**
+ * Packs frame rows for the file: one array per column, each value the change since the row before,
+ * in thousandths. Neighbouring frames differ little, so the numbers are short and gzip well.
+ * Every value must already be a whole number of thousandths (the film writer rounds them); then
+ * unpackFrames gives back exactly the same doubles.
+ */
+export function packFrames(frames: number[][]): number[][] {
+  const width = frames[0]?.length ?? 0;
+  const cols = Array.from({ length: width }, () => new Array<number>(frames.length));
+  const prev = new Array<number>(width).fill(0);
+  frames.forEach((row, i) => {
+    if (row.length !== width) throw new Error(`frame ${i} has ${row.length} values, frame 0 has ${width}`);
+    for (let c = 0; c < width; c++) {
+      const q = Math.round(row[c]! * FRAME_SCALE);
+      if (q / FRAME_SCALE !== row[c]) throw new Error(`frame ${i} column ${c}: ${row[c]} is not a whole number of thousandths`);
+      cols[c]![i] = q - prev[c]!;
+      prev[c] = q;
+    }
+  });
+  return cols;
+}
+
+/** The inverse of packFrames. */
+export function unpackFrames(cols: number[][]): number[][] {
+  const n = cols[0]?.length ?? 0;
+  const rows = Array.from({ length: n }, () => new Array<number>(cols.length));
+  cols.forEach((col, c) => {
+    if (col.length !== n) throw new Error(`column ${c} has ${col.length} frames, column 0 has ${n}`);
+    let q = 0;
+    for (let i = 0; i < n; i++) {
+      q += col[i]!;
+      rows[i]![c] = q / FRAME_SCALE;
+    }
+  });
+  return rows;
+}
+
+/** Turns a parsed film file into a film: unpacks the frames and turns the packed cell lists back into typed arrays. */
+export function unpackSwarm(file: SwarmFile): SwarmBundle {
+  let b: SwarmBundle;
+  if (file.schema === 2) {
+    const { framesDelta, ...rest } = file;
+    b = { ...rest, frames: unpackFrames(framesDelta) };
+  } else {
+    b = file;
+  }
+  // The packager writes typed arrays as plain arrays.
+  for (const f of b.spec.floors) {
+    f.cells = Uint8Array.from(f.cells as unknown as number[]);
+    if (f.surfaces) f.surfaces = Uint8Array.from(f.surfaces as unknown as number[]);
+  }
+  return b;
+}
+
+/**
  * Downloads a film bundle. `onProgress` hears the bytes read so far and the total when the server
  * sends one (a gzipped response reports its compressed length, so the share is approximate and is
  * clamped below 1 until the body ends).
@@ -60,13 +123,7 @@ export interface SwarmBundle {
 export async function fetchSwarm(url: string, onProgress?: (loaded: number, total: number | null) => void): Promise<SwarmBundle> {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  const b = (onProgress ? JSON.parse(await readBody(res, onProgress)) : await res.json()) as SwarmBundle;
-  // The packager writes typed arrays as plain arrays.
-  for (const f of b.spec.floors) {
-    f.cells = Uint8Array.from(f.cells as unknown as number[]);
-    if (f.surfaces) f.surfaces = Uint8Array.from(f.surfaces as unknown as number[]);
-  }
-  return b;
+  return unpackSwarm((onProgress ? JSON.parse(await readBody(res, onProgress)) : await res.json()) as SwarmFile);
 }
 
 /** Reads a response body as text, reporting progress per chunk when the body can be streamed. */
