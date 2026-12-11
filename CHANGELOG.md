@@ -5,6 +5,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Five task tutorials, tested in CI (2026-12-11)
+
+- New [docs/tutorials/](docs/tutorials/README.md): **Evaluate your planner in 10 minutes** (pip install, write a planner as a pilot, score it next to the view-first planner and compare flight by flight), **Train a policy** (numpy-only DAgger on the vector env, wrapped as a pilot and scored against random actions and its expert), **Import your building** (a hand-drawn GeoJSON flat, what a missing door does, three pilots through it, a robot's occupancy map, an env on it), **Gate your CI** (a planner repository whose gate passes a refactor and fails a slower cruise, then the workflow) and **Embed a mission** (a mission recorded as MCAP and a live flight on your own page). Linked from the README, the docs index and the docs site's sidebar.
+- `npm run tutorials` runs them as a reader would: each in a fresh folder, every shell block in page order in one shell, every `file=` block written where the page says, and each command's output checked against the output block under it (words must match; numbers may move). Pages that use the project site get it from the commit under test: a pip index of the wheel built from `python/`, the built site for `embed.js`, and `public/` for the sample buildings. `--site dist` serves the built site; `--list`, `--keep` and `--verbose` help write one. Runner: `scripts/tutorials/`.
+- CI job `tutorials` builds the site and runs all five on every pull request (about four minutes), so a tutorial that stops working fails the build.
+- The docs site shows a code block's language only and captions a `file=` block with its path.
+- [docs/BUILDINGS.md](docs/BUILDINGS.md) said a room with no way in is named in the check's problems; it is closed off and counted in `droppedRooms` instead, and the page now says so.
+
 ### Files saved by 1.x keep loading (2026-12-11)
 
 - Every file frontier-fly 1.4.0 saved loads in this release unchanged and means the same thing: mission files and share links, exported `.plan`, `.waypoints` and MAVLink files, result JSON from the CLI and the Python package, mission reports, schema 1 swarm replays and checkpoints in every form, plus the browser's saved drafts and checkpoints. No file needed a migration.

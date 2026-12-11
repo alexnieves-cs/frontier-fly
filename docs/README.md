@@ -25,6 +25,20 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [TEAM_BRIEF.md](TEAM_BRIEF.md) | One page to hand to a team: what it is, what it has shown, and a 30-minute evaluation |
 | [cards/](cards/README.md) | A model card for every shipped model and a data card for every dataset: what it is, how it was trained, its numbers and its limits. Third-party software is in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 
+## Tutorials
+
+One task each, from an empty folder to a result, with every command on the page. CI runs all five on every pull
+request, so they keep working ([tutorials/](tutorials/README.md)).
+
+| Tutorial | What you do |
+| --- | --- |
+| [Evaluate your planner in 10 minutes](tutorials/evaluate-your-planner.md) | pip install, write a planner as a pilot, score it next to the view-first planner, compare flight by flight |
+| [Train a policy](tutorials/train-a-policy.md) | Train a network by imitation with numpy alone, wrap it as a pilot, score it against controls |
+| [Import your building](tutorials/import-your-building.md) | Draw a flat in GeoJSON or bring a robot's map, check it, fly pilots through it, train on it |
+| [Gate your CI](tutorials/gate-your-ci.md) | Fail the pull requests that make your planner fly worse, locally and in GitHub Actions |
+| [Embed a mission](tutorials/embed-a-mission.md) | Put a recorded mission and a live flight on your own web page |
+| [All tutorials, and how they are tested](tutorials/README.md) | What each needs and how long it takes, and how CI runs every command on every page |
+
 ## Deep dives
 
 **How the pilots decide**
