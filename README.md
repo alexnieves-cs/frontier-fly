@@ -86,7 +86,7 @@ Everything runs in a browser tab, on desktop or phone. Pick the way that suits y
 | GitHub Actions | Your own planner flown on every pull request against itself at the base commit, failing the build when it flies worse: `uses: alexnieves-cs/frontier-fly@<tag>`, see [GATE.md](docs/GATE.md) | A GitHub repository |
 | Python | A Gymnasium env (`gym.make("FrontierFly-hard-v0")`) and the FrontierBench scorer, on the same simulator, install from a checkout (not on PyPI yet), see [python/](python/README.md#install) | Python 3.10+ and Node 22 |
 
-Also: [GitHub Codespaces](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1), the PX4 autopilot in the loop in simulation ([PX4.md](docs/PX4.md)), and a simulated Crazyflie model ([CRAZYFLIE.md](docs/CRAZYFLIE.md)).
+Also: [GitHub Codespaces](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1), the PX4 and ArduPilot autopilots in the loop in simulation ([AUTOPILOTS.md](docs/AUTOPILOTS.md)), and a simulated Crazyflie model ([CRAZYFLIE.md](docs/CRAZYFLIE.md)).
 
 ```bash
 npm ci && npm run dev   # Node 22, then open http://127.0.0.1:3000

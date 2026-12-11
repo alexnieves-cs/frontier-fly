@@ -7,6 +7,7 @@
 //   npm run cli -- bench --track hard --pilot planner-view --drone drones/micro-whoop.json
 //   npm run cli -- drone --check my-drone.json
 //   npm run cli -- plan --seed 4242 --out woods.plan
+//   npm run cli -- autopilot --firmware ardupilot --seed 4242
 //   docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission --scenario backpack-night
 //
 // `npm run build:cli` bundles this file and the two data files it reads into dist-cli/, which is
@@ -40,6 +41,8 @@ import { flightRecords, flightsToCsv, flightsToJsonl, type FlightRecord, type Fl
 import { recordBenchFlight, missionFlightLog } from '../../src/formats/flightLogs';
 import { flightFailures, flightsToJunit } from '../../src/formats/junit';
 import { writeFlightLog } from '../../src/formats/mcap';
+import { AUTOPILOTS, AUTOPILOT_PORTS, type Autopilot } from '../../src/autopilot';
+import { DEFAULT_HOME, resolveWorld, serveAutopilot } from '../autopilot/serve';
 import { summarize } from '../bench/lib';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
 import { doctorText, PLAN_SET_FILE, runDoctor } from './doctor';
@@ -91,6 +94,21 @@ Commands
             --firmware <id>   px4 or ardupilot (default: from --home)
             --finish <how>    rtl or land (default rtl)
             --out <file>      write the plan here (default: print it)
+  autopilot Be the simulator for a PX4 or ArduPilot autopilot running in software (SITL); guide docs/AUTOPILOTS.md.
+            The autopilot's own estimator and controllers fly frontier-fly's motor-level quadrotor. Simulation
+            only. Exits when the autopilot goes away (or after --duration), with a summary.
+            --firmware <id>   px4: PX4 SITL connects on TCP ${AUTOPILOT_PORTS.px4} (airframe 10016)
+                              ardupilot: ArduPilot SITL started with --model JSON sends to UDP ${AUTOPILOT_PORTS.ardupilot}
+                              (default px4)
+            --seed <n>        the woods under the route: terrain and trees from this seed (default 4242)
+            --home <id>       where the pad is: ${Object.keys(GEO_ORIGINS).join(', ')} (default: the firmware's SITL home)
+            --plan <file>     take the home, and the woods from <file>.meta.json if present, from a .plan
+            --port <n>        listen here instead
+            --speed <x>       PX4: times real time, 0 = as fast as PX4 answers (default 1). ArduPilot sets
+                              its own pace (its --speedup)
+            --duration <s>    stop after this many simulated seconds
+            --truth <file>    write the true track (1 Hz) and the closest approach to any tree as JSON
+            --json <file>     write the session summary as JSON
   list      Scenarios, mission pilots, bench pilots, tasks and built-in drones.
   doctor    Check this machine can run every command: Node, WebAssembly, data files, physics, and one
             published flight flown again and compared. Exits 3 if a check fails.
@@ -449,6 +467,58 @@ function plan(args: ParsedArgs): number {
   return 0;
 }
 
+async function autopilot(args: ParsedArgs): Promise<number> {
+  const firmware: Autopilot = oneOf(args.string('firmware') ?? 'px4', AUTOPILOTS, 'firmware');
+  const home = oneOf(args.string('home') ?? DEFAULT_HOME[firmware], Object.keys(GEO_ORIGINS) as GeoOriginId[], 'home');
+  const planPath = args.string('plan');
+  if (planPath && !existsSync(planPath)) throw new UsageError(`no plan at ${planPath}`);
+  if (planPath && (args.int('seed') !== undefined || args.string('home'))) throw new UsageError('--plan brings its own home and woods; leave out --seed and --home');
+  const port = args.int('port') ?? AUTOPILOT_PORTS[firmware];
+  if (port < 1 || port > 65535) throw new UsageError(`--port must be 1 to 65535, got ${port}`);
+  const number = (name: string): number | undefined => {
+    const v = args.string(name);
+    if (v === undefined) return undefined;
+    const x = Number(v);
+    if (!Number.isFinite(x) || x < 0) throw new UsageError(`--${name} must be a number of 0 or more, got "${v}"`);
+    return x;
+  };
+  const speed = number('speed');
+  if (speed !== undefined && firmware !== 'px4') progress('note: --speed only paces PX4; start ArduPilot with --speedup instead.');
+  const world = resolveWorld({ autopilot: firmware, plan: planPath, seed: args.int('seed'), home });
+  const handle = serveAutopilot({
+    autopilot: firmware,
+    world,
+    port,
+    speed,
+    durationSec: number('duration'),
+    truthPath: args.string('truth'),
+    log: progress,
+  });
+  const stop = () => handle.stop();
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
+  let summary;
+  try {
+    summary = await handle.done;
+  } catch (e) {
+    const err = e as NodeJS.ErrnoException;
+    if (err.code === 'EADDRINUSE') throw new CliError('environment', `port ${port} is already in use.`, 'Stop the other simulator (or the other frontier-fly autopilot), or pass --port.');
+    throw e;
+  } finally {
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
+  }
+  out(
+    `${firmware === 'px4' ? 'PX4' : 'ArduPilot'} session ended (${summary.ended}): ${summary.simTimeSec.toFixed(1)} s simulated, ${summary.steps} steps, ` +
+      `${summary.timeouts} lockstep timeouts, ${summary.everArmed ? 'armed and flew' : 'never armed'}` +
+      (summary.minTreeClearanceM !== null ? `, closest tree ${summary.minTreeClearanceM} m` : '') +
+      '.',
+  );
+  const json = args.string('json');
+  if (json) writeOutput(json, `${JSON.stringify({ frontierFly: VERSION, world: { label: world.label, seed: world.seed, home: world.home }, ...summary }, null, 2)}\n`);
+  return EXIT.ok;
+}
+
 function list(): number {
   out('Mission scenarios (frontier-fly mission --scenario <id>)');
   for (const s of BENCH_SCENARIOS) out(`  ${s.id.padEnd(18)} ${s.title}; expect ${s.expect.outcome}${s.world.seed !== undefined ? `; seed ${s.world.seed}` : ''}`);
@@ -484,6 +554,10 @@ const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args
   convert: { options: { in: 'value', csv: 'value', jsonl: 'value', junit: 'value', 'fail-below': 'value' }, run: convert },
   plan: { options: { seed: 'int', home: 'value', firmware: 'value', finish: 'value', out: 'value' }, run: plan },
   drone: { options: { check: 'value' }, run: drone },
+  autopilot: {
+    options: { firmware: 'value', seed: 'int', home: 'value', plan: 'value', port: 'int', speed: 'value', duration: 'value', truth: 'value', json: 'value' },
+    run: autopilot,
+  },
   list: { options: {}, run: list },
   doctor: { options: { json: 'flag' }, run: doctor },
 };
@@ -511,6 +585,7 @@ export function cliSurface(): {
       tasks: [...new Set([...HARD_TRACKS.flatMap((t) => trackTasks(t).map((x) => x.id)), ...BENCH_TASKS.map((t) => t.id)])],
     },
     plan: { home: Object.keys(GEO_ORIGINS), firmware: ['px4', 'ardupilot'], finish: ['rtl', 'land'] },
+    autopilot: { firmware: AUTOPILOTS, home: Object.keys(GEO_ORIGINS) },
   };
   const commands: ReturnType<typeof cliSurface>['commands'] = {};
   for (const [name, spec] of Object.entries(COMMANDS)) commands[name] = { options: spec.options, values: values[name] ?? {} };

@@ -1,14 +1,18 @@
 name: px4
 
-# PX4 software-in-the-loop flight check. Informational, like ci.yml: a failure
-# here does not gate merges or publish anything.
+# PX4 and ArduPilot software-in-the-loop flight checks (docs/AUTOPILOTS.md). Informational,
+# like ci.yml: a failure here does not gate merges or publish anything.
 #
-# 1. Build PX4 v1.15.4 SITL once (cached by version).
-# 2. Export the mission editor's .plan files and fly each one on a fresh PX4:
-#    - sih:     PX4's own built-in simulator flies the vehicle,
-#    - bridge:  frontier-fly's motor-level physics is PX4's simulator, headless,
-#    - browser: the px4.html page in Chromium is PX4's simulator, through
-#               the WebSocket bridge.
+# 1. Build PX4 v1.15.4 SITL and ArduCopter 4.5.7 SITL once each (cached by version).
+# 2. Export the mission editor's .plan files and fly each one on a fresh autopilot:
+#    - sih:              PX4's own built-in simulator flies the vehicle,
+#    - bridge:           frontier-fly's motor-level physics is PX4's simulator, headless
+#                        (`frontier-fly autopilot --firmware px4`),
+#    - browser:          the px4.html page in Chromium is PX4's simulator, through
+#                        the WebSocket bridge,
+#    - ardupilot:        ArduPilot's own built-in quad model flies the vehicle,
+#    - ardupilot-bridge: frontier-fly's physics is ArduPilot's simulator over its JSON
+#                        interface (`frontier-fly autopilot --firmware ardupilot`).
 # 3. Check each flight against its plan (scripts/px4/flight_check.py).
 on:
   # Pull requests only: see ci.yml for why there is no push trigger.
@@ -32,6 +36,8 @@ concurrency:
 env:
   PX4_VERSION: v1.15.4
   PX4_BUILD: ${{ github.workspace }}/px4-sitl
+  ARDUPILOT_VERSION: Copter-4.5.7
+  ARDUPILOT_BUILD: ${{ github.workspace }}/ardupilot-sitl
 
 jobs:
   build-px4:
@@ -113,6 +119,80 @@ jobs:
         with:
           name: px4-${{ matrix.sim }}
           path: test-results/px4
+          retention-days: 14
+
+  build-ardupilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ardupilot
+        with:
+          path: ardupilot-sitl.tar.gz
+          key: ardupilot-sitl-${{ env.ARDUPILOT_VERSION }}-ubuntu-24.04-v1
+      - if: steps.ardupilot.outputs.cache-hit != 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build ArduCopter SITL
+        if: steps.ardupilot.outputs.cache-hit != 'true'
+        run: |
+          # ArduPilot's code generators need empy 3 and pkg_resources (setuptools before 70).
+          pip install -q empy==3.3.4 pexpect future 'setuptools<70'
+          git clone -q --depth 1 --branch "$ARDUPILOT_VERSION" https://github.com/ArduPilot/ardupilot.git ardupilot
+          cd ardupilot
+          # SITL needs only these submodules (no ChibiOS or other boards).
+          git -c submodule.recurse=false submodule update --init --depth 1 --jobs 8 -- \
+            modules/waf modules/mavlink modules/gtest modules/DroneCAN/libcanard \
+            modules/DroneCAN/dronecan_dsdlc modules/DroneCAN/pydronecan modules/DroneCAN/DSDL
+          ./waf configure --board sitl
+          ./waf copter
+          # run-check.sh reads bin/arducopter and ArduPilot's own default copter parameters.
+          mkdir -p "$ARDUPILOT_BUILD/bin"
+          cp build/sitl/bin/arducopter "$ARDUPILOT_BUILD/bin/"
+          cp Tools/autotest/default_params/copter.parm "$ARDUPILOT_BUILD/"
+          tar -C "$ARDUPILOT_BUILD" -czf "$GITHUB_WORKSPACE/ardupilot-sitl.tar.gz" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ardupilot-sitl
+          path: ardupilot-sitl.tar.gz
+          retention-days: 3
+
+  ardupilot:
+    needs: build-ardupilot
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        sim: [ardupilot, ardupilot-bridge]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install -q pymavlink
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ardupilot-sitl
+      - run: mkdir -p "$ARDUPILOT_BUILD" && tar -C "$ARDUPILOT_BUILD" -xzf ardupilot-sitl.tar.gz
+      - run: npx vite-node scripts/px4/export-plans.ts -- --set full --firmware ardupilot --out test-results/ardupilot/plans
+      - name: Fly every plan (${{ matrix.sim }})
+        env:
+          PX4_SIM_SPEED_FACTOR: 2
+        run: scripts/px4/run-check.sh test-results/ardupilot/plans test-results/ardupilot/${{ matrix.sim }} ${{ matrix.sim }}
+      - if: always()
+        run: npx vite-node scripts/px4/report.ts -- --${{ matrix.sim }} test-results/ardupilot/${{ matrix.sim }} --summary "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.sim }}
+          path: test-results/ardupilot
           retention-days: 14
 
   browser:

@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (370 files, 77,679 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (372 files, 78,092 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -80,6 +80,7 @@ Edges are relative imports between modules. The label is the number of import st
 flowchart LR
   api["api"]
   app["app"]
+  autopilot["autopilot"]
   bench["bench"]
   crazyflie["crazyflie"]
   drone["drone"]
@@ -109,7 +110,8 @@ flowchart LR
   workers["workers"]
   world_outdoor["world/outdoor"]
   world_outdoor_viz["world/outdoor/viz"]
-  api -->|6| app
+  api -->|8| app
+  api -->|2| autopilot
   api -->|15| bench
   api -->|2| eval
   api -->|8| formats
@@ -121,6 +123,8 @@ flowchart LR
   api -->|5| sim
   api -->|2| viewer
   app -->|1| ui
+  autopilot -->|2| mission
+  autopilot -->|3| px4
   bench -->|4| app
   bench -->|2| eval
   bench -->|3| gen
@@ -263,8 +267,9 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 3 | 223 | `app`, `bench`, `eval`, `formats`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
+| `src/api` | 3 | 233 | `app`, `autopilot`, `bench`, `eval`, `formats`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
+| `src/autopilot` | 2 | 403 | `mission`, `px4` | — | — |
 | `src/bench` | 12 | 2,270 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
 | `src/drone` | 1 | 279 | `mission`, `shared`, `sim` | — | — |

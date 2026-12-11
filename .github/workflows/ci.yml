@@ -127,7 +127,7 @@ jobs:
       - run: npm run notices:check
       # The failure atlas page and docs/ATLAS.md are rendered from docs/atlas/*.json by their own script.
       - run: npx vite-node scripts/study/atlas-report.ts && git diff --exit-code docs/ATLAS.md docs/atlas.json
-      # The PX4 results table in docs/PX4.md must match docs/px4-flight-check.json.
+      # The autopilot results table in docs/AUTOPILOTS.md must match docs/autopilot-flight-check.json.
       - run: npx vite-node scripts/px4/report.ts -- --check
 
   # The public API contract (docs/API.md): api/frontier-fly.api.md must match the code, and on a pull request

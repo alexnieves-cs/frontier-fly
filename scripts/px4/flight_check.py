@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Fly a QGroundControl .plan on a running PX4 SITL and check the flight.
+"""Fly a QGroundControl .plan on a running PX4 or ArduPilot SITL and check the flight.
 
     python3 scripts/px4/flight_check.py PLAN.plan [--meta PLAN.meta.json]
-        [--url udpin:0.0.0.0:14540] [--speed 1] [--out report.json]
+        [--autopilot px4|ardupilot] [--url udpin:0.0.0.0:14540] [--speed 1] [--out report.json]
 
-Talks to PX4 the way QGroundControl does, over MAVLink with pymavlink:
+Talks to the autopilot the way QGroundControl does, over MAVLink with pymavlink:
 
 1. waits for a 3D fix, a home position and a ready-to-arm vehicle,
 2. uploads the plan's geofence (mission type FENCE) and its mission items
    (mission type MISSION) with the MAVLink mission protocol,
-3. switches to Mission mode, arms, and records the flight until PX4 lands
-   and disarms (or a time limit runs out),
+3. switches to Mission mode, arms, and records the flight until the vehicle
+   lands and disarms (or a time limit runs out). ArduPilot is armed in Guided
+   and started with MAV_CMD_MISSION_START, as QGroundControl does; its mission
+   gets the home position as item 0, which QGroundControl adds for ArduPilot,
 4. checks the recorded track against the plan and writes a JSON report.
 
 The report's checks are pass/fail with the measured value next to each
@@ -41,6 +43,7 @@ MAV_CMD_FENCE_CIRCLE_EXCLUSION = 5004
 MAV_CMD_COMPONENT_ARM_DISARM = 400
 MAV_CMD_DO_SET_MODE = 176
 MAV_CMD_SET_MESSAGE_INTERVAL = 511
+MAV_CMD_MISSION_START = 300
 MAV_MISSION_TYPE_MISSION = 0
 MAV_MISSION_TYPE_FENCE = 1
 MAV_FRAME_GLOBAL = 0
@@ -52,6 +55,8 @@ NAV_COMMANDS = {MAV_CMD_NAV_WAYPOINT, MAV_CMD_NAV_LAND, MAV_CMD_NAV_TAKEOFF}
 # PX4 custom modes (px4_custom_mode.h): main mode AUTO = 4, sub mode MISSION = 4.
 PX4_MAIN_AUTO = 4
 PX4_SUB_MISSION = 4
+# ArduCopter flight modes (ArduCopter/mode.h).
+COPTER_GUIDED = 4
 
 # Check limits. A multicopter rounds corners inside the acceptance radius and
 # overshoots a little at speed, so the route tolerance is a few meters.
@@ -169,7 +174,7 @@ class Link:
     def start(self, timeout: float) -> None:
         hb = self.m.wait_heartbeat(timeout=timeout)
         if hb is None:
-            raise TimeoutError("no heartbeat from PX4")
+            raise TimeoutError("no heartbeat from the autopilot")
         self.reader.start()
         self.hb.start()
 
@@ -270,12 +275,17 @@ class Link:
         self.hb.join(timeout=1)
 
 
-def wait_ready(link: Link, timeout: float) -> dict:
+def wait_ready(link: Link, timeout: float, autopilot: str = "px4") -> dict:
     """3D fix, home position, and the preflight checks passing."""
     end = time.monotonic() + timeout
     link.command(MAV_CMD_SET_MESSAGE_INTERVAL, 242, 1e6)  # HOME_POSITION at 1 Hz
     link.command(MAV_CMD_SET_MESSAGE_INTERVAL, 33, 1e5)  # GLOBAL_POSITION_INT at 10 Hz
     link.command(MAV_CMD_SET_MESSAGE_INTERVAL, 245, 2e5)  # EXTENDED_SYS_STATE at 5 Hz
+    if autopilot == "ardupilot":
+        # ArduPilot streams nothing on a new link until a ground station asks (PX4 has default streams).
+        link.command(MAV_CMD_SET_MESSAGE_INTERVAL, 24, 5e5)  # GPS_RAW_INT at 2 Hz
+        link.command(MAV_CMD_SET_MESSAGE_INTERVAL, 1, 5e5)  # SYS_STATUS at 2 Hz
+        link.command(MAV_CMD_SET_MESSAGE_INTERVAL, 42, 5e5)  # MISSION_CURRENT at 2 Hz
     home = None
     while time.monotonic() < end:
         with link.lock:
@@ -290,7 +300,7 @@ def wait_ready(link: Link, timeout: float) -> dict:
         if home and gps is not None and gps.fix_type >= 3 and prearm_ok:
             return home
         time.sleep(0.5)
-    raise TimeoutError("PX4 never became ready to arm (fix, home position, preflight checks)")
+    raise TimeoutError("the autopilot never became ready to arm (fix, home position, preflight checks)")
 
 
 def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict) -> dict:
@@ -303,8 +313,9 @@ def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict
     t0 = flight["armedAt"]
     flown = [(t, *to_local(lat, lon), alt) for (t, lat, lon, alt) in track if t >= t0]
 
-    nav_seqs = [i for i, it in enumerate(items) if it["command"] in NAV_COMMANDS]
-    wp_seqs = [i for i, it in enumerate(items) if it["command"] == MAV_CMD_NAV_WAYPOINT]
+    # ArduPilot's item 0 is its home position, not a place the plan flies to.
+    nav_seqs = [i for i, it in enumerate(items) if it["command"] in NAV_COMMANDS and not it.get("home")]
+    wp_seqs = [i for i, it in enumerate(items) if it["command"] == MAV_CMD_NAV_WAYPOINT and not it.get("home")]
     # PX4 repeats the last MISSION_ITEM_REACHED; keep the first report of each item.
     first_reached: dict[int, float] = {}
     for t, seq in link.log["reached"]:
@@ -328,7 +339,7 @@ def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict
     # Planned path: pad, every navigation point, and back to the pad for a return.
     planned = [(0.0, 0.0)]
     for it in items:
-        if it["command"] in NAV_COMMANDS and it["command"] != MAV_CMD_NAV_TAKEOFF:
+        if it["command"] in NAV_COMMANDS and it["command"] != MAV_CMD_NAV_TAKEOFF and not it.get("home"):
             planned.append(to_local(it["x"] / 1e7, it["y"] / 1e7))
     rtl = bool(items) and items[-1]["command"] == MAV_CMD_NAV_RETURN_TO_LAUNCH
     if rtl:
@@ -342,7 +353,7 @@ def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict
     alt_errors = []
     for seq, t in first_reached.items():
         it = items[seq] if seq < len(items) else None
-        if not it or it["command"] != MAV_CMD_NAV_WAYPOINT:
+        if not it or it["command"] != MAV_CMD_NAV_WAYPOINT or it.get("home"):
             continue
         near = min(flown, key=lambda p: abs(p[0] - t), default=None)
         if near is not None:
@@ -392,7 +403,7 @@ def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict
              value=round(worst_margin, 2) if math.isfinite(worst_margin) else None, limit=FENCE_MARGIN_M, breaches=breaches),
         dict(id="landed", label="Landed at the pad and disarmed" if not rtl else "Returned, landed at home and disarmed", ok=landed and disarmed and end_dist <= HOME_TOLERANCE_M,
              value=round(end_dist, 2), limit=HOME_TOLERANCE_M),
-        dict(id="no_failsafe", label="No failsafe or fence warning from PX4", ok=not failsafes, value=failsafes[:5]),
+        dict(id="no_failsafe", label="No failsafe or fence warning from the autopilot", ok=not failsafes, value=failsafes[:5]),
     ]
     # One sample per second of sim time for plots.
     thinned, next_t = [], -1.0
@@ -406,7 +417,7 @@ def evaluate(plan: dict, items: list[dict], link: Link, home: dict, flight: dict
         flightSec=round(flight["endAt"] - t0, 1),
         armedAtBootSec=round(t0, 3),
         armAttempts=flight.get("armAttempts"),
-        # False when PX4 never armed: the run says nothing about the plan (run-check.sh flies it again).
+        # False when the autopilot never armed: the run says nothing about the plan (run-check.sh flies it again).
         everArmed=bool(flight.get("everArmed")),
         navItems=len(nav_seqs),
         planned=[[round(x, 2), round(y, 2)] for x, y in planned],
@@ -421,8 +432,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("plan")
     ap.add_argument("--meta")
-    ap.add_argument("--url", default="udpin:0.0.0.0:14540")
-    ap.add_argument("--speed", type=float, default=1.0, help="PX4_SIM_SPEED_FACTOR, to scale wall-clock timeouts")
+    ap.add_argument("--autopilot", choices=["px4", "ardupilot"], default="px4")
+    ap.add_argument("--url", help="MAVLink address (default udpin:0.0.0.0:14540 for PX4, udpin:0.0.0.0:14550 for ArduPilot)")
+    ap.add_argument("--speed", type=float, default=1.0, help="the sim speed-up (PX4_SIM_SPEED_FACTOR, ArduPilot --speedup), to scale wall-clock timeouts")
     ap.add_argument("--ready-timeout", type=float, default=120.0)
     ap.add_argument("--out")
     args = ap.parse_args()
@@ -431,13 +443,21 @@ def main() -> int:
     meta = json.loads(Path(args.meta).read_text()) if args.meta else {}
     items = plan_mission_items(plan)
     fence = plan_fence_items(plan)
+    ardupilot = args.autopilot == "ardupilot"
+    url = args.url or ("udpin:0.0.0.0:14550" if ardupilot else "udpin:0.0.0.0:14540")
+    if ardupilot:
+        # QGroundControl uploads the planned home as item 0 for ArduPilot, which keeps its home there.
+        pad = plan["mission"]["plannedHomePosition"]
+        items = [dict(command=MAV_CMD_NAV_WAYPOINT, frame=MAV_FRAME_GLOBAL, params=[0.0, 0.0, 0.0, 0.0],
+                      x=int(round(pad[0] * 1e7)), y=int(round(pad[1] * 1e7)), z=float(pad[2]), autocontinue=1, home=True)] + items
     est = float(meta.get("summary", {}).get("estimatedSec", 300))
     flight_limit = (3 * est + 120) / max(args.speed, 0.1)
 
-    link = Link(args.url)
+    name = "ArduPilot" if ardupilot else "PX4"
+    link = Link(url)
     link.start(timeout=args.ready_timeout)
-    print(f"PX4 heartbeat from system {link.m.target_system}", flush=True)
-    home = wait_ready(link, args.ready_timeout)
+    print(f"{name} heartbeat from system {link.m.target_system}", flush=True)
+    home = wait_ready(link, args.ready_timeout, args.autopilot)
     print(f"ready: home {home['lat']:.7f}, {home['lon']:.7f}", flush=True)
 
     pad = plan["mission"]["plannedHomePosition"]
@@ -446,11 +466,20 @@ def main() -> int:
     fence_up = link.upload(fence, MAV_MISSION_TYPE_FENCE)
     mission_up = link.upload(items, MAV_MISSION_TYPE_MISSION)
     print(f"fence upload: {fence_up}; mission upload: {mission_up}", flush=True)
+    if ardupilot and fence_up[0]:
+        # PX4 enforces an uploaded fence; ArduPilot only once FENCE_ENABLE is on (its FENCE_TYPE says which kinds).
+        link.m.mav.param_set_send(link.m.target_system, link.m.target_component, b"FENCE_ENABLE", 1.0,
+                                  mavutil.mavlink.MAV_PARAM_TYPE_INT8)
+        ok = link.wait_for({"PARAM_VALUE"}, lambda m: m.param_id == "FENCE_ENABLE", 5.0)
+        print(f"FENCE_ENABLE: {ok.param_value if ok else 'no answer'}", flush=True)
 
     flight = dict(missionUpload=mission_up, fenceUpload=fence_up, armedAt=link.boot_s(), endAt=link.boot_s())
     result = None
     if mission_up[0]:
-        mode = link.command(MAV_CMD_DO_SET_MODE, mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, PX4_MAIN_AUTO, PX4_SUB_MISSION)
+        if ardupilot:
+            mode = link.command(MAV_CMD_DO_SET_MODE, mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, COPTER_GUIDED)
+        else:
+            mode = link.command(MAV_CMD_DO_SET_MODE, mavutil.mavlink.MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, PX4_MAIN_AUTO, PX4_SUB_MISSION)
         # The estimator can flag a transient preflight failure right after startup; PX4 then
         # refuses to arm with TEMPORARILY_REJECTED, so retry for a while, as a pilot would.
         arm_end = time.monotonic() + args.ready_timeout
@@ -462,7 +491,11 @@ def main() -> int:
                 break
             time.sleep(2.0)
         flight["armAttempts"] = attempts
-        print(f"mission mode: {mode}; arm: {arm} after {attempts} attempt(s)", flush=True)
+        print(f"mode: {mode}; arm: {arm} after {attempts} attempt(s)", flush=True)
+        if ardupilot and arm == MAV_RESULT_ACCEPTED:
+            # Switches ArduCopter to Auto and starts the mission from the ground (takeoff first).
+            start = link.command(MAV_CMD_MISSION_START, 0, 0)
+            print(f"mission start: {start}", flush=True)
         flight["armedAt"] = link.boot_s()
         end = time.monotonic() + (flight_limit if arm == MAV_RESULT_ACCEPTED else 0)
         was_armed = False
@@ -482,6 +515,7 @@ def main() -> int:
     if result is None:
         result = dict(ok=False, checks=[dict(id="mission_upload", label="Mission upload accepted", ok=False, value=mission_up[1])])
     report = dict(
+        autopilot=args.autopilot,
         plan=Path(args.plan).name,
         id=meta.get("id", Path(args.plan).stem),
         label=meta.get("label"),
@@ -496,7 +530,7 @@ def main() -> int:
     print(f"{report['id']}: {'PASS' if report['ok'] else 'FAIL'} in {report.get('flightSec', 0)} s sim (plan estimate {est:.0f} s)")
     if not report["ok"]:
         for t, sev, text in report.get("statustext", []):
-            print(f"    PX4 {t:7.1f} s  {text.strip()}")
+            print(f"    {name} {t:7.1f} s  {text.strip()}")
     if args.out:
         Path(args.out).write_text(json.dumps(report, indent=1) + "\n")
     return 0 if report["ok"] else 1

@@ -1,11 +1,12 @@
 /**
  * Writes the QGroundControl .plan files that the PX4 flight check flies.
  *
- *   npx vite-node scripts/px4/export-plans.ts -- [--out test-results/px4/plans] [--set ci|full]
+ *   npx vite-node scripts/px4/export-plans.ts -- [--out test-results/px4/plans] [--set ci|full] [--firmware px4|ardupilot]
  *
  * Each plan comes from the same code path as the mission editor's Download
  * button (planner route, buildFlightPlan, toQgcPlan) with the PX4 SITL home,
- * so PX4 flies exactly what a user would export. A sidecar `<stem>.meta.json`
+ * so PX4 flies exactly what a user would export. `--firmware ardupilot` writes the
+ * ArduPilot flavour with the ArduPilot SITL home instead, for the ArduPilot check. A sidecar `<stem>.meta.json`
  * carries the plan summary (estimated time, waypoint count) for the report.
  *
  * Seeds: the woods are the export tests' seeds (11, 4242, 5150). Nothing is
@@ -29,10 +30,12 @@ const opt = (name: string): string | undefined => {
 };
 const outDir = opt('out') ?? 'test-results/px4/plans';
 const set = opt('set') ?? 'ci';
+const firmware = opt('firmware') ?? 'px4';
+if (firmware !== 'px4' && firmware !== 'ardupilot') throw new Error(`--firmware must be px4 or ardupilot, got ${firmware}`);
 
 const PX4: ExportOptions = {
-  home: GEO_ORIGINS['px4-sitl'],
-  firmware: 'px4',
+  home: GEO_ORIGINS[firmware === 'px4' ? 'px4-sitl' : 'ardupilot-sitl'],
+  firmware,
   altitudeRef: 'relative',
   finish: 'rtl',
   video: false,
