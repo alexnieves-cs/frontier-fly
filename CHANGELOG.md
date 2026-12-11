@@ -5,6 +5,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Bring your own building (2026-12-11)
+
+- Import a floor plan and fly it: GeoJSON (metres, other units, or longitude and latitude), ASCII DXF (walls, doors, windows and rooms by layer, units from `$INSUNITS`) and ROS occupancy maps (`map.yaml` with a PGM or PNG, as slam_toolbox, Cartographer and GMapping save them), plus the plan JSON the shipped apartments use. Plans that are turned are straightened; rooms and doors a file leaves out are found from the walls. Guide: [docs/BUILDINGS.md](docs/BUILDINGS.md).
+- A new page, [Your building](https://alexnieves-cs.github.io/frontier-fly/build.html), reads a file in the browser, shows the building the simulator made of it, draws one with a small wall editor, downloads it as GeoJSON or plan JSON, and flies it in the 3D sim (`sim.html?plan=mine`).
+- `frontier-fly import <file>` checks a plan and saves it (`--out`, `--geojson`); `frontier-fly fly <file>` flies a pilot through it under the apartments task's rules (`--pilot`, `--flights`, `--seed`, `--lighting`, `--quad`, `--drone`, `--out`). Python: `frontierfly.building.check` / `fly`, `FrontierFlyEnv(None, building=...)` and `env.building_reset`. TypeScript: `importBuilding`, `checkBuilding`, `planToGeoJson`, `buildingTask`, `buildingRuns` in `frontier-fly/experimental`.
+- Sample office in every format in `public/buildings/` (`npm run plans:samples`), unit tests for each importer (the twelve shipped plans survive a GeoJSON round trip), fuzzers for each format, and an end-to-end test of the page. The converter the scoreboard uses (`planToBuilding`) is unchanged.
+- The Python bridge protocol moves to 4.
+
+### API changes (bring your own building)
+
+- New CLI commands `import` and `fly`, which take the plan file as a positional argument. `FrontierFlyEnv` takes an optional `building` keyword and gains `building_reset`; `frontierfly.building` is new. New experimental TypeScript exports listed above. Nothing existing changed.
+
 ### CI gate for other teams (2026-12-11)
 
 - A GitHub Action, `uses: alexnieves-cs/frontier-fly@<tag>` ([docs/GATE.md](docs/GATE.md)), and a reusable workflow (`.github/workflows/gate.yml`) that gate a team's own planner: on every pull request they fly the pilot as it is in the pull request and as it was at the base commit, pair the flights (same config, task, seed and plan), and fail the check when the score drops by more than `maxDrop` (default 2 points) or more flights crash. Optional per-task, minimum-score and crash-rate rules; the baseline can also be another pilot (a floor) or saved flights.

@@ -187,6 +187,22 @@ result = evaluate("planner-view", "dev", ["sprint"], track="hard", drone="micro-
 python -m frontierfly.bench --track hard --pilot planner-view --drone my-drone.json --max-flights 5
 ```
 
+### Your own building
+
+`frontierfly.building` reads a floor plan (GeoJSON, ASCII DXF, a ROS map `.yaml` with its
+PGM or PNG beside it, or a plan `.json`), checks that every room can be reached, and flies
+it. An env made with `building=` flies that building on every reset; `building_reset`
+starts a scored flight under the apartments task's rules. These are not leaderboard
+scores. Formats and limits: [`docs/BUILDINGS.md`](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/BUILDINGS.md).
+
+```python
+from frontierfly import building
+
+info = building.check("map.yaml")        # rooms, size, reachable, problems, warnings, plan
+result = building.fly("plan.dxf", "planner-view", flights=5, drone="micro-whoop")
+env = frontierfly.make(None, building="plan.geojson")
+```
+
 ## Stability
 
 What this package promises to keep working is listed in [docs/API.md](../docs/API.md): the env, `evaluate`,

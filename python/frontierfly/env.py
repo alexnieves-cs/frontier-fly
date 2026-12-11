@@ -54,6 +54,11 @@ class FrontierFlyEnv(gym.Env):
             as a dict (``frontierfly.drone``, ``docs/DRONES.md``). Its speed limits,
             size, sensors and physics replace the default's; a full action then asks
             for the drone's speeds.
+        building: your own floor plan instead of generated buildings: a path to a GeoJSON,
+            ASCII DXF, ROS map ``.yaml`` (its image is read from beside it) or plan ``.json``
+            file, or a list of paths (a ``.yaml`` and its image). Every episode flies that
+            building; ``lighting`` and ``dynamics`` still apply, ``stage`` does not. Needs
+            ``task=None``. ``env.building`` says what was read; see ``frontierfly.building``.
 
     ``reset(seed=n)`` flies building ``n``: the same seed is the same building,
     lighting and noise. Without a seed, the env draws building seeds from its own
@@ -73,10 +78,13 @@ class FrontierFlyEnv(gym.Env):
         dr: float | None = None,
         max_steps: int | None = None,
         drone: DroneSpec | None = None,
+        building: Any = None,
     ) -> None:
         custom = {"stage": stage, "lighting": lighting, "dynamics": dynamics, "speed": speed, "dr": dr}
         if task is not None and any(v is not None for v in custom.values()):
             raise ValueError("pass either task=... or task=None with stage/lighting/dynamics/speed/dr, not both")
+        if building is not None and task is not None:
+            raise ValueError("building=... flies your own floor plan: pass task=None with it")
         self._bridge = Bridge()
         hello = self._bridge.hello
         self.tasks = {t["id"]: t for t in hello["tasks"]}
@@ -102,6 +110,20 @@ class FrontierFlyEnv(gym.Env):
             self._episode["drone"] = self._drone
         #: Built-in drone ids the simulator knows.
         self.drones: list[str] = list(hello.get("drones", []))
+        #: What the importer read from ``building`` (rooms, size, reachability, notes), or None.
+        self.building: dict[str, Any] | None = None
+        if building is not None:
+            from .building import _import
+
+            self.building = _import(self._bridge, building)
+            if not self.building["ok"]:
+                self._bridge.close()
+                raise ValueError(f"the building cannot be flown: {'; '.join(self.building['problems'])}")
+            self._episode = {"building": True, "lighting": lighting or "day", "dynamics": dynamics or "kinematic"}
+            if max_steps is not None:
+                self._episode["maxSteps"] = int(max_steps)
+            if self._drone is not None:
+                self._episode["drone"] = self._drone
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(hello["obsDim"],), dtype=np.float32)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(hello["actDim"],), dtype=np.float32)
         self.pilots: list[str] = list(hello["pilots"])
@@ -222,6 +244,18 @@ class FrontierFlyEnv(gym.Env):
             has_person="person" in head,
             health=PoseHealth(ok=bool(health["ok"]), sigma_m=float(health["sigmaM"]), sigma_map_m=float(health["sigmaMapM"]), sigma_yaw_rad=float(health["sigmaYawRad"]), state=health["state"]) if health else None,
         )
+
+    def building_reset(self, seed: int = 1):
+        """Start a scored flight in the imported building (``building=...``): the apartments task's rules.
+
+        The last step's ``info['episode']`` is its score, as for ``bench_reset``. ``seed`` draws the
+        lighting, sensor noise and (with ``dynamics="quad"``) the quadrotor's dynamics.
+        """
+        if self.building is None:
+            raise ValueError("building_reset needs an env made with building=...")
+        extra = {k: v for k, v in self._episode.items() if k in ("lighting", "dynamics", "drone")}
+        reply, payload = self._bridge.call("bench_reset", building=True, seed=int(seed), **extra)
+        return Bridge.floats(payload), _snake(reply["info"])
 
     def bench_reset(self, task: str, split: str, index: int, track: str | None = None):
         """Start flight ``index`` of a FrontierBench split; the last step's ``info['episode']`` is its score.

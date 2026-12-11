@@ -142,6 +142,32 @@ frontier-fly bench --track hard --pilot planner-view --drone my-drone.json --lim
 
 In Docker, mount the folder that holds the file: `-v "$PWD:/work"` and pass `--drone my-drone.json`.
 
+### `import`: read your own floor plan
+
+`frontier-fly import <file>` reads a GeoJSON, ASCII DXF, ROS occupancy map (`.yaml`; its image is read from
+beside it, or name the `.pgm`/`.png` after it) or plan `.json`, turns it into a building, and prints the rooms,
+size, doors and whether every room can be reached from the entrance. It exits 1 if the plan cannot be flown,
+naming each problem, and 2 if the file cannot be read. `--out <file>` saves the plan as JSON, `--geojson <file>`
+as GeoJSON to edit and import again, `--json` prints the summary as JSON. `--format` overrides the guess from the
+file, `--resolution` sets the metres per pixel of a map image given without its `.yaml` (0.05), and
+`--door-width` the narrowest gap read as a corridor when rooms are found from the walls (0.9). See
+[BUILDINGS.md](BUILDINGS.md).
+
+### `fly`: fly a pilot through your floor plan
+
+`frontier-fly fly <file>` flies a pilot through any file `import` reads under the apartments task's rules and
+prints the share of the reachable air it flew, the share of the floor its sensors swept and the crashes.
+`--pilot` (as for `bench`, default `planner`), `--flights` (3), `--seed` (1; it draws the lighting, sensor noise and
+dynamics), `--lighting` (`day`), `--quad` (the randomized quadrotor), `--drone` (as for `bench`), `--out` (every
+flight as bench results JSON). These are not leaderboard scores.
+
+```bash
+frontier-fly import office-map.yaml --out office.json
+frontier-fly fly office.json --pilot planner-view --flights 5 --out flights.json
+```
+
+In Docker, mount the folder that holds the plan: `-v "$PWD:/work"`.
+
 ### `list`
 
 Scenarios, mission pilots, bench pilots, the tasks of every track, and the built-in drones.

@@ -82,6 +82,14 @@ export type { BuildingSpec, GenParams } from '../shared/types';
 export { parsePlanSet, planBuilding, planToBuilding } from '../plans';
 export type { ConvertedPlan, PlanRecord, PlanSet } from '../plans';
 
+// Your own building: read a floor plan from GeoJSON, ASCII DXF, a ROS occupancy map or plan JSON, check every
+// room can be reached, and fly it under the apartments task's rules (docs/BUILDINGS.md).
+export { BUILDING_FORMATS, ImportError, checkBuilding, detectFormat, importBuilding, planToGeoJson } from '../plans/import';
+export type { BuildingCheck, BuildingFile, BuildingFormat, BuildingSummary, ImportOptions, ImportedBuilding } from '../plans/import';
+export { buildingEpisodeSetup } from '../plans/import/episode';
+export { buildingRuns, buildingTask } from '../bench/building';
+export type { BuildingTaskOptions } from '../bench/building';
+
 // Flight logs as MCAP for Foxglove (docs/FORMATS.md): a bench flight recorded step by step, a mission, the
 // building as boxes, and the writer and reader behind them.
 export { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION, readFlightLog, writeFlightLog, yawPitchRollQuat } from '../formats/mcap';

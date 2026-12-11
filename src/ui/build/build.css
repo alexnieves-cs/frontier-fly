@@ -1,0 +1,58 @@
+/* Bring-your-own-building page. Built on the shared tokens in src/ui/theme.css. */
+html, body { margin: 0; background: var(--ff-bg); }
+.build { min-height: 100vh; background: var(--ff-bg); color: var(--ff-text); font: 400 16px/1.6 var(--ff-font); }
+.build a { color: var(--ff-accent); }
+.build a:hover { color: var(--ff-accent-hover); }
+.build code { font: 550 0.92em var(--ff-mono); color: var(--ff-text); background: var(--ff-surface-2); padding: 1px 5px; border-radius: 5px; }
+.build-main { max-width: 1240px; margin: 0 auto; padding: 36px 20px 72px; }
+.build-kicker, .build-label { margin: 0 0 8px; font: var(--ff-label); letter-spacing: var(--ff-label-spacing); text-transform: uppercase; color: var(--ff-accent); }
+.build-label { margin-top: 20px; color: var(--ff-muted); }
+.build-title { margin: 0; max-width: 860px; font: 750 clamp(26px, 4vw, 42px)/1.12 var(--ff-font); letter-spacing: -0.02em; }
+.build-lede { max-width: 820px; margin: 14px 0 0; color: var(--ff-text-2); font-size: 17px; }
+.build-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 32px; align-items: start; }
+.build-card { min-width: 0; background: var(--ff-surface); border: 1px solid var(--ff-line); border-radius: var(--ff-radius-lg); padding: 20px; }
+.build-card h3 { margin: 0 0 14px; font: 700 20px/1.2 var(--ff-font); }
+.build-drop {
+  display: grid; gap: 4px; justify-items: center; padding: 22px 16px; border: 1.5px dashed var(--ff-line-strong); border-radius: var(--ff-radius);
+  background: var(--ff-bg); text-align: center; cursor: pointer; color: var(--ff-text-2);
+}
+.build-drop.over, .build-drop:hover { border-color: var(--ff-accent); }
+.build-drop:focus-within { outline: 2px solid var(--ff-accent); outline-offset: 2px; }
+.build-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.build-drop b { color: var(--ff-accent); }
+.build-drop small { color: var(--ff-muted); font-size: 13px; }
+.build-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.build-buttons button {
+  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--ff-line-strong); background: var(--ff-bg);
+  color: var(--ff-text); font: 550 14px var(--ff-font); cursor: pointer;
+}
+.build-buttons button:hover:not(:disabled) { border-color: var(--ff-accent); }
+.build-buttons button[aria-pressed="true"] { background: var(--ff-accent-soft); border-color: var(--ff-accent); }
+.build-buttons button:disabled { opacity: 0.5; cursor: default; }
+.build button:focus-visible, .build-cta:focus-visible { outline: 2px solid var(--ff-accent); outline-offset: 2px; }
+.build-canvas { display: block; width: 100%; height: auto; aspect-ratio: 800 / 560; border-radius: var(--ff-radius); background: var(--ff-bg); border: 1px solid var(--ff-line); touch-action: none; }
+#build-draw { cursor: crosshair; }
+.build-hint { margin: 10px 0 12px; color: var(--ff-muted); font-size: 14px; }
+.build-cta {
+  display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0;
+  background: var(--ff-accent); color: var(--ff-accent-ink) !important; font: 650 15px var(--ff-font); text-decoration: none; cursor: pointer;
+}
+.build-cta:hover { background: var(--ff-accent-hover); }
+.build-cta[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+.build-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 0; font-size: 13px; color: var(--ff-muted); }
+.build-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; }
+.sw.wall { background: #c9d6de; }
+.sw.room { background: #2a6f8f; }
+.sw.door { background: #56e0ff; }
+.sw.start { background: #ffd166; border-radius: 50%; }
+.build-status { margin: 12px 0 6px; font-weight: 600; }
+.build-status[data-tone="ok"] { color: var(--ff-ok); }
+.build-status[data-tone="bad"] { color: var(--ff-danger); }
+.build-status[data-tone="busy"] { color: var(--ff-muted); }
+.build-notes { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; color: var(--ff-text-2); }
+.build-notes li.bad { color: var(--ff-danger); }
+@media (max-width: 860px) {
+  .build-grid { grid-template-columns: minmax(0, 1fr); }
+  .build-main { padding: 24px 14px 56px; }
+}
