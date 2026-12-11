@@ -62,6 +62,7 @@ running, extending or shipping the code.
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [CLI.md](CLI.md) | The headless CLI and the Docker image |
+| [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
 | [PX4.md](PX4.md) | Exported missions flown by PX4 in software-in-the-loop, and a team of up to four PX4 drones searching a building |

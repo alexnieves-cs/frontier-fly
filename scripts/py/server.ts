@@ -52,7 +52,7 @@ import { sensorFrame, type SensorFrame } from '../../src/sim/sensorPlanner';
 import { summarize } from '../bench/lib';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
-const PROTOCOL = 3;
+const PROTOCOL = 4;
 
 const assetsArg = process.argv.indexOf('--assets');
 const ASSETS = assetsArg >= 0 ? process.argv[assetsArg + 1]! : 'public';

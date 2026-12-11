@@ -81,3 +81,11 @@ export { buildingFromJson, buildingToJson } from '../shared/serialize';
 export type { BuildingSpec, GenParams } from '../shared/types';
 export { parsePlanSet, planBuilding, planToBuilding } from '../plans';
 export type { ConvertedPlan, PlanRecord, PlanSet } from '../plans';
+
+// Your own building: read a floor plan from GeoJSON, ASCII DXF, a ROS occupancy map or plan JSON, check every
+// room can be reached, and fly it under the apartments task's rules (docs/BUILDINGS.md).
+export { BUILDING_FORMATS, ImportError, checkBuilding, detectFormat, importBuilding, planToGeoJson } from '../plans/import';
+export type { BuildingCheck, BuildingFile, BuildingFormat, BuildingSummary, ImportOptions, ImportedBuilding } from '../plans/import';
+export { buildingEpisodeSetup } from '../plans/import/episode';
+export { buildingRuns, buildingTask } from '../bench/building';
+export type { BuildingTaskOptions } from '../bench/building';
