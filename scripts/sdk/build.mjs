@@ -27,7 +27,7 @@ const pkgDir = join(out, 'package');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(pkgDir, { recursive: true });
 
-// 1. The modules. One shared chunk per module group, so the three entry points share code and state.
+// 1. The modules. One shared chunk per module group, so the entry points share code and state.
 const result = await build({
   entryPoints: Object.fromEntries(SDK_ENTRIES.map((e) => [e.name, e.source])),
   outdir: pkgDir,

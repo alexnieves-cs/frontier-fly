@@ -52,6 +52,20 @@ test.describe('every page starts', () => {
   }
 });
 
+// The embed player (embed.html) has no site header: it lives in other people's pages. It must still start in
+// every engine, fly its live flight in a worker and draw it.
+test('embed.html plays a live flight', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = watchErrors(page);
+  await page.goto('/embed.html?speed=16', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#app[data-ready="1"]')).toBeAttached({ timeout: 150_000 });
+  await expect(page.locator('.ffe-bar button')).toHaveText('Replay', { timeout: 150_000 });
+  await expect(page.locator('.ffe-time')).toHaveText('0:46 / 0:46');
+  const { scroll, client } = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+  expect(scroll, 'embed.html scrolls sideways').toBeLessThanOrEqual(client + 1);
+  expect(errors).toEqual([]);
+});
+
 /** Make every canvas refuse WebGL, as a browser with graphics acceleration off (or blocklisted) does. */
 async function withoutWebgl(context: BrowserContext): Promise<void> {
   await context.addInitScript(() => {

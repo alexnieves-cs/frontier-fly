@@ -142,6 +142,7 @@ describe('api report: the real one', () => {
       'TypeScript `frontier-fly` (stable)',
       'TypeScript `frontier-fly/experimental` (experimental)',
       'TypeScript `frontier-fly/viewer` (experimental)',
+      'TypeScript `frontier-fly/embed` (experimental)',
       'Command line `frontier-fly` (stable)',
       'Python `frontierfly` (stable)',
       'Python `frontierfly` (experimental)',

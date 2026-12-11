@@ -73,7 +73,13 @@ export interface RecordedFlight {
  * the final pose, the building, and the verdict. The flight itself is runBenchEpisode's, untouched (the
  * recorder only reads the drone's state before each step), so its episode equals the published one.
  */
-export function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options: { every?: number; metadata?: Record<string, string> } = {}): RecordedFlight {
+export function recordBenchFlight(
+  env: ExplorerEnv,
+  task: BenchTask,
+  run: BenchRun,
+  pilot: BenchPilot,
+  options: { every?: number; metadata?: Record<string, string>; onFrame?: (frame: FlightLogFrame) => void } = {},
+): RecordedFlight {
   const every = Math.max(1, Math.floor(options.every ?? 2));
   const frames: FlightLogFrame[] = [];
   const frame = (step: number, obs: Float32Array | null, progress: number): FlightLogFrame => {
@@ -85,11 +91,17 @@ export function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchR
   let lastProgress = 0;
   const episode = runBenchEpisode(env, task, run, pilot, (step, rec, obs) => {
     lastProgress = rec.progress();
-    if (step % every === 0) frames.push(frame(step, obs, lastProgress));
+    if (step % every === 0) {
+      const f = frame(step, obs, lastProgress);
+      frames.push(f);
+      options.onFrame?.(f);
+    }
   });
   // The pose the flight ended on, after its last step (the env holds it until the next reset).
   const steps = episode.steps;
-  frames.push(frame(steps, null, lastProgress));
+  const lastFrame = frame(steps, null, lastProgress);
+  frames.push(lastFrame);
+  options.onFrame?.(lastFrame);
   const tEnd = steps * POLICY_DT;
   const entries: FlightLogEntry[] = [{ t: 0, level: 'info', message: `${pilot.name}: ${task.label} (${task.id}), seed ${run.seed}` }];
   if (episode.crashed) entries.push({ t: tEnd, level: 'error', message: 'Crashed: a contact faster than the crash speed ended the flight.' });

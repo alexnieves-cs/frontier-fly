@@ -17,6 +17,19 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 - New experimental file format: scenario packs ([`src/packs/pack.schema.json`](src/packs/pack.schema.json), `schemaVersion` 1), listed in the API report with every shipped pack's version.
 
+### Embeddable player (2026-12-11)
+
+- A drone flight in any web page with two lines ([docs/EMBED.md](docs/EMBED.md)): `<script type="module" src="https://alexnieves-cs.github.io/frontier-fly/embed.js">` and `<frontier-fly-player>`. With no attributes it flies the planner's scoreboard flight on the `room` task live, in the reader's browser; `track`, `task`, `seed` and `pilot` pick any built-in pilot on any task of the v3 set or of the eight scoreboard tracks, and `src` replays an MCAP flight log (or the same log as JSON) that the host page serves.
+- The player (`embed.html`) draws the flight top-down: the building, the path flown so far, the drone's heading and its lidar, only the drone's floor solid, with play, pause, a scrubber, a speed menu (0.25 to 16x) and the task's running score; keyboard and screen-reader friendly (axe-checked). The simulator runs in a worker and streams the flight while it flies, so a 120 s Hard flight starts playing within a second.
+- A small versioned message API over `postMessage` (`protocol: 'frontier-fly-embed'`, `v: 1`): `play`, `pause`, `seek`, `speed`, `load`, `hello` in; `ready`, `time`, `ended` (with the scored episode) and `error` out. The element wraps it as methods, properties and DOM events; a page can also speak it to a bare iframe. Both sides check every field, the player takes commands only from its parent and sends back only flight data, and it fetches nothing from other sites (the site's Content Security Policy is unchanged; a cross-site `src` is fetched by the host page and handed over as bytes).
+- The embedded live flight equals the committed scoreboard result field for field: `tests/e2e/embed.spec.ts` puts the two lines on a blank page served from another origin and checks the `ended` episode against `bench/results/planner.json`, steers a bare iframe through the message API, and replays an MCAP log made by `frontier-fly bench --mcap`. The player also runs in the browser and device matrix, has a speed budget, and passes the page check (it is the one page that is not cross-origin isolated, on purpose: other sites' pages decide that).
+- `embed.js` is 5 kB (2 kB compressed) with no dependencies; the player page is 9 kB compressed before the simulator loads.
+- No simulator code or score changed.
+
+### API changes (embeddable player)
+
+- New experimental entry point `frontier-fly/embed` (src/api/embed.ts), also in the SDK tarball: `definePlayer`, `playerUrl`, `PLAYER_TAG`, `PLAYER_ATTRIBUTES`, the message API (`EmbedCommand`, `EmbedEvent`, `EmbedSource`, `EMBED_PROTOCOL`, `embedMessage`, `readEmbedCommand`, `readEmbedEvent`) and the replay reader (`parseReplay`, `flightFromLog`, `flightFromMessages`, `EmbedFlight`). `recordBenchFlight` takes an optional `onFrame` callback that receives each frame as it is recorded.
+
 ### Autopilots in the loop: PX4 and ArduPilot (2026-12-11)
 
 - `frontier-fly autopilot` makes frontier-fly the simulator for a real autopilot running in software ([docs/AUTOPILOTS.md](docs/AUTOPILOTS.md)): `--firmware px4` listens on TCP 4560 for PX4 SITL, `--firmware ardupilot` on UDP 9002 for ArduPilot SITL started with `--model JSON`. The autopilot's own estimator and controllers fly frontier-fly's motor-level quadrotor over the woods of `--seed` (or a plan's own), and `--truth` records the true track. Simulation only; loopback only.
@@ -27,6 +40,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 ### API changes (autopilots)
 
 - New stable exports: `createAutopilotSim`, `AUTOPILOTS`, `AUTOPILOT_PORTS`, `AUTOPILOT_TRANSPORTS`, `AUTOPILOT_STEP_US` and the types `Autopilot`, `AutopilotSim`, `AutopilotSimOptions`, `AutopilotSimStats`, `AutopilotVehicleState`. New stable CLI command `autopilot`. New experimental exports for ArduPilot's wire format: `ArduPilotSimSession`, `decodeServoPacket`, `encodeServoPacket`, `encodeJsonState`, `pwmToOutput`, `SERVO_MAGIC_16`, `SERVO_MAGIC_32`.
+
+### ROS 2 bridge, in simulation (2026-12-11)
+
+- `frontier-fly ros` connects one simulated drone to ROS 2 through a rosbridge server ([docs/ROS2.md](docs/ROS2.md)): `/clock` (simulated time, which keeps counting through resets), `/odom`, `/tf` and `/tf_static` (REP 105 frames), `/scan` (the 32-beam lidar ring), a forward camera as `/camera/image_raw` (rgb8), `/camera/depth/image_raw` (32FC1 metres) and `/camera/camera_info`, `/map` (the true plan of the floor the drone is on) and `/frontier_fly/status` (JSON) go out; `/cmd_vel` (body-frame `geometry_msgs/Twist`) and the `/frontier_fly/reset` service (`std_srvs/Trigger`) come in. Odometry, lidar and TF at 20 Hz, the camera at 5 Hz, all on the simulator's clock.
+- It flies a FrontierBench task's building (`--task`, `--seed`) or your own (any file `import` reads, including a ROS `map.yaml`), any drone (`--drone`), at real time or faster (`--rate`), under a namespace (`--namespace`). With `--pilot`, a bench pilot flies whenever `/cmd_vel` has been quiet for 0.5 s and ROS takes over the moment a command arrives; without it the drone hovers. Commands go through the same dynamics, collisions and crash rule as every pilot.
+- frontier-fly needs no ROS install: it speaks the rosbridge protocol over a WebSocket (Node 22's or a browser's). The camera draws any building with the vision camera's rasterizer; its centre pixel's depth matches the lidar beam it looks along.
+- CI's new `ros2` workflow builds a ROS 2 Jazzy image with rosbridge (`scripts/ros/Dockerfile`), connects the bridge and runs `scripts/ros/check_bridge.py`, a ROS 2 node that checks every topic, rate, frame and the tf2 tree, flies the drone with `/cmd_vel` (move, turn, climb, stop, hover) and calls the reset. Three cases must pass all 19 checks: a bench room, the sample ROS map with the planner flying and a namespace at twice real time, and the randomized quadrotor. `scripts/ros/run-check.sh` runs the same on any machine with Docker.
+- Episodes gain an optional `openEnded` flag (keep flying after full coverage), used only by the bridge. No score changed.
+
+### API changes (ROS 2 bridge)
+
+- New CLI command `ros`. New experimental TypeScript exports: `RosSimBridge`, `RosbridgeClient`, `BridgeCamera`, `ROS_TOPICS`, `ROS_TYPES`, `DEFAULT_FRAMES` and the message helpers. `EpisodeConfig` gains the optional `openEnded`. Nothing existing changed.
 
 ### Bring your own building (2026-12-11)
 

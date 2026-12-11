@@ -331,7 +331,7 @@ export class ExplorerEnv implements Env {
     const truncated = this.stall >= this.stallLimit;
     const crashed = this.crashed || this.hard > (this.cfg.maxCollisions ?? MAX_HARD_COLLISIONS);
     const oob = !this.inside(this.state.pos);
-    this.done = success || truncated || crashed || oob || this.steps >= this.maxSteps;
+    this.done = (success && !this.cfg.openEnded) || truncated || crashed || oob || this.steps >= this.maxSteps;
     const obs = this.observe();
     return {
       obs,

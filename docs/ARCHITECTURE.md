@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (385 files, 80,896 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (399 files, 83,281 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -84,6 +84,7 @@ flowchart LR
   bench["bench"]
   crazyflie["crazyflie"]
   drone["drone"]
+  embed["embed"]
   eval["eval"]
   film["film"]
   formats["formats"]
@@ -96,6 +97,7 @@ flowchart LR
   plans["plans"]
   px4["px4"]
   rl["rl"]
+  ros["ros"]
   shared["shared"]
   sim["sim"]
   swarm["swarm"]
@@ -114,6 +116,7 @@ flowchart LR
   api -->|8| app
   api -->|2| autopilot
   api -->|17| bench
+  api -->|6| embed
   api -->|2| eval
   api -->|8| formats
   api -->|1| gen
@@ -121,6 +124,7 @@ flowchart LR
   api -->|20| mission
   api -->|3| plans
   api -->|2| rl
+  api -->|8| ros
   api -->|4| shared
   api -->|5| sim
   api -->|2| viewer
@@ -142,6 +146,9 @@ flowchart LR
   drone -->|2| mission
   drone -->|4| shared
   drone -->|2| sim
+  embed -->|4| bench
+  embed -->|6| formats
+  embed -->|1| sim
   eval -->|5| gen
   eval -->|4| loc
   eval -->|51| mission
@@ -196,6 +203,12 @@ flowchart LR
   rl -->|29| shared
   rl -->|8| sim
   rl -->|1| workers
+  ros -->|1| bench
+  ros -->|2| formats
+  ros -->|1| perception
+  ros -->|6| shared
+  ros -->|2| sim
+  ros -->|1| vision
   shared -->|1| mission
   sim -->|1| bench
   sim -->|1| eval
@@ -230,13 +243,14 @@ flowchart LR
   ui_mission -->|1| rl
   ui_mission -->|3| ui
   ui -->|4| app
+  ui -->|5| embed
   ui -->|4| eval
   ui -->|3| gen
   ui -->|1| landing
   ui -->|12| mission
   ui -->|3| plans
   ui -->|11| rl
-  ui -->|38| shared
+  ui -->|39| shared
   ui -->|14| sim
   ui -->|3| targets
   ui -->|4| team
@@ -273,15 +287,16 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 3 | 241 | `app`, `autopilot`, `bench`, `eval`, `formats`, `gen`, `loc`, `mission`, `plans`, `rl`, `shared`, `sim`, `viewer` | — | — |
+| `src/api` | 4 | 267 | `app`, `autopilot`, `bench`, `embed`, `eval`, `formats`, `gen`, `loc`, `mission`, `plans`, `rl`, `ros`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/autopilot` | 2 | 403 | `mission`, `px4` | — | — |
 | `src/bench` | 13 | 2,297 | `app`, `eval`, `gen`, `loc`, `perception`, `plans`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
 | `src/drone` | 1 | 279 | `mission`, `shared`, `sim` | — | — |
+| `src/embed` | 7 | 949 | `bench`, `formats`, `sim` | — | `src/embed/live.worker.ts` |
 | `src/eval` | 18 | 3,012 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
-| `src/formats` | 4 | 1,011 | `bench`, `mission`, `shared`, `sim` | — | — |
+| `src/formats` | 4 | 1,023 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | 1,661 | `shared` | — | — |
 | `src/landing` | 4 | 995 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,053 | `shared` | — | — |
@@ -291,14 +306,15 @@ flowchart LR
 | `src/plans` | 13 | 3,012 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,440 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | 3,807 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
-| `src/shared` | 9 | 2,123 | `mission` | — | — |
+| `src/ros` | 4 | 1,017 | `bench`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
+| `src/shared` | 9 | 2,128 | `mission` | — | — |
 | `src/sim` | 39 | 8,610 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | 1,932 | `shared`, `team`, `ui`, `viz` | Three.js | — |
 | `src/sweep` | 3 | 730 | `bench`, `formats`, `mission`, `shared` | — | — |
 | `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 54 | 8,483 | `app`, `eval`, `gen`, `landing`, `mission`, `plans`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
+| `src/ui` | 56 | 8,859 | `app`, `embed`, `eval`, `gen`, `landing`, `mission`, `plans`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | 2,267 | `mission`, `rl`, `ui` | — | — |
 | `src/viewer` | 1 | 179 | `bench`, `shared`, `sim` | — | — |
 | `src/vision` | 9 | 1,879 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
@@ -335,6 +351,7 @@ Each page is its own Vite entry. The production build also loads `coi-servicewor
 | `demo.html` | `src/ui/demo/main.ts` | `ui` |
 | `docs.html` | `src/ui/docs/main.ts` | `ui` |
 | `duo.html` | `src/ui/duo/main.ts` | `ui` |
+| `embed.html` | `src/ui/embed/main.ts` | `ui` |
 | `film.html` | `src/film/main.ts` | `film` |
 | `how.html` | `src/ui/how/main.ts` | `ui` |
 | `index.html` | `src/landing/main.ts` | `landing` |

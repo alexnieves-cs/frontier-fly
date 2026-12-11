@@ -30,6 +30,7 @@ export default defineConfig({
         'src/loc/**': { lines: 96 },
         'src/team/**': { lines: 96 },
         'src/plans/**': { lines: 99 },
+        'src/ros/**': { lines: 90 },
       },
     },
   },

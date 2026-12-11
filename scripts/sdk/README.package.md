@@ -26,6 +26,7 @@ env.dispose();
 | `frontier-fly` | stable | The pilot contract, track ids, versions and seeds, the observation layout, mission files and their validator, flight-plan export, checkpoint parsing |
 | `frontier-fly/experimental` | experimental | The env, scored bench episodes, the built-in pilots, task tables, the headless mission runner, buildings and real floor plans |
 | `frontier-fly/viewer` | experimental | Record a flight's path and draw it top-down as SVG or onto a 2D canvas |
+| `frontier-fly/embed` | experimental | The `<frontier-fly-player>` element for a bundled app, the player's postMessage API and its flight-log reader |
 
 Stable names keep working for the whole major version; experimental ones may change in a minor release, always
 listed in the changelog. The guide is [docs/SDK.md](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/SDK.md);

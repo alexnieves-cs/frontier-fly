@@ -549,6 +549,40 @@ interface BenchTask
   stage: number
   stairs?: boolean
   wind?: number
+class BridgeCamera
+  constructor(spec: BuildingSpec, options?: BridgeCameraOptions)
+  readonly height: number
+  readonly intrinsics: PinholeIntrinsics
+  readonly mount: readonly [number, number, number]
+  render(pos: readonly [number, number, number], yaw: number, pitch?: number, roll?: number): BridgeCameraFrame
+  readonly width: number
+interface BridgeCameraFrame
+  depth: Float32Array
+  rgb: Uint8Array
+interface BridgeCameraOptions
+  far?: number
+  fovX?: number
+  height?: number
+  mount?: readonly [number, number, number]
+  width?: number
+interface BridgeSetup
+  cfg: EpisodeConfig
+  envSeed: number
+  spec: BuildingSpec
+interface BridgeStatus
+  clock: number
+  collisions: number
+  commands: number
+  control: 'ros' | 'pilot' | 'hover'
+  coverage: number
+  crashed: boolean
+  done: boolean
+  home: [number, number, number]
+  pos: [number, number, number]
+  resets: number
+  step: number
+  t: number
+  yaw: number
 interface BuildingCheck
   converted: ConvertedPlan | null
   ok: boolean
@@ -591,6 +625,7 @@ interface ConvertedPlan
   spec: BuildingSpec
   walkableCells: number
 const DEFAULT_DRONE: DroneConfig
+const DEFAULT_FRAMES: RosFrames
 const DRONES: Readonly<Record<string, DroneConfig>>
 const DRONE_SCHEMA_VERSION: 1
 interface DriftProfile
@@ -808,6 +843,13 @@ interface PerceptionOptions
   gimbal?: boolean
   rangeNoise?: number
   thermal?: boolean
+interface PinholeIntrinsics
+  cx: number
+  cy: number
+  fx: number
+  fy: number
+  height: number
+  width: number
 interface PlanRecord
   areas: PlanArea[]
   doors: number[][]
@@ -820,9 +862,99 @@ interface PlanRecord
 interface PlanSet
   dataset: { name: string; version: string; license: string; url: string; doi: string; attribution: string; changes: string; }
   plans: PlanRecord[]
+const ROS_TOPICS: {
+  cameraInfo: '/camera/camera_info'
+  clock: '/clock'
+  cmdVel: '/cmd_vel'
+  depth: '/camera/depth/image_raw'
+  image: '/camera/image_raw'
+  map: '/map'
+  odom: '/odom'
+  reset: '/frontier_fly/reset'
+  scan: '/scan'
+  status: '/frontier_fly/status'
+  tf: '/tf'
+  tfStatic: '/tf_static'
+const ROS_TYPES: {
+  cameraInfo: 'sensor_msgs/msg/CameraInfo'
+  clock: 'rosgraph_msgs/msg/Clock'
+  image: 'sensor_msgs/msg/Image'
+  laserScan: 'sensor_msgs/msg/LaserScan'
+  occupancyGrid: 'nav_msgs/msg/OccupancyGrid'
+  odometry: 'nav_msgs/msg/Odometry'
+  string: 'std_msgs/msg/String'
+  tf: 'tf2_msgs/msg/TFMessage'
+  trigger: 'std_srvs/srv/Trigger'
+  twist: 'geometry_msgs/msg/Twist'
 interface RecordedFlight
   episode: BenchEpisode
   log: FlightLog
+interface RosBridgeOptions
+  camera?: BridgeCameraOptions | false
+  cameraEvery?: number
+  cmdTimeoutS?: number
+  frames?: Partial<RosFrames>
+  maxBacklog?: number
+  namespace?: string
+  pilot?: BenchPilot
+  pilotContext?: BenchContext
+interface RosFrames
+  base: string
+  camera: string
+  laser: string
+  map: string
+  odom: string
+  optical: string
+interface RosLink
+  advertise(topic: string, type: string, options?: { latch?: boolean; queueSize?: number; }): void
+  advertiseService(service: string, type: string, handler: RosServiceHandler): void
+  readonly backlog: number
+  readonly isOpen: boolean
+  publish(topic: string, msg: unknown): void
+  subscribe(topic: string, type: string, callback: (msg: unknown) => void, options?: { throttleMs?: number; queueLength?: number; }): () => void
+type RosServiceHandler = (args: Record<string, unknown>) => Record<string, unknown> | Promise<Record<string, unknown>>
+class RosSimBridge
+  constructor(env: ExplorerEnv, link: RosLink, setup: BridgeSetup, options?: RosBridgeOptions)
+  clock: number
+  readonly frames: RosFrames
+  lastCommand: Float32Array<ArrayBufferLike>
+  reset(): void
+  run(options?: { rate?: number; durationS?: number; signal?: AbortSignal; onStep?: (s: BridgeStatus) => void; }): Promise<BridgeStatus>
+  start(): void
+  state: BridgeStatus
+  step(): BridgeStatus
+  time: number
+  readonly topics: Record<keyof typeof ROS_TOPICS, string>
+interface RosSocket
+  readonly bufferedAmount?: number
+  close(): void
+  onclose: ((ev: unknown) => void) | null
+  onerror: ((ev: unknown) => void) | null
+  onmessage: ((ev: { data: unknown; }) => void) | null
+  onopen: ((ev: unknown) => void) | null
+  readonly readyState: number
+  send(data: string): void
+interface RosTime
+  nanosec: number
+  sec: number
+interface RosTwist
+  angular: RosVector3
+  linear: RosVector3
+class RosbridgeClient
+  constructor(socket: RosSocket)
+  advertise(topic: string, type: string, options?: { latch?: boolean; queueSize?: number; }): void
+  advertiseService(service: string, type: string, handler: RosServiceHandler): void
+  backlog: number
+  close(): void
+  isOpen: boolean
+  onclose: (() => void) | null
+  publish(topic: string, msg: unknown): void
+  readonly status: RosbridgeStatus[]
+  subscribe(topic: string, type: string, callback: (msg: unknown) => void, options?: { throttleMs?: number; queueLength?: number; }): () => void
+  static connect(url: string, options?: { timeoutMs?: number; WebSocket?: new (url: string) => RosSocket; }): Promise<RosbridgeClient>
+interface RosbridgeStatus
+  level: string
+  msg: string
 interface RunRecord
   batteryEndPct: number
   batteryStartPct: number
@@ -900,6 +1032,7 @@ interface VehicleConfig
   yawRate: number
 function applyDrone(cfg: EpisodeConfig, d: DroneConfig, task: DroneTaskContext): EpisodeConfig
 function applyDroneNoise(cfg: EpisodeConfig, d: DroneConfig): EpisodeConfig
+function base64(bytes: Uint8Array): string
 function benchEpisodeSetup(task: BenchTask, run: BenchRun): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function benchRuns(split: BenchSplit, taskIndex: number, plans?: PlanSet): BenchRun[]
 function buildMissionWorld(options: MissionWorldOptions): MissionWorld
@@ -923,6 +1056,7 @@ const droneSchema: JsonSchema
 function droneVehicle(d: DroneConfig): VehicleConfig
 function encodeJsonState(s: JsonState): string
 function encodeServoPacket(packet: ServoPacket): Uint8Array
+function fromBase64(text: string): Uint8Array
 function generateBuilding(p: GenParams): BuildingSpec
 function importBuilding(files: BuildingFile | BuildingFile[], opts?: ImportOptions): Promise<ImportedBuilding>
 function loadScenario(id: string): LoadedScenario
@@ -939,14 +1073,17 @@ function policyFromCheckpoint(checkpoint: Checkpoint): NormalizedPolicy
 function policyPilot(name: string, policy: (obs: Float32Array) => Float32Array, guarded: boolean): BenchPilot
 function pwmToOutput(pwm: number, min?: number, max?: number): number
 function readFlightLog(bytes: Uint8Array): Promise<{ library: string; messages: FlightLogMessage[]; metadata: Record<string, Record<string, string>>; }>
-function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; }): RecordedFlight
+function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; onFrame?: (frame: FlightLogFrame) => void; }): RecordedFlight
 function reportMarkdown(report: AutonomyReport): string
+function rosSeconds(time: RosTime): number
+function rosTime(t: number): RosTime
 function routeFromCoverage(mission: Mission, world: MissionWorld, options?: SimplifyOptions & { plan?: CoveragePlan; }): MissionRoute
 function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder, obs: Float32Array) => void): BenchEpisode
 function runMission(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<RunRecord>
 function statelessPilot(name: string, act: (obs: Float32Array) => Float32Array): BenchPilot
 function trackRuns(track: HardTrack, split: 'dev' | 'test' | { base: number; count: number; }, taskIndex: number): BenchRun[]
 function trackTasks(track: HardTrack): readonly BenchTask[]
+function twistToAction(twist: unknown, limits: { speedH: number; speedV: number; yawRate: number; }, out?: Float32Array<ArrayBuffer>): Float32Array
 function validateDrone(data: unknown): DroneValidation
 function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs?: boolean): BenchPilot
 function woodsSampleMission(seed: number): Mission
@@ -997,6 +1134,70 @@ function drawFlight(ctx: Canvas2D, building: BuildingSpec, trail: readonly numbe
 function drawingSize(building: BuildingSpec, options?: DrawOptions): { width: number; height: number; }
 function flightSvg(building: BuildingSpec, trail: readonly number[], options?: DrawOptions): string
 function recordFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: RecordOptions): FlightRecording
+```
+
+## TypeScript `frontier-fly/embed` (experimental)
+
+Defined in `src/api/embed.ts`.
+
+```text
+const EMBED_PROTOCOL: 'frontier-fly-embed'
+const EMBED_PROTOCOL_VERSION: 1
+type EmbedCommand = { type: 'play'; } | { type: 'pause'; } | { type: 'seek'; t: number; } | { type: 'speed'; rate: number; } | { type: 'load'; source: EmbedSource; } | { type: 'hello'; }
+type EmbedEvent = ({ type: 'ready'; } & EmbedFlightInfo) | { type: 'time'; t: number; duration: number; complete: boolean; playing: boolean; rate: number; progress: number | null; } | ({ type: 'ended'; episode: Record<string, unknown> | null; } & EmbedFlightInfo) | { type: 'error'; message: string; }
+interface EmbedFlight
+  boxes: FlightLogBox[]
+  episode: Record<string, unknown> | null
+  frames: FlightLogFrame[]
+  log: FlightLogEntry[]
+  metadata: Record<string, string>
+  scan: { startAngle: number; angleStep: number; maxRange: number; } | null
+interface EmbedFlightInfo
+  complete: boolean
+  duration: number
+  metadata: Record<string, string>
+  source: 'live' | 'replay'
+interface EmbedLiveSource
+  kind: 'live'
+  pilot?: string
+  seed?: number
+  task?: string
+  track?: string
+type EmbedMessage<T> = T & { protocol: typeof EMBED_PROTOCOL; v: number; }
+interface EmbedReplaySource
+  bytes: ArrayBuffer
+  kind: 'replay'
+  name?: string
+type EmbedSource = EmbedLiveSource | EmbedReplaySource
+interface FrontierFlyPlayerElement extends HTMLElement
+  readonly currentTime: number
+  readonly duration: number
+  readonly episode: Record<string, unknown> | null
+  readonly flight: EmbedFlightInfo | null
+  pause(): void
+  play(): void
+  readonly playing: boolean
+  seek(t: number): void
+  speed: number
+interface FrontierFlyPlayerEventMap
+  ended: CustomEvent<Extract<EmbedEvent, { type: 'ended'; }>>
+  error: CustomEvent<Extract<EmbedEvent, { type: 'error'; }>>
+  ready: CustomEvent<Extract<EmbedEvent, { type: 'ready'; }>>
+  timeupdate: CustomEvent<Extract<EmbedEvent, { type: 'time'; }>>
+const MAX_BOXES: 60000
+const MAX_FRAMES: 40000
+const MAX_REPLAY_BYTES: number
+const PLAYER_ATTRIBUTES: readonly ['track', 'task', 'seed', 'pilot', 'src', 'speed', 'paused', 'controls', 'player']
+const PLAYER_TAG: 'frontier-fly-player'
+function definePlayer(scriptUrl: string, tag?: string): CustomElementConstructor
+function embedMessage<T extends EmbedCommand | EmbedEvent>(body: T): EmbedMessage<T>
+function flightFromLog(value: unknown): EmbedFlight
+function flightFromMessages(messages: readonly FlightLogMessage[], metadata: Record<string, Record<string, string>>): EmbedFlight
+function isMcap(bytes: Uint8Array): boolean
+function parseReplay(bytes: Uint8Array): Promise<EmbedFlight>
+function playerUrl(scriptUrl: string, attrs: Partial<Record<(typeof PLAYER_ATTRIBUTES)[number], string | null>>): string
+function readEmbedCommand(data: unknown): EmbedCommand | null
+function readEmbedEvent(data: unknown): EmbedEvent | null
 ```
 
 ## Command line `frontier-fly` (stable)
@@ -1183,6 +1384,51 @@ command plan
   --firmware px4
   --home ardupilot-sitl
   --home px4-sitl
+command ros
+  --door-width <value>
+  --drone <value>
+  --duration <value>
+  --format <value>
+  --lighting <value>
+  --namespace <value>
+  --no-camera
+  --pilot <value>
+  --quad
+  --rate <value>
+  --resolution <value>
+  --seed <n>
+  --task <value>
+  --url <value>
+  --format dxf
+  --format geojson
+  --format occupancy
+  --format plan
+  --lighting day
+  --lighting dusk
+  --lighting ir
+  --lighting night-dark
+  --lighting night-lit
+  --pilot boustrophedon
+  --pilot guarded
+  --pilot heuristic
+  --pilot info-gain
+  --pilot learned-view
+  --pilot nbvp
+  --pilot planner
+  --pilot planner-momentum
+  --pilot planner-tracker
+  --pilot planner-view
+  --pilot policy
+  --pilot random-walk
+  --pilot rapid-frontier
+  --pilot waypoint
+  --pilot yamauchi
+  --task dark
+  --task fast
+  --task floors
+  --task hard
+  --task quad
+  --task room
 exit-codes frontier-fly
   0 ok
   1 failure

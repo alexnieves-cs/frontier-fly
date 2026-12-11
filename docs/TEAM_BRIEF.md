@@ -40,7 +40,7 @@ All simulated, on held-out seeds, regenerated from the result files on every bui
 
 Simulation only: nothing here has flown on real hardware. Civilian use only. Not a certified tool and not
 decision support for real emergencies. Over a realistic mix of conditions fewer than half of missions end as
-expected, and that is published, not hidden. If you need photorealistic images, ROS 2, ArduPilot or thousands of
+expected, and that is published, not hidden. If you need photorealistic images, full-rate ROS 2 sensors or thousands of
 drones on a GPU, [COMPARISON.md](COMPARISON.md) names better-suited tools.
 
 ## Cost and risk

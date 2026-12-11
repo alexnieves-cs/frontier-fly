@@ -181,6 +181,22 @@ frontier-fly fly office.json --pilot planner-view --flights 5 --out flights.json
 
 In Docker, mount the folder that holds the plan: `-v "$PWD:/work"`.
 
+### `ros`: fly a drone through ROS 2 (simulation only)
+
+`frontier-fly ros [file]` connects to a rosbridge server (`--url`, default `ws://localhost:9090`) and flies one
+drone on the simulator's clock: lidar, odometry, TF, a camera and the floor plan out as ROS 2 topics, `/cmd_vel`
+and a reset service in. With no file it flies a FrontierBench task's building (`--task`, default `room`; `--seed`);
+with a file, any building `import` reads (`--lighting`, `--quad`). `--drone` as for `bench`; `--pilot` flies a
+bench pilot whenever `/cmd_vel` is quiet; `--rate` (1 is real time, 0 as fast as it goes), `--duration` (simulated
+seconds; default until Ctrl-C), `--namespace`, `--no-camera`. Exits 3 when no rosbridge answers. Topics, frames
+and how CI checks it against ROS 2 Jazzy: [ROS2.md](ROS2.md).
+
+```bash
+ros2 launch rosbridge_server rosbridge_websocket_launch.xml &   # in ROS 2
+frontier-fly ros --task hard --pilot planner
+docker run --rm --network host ghcr.io/alexnieves-cs/frontier-fly ros   # the image, on the host's network
+```
+
 ### `list`
 
 Scenarios, mission pilots, bench pilots, the tasks of every track, and the built-in drones.
