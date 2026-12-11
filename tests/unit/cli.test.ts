@@ -1,10 +1,13 @@
 // The headless CLI (scripts/cli): option parsing, and that its flights are the bench's flights.
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseArgs, UsageError } from '../../scripts/cli/args';
 import { main } from '../../scripts/cli/frontier-fly';
+import { flightRecords, parseFlightsCsv, parseFlightsJsonl, type FlightSource } from '../../src/formats/flights';
+import { flightFailures, parseJunit } from '../../src/formats/junit';
+import { readFlightLog } from '../../src/formats/mcap';
 
 describe('parseArgs', () => {
   const known = { seed: 'int', out: 'value', log: 'flag' } as const;
@@ -84,6 +87,57 @@ describe('frontier-fly CLI', () => {
       expect([e.coverage, e.camera.footprint]).toEqual([p.coverage, p.camera.footprint]);
     }
     expect(await main(['bench', '--track', 'nope'])).toBe(2);
+  });
+
+  it('writes the standard outputs: CSV, JSON Lines, JUnit and one MCAP log per flight, without changing a flight', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ff-cli-'));
+    const f = (n: string) => join(dir, n);
+    const args = ['bench', '--track', 'hard', '--pilot', 'planner-view', '--split', 'test', '--tasks', 'sprint', '--limit', '2'];
+    expect(await main([...args, '--out', f('h.json'), '--csv', f('h.csv'), '--jsonl', f('h.jsonl'), '--junit', f('h.xml'), '--fail-below', '0.99', '--mcap', f('logs/run')])).toBe(0);
+    const result = JSON.parse(readFileSync(f('h.json'), 'utf8')) as FlightSource;
+    const records = flightRecords(result);
+    expect(parseFlightsCsv(readFileSync(f('h.csv'), 'utf8'))).toStrictEqual(records);
+    expect(parseFlightsJsonl(readFileSync(f('h.jsonl'), 'utf8'))).toStrictEqual(records);
+    const junit = parseJunit(readFileSync(f('h.xml'), 'utf8'));
+    expect(junit.tests).toBe(2);
+    expect(junit.failures).toBe(records.filter((r) => flightFailures(r, 0.99).length).length);
+    expect(junit.suites[0]!.properties.failBelow).toBe('0.99');
+    const logs = readdirSync(f('logs/run')).sort();
+    expect(logs).toEqual(records.map((r) => `hard-sprint-${r.seed}.mcap`).sort());
+    const log = await readFlightLog(readFileSync(join(f('logs/run'), logs[0]!)));
+    expect(log.metadata['frontier-fly']).toMatchObject({ kind: 'bench-flight', track: 'hard', split: 'test', source: 'baseline:planner-view' });
+    // Recording a log changes nothing about the flights.
+    expect(await main([...args, '--out', f('plain.json')])).toBe(0);
+    expect((JSON.parse(readFileSync(f('plain.json'), 'utf8')) as FlightSource).episodes).toStrictEqual(result.episodes);
+    expect(await main([...args, '--fail-below', '60'])).toBe(2);
+    expect(await main([...args, '--fail-below', 'half'])).toBe(2);
+  });
+
+  it('convert turns committed results into one table, a report or CSV on stdout', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ff-cli-'));
+    const files = ['bench/results/hard/planner-view.json', 'bench/results/hard/nbvp.json'];
+    expect(await main(['convert', '--in', files.join(','), '--jsonl', join(dir, 'all.jsonl'), '--junit', join(dir, 'all.xml')])).toBe(0);
+    const records = files.flatMap((p) => flightRecords(JSON.parse(readFileSync(p, 'utf8')) as FlightSource));
+    expect(parseFlightsJsonl(readFileSync(join(dir, 'all.jsonl'), 'utf8'))).toStrictEqual(records);
+    expect(parseJunit(readFileSync(join(dir, 'all.xml'), 'utf8')).suites.map((s) => s.properties.pilot)).toContain('baseline:nbvp');
+    stdout = [];
+    expect(await main(['convert', '--in', files[0]!])).toBe(0);
+    expect(parseFlightsCsv(stdout.join(''))).toStrictEqual(records.filter((r) => r.pilot === 'baseline:planner-view'));
+    writeFileSync(join(dir, 'bad.json'), '{"name": "not a result", "episodes": []}');
+    writeFileSync(join(dir, 'broken.json'), '{');
+    expect(await main(['convert'])).toBe(2);
+    expect(await main(['convert', '--in', join(dir, 'missing.json')])).toBe(2);
+    expect(await main(['convert', '--in', join(dir, 'bad.json')])).toBe(2);
+    expect(stderr.join('')).toMatch(/not a FrontierBench result/);
+    expect(await main(['convert', '--in', join(dir, 'broken.json')])).toBe(2);
+  });
+
+  it('writes a mission flight log', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ff-cli-'));
+    expect(await main(['mission', '--scenario', 'cabin-day', '--pilot', 'sensor', '--mcap', join(dir, 'm.mcap')])).toBe(0);
+    const log = await readFlightLog(readFileSync(join(dir, 'm.mcap')));
+    expect(log.metadata['frontier-fly']).toMatchObject({ kind: 'mission', scenario: 'cabin-day', pilot: 'sensor' });
+    expect(log.messages.some((m) => m.topic === '/scene')).toBe(true);
   });
 
   it('exports a QGroundControl plan', async () => {

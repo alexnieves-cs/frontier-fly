@@ -151,6 +151,40 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: npm run api:compat -- --base "origin/$BASE_REF"
 
+  # Standard outputs (docs/FORMATS.md) with the outside tools that check them: every committed result to CSV and
+  # JSON Lines and back, JUnit reports validated by xmllint against src/formats/junit.xsd, and MCAP flight logs
+  # checked by the official mcap CLI (pinned by checksum). The bundled CLI writes a sample log, which the mcap
+  # CLI must pass too.
+  formats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MCAP_VERSION: 0.0.55
+      MCAP_SHA256: 331b1977873fe463419e8dddba066d6ae07ca6dce088e3cfd23c0ff009dfa91e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install xmllint and the mcap CLI
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libxml2-utils
+          curl -fsSL -o "$RUNNER_TEMP/mcap" "https://github.com/foxglove/mcap/releases/download/releases%2Fmcap-cli%2Fv$MCAP_VERSION/mcap-linux-amd64"
+          echo "$MCAP_SHA256  $RUNNER_TEMP/mcap" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/mcap"
+          echo "MCAP_CLI=$RUNNER_TEMP/mcap" >> "$GITHUB_ENV"
+      - run: npx vitest run tests/unit/formats.test.ts
+      - name: The bundled CLI writes outputs the outside tools accept
+        run: |
+          npm run build:cli
+          out="$RUNNER_TEMP/out" && mkdir -p "$out"
+          node dist-cli/frontier-fly.mjs bench --track hard --pilot planner-view --split test --tasks large --limit 1 \
+            --csv "$out/f.csv" --junit "$out/r.xml" --mcap "$out/logs"
+          xmllint --noout --schema src/formats/junit.xsd "$out/r.xml"
+          for f in "$out"/logs/*.mcap; do "$MCAP_CLI" doctor "$f"; "$MCAP_CLI" info "$f"; done
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15

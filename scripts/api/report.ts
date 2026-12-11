@@ -18,6 +18,8 @@ import { BENCH_VERSION } from '../../src/bench/tasks';
 import { HARD_VERSION } from '../../src/bench/hard';
 import { DRONES, DRONE_SCHEMA_VERSION } from '../../src/drone';
 import { SHIPPED_CHECKPOINT_PATH, SHIPPED_POLICY_PATH } from '../../src/rl/checkpoint';
+import { FLIGHT_COLUMNS, FLIGHT_FORMAT_VERSION } from '../../src/formats/flights';
+import { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION } from '../../src/formats/mcap';
 import { tsSurface, type TsEntryPoint } from './typescript';
 import { REPORT_PATH, renderReport, schemaLines, type ReportSection } from './lib';
 
@@ -88,13 +90,55 @@ function formatLines(): string[] {
     'format bench-results',
     `  BENCH_VERSION ${BENCH_VERSION}`,
     `  HARD_VERSION ${HARD_VERSION}`,
+    ...schemaLines(json('src/formats/bench-result.schema.json')).map((l) => `  ${l}`),
+    'format flight-table',
+    `  version ${FLIGHT_FORMAT_VERSION}`,
+    ...schemaLines(json('src/formats/flight.schema.json')).map((l) => `  ${l}`),
+    `  csv columns ${FLIGHT_COLUMNS.join(',')}`,
+    'format junit-report',
+    ...junitLines().map((l) => `  ${l}`),
   ];
 }
 
-/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md). */
+/** The JUnit report's shape, read from src/formats/junit.xsd: each element with its attributes and children, and the failure reasons. */
+function junitLines(): string[] {
+  const xsd = readFileSync(join(ROOT, 'src/formats/junit.xsd'), 'utf8');
+  const lines: string[] = [];
+  const stack: string[] = [];
+  const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+  for (const [tag] of xsd.matchAll(/<\/?xs:(?:element|attribute)\b[^>]*>/g)) {
+    if (tag.startsWith('</xs:element')) {
+      stack.pop();
+      continue;
+    }
+    const closed = tag.endsWith('/>');
+    const parent = stack[stack.length - 1];
+    if (tag.startsWith('<xs:attribute')) {
+      lines.push(`${parent}@${attr(tag, 'name')} ${attr(tag, 'type') ?? ''}${attr(tag, 'use') === 'required' ? ' (required)' : ''}`);
+      continue;
+    }
+    const name = attr(tag, 'name') ?? attr(tag, 'ref')!;
+    const occurs = [attr(tag, 'minOccurs') === '0' ? 'optional' : '', attr(tag, 'maxOccurs') === 'unbounded' ? 'many' : ''].filter(Boolean).join(' ');
+    lines.push(parent ? `${parent} > ${name}${occurs ? ` (${occurs})` : ''}${attr(tag, 'type') ? ` ${attr(tag, 'type')}` : ''}` : `element ${name}`);
+    if (!closed && attr(tag, 'name')) stack.push(name);
+  }
+  const reasons = /<xs:pattern value="\(([^)]+)\)/.exec(xsd);
+  if (reasons) lines.push(`failure reasons ${reasons[1]!.split('|').join(', ')}`);
+  return lines;
+}
+
+/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md) and MCAP flight logs. */
 function experimentalFormatLines(): string[] {
   const json = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as unknown;
-  return ['format drone-file', `  schemaVersion ${DRONE_SCHEMA_VERSION}`, ...schemaLines(json('drones/drone.schema.json')).map((l) => `  ${l}`), `  built-in ${Object.keys(DRONES).join(', ')}`];
+  return [
+    'format drone-file',
+    `  schemaVersion ${DRONE_SCHEMA_VERSION}`,
+    ...schemaLines(json('drones/drone.schema.json')).map((l) => `  ${l}`),
+    `  built-in ${Object.keys(DRONES).join(', ')}`,
+    'format flight-log (MCAP)',
+    `  version ${FLIGHT_LOG_VERSION}`,
+    ...Object.entries(FLIGHT_LOG_CHANNELS).map(([topic, schema]) => `  channel ${topic} ${schema} json`),
+  ];
 }
 
 export function buildReport(): { text: string; errors: string[] } {
@@ -105,8 +149,8 @@ export function buildReport(): { text: string; errors: string[] } {
     { title: 'Command line `frontier-fly`', tier: 'stable', source: 'scripts/cli/frontier-fly.ts', lines: cliLines() },
     { title: 'Python `frontierfly`', tier: 'stable', source: 'python/frontierfly/', lines: py.stable },
     { title: 'Python `frontierfly`', tier: 'experimental', source: 'python/frontierfly/', lines: py.experimental },
-    { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/shared/constants.ts', lines: formatLines() },
-    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json', lines: experimentalFormatLines() },
+    { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/formats/, src/shared/constants.ts', lines: formatLines() },
+    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json, src/formats/mcap.ts', lines: experimentalFormatLines() },
   ];
   return { text: renderReport(sections), errors: ts.errors };
 }

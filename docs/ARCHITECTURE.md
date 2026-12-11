@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (360 files, 75,597 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (364 files, 76,633 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -85,6 +85,7 @@ flowchart LR
   drone["drone"]
   eval["eval"]
   film["film"]
+  formats["formats"]
   gen["gen"]
   landing["landing"]
   loc["loc"]
@@ -110,6 +111,7 @@ flowchart LR
   api -->|6| app
   api -->|15| bench
   api -->|2| eval
+  api -->|8| formats
   api -->|1| gen
   api -->|1| loc
   api -->|20| mission
@@ -149,6 +151,10 @@ flowchart LR
   film -->|3| targets
   film -->|4| ui
   film -->|6| viz
+  formats -->|3| bench
+  formats -->|1| mission
+  formats -->|3| shared
+  formats -->|1| sim
   gen -->|21| shared
   landing -->|2| film
   landing -->|6| ui
@@ -252,13 +258,14 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 3 | 198 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
+| `src/api` | 3 | 223 | `app`, `bench`, `eval`, `formats`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/bench` | 12 | 2,270 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
 | `src/drone` | 1 | 279 | `mission`, `shared`, `sim` | — | — |
 | `src/eval` | 18 | 3,012 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
+| `src/formats` | 4 | 1,011 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | 1,661 | `shared` | — | — |
 | `src/landing` | 4 | 995 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,053 | `shared` | — | — |
