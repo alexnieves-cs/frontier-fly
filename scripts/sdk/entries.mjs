@@ -1,5 +1,5 @@
 // The SDK's entry points: package subpath -> source file. package.json "exports" and TS_ENTRY_POINTS in
-// scripts/api/report.ts list the same three; tests/unit/sdk.test.ts keeps them in step.
+// scripts/api/typescript.ts list the same three; tests/unit/sdk.test.ts keeps them in step.
 export const SDK_ENTRIES = [
   { subpath: '.', name: 'index', source: 'src/api/index.ts' },
   { subpath: './experimental', name: 'experimental', source: 'src/api/experimental.ts' },

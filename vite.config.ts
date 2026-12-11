@@ -5,6 +5,7 @@ import { COOP_COEP_HEADERS } from './coopHeaders';
 import { noticesText } from './scripts/security/notices.mjs';
 import { withCsp } from './scripts/security/csp.mjs';
 import { runtimeClosure, spdxJson } from './scripts/security/sbom.mjs';
+import { docsSite } from './scripts/docs-site/plugin';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -65,7 +66,7 @@ function softwareBillOfMaterials(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [crossOriginIsolation(), contentSecurityPolicy(), thirdPartyLicenses(), softwareBillOfMaterials()],
+  plugins: [crossOriginIsolation(), contentSecurityPolicy(), thirdPartyLicenses(), softwareBillOfMaterials(), docsSite()],
   server: {
     host: '127.0.0.1',
     port: 3000,
@@ -101,6 +102,8 @@ export default defineConfig({
         how: resolve(root, 'how.html'),
         swarm: resolve(root, 'swarm.html'),
         duo: resolve(root, 'duo.html'),
+        // The docs site: Vite bundles this one page and scripts/docs-site/plugin.ts writes the rest from it.
+        docs: resolve(root, 'docs.html'),
       },
     },
   },

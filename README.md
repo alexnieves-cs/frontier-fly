@@ -12,7 +12,7 @@
   <img src="docs/media/film-hero.gif" alt="Mission film: the drone crosses the roof of the cabin and lines up on the garage gap it will fly through" width="720">
 </p>
 
-### [▶ Try it live](https://alexnieves-cs.github.io/frontier-fly/) · [Watch a mission](https://alexnieves-cs.github.io/frontier-fly/film.html) · [Scoreboard](#frontierbench-scoreboard) · [How it works](https://alexnieves-cs.github.io/frontier-fly/how.html) · [Tech report (PDF)](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) · [All docs](docs/README.md)
+### [▶ Try it live](https://alexnieves-cs.github.io/frontier-fly/) · [Watch a mission](https://alexnieves-cs.github.io/frontier-fly/film.html) · [Scoreboard](#frontierbench-scoreboard) · [How it works](https://alexnieves-cs.github.io/frontier-fly/how.html) · [Tech report (PDF)](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) · [Docs](https://alexnieves-cs.github.io/frontier-fly/docs.html)
 
 Built by **Alex Nieves** · [portfolio](https://alexnieves.me) · [GitHub](https://github.com/alexnieves-cs) · [about the project](#about-the-project)
 
@@ -93,7 +93,7 @@ npm ci && npm run dev   # Node 22, then open http://127.0.0.1:3000
 
 Deciding whether it fits your work? Read [intended use and limits](docs/INTENDED_USE.md), the [FAQ](docs/FAQ.md), a [sourced comparison with other drone simulators](docs/COMPARISON.md) and the [one-page brief for teams](docs/TEAM_BRIEF.md).
 
-The [project guide](docs/GUIDE.md) covers the pages, every benchmark table, the studies, and how to train the policy, and the [docs index](docs/README.md) lists every write-up. [ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes. Code is [MIT](LICENSE). Every asset is CC0, MIT, Apache-2.0 or CC BY 4.0 and listed in [CREDITS.md](CREDITS.md); every shipped model and dataset has a [card](docs/cards/README.md), and the open-source packages it ships are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The [project guide](docs/GUIDE.md) covers the pages, every benchmark table, the studies, and how to train the policy, and the [docs index](docs/README.md) lists every write-up; the [docs site](https://alexnieves-cs.github.io/frontier-fly/docs.html) has them all with search, a version switch and an API reference for TypeScript and Python generated from the code. [ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes. Code is [MIT](LICENSE). Every asset is CC0, MIT, Apache-2.0 or CC BY 4.0 and listed in [CREDITS.md](CREDITS.md); every shipped model and dataset has a [card](docs/cards/README.md), and the open-source packages it ships are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Project status
 
