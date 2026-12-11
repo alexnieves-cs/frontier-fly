@@ -96,3 +96,8 @@ export { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION, readFlightLog, writeFlightLog,
 export type { FlightLog, FlightLogBox, FlightLogEntry, FlightLogFrame, FlightLogMessage } from '../formats/mcap';
 export { LIDAR_SCAN, buildingBoxes, missionFlightLog, recordBenchFlight } from '../formats/flightLogs';
 export type { RecordedFlight } from '../formats/flightLogs';
+
+// The wire formats under the autopilot link: ArduPilot's JSON SITL protocol (servo packets in, one JSON line
+// of vehicle state out) and its lockstep session. The stable entry point is createAutopilotSim.
+export { ArduPilotSimSession, SERVO_MAGIC_16, SERVO_MAGIC_32, decodeServoPacket, encodeJsonState, encodeServoPacket, pwmToOutput } from '../autopilot/ardupilot';
+export type { ArduPilotSessionOptions, ArduPilotStats, JsonState, ServoPacket } from '../autopilot/ardupilot';

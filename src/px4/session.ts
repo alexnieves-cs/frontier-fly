@@ -93,7 +93,7 @@ export function isaPressureHpa(altM: number): number {
 }
 
 /** Small deterministic Gaussian noise (mulberry32 + Box-Muller). */
-class Noise {
+export class Noise {
   private s: number;
   private spare: number | null = null;
   constructor(seed: number) {

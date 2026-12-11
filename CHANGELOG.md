@@ -5,6 +5,17 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Autopilots in the loop: PX4 and ArduPilot (2026-12-11)
+
+- `frontier-fly autopilot` makes frontier-fly the simulator for a real autopilot running in software ([docs/AUTOPILOTS.md](docs/AUTOPILOTS.md)): `--firmware px4` listens on TCP 4560 for PX4 SITL, `--firmware ardupilot` on UDP 9002 for ArduPilot SITL started with `--model JSON`. The autopilot's own estimator and controllers fly frontier-fly's motor-level quadrotor over the woods of `--seed` (or a plan's own), and `--truth` records the true track. Simulation only; loopback only.
+- ArduPilot is new: frontier-fly speaks ArduPilot's JSON SITL protocol (servo packets in, one line of vehicle state out, lockstep on ArduPilot's frames), with [`scripts/ardupilot/frontier-iris.parm`](scripts/ardupilot/frontier-iris.parm) for the vehicle. A unit test reads the state line the way ArduPilot's own parser does.
+- The flight check (`scripts/px4/flight_check.py --autopilot ardupilot`) flies an exported plan on ArduCopter the way QGroundControl does: home as item 0, fence upload and `FENCE_ENABLE`, Guided, arm, `MAV_CMD_MISSION_START`. CI (`px4.yml`) now builds ArduCopter 4.5.7 SITL once and flies all five plans on ArduPilot's own quad and on frontier-fly's physics, beside the three PX4 runs. Every plan passes all nine checks on both autopilots ([results](docs/AUTOPILOTS.md#results)).
+- The PX4 headless check now runs through `frontier-fly autopilot` too. The results table moved to docs/AUTOPILOTS.md (`docs/px4-flight-check.json` is now `docs/autopilot-flight-check.json`). No simulator code or score changed.
+
+### API changes (autopilots)
+
+- New stable exports: `createAutopilotSim`, `AUTOPILOTS`, `AUTOPILOT_PORTS`, `AUTOPILOT_TRANSPORTS`, `AUTOPILOT_STEP_US` and the types `Autopilot`, `AutopilotSim`, `AutopilotSimOptions`, `AutopilotSimStats`, `AutopilotVehicleState`. New stable CLI command `autopilot`. New experimental exports for ArduPilot's wire format: `ArduPilotSimSession`, `decodeServoPacket`, `encodeServoPacket`, `encodeJsonState`, `pwmToOutput`, `SERVO_MAGIC_16`, `SERVO_MAGIC_32`.
+
 ### Bring your own building (2026-12-11)
 
 - Import a floor plan and fly it: GeoJSON (metres, other units, or longitude and latitude), ASCII DXF (walls, doors, windows and rooms by layer, units from `$INSUNITS`) and ROS occupancy maps (`map.yaml` with a PGM or PNG, as slam_toolbox, Cartographer and GMapping save them), plus the plan JSON the shipped apartments use. Plans that are turned are straightened; rooms and doors a file leaves out are found from the walls. Guide: [docs/BUILDINGS.md](docs/BUILDINGS.md).

@@ -119,3 +119,8 @@ export type { FlightFailure, JunitCase, JunitOptions, JunitReport, JunitSuite } 
 // Policy checkpoints (public/checkpoints/*.bin).
 export { checkpointMismatch, parseCheckpoint } from '../rl/checkpoint';
 export type { Checkpoint } from '../rl/checkpoint';
+
+// The autopilot link (docs/AUTOPILOTS.md): frontier-fly as the simulator for PX4 or ArduPilot running in
+// software (SITL). Transport-free; `frontier-fly autopilot` puts it on the socket each autopilot expects.
+export { AUTOPILOT_PORTS, AUTOPILOT_STEP_US, AUTOPILOT_TRANSPORTS, AUTOPILOTS, createAutopilotSim } from '../autopilot';
+export type { Autopilot, AutopilotSim, AutopilotSimOptions, AutopilotSimStats, AutopilotVehicleState } from '../autopilot';

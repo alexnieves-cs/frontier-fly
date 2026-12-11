@@ -13,10 +13,42 @@ Defined in `src/api/index.ts`.
 
 ```text
 const ACT_DIM: 4
+const AUTOPILOTS: readonly Autopilot[]
+const AUTOPILOT_PORTS: Readonly<Record<Autopilot, number>>
+const AUTOPILOT_STEP_US: Readonly<Record<Autopilot, number>>
+const AUTOPILOT_TRANSPORTS: Readonly<Record<Autopilot, 'tcp' | 'udp'>>
 interface AltitudeBand
   maxM: number
   minM: number
 type AltitudeRef = 'relative' | 'terrain'
+type Autopilot = 'px4' | 'ardupilot'
+interface AutopilotSim
+  abort(): void
+  readonly armed: boolean
+  readonly autopilot: Autopilot
+  geodetic(): GeoPoint
+  readonly motors: Float32Array
+  receive(bytes: Uint8Array): void
+  readonly simTimeSec: number
+  readonly state: AutopilotVehicleState
+  readonly stats: AutopilotSimStats
+  step(): Promise<boolean>
+interface AutopilotSimOptions
+  groundDown?: (north: number, east: number) => number
+  home: GeoPoint
+  lockstepTimeoutMs?: number
+  seed?: number
+interface AutopilotSimStats
+  controlsReceived: number
+  simTimeSec: number
+  steps: number
+  timeouts: number
+interface AutopilotVehicleState
+  readonly omega: readonly [number, number, number]
+  readonly onGround: boolean
+  readonly pos: readonly [number, number, number]
+  readonly q: readonly [number, number, number, number]
+  readonly vel: readonly [number, number, number]
 const BENCH_SEEDS: Record<BenchSplit, { base: number; count: number; }>
 const BENCH_VERSION: 3
 interface BenchContext
@@ -377,6 +409,7 @@ function buildFlightPlan(mission: Mission, route: MissionRoute, options: ExportO
 function canonicalMission(mission: Mission): Mission
 function canonicalMissionJson(mission: Mission): string
 function checkpointMismatch(c: Pick<Checkpoint, 'obsDim' | 'obsVersion'>, obsDim?: number, obsVersion?: number): string | null
+function createAutopilotSim(autopilot: Autopilot, send: (bytes: Uint8Array) => void, options: AutopilotSimOptions): AutopilotSim
 function decodeMissionHash(hash: string): MissionValidation
 function flightColumns(records: readonly FlightRecord[]): string[]
 function flightFailures(record: FlightRecord, failBelow?: number): FlightFailure[]
@@ -411,6 +444,33 @@ function validateMission(input: unknown): MissionValidation
 Defined in `src/api/experimental.ts`.
 
 ```text
+interface ArduPilotSessionOptions
+  lockstepTimeoutMs?: number
+  pwmMax?: number
+  pwmMin?: number
+  quad?: Px4Plant
+  seed?: number
+  stepUs?: number
+class ArduPilotSimSession
+  constructor(send: (text: string) => void, options?: ArduPilotSessionOptions)
+  abort(): void
+  armed: boolean
+  jsonState(): JsonState
+  lastPacket: ServoPacket | null
+  readonly motors: Float32Array<ArrayBuffer>
+  readonly quad: Px4Plant
+  receive(datagram: Uint8Array): void
+  simTimeSec: number
+  readonly stats: ArduPilotStats
+  step(): Promise<boolean>
+  readonly stepUs: number
+interface ArduPilotStats
+  badPackets: number
+  controlsReceived: number
+  resent: number
+  simTimeSec: number
+  steps: number
+  timeouts: number
 interface AutonomyReport
   batteryUsedPct: number
   collisions: number
@@ -683,6 +743,13 @@ interface ImportedBuilding
   format: BuildingFormat
   plan: PlanRecord
   warnings: string[]
+interface JsonState
+  accelBody: Vec3
+  gyro: Vec3
+  position: Vec3
+  quaternion: [number, number, number, number]
+  timestamp: number
+  velocity: Vec3
 const LIDAR_SCAN: {
   angleStep: number
   maxRange: 8
@@ -802,6 +869,8 @@ interface RunnerOptions
   vehicleFactory?: (args: VehicleFactoryArgs) => import('./vehicle').Vehicle
   wind?: (tSec: number) => V3
 const SCENARIOS: readonly Scenario[]
+const SERVO_MAGIC_16: 18458
+const SERVO_MAGIC_32: 29569
 const STAIR_BASELINES: Record<string, () => BenchPilot>
 interface Scenario
   blurb: string
@@ -818,6 +887,10 @@ interface SensorFaults
   flowDead?: boolean
   lidarKeep?: number
   lidarSector?: number
+interface ServoPacket
+  frameCount: number
+  frameRate: number
+  pwm: Uint16Array
 interface VehicleConfig
   deadLidarRays: readonly number[]
   lidarRangeM: number
@@ -841,12 +914,15 @@ function checkBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): Build
 function createEnv(): Promise<ExplorerEnv>
 function createMissionRunner(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<MissionRunner>
 function createPerceptionSource(world: MissionWorld, opts?: PerceptionOptions): LiveDetectionSource
+function decodeServoPacket(bytes: Uint8Array): ServoPacket | null
 function describeDrone(d: DroneConfig): string
 function detectFormat(file: BuildingFile): BuildingFormat | null
 function droneDynParams(d: DroneConfig): DynParams
 function droneEnergyModel(d: DroneConfig, base: BatteryConfig): BatteryConfig
 const droneSchema: JsonSchema
 function droneVehicle(d: DroneConfig): VehicleConfig
+function encodeJsonState(s: JsonState): string
+function encodeServoPacket(packet: ServoPacket): Uint8Array
 function generateBuilding(p: GenParams): BuildingSpec
 function importBuilding(files: BuildingFile | BuildingFile[], opts?: ImportOptions): Promise<ImportedBuilding>
 function loadScenario(id: string): LoadedScenario
@@ -861,6 +937,7 @@ function planToGeoJson(plan: Pick<PlanRecord, 'id' | 'areas' | 'walls' | 'doors'
 function plannerPilot(name: string, opts?: SensorPlannerOptions, stairs?: boolean): BenchPilot
 function policyFromCheckpoint(checkpoint: Checkpoint): NormalizedPolicy
 function policyPilot(name: string, policy: (obs: Float32Array) => Float32Array, guarded: boolean): BenchPilot
+function pwmToOutput(pwm: number, min?: number, max?: number): number
 function readFlightLog(bytes: Uint8Array): Promise<{ library: string; messages: FlightLogMessage[]; metadata: Record<string, Record<string, string>>; }>
 function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; }): RecordedFlight
 function reportMarkdown(report: AutonomyReport): string
@@ -932,6 +1009,20 @@ global frontier-fly
   --help
   --json-errors
   --version
+command autopilot
+  --duration <value>
+  --firmware <value>
+  --home <value>
+  --json <value>
+  --plan <value>
+  --port <n>
+  --seed <n>
+  --speed <value>
+  --truth <value>
+  --firmware ardupilot
+  --firmware px4
+  --home ardupilot-sitl
+  --home px4-sitl
 command bench
   --csv <value>
   --drone <value>

@@ -129,6 +129,19 @@ The woods coverage sweep the mission planner page exports, as a QGroundControl `
 see [QGC_EXPORT.md](QGC_EXPORT.md). `--seed` (4242), `--home` (`px4-sitl` or `ardupilot-sitl`), `--firmware`,
 `--finish` (`rtl` or `land`), `--out`.
 
+### `autopilot`: be the simulator for PX4 or ArduPilot
+
+frontier-fly's motor-level quadrotor, flown by a real autopilot running in software (simulation only). With
+`--firmware px4` it listens on TCP 4560 for PX4 SITL (airframe 10016); with `--firmware ardupilot` on UDP 9002 for
+ArduPilot SITL started with `--model JSON`. `--seed` (4242) picks the woods under the route, `--home` the pad on the
+globe, `--plan` takes both from an exported plan; `--port`, `--speed` (PX4 only), `--duration`, `--truth` and
+`--json` as in [AUTOPILOTS.md](AUTOPILOTS.md#the-command). It exits 0 with a summary when the autopilot goes away,
+and 3 if the port is taken.
+
+```bash
+frontier-fly autopilot --firmware ardupilot --seed 4242 --truth track.json
+```
+
 ### `drone`: list or check drones
 
 With no option, the built-in drones. With `--check <id or file>`, checks a drone file against
