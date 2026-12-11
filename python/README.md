@@ -10,24 +10,34 @@ are bit-identical to the committed leaderboard.
 
 ## Install
 
-You need Python 3.10+ and Node.js 22+ on `PATH`. Nothing from npm is needed at run time.
+One command, nothing to install first (Python 3.10+ on Linux, macOS or Windows, x86-64 or ARM):
 
-`frontierfly` is not on PyPI yet, so install it from a checkout of the repository:
+```bash
+pip install frontierfly --extra-index-url https://alexnieves-cs.github.io/frontier-fly/pip/simple/
+```
+
+The package is not on PyPI yet, so it comes from a pip index on the project site, rebuilt from `main` on every
+deploy (each GitHub release also attaches the wheel). The simulator is bundled in the wheel, and Node.js itself, which
+runs it, comes from PyPI as the `nodejs-wheel-binaries` dependency: no separate Node.js, npm or clone. On a platform
+that dependency has no wheel for, the package uses `node` on `PATH` (Node.js 22+) or `FRONTIERFLY_NODE`.
+
+Two notes on `--extra-index-url`: pip takes the highest version of `frontierfly` across both indexes, so until the
+name is registered on PyPI, someone else could publish a higher one there; pin it (`frontierfly==1.5.0`) or check the
+sha256 the index lists if that matters to you. To use this index alone for frontierfly, `pip download` the wheel from
+`https://alexnieves-cs.github.io/frontier-fly/pip/simple/frontierfly/` and `pip install` the file.
+
+From a checkout instead (to change the simulator):
 
 ```bash
 git clone https://github.com/alexnieves-cs/frontier-fly && cd frontier-fly
 npm ci && npm run build:py      # bundles the simulator into python/frontierfly/_server/
-pip install -e python           # or: pip install ./python
+pip install -e python
 ```
 
-Each CI run also builds the wheel (the `python-dist` artifact of the
-[pypi workflow](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/pypi.yml)), which installs
-with `pip install frontierfly-*.whl`. Once the package is published, `pip install frontierfly` will work too.
-
 Check the install with `python -m frontierfly.doctor` (`--json` for a report). It checks Python, numpy and
-gymnasium, Node.js, the bundled simulator, starts it, steps an env, and flies one published FrontierBench flight
-to compare it with the leaderboard's copy; each failure comes with its fix. It exits 3 if a check fails.
-Errors from the simulator process (`frontierfly.BridgeError`) also say what to do next.
+gymnasium, which Node.js it runs on and where that came from, the bundled simulator, starts it, steps an env, and
+flies one published FrontierBench flight to compare it with the leaderboard's copy; each failure comes with its fix.
+It exits 3 if a check fails. Errors from the simulator process (`frontierfly.BridgeError`) also say what to do next.
 
 ## Train
 
@@ -62,9 +72,57 @@ randomized dynamics and noise). `FrontierFly-custom-v0` takes your own settings:
 env = frontierfly.make(None, stage=4, lighting="night-dark", dynamics="quad", speed=1.5, dr=0.5)
 ```
 
-Each env runs its own Node process, so `gym.vector.AsyncVectorEnv` spreads over
-cores. On a 4-core cloud runner one env steps about 2,600 times a second with
-random actions, and four async envs together about 2,500.
+### Many envs at once
+
+`gym.make_vec` builds `frontierfly.FrontierFlyVectorEnv`, which holds the whole batch in a few Node processes
+(one per core by default, `workers=` to choose) and steps each process's share in one message, all processes at
+once. Env `i` of a batch reset with `seed=s` flies exactly the single env's building `s + i`, and episodes restart
+the way Gymnasium's own vector envs do (the step after an end returns the new building's first observation).
+
+```python
+envs = gym.make_vec("FrontierFly-hard-v0", num_envs=16)       # or frontierfly.make_vec("hard", 16)
+obs, infos = envs.reset(seed=0)                               # obs: (16, 1088)
+obs, rewards, terminated, truncated, infos = envs.step(envs.action_space.sample())
+labels = envs.pilot_actions("planner-view")                  # (16, 4) imitation labels, one round trip
+```
+
+On a 4-core cloud container with random actions, 16 batched envs step about 5,300 times a second in all; the
+same 16 under `gym.vector.AsyncVectorEnv` (`vectorization_mode="async"`, one Python and one Node process per env)
+about 1,600, and one plain env about 2,600.
+
+[`examples/train_imitation.py`](https://github.com/alexnieves-cs/frontier-fly/blob/main/python/examples/train_imitation.py)
+trains a pilot with nothing but numpy (DAgger from the view-first planner on a 8-env batch) in about 15 seconds: on
+8 held-out one-room buildings the student flies 32% of the room in 1,000 steps, random actions 14%, the planner 95%.
+It is a working start, not a strong pilot.
+
+### Drone teams
+
+`frontierfly.make_team` puts several drones in one building, with the
+[PettingZoo](https://pettingzoo.farama.org) parallel API (it does not need PettingZoo installed):
+
+```python
+team = frontierfly.make_team("hard", drones=3)
+obs, infos = team.reset(seed=0)                               # {"drone_0": (1088,), "drone_1": ..., ...}
+while team.agents:
+    obs, rewards, terminated, truncated, infos = team.step({a: team.action_space(a).sample() for a in team.agents})
+print(team.state()["team_coverage"], team.state()["drone_contacts"])
+```
+
+Each drone has the single env's observation, action and reward (its own lidar, its own map). The team's result is
+the union: `team_coverage`, and `team_new` in each step's infos (what the team gained that step) to build a shared
+reward from. Drones launch from the entry one at a time, `launch_gap=20` steps apart as in the team study, and a drone
+not launched yet ignores its action. A drone leaves `agents` when its own flight ends (crash, out of the building);
+the team's episode ends for everyone at 95% team coverage (terminated) or out of time (truncated). Drones do not
+block each other's lidar or bodies, so `drone_contacts` counts the steps two were closer than 0.35 m.
+
+`team.step_pilot("planner-view")` flies every drone with a built-in pilot. Those pilots do not share maps, so three
+of them from the same entry fly the same path and add nothing over one: splitting the building is the problem the
+team API is for. (The radio, shared maps and frontier claims of the team study, `src/team`, are not part of it yet.)
+
+### Type hints
+
+The package ships `py.typed` and passes `mypy --strict` (CI checks it), so editors and type checkers see the
+spaces, return types and the drone file type.
 
 ### Built-in pilots and imitation data
 
@@ -207,7 +265,8 @@ env = frontierfly.make(None, building="plan.geojson")
 
 What this package promises to keep working is listed in [docs/API.md](../docs/API.md): the env, `evaluate`,
 `frontierfly.obs`, the pilot interface `frontierfly.pilot` and the command-line options are stable; the pilot
-hooks on the env (`sensor_frame`, `pilot_frame`, `pilot_action`, `step_pilot`, `bench_reset`) are experimental.
+hooks on the env (`sensor_frame`, `pilot_frame`, `pilot_action`, `step_pilot`, `bench_reset`) are experimental, and so are
+the vector env (`frontierfly.vector`) and the team API (`frontierfly.team`), which are new.
 
 ## Tests
 
@@ -218,7 +277,8 @@ npm run test:py      # builds the bundle, then runs python/tests with pytest
 ## Licenses
 
 Code: MIT. The bundled simulator includes [Rapier](https://rapier.rs) (Apache-2.0);
-both license texts ship in `frontierfly/_server/`. The real apartment plans
+both license texts ship in `frontierfly/_server/`. Node.js (MIT, with its bundled libraries' permissive licenses)
+comes from the separate `nodejs-wheel-binaries` package. The real apartment plans
 (`_server/assets/plans/swiss-dwellings.json`) are from
 [Swiss Dwellings v3.0.0](https://zenodo.org/records/7788422) by Archilyse AG,
 doi:10.5281/zenodo.7788422, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/);

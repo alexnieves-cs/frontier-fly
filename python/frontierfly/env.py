@@ -7,6 +7,7 @@ from typing import Any
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
+from numpy.typing import NDArray
 
 from ._bridge import Bridge
 from .drone import DroneSpec, load_drone
@@ -23,7 +24,13 @@ def _snake(info: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-class FrontierFlyEnv(gym.Env):
+#: One observation: 1088 float32 values (``src/sim/OBS_LAYOUT.md``).
+Obs = NDArray[np.float32]
+#: What ``step`` returns: observation, reward, terminated, truncated, info.
+StepResult = tuple[Obs, float, bool, bool, dict[str, Any]]
+
+
+class FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]]):
     """Explore an unknown building with lidar, as fast and as safely as you can.
 
     Every episode is a procedurally generated building (rooms, hallways, loops,
@@ -125,18 +132,19 @@ class FrontierFlyEnv(gym.Env):
             if self._drone is not None:
                 self._episode["drone"] = self._drone
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(hello["obsDim"],), dtype=np.float32)
-        self.action_space = spaces.Box(-1.0, 1.0, shape=(hello["actDim"],), dtype=np.float32)
+        self._act_dim = int(hello["actDim"])
+        self.action_space = spaces.Box(-1.0, 1.0, shape=(self._act_dim,), dtype=np.float32)
         self.pilots: list[str] = list(hello["pilots"])
 
     # Gymnasium API -----------------------------------------------------------
 
-    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None):
+    def reset(self, *, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[Obs, dict[str, Any]]:
         super().reset(seed=seed)
         building = int(seed) if seed is not None else int(self.np_random.integers(0, 2**31 - 1))
         reply, payload = self._bridge.call("reset", seed=building, **self._episode)
         return Bridge.floats(payload), _snake(reply["info"])
 
-    def step(self, action, *, protection_level: float | None = None):
+    def step(self, action: Any, *, protection_level: float | None = None) -> StepResult:
         """One 50 ms step.
 
         ``protection_level`` matters only on the integrity track's flights: the horizontal
@@ -144,8 +152,9 @@ class FrontierFlyEnv(gym.Env):
         you do not trust your pose). Left out, the claim is 0: a pose taken as exact.
         """
         a = np.asarray(action, dtype="<f4").reshape(-1)
-        if a.shape[0] != self.action_space.shape[0]:
-            raise ValueError(f"action must have {self.action_space.shape[0]} values, got {a.shape[0]}")
+        act_dim = self._act_dim
+        if a.shape[0] != act_dim:
+            raise ValueError(f"action must have {act_dim} values, got {a.shape[0]}")
         extra: dict[str, Any] = {}
         if protection_level is not None:
             level = float(protection_level)
@@ -161,11 +170,11 @@ class FrontierFlyEnv(gym.Env):
 
     # Extras ------------------------------------------------------------------
 
-    def step_pilot(self, pilot: str = "planner"):
+    def step_pilot(self, pilot: str = "planner") -> StepResult:
         """Step with a built-in pilot flying (one round trip). ``info['action']`` is what it chose."""
         return self._unpack(*self._bridge.call("step", pilot=pilot))
 
-    def pilot_action(self, pilot: str = "planner") -> np.ndarray:
+    def pilot_action(self, pilot: str = "planner") -> NDArray[np.float32]:
         """The action a built-in pilot would take now, e.g. as an imitation-learning label.
 
         Pilots: ``planner`` (the sensor-only frontier planner, the strongest
@@ -220,8 +229,8 @@ class FrontierFlyEnv(gym.Env):
         cells = int(head["floors"]) * int(head["vd"]) * int(head["vw"])
         grids = np.frombuffer(payload, dtype=np.uint8, offset=n)
 
-        def grid(slot: int) -> np.ndarray:
-            g = grids[slot * cells : (slot + 1) * cells].copy()
+        def grid(slot: int) -> NDArray[np.uint8]:
+            g: NDArray[np.uint8] = grids[slot * cells : (slot + 1) * cells].copy()
             g.flags.writeable = False
             return g
 
@@ -245,7 +254,7 @@ class FrontierFlyEnv(gym.Env):
             health=PoseHealth(ok=bool(health["ok"]), sigma_m=float(health["sigmaM"]), sigma_map_m=float(health["sigmaMapM"]), sigma_yaw_rad=float(health["sigmaYawRad"]), state=health["state"]) if health else None,
         )
 
-    def building_reset(self, seed: int = 1):
+    def building_reset(self, seed: int = 1) -> tuple[Obs, dict[str, Any]]:
         """Start a scored flight in the imported building (``building=...``): the apartments task's rules.
 
         The last step's ``info['episode']`` is its score, as for ``bench_reset``. ``seed`` draws the
@@ -257,7 +266,7 @@ class FrontierFlyEnv(gym.Env):
         reply, payload = self._bridge.call("bench_reset", building=True, seed=int(seed), **extra)
         return Bridge.floats(payload), _snake(reply["info"])
 
-    def bench_reset(self, task: str, split: str, index: int, track: str | None = None):
+    def bench_reset(self, task: str, split: str, index: int, track: str | None = None) -> tuple[Obs, dict[str, Any]]:
         """Start flight ``index`` of a FrontierBench split; the last step's ``info['episode']`` is its score.
 
         ``track`` picks a FrontierBench Hard scoreboard track (``frontierfly.bench.TRACKS``);
@@ -269,7 +278,7 @@ class FrontierFlyEnv(gym.Env):
         reply, payload = self._bridge.call("bench_reset", task=task, split=split, index=int(index), **extra)
         return Bridge.floats(payload), _snake(reply["info"])
 
-    def _unpack(self, reply: dict[str, Any], payload: bytes):
+    def _unpack(self, reply: dict[str, Any], payload: bytes) -> StepResult:
         info = _snake(reply["info"])
         if "action" in info:
             info["action"] = np.asarray(info["action"], dtype=np.float32)

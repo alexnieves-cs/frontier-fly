@@ -17,11 +17,19 @@ import sys
 from pathlib import Path
 
 #: Public modules, in report order.
-MODULES = ("frontierfly", "frontierfly.env", "frontierfly.bench", "frontierfly.obs", "frontierfly.pilot", "frontierfly.doctor")
+MODULES = ("frontierfly", "frontierfly.env", "frontierfly.vector", "frontierfly.team", "frontierfly.bench", "frontierfly.obs", "frontierfly.pilot", "frontierfly.doctor")
+
+#: Public modules that are experimental as a whole: the batched vector env and the drone-team API are new
+#: in plan item B7 and may still be reshaped by a minor release.
+EXPERIMENTAL_MODULES = {"frontierfly.vector", "frontierfly.team"}
 
 #: Public names that are not yet stable: the env-side hooks for Python pilots (the stable pilot interface is
 #: frontierfly.pilot, docs/PILOTS.md), and the doctor's report dict, which is for people, not programs.
 EXPERIMENTAL = {
+    "frontierfly.__all__.FrontierFlyTeamEnv",
+    "frontierfly.__all__.FrontierFlyVectorEnv",
+    "frontierfly.__all__.make_team",
+    "frontierfly.__all__.make_vec",
     "frontierfly.env.FrontierFlyEnv.bench_reset",
     "frontierfly.env.FrontierFlyEnv.pilot_action",
     "frontierfly.env.FrontierFlyEnv.pilot_frame",
@@ -155,7 +163,7 @@ def surface(root: Path) -> dict[str, list[str]]:
             seen.add(qualified)
             if qualified in INTERNAL:
                 continue
-            lines = report["experimental" if qualified in EXPERIMENTAL else "stable"]
+            lines = report["experimental" if qualified in EXPERIMENTAL or module in EXPERIMENTAL_MODULES else "stable"]
             if head is not None and head not in lines:
                 lines.append(head)
             lines.append(line)

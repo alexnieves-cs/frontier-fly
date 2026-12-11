@@ -21,6 +21,17 @@
 //   reset / bench_reset {building: true, seed, lighting?, dynamics?}   a flight in the imported building
 //   close
 //
+// Every command above takes `env: k` to talk to the k-th simulator this process holds (default 0).
+// Batches (one round trip for many envs; python/frontierfly/vector.py):
+//   spawn  {count}                             hold `count` simulators
+//   vreset {seeds[], task? | stage, ...}       reset every env, one seed each; the options are kept for auto-resets
+//   vstep  {resets[], pilot?} + n x 4 float32  step every env; resets[i] = a seed restarts env i instead
+//   vact   {pilot}                             every env's built-in pilot action
+// Teams (several drones in one building; python/frontierfly/team.py):
+//   team_reset {seed, drones, launchGap?, task? | stage, ...}   a team episode
+//   team_step  {pilots?} + drones x 4 float32  one step of every drone; pilots[i] lets a baseline fly drone i
+//   team_act   {pilot}                         every drone's built-in pilot action
+//
 // `drone` is a built-in drone id or a drone file's JSON (drones/drone.schema.json, src/drone); left out, the
 // default airframe flies.
 //
@@ -49,10 +60,12 @@ import type { StepResult } from '../../src/shared/types';
 import { createEnv, type ExplorerEnv } from '../../src/sim/env';
 import { LIGHTING_PRESETS, type LightingPreset } from '../../src/sim/lighting';
 import { sensorFrame, type SensorFrame } from '../../src/sim/sensorPlanner';
+import { PhysicsWorld } from '../../src/sim/world';
+import { voxelCount, voxelLayout } from '../../src/shared/voxels';
 import { summarize } from '../bench/lib';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
-const PROTOCOL = 4;
+const PROTOCOL = 5;
 
 const assetsArg = process.argv.indexOf('--assets');
 const ASSETS = assetsArg >= 0 ? process.argv[assetsArg + 1]! : 'public';
@@ -259,6 +272,94 @@ class Session {
     return this.handle(h, payload);
   }
 
+  get hasEpisode(): boolean {
+    return this.obs !== null;
+  }
+
+  /** The action a built-in pilot would take now (the `act` command). */
+  handleAct(pilot: string): Float32Array {
+    return this.pilotAction(pilot);
+  }
+
+  /** A training episode (the `reset` command). */
+  trainReset(h: Header): [Record<string, unknown>, Float32Array] {
+    const seed = num(h, 'seed', 0);
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be an integer in [0, 2^32)');
+    const mine = h.building === true ? this.buildingFlight(h, seed) : null;
+    const task = mine ? mine.task : taskFrom(h);
+    if (task.plans && !mine) throw new Error('the apartments task flies fixed plans: use bench_reset');
+    const drone = droneFrom(h);
+    const base = mine ? mine.run : { seed };
+    const run = drone ? { ...base, drone } : base;
+    const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
+    if (h.maxSteps !== undefined && h.maxSteps !== null) cfg.maxSteps = num(h, 'maxSteps', cfg.maxSteps);
+    this.bench = null;
+    this.drift = null;
+    this.meter = null;
+    const obs = this.env.reset(spec, envSeed, cfg);
+    this.startEpisode(obs, benchContext(task, run, cfg));
+    return [{ info: { task: task.id, seed, ...(mine ? { building: this.building!.id } : {}), ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() } }, obs];
+  }
+
+  /** One policy step (the `step` command): the payload's action, or a built-in pilot's. */
+  stepOnce(h: Header, payload: Buffer): [Record<string, unknown>, Float32Array] {
+    this.requireEpisode();
+    // The estimator takes this step's sensor update even when nobody reads the frame.
+    if (this.drift) this.frame();
+    let action: Float32Array;
+    let level = 0;
+    if (typeof h.pilot === 'string') {
+      action = this.pilotAction(h.pilot);
+      level = this.pilot(h.pilot).protectionLevel?.() ?? 0;
+    } else {
+      if (h.protectionLevel !== undefined && h.protectionLevel !== null) {
+        // Infinity (no trust in the pose) does not survive JSON, so a negative level means it.
+        const v = h.protectionLevel;
+        if (typeof v !== 'number' || Number.isNaN(v)) throw new Error('protectionLevel must be a number');
+        level = v < 0 ? Infinity : v;
+      }
+      if (payload.byteLength !== ACT_DIM * 4) throw new Error(`step needs ${ACT_DIM} float32 actions`);
+      action = new Float32Array(ACT_DIM);
+      for (let k = 0; k < ACT_DIM; k++) {
+        const v = payload.readFloatLE(k * 4);
+        // NaN would poison the dynamics; reject it like any bad input.
+        if (!Number.isFinite(v)) throw new Error('action must be finite');
+        action[k] = Math.max(-1, Math.min(1, v));
+      }
+    }
+    if (this.meter) this.meter.step(this.drift!.error(), level);
+    const s: StepResult = this.env.step(action);
+    this.frameNow = null;
+    this.steps += 1;
+    this.obs = s.obs;
+    // Gymnasium: truncated = cut short (stall limit or out of time), terminated = an end state (covered, crashed, left the building).
+    const truncated = !s.info.success && (s.truncated || this.steps >= this.maxSteps);
+    const terminated = s.done && !truncated;
+    const info: Record<string, unknown> = {
+      coverage: s.info.coverage,
+      collisions: s.info.collisions,
+      floor: s.info.floor,
+      newRoom: s.info.newRoom,
+      newFloor: s.info.newFloor,
+      success: s.info.success,
+      energyWh: s.info.energyWh,
+    };
+    if (h.pilot !== undefined) info.action = Array.from(action);
+    let over = terminated || truncated;
+    if (this.bench) {
+      over = this.bench.record(s) || over;
+      if (over) {
+        const ep = this.bench.finish();
+        info.episode = this.drift ? { ...ep, drift: this.drift.stats(), ...(this.meter ? { integrity: this.meter.stats(this.bench.ctx.maxSteps) } : {}) } : ep;
+        this.bench = null;
+        this.drift = null;
+        this.meter = null;
+      }
+    }
+    if (over) this.obs = null;
+    return [{ reward: s.reward, terminated, truncated: truncated || (over && !terminated), info }, s.obs];
+  }
+
   handle(h: Header, payload: Buffer): [Record<string, unknown>, Uint8Array?] {
     switch (h.cmd) {
       case 'hello':
@@ -281,22 +382,8 @@ class Session {
           },
         ];
       case 'reset': {
-        const seed = num(h, 'seed', 0);
-        if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be an integer in [0, 2^32)');
-        const mine = h.building === true ? this.buildingFlight(h, seed) : null;
-        const task = mine ? mine.task : taskFrom(h);
-        if (task.plans && !mine) throw new Error('the apartments task flies fixed plans: use bench_reset');
-        const drone = droneFrom(h);
-        const base = mine ? mine.run : { seed };
-        const run = drone ? { ...base, drone } : base;
-        const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
-        if (h.maxSteps !== undefined && h.maxSteps !== null) cfg.maxSteps = num(h, 'maxSteps', cfg.maxSteps);
-        this.bench = null;
-        this.drift = null;
-        this.meter = null;
-        const obs = this.env.reset(spec, envSeed, cfg);
-        this.startEpisode(obs, benchContext(task, run, cfg));
-        return [{ info: { task: task.id, seed, ...(mine ? { building: this.building!.id } : {}), ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() } }, f32(obs)];
+        const [head, obs] = this.trainReset(h);
+        return [head, f32(obs)];
       }
       case 'bench_reset': {
         if (h.building === true) {
@@ -328,65 +415,12 @@ class Session {
         return [{ info }, f32(this.bench.obs)];
       }
       case 'step': {
-        this.requireEpisode();
-        // The estimator takes this step's sensor update even when nobody reads the frame.
-        if (this.drift) this.frame();
-        let action: Float32Array;
-        let level = 0;
-        if (typeof h.pilot === 'string') {
-          action = this.pilotAction(h.pilot);
-          level = this.pilot(h.pilot).protectionLevel?.() ?? 0;
-        } else {
-          if (h.protectionLevel !== undefined && h.protectionLevel !== null) {
-            // Infinity (no trust in the pose) does not survive JSON, so a negative level means it.
-            const v = h.protectionLevel;
-            if (typeof v !== 'number' || Number.isNaN(v)) throw new Error('protectionLevel must be a number');
-            level = v < 0 ? Infinity : v;
-          }
-          if (payload.byteLength !== ACT_DIM * 4) throw new Error(`step needs ${ACT_DIM} float32 actions`);
-          action = new Float32Array(ACT_DIM);
-          for (let k = 0; k < ACT_DIM; k++) {
-            const v = payload.readFloatLE(k * 4);
-            // NaN would poison the dynamics; reject it like any bad input.
-            if (!Number.isFinite(v)) throw new Error('action must be finite');
-            action[k] = Math.max(-1, Math.min(1, v));
-          }
-        }
-        if (this.meter) this.meter.step(this.drift!.error(), level);
-        const s: StepResult = this.env.step(action);
-        this.frameNow = null;
-        this.steps += 1;
-        this.obs = s.obs;
-        // Gymnasium: truncated = cut short (stall limit or out of time), terminated = an end state (covered, crashed, left the building).
-        const truncated = !s.info.success && (s.truncated || this.steps >= this.maxSteps);
-        const terminated = s.done && !truncated;
-        const info: Record<string, unknown> = {
-          coverage: s.info.coverage,
-          collisions: s.info.collisions,
-          floor: s.info.floor,
-          newRoom: s.info.newRoom,
-          newFloor: s.info.newFloor,
-          success: s.info.success,
-          energyWh: s.info.energyWh,
-        };
-        if (h.pilot !== undefined) info.action = Array.from(action);
-        let over = terminated || truncated;
-        if (this.bench) {
-          over = this.bench.record(s) || over;
-          if (over) {
-            const ep = this.bench.finish();
-            info.episode = this.drift ? { ...ep, drift: this.drift.stats(), ...(this.meter ? { integrity: this.meter.stats(this.bench.ctx.maxSteps) } : {}) } : ep;
-            this.bench = null;
-            this.drift = null;
-            this.meter = null;
-          }
-        }
-        if (over) this.obs = null;
-        return [{ reward: s.reward, terminated, truncated: truncated || (over && !terminated), info }, f32(s.obs)];
+        const [head, obs] = this.stepOnce(h, payload);
+        return [head, f32(obs)];
       }
       case 'act':
         if (typeof h.pilot !== 'string') throw new Error('act needs a pilot id');
-        return [{}, f32(this.pilotAction(h.pilot))];
+        return [{}, f32(this.handleAct(h.pilot))];
       case 'frame': {
         const f = this.frame();
         // exact: the frame as a bench pilot gets it (frontierfly.pilot.SensorFrame): lidar in float64, the
@@ -464,17 +498,354 @@ function send(head: Record<string, unknown>, payload?: Uint8Array): void {
   process.stdout.write(frame);
 }
 
+/** Agent `i`'s four float32 actions in a batch payload. */
+function actionAt(payload: Buffer, i: number): Buffer {
+  return payload.subarray(i * ACT_DIM * 4, (i + 1) * ACT_DIM * 4);
+}
+
+function concat(parts: Float32Array[]): Float32Array {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+/** The episode options a batch reset names, kept for the auto-resets that follow (`vreset`, `vstep`). */
+const EPISODE_KEYS = ['task', 'stage', 'lighting', 'dynamics', 'speedH', 'dr', 'maxSteps', 'drone'] as const;
+
+/**
+ * A team of drones in one building (the `team_*` commands): one ExplorerEnv per drone on one shared
+ * physics world, launched one at a time from the entry like src/team/run.ts's TeamSim. Each drone is
+ * rewarded by its own env; the team's score is the union of the voxels they flew. Drones do not
+ * block each other's lidar or body (the physics world holds only the building), so contacts closer
+ * than 0.35 m are counted, as TeamSim counts them, and left to the pilots to avoid.
+ */
+class TeamSession {
+  private envs: ExplorerEnv[] = [];
+  private physics: PhysicsWorld | null = null;
+  private obs: (Float32Array | null)[] = [];
+  private launched: boolean[] = [];
+  private ctx: BenchContext | null = null;
+  private pilots: Map<string, BenchPilot>[] = [];
+  private union: Uint8Array = new Uint8Array(0);
+  private unionCount = 0;
+  private reach = 1;
+  private steps = 0;
+  private maxSteps = 0;
+  private launchGap = 20;
+  private contacts = 0;
+  private active = false;
+
+  async reset(h: Header): Promise<[Record<string, unknown>, Float32Array]> {
+    const n = num(h, 'drones', 2);
+    if (!Number.isInteger(n) || n < 1 || n > 16) throw new Error('drones must be an integer 1..16');
+    const seed = num(h, 'seed', 0);
+    if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be an integer in [0, 2^32)');
+    const gap = num(h, 'launchGap', 20);
+    if (!Number.isInteger(gap) || gap < 0) throw new Error('launchGap must be an integer >= 0');
+    const task = taskFrom(h);
+    if (task.plans) throw new Error('the apartments task flies fixed plans; teams fly generated buildings');
+    if (task.drift || task.integrity || task.person || task.home) throw new Error(`task ${task.id} is a single-drone scoreboard task`);
+    const drone = droneFrom(h);
+    const run = drone ? { seed, drone } : { seed };
+    const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
+    if (h.maxSteps !== undefined && h.maxSteps !== null) cfg.maxSteps = num(h, 'maxSteps', cfg.maxSteps);
+    // A parked drone (not launched yet, or waiting for a teammate) is not stalling: as in TeamSim, no stall cut-off.
+    const teamCfg = { ...cfg, stallSteps: cfg.maxSteps + 1 };
+    while (this.envs.length < n) this.envs.push(await createEnv());
+    this.physics?.free();
+    this.physics = new PhysicsWorld(spec);
+    this.obs = [];
+    for (let i = 0; i < n; i++) this.obs.push(this.envs[i]!.reset(spec, envSeed + i * 7919, teamCfg, this.physics));
+    this.launched = Array.from({ length: n }, (_, i) => i * gap <= 0);
+    this.ctx = benchContext(task, run, teamCfg);
+    this.pilots = Array.from({ length: n }, () => new Map());
+    this.union = new Uint8Array(voxelCount(voxelLayout(spec)));
+    this.unionCount = 0;
+    this.reach = Math.max(1, spec.reachableVoxels);
+    this.steps = 0;
+    this.maxSteps = cfg.maxSteps;
+    this.launchGap = gap;
+    this.contacts = 0;
+    this.active = true;
+    this.mergeUnion();
+    const info = {
+      task: task.id,
+      seed,
+      drones: n,
+      launchGap: gap,
+      maxSteps: cfg.maxSteps,
+      floors: spec.floors.length,
+      rooms: spec.floors.reduce((k, f) => k + f.rooms.length, 0),
+      reachableVoxels: spec.reachableVoxels,
+      ...(drone ? { drone: drone.id } : {}),
+      ...this.teamInfo(),
+    };
+    return [info, concat(this.obs.map((o) => o!))];
+  }
+
+  private require(): number {
+    if (!this.active) throw new Error('call team reset() first: the last team episode is over');
+    return this.obs.length;
+  }
+
+  private pilot(i: number, id: string): BenchPilot {
+    let p = this.pilots[i]!.get(id);
+    if (!p) {
+      p = makePilot(id);
+      p.reset(this.ctx!);
+      this.pilots[i]!.set(id, p);
+    }
+    return p;
+  }
+
+  /** Each drone's built-in pilot action (zeros for a drone that is not flying). */
+  act(id: string): Float32Array {
+    const n = this.require();
+    return concat(Array.from({ length: n }, (_, i) => (this.obs[i] && this.launched[i] ? this.pilot(i, id).act(this.obs[i]!, sensorFrame(this.envs[i]!, this.obs[i]!)) : new Float32Array(ACT_DIM))));
+  }
+
+  private mergeUnion(): void {
+    const union = this.union;
+    for (let i = 0; i < this.obs.length; i++) {
+      const v = this.envs[i]!.visitedGrid;
+      for (let k = 0; k < union.length; k++) {
+        if (v[k] === 1 && union[k] === 0) {
+          union[k] = i + 1;
+          this.unionCount += 1;
+        }
+      }
+    }
+  }
+
+  private teamInfo() {
+    const n = this.obs.length;
+    return {
+      step: this.steps,
+      teamCoverage: this.unionCount / this.reach,
+      droneContacts: this.contacts,
+      launched: this.launched.slice(),
+      flying: this.obs.map((o) => o !== null),
+      pos: this.envs.slice(0, n).map((e) => Array.from(e.snapshot().pos)),
+      yaw: this.envs.slice(0, n).map((e) => e.snapshot().yaw),
+    };
+  }
+
+  step(h: Header, payload: Buffer): [Record<string, unknown>, Float32Array] {
+    const n = this.require();
+    const pilots = Array.isArray(h.pilots) ? (h.pilots as unknown[]) : null;
+    if (pilots && pilots.length !== n) throw new Error(`pilots must name one pilot (or null) per drone: ${n}`);
+    if (payload.byteLength !== n * ACT_DIM * 4) throw new Error(`team step needs ${n} x ${ACT_DIM} float32 actions`);
+    const t = this.steps;
+    for (let i = 0; i < n; i++) if (!this.launched[i] && t >= i * this.launchGap) this.launched[i] = true;
+    const rewards: number[] = [];
+    const terminated: boolean[] = [];
+    const truncated: boolean[] = [];
+    const infos: Record<string, unknown>[] = [];
+    const out: Float32Array[] = [];
+    const covBefore = this.unionCount;
+    for (let i = 0; i < n; i++) {
+      const env = this.envs[i]!;
+      const obs = this.obs[i];
+      if (!obs) {
+        // Already out (crashed, left, or done): it stays where it is until the team episode ends.
+        rewards.push(0);
+        terminated.push(false);
+        truncated.push(false);
+        infos.push({ flying: false });
+        out.push(new Float32Array(OBS_DIM));
+        continue;
+      }
+      if (!this.launched[i]) {
+        rewards.push(0);
+        terminated.push(false);
+        truncated.push(false);
+        infos.push({ launched: false });
+        out.push(obs);
+        continue;
+      }
+      const id = pilots?.[i];
+      let action: Float32Array;
+      if (typeof id === 'string') action = this.pilot(i, id).act(obs, sensorFrame(env, obs));
+      else {
+        action = new Float32Array(ACT_DIM);
+        const a = actionAt(payload, i);
+        for (let k = 0; k < ACT_DIM; k++) {
+          const v = a.readFloatLE(k * 4);
+          if (!Number.isFinite(v)) throw new Error(`drone ${i}: action must be finite`);
+          action[k] = Math.max(-1, Math.min(1, v));
+        }
+      }
+      const s = env.step(action);
+      rewards.push(s.reward);
+      const trunc = !s.info.success && s.truncated;
+      terminated.push(s.done && !trunc);
+      truncated.push(s.done && trunc);
+      infos.push({
+        launched: true,
+        coverage: s.info.coverage,
+        collisions: s.info.collisions,
+        floor: s.info.floor,
+        newRoom: s.info.newRoom,
+        newFloor: s.info.newFloor,
+        energyWh: s.info.energyWh,
+        crashed: s.info.crashed,
+        ...(typeof id === 'string' ? { action: Array.from(action) } : {}),
+      });
+      out.push(s.obs);
+      this.obs[i] = s.done ? null : s.obs;
+    }
+    this.mergeUnion();
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        if (!this.launched[i] || !this.launched[j]) continue;
+        const a = this.envs[i]!.snapshot().pos;
+        const b = this.envs[j]!.snapshot().pos;
+        if (Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 0.35) this.contacts += 1;
+      }
+    }
+    for (let i = 0; i < n; i++) (infos[i] as Record<string, unknown>).teamNew = (this.unionCount - covBefore) / this.reach;
+    this.steps = t + 1;
+    const coverage = this.unionCount / this.reach;
+    const success = coverage >= 0.95;
+    const allOut = this.obs.every((o) => o === null);
+    const outOfTime = this.steps >= this.maxSteps;
+    const over = success || allOut || outOfTime;
+    if (over) {
+      // The team episode ends for every drone still in it: covered is an end state, out of time is a cut.
+      for (let i = 0; i < n; i++) {
+        if (this.obs[i] === null) continue;
+        if (success) terminated[i] = true;
+        else truncated[i] = true;
+        this.obs[i] = null;
+      }
+      this.active = false;
+    }
+    return [{ rewards, terminated, truncated, infos, team: { ...this.teamInfo(), success, over } }, concat(out)];
+  }
+}
+
+/**
+ * Every simulator this process holds: `sessions[k]` answers the single-env commands sent with
+ * `env: k` (0 when left out), the `v*` commands step all of them in one round trip, and `team`
+ * holds a drone team.
+ */
+class Server {
+  private sessions: Session[] = [];
+  private team: TeamSession | null = null;
+  /** The episode options of the last batch reset, reused by its auto-resets. */
+  private episode: Record<string, unknown> = {};
+
+  async init(): Promise<void> {
+    await this.spawn(1);
+  }
+
+  private async spawn(count: number): Promise<void> {
+    while (this.sessions.length < count) {
+      const s = new Session();
+      await s.init();
+      this.sessions.push(s);
+    }
+  }
+
+  private session(h: Header): Session {
+    const k = h.env === undefined || h.env === null ? 0 : num(h, 'env', 0);
+    const s = Number.isInteger(k) ? this.sessions[k] : undefined;
+    if (!s) throw new Error(`no env ${String(h.env)}: this process holds ${this.sessions.length}`);
+    return s;
+  }
+
+  async handle(h: Header, payload: Buffer): Promise<[Record<string, unknown>, Uint8Array?]> {
+    switch (h.cmd) {
+      case 'spawn': {
+        const count = num(h, 'count', 1);
+        if (!Number.isInteger(count) || count < 1 || count > 256) throw new Error('count must be an integer 1..256');
+        await this.spawn(count);
+        return [{ envs: this.sessions.length }];
+      }
+      case 'vreset': {
+        const seeds = h.seeds;
+        if (!Array.isArray(seeds) || seeds.length !== this.sessions.length) throw new Error(`vreset needs one seed per env: ${this.sessions.length}`);
+        this.episode = Object.fromEntries(EPISODE_KEYS.filter((k) => h[k] !== undefined && h[k] !== null).map((k) => [k, h[k]]));
+        const infos: unknown[] = [];
+        const obs = this.sessions.map((s, i) => {
+          const [head, o] = s.trainReset({ cmd: 'reset', ...this.episode, seed: seeds[i] });
+          infos.push(head.info);
+          return o;
+        });
+        return [{ infos }, f32(concat(obs))];
+      }
+      case 'vstep': {
+        // One step of every env. resets[i] = a seed restarts env i instead (its action is ignored): the
+        // next-step auto-reset of Gymnasium's vector envs. pilot steps every env with a built-in pilot.
+        const n = this.sessions.length;
+        const resets = Array.isArray(h.resets) ? (h.resets as unknown[]) : [];
+        const pilot = typeof h.pilot === 'string' ? h.pilot : undefined;
+        if (!pilot && payload.byteLength !== n * ACT_DIM * 4) throw new Error(`vstep needs ${n} x ${ACT_DIM} float32 actions`);
+        const rewards: number[] = [];
+        const terminated: boolean[] = [];
+        const truncated: boolean[] = [];
+        const infos: unknown[] = [];
+        const obs = this.sessions.map((s, i) => {
+          const seed = resets[i];
+          if (seed !== undefined && seed !== null) {
+            const [head, o] = s.trainReset({ cmd: 'reset', ...this.episode, seed });
+            rewards.push(0);
+            terminated.push(false);
+            truncated.push(false);
+            infos.push({ reset: true, ...(head.info as object) });
+            return o;
+          }
+          const [head, o] = s.stepOnce({ cmd: 'step', ...(pilot ? { pilot } : {}) }, pilot ? Buffer.alloc(0) : actionAt(payload, i));
+          rewards.push(head.reward as number);
+          terminated.push(head.terminated as boolean);
+          truncated.push(head.truncated as boolean);
+          infos.push(head.info);
+          return o;
+        });
+        return [{ rewards, terminated, truncated, infos }, f32(concat(obs))];
+      }
+      case 'vact': {
+        if (typeof h.pilot !== 'string') throw new Error('vact needs a pilot id');
+        const pilot = h.pilot;
+        // An env whose episode just ended (it restarts on the next vstep) answers zeros.
+        return [{}, f32(concat(this.sessions.map((s) => (s.hasEpisode ? s.handleAct(pilot) : new Float32Array(ACT_DIM)))))];
+      }
+      case 'team_reset': {
+        this.team ??= new TeamSession();
+        const [head, obs] = await this.team.reset(h);
+        return [{ info: head }, f32(obs)];
+      }
+      case 'team_step': {
+        if (!this.team) throw new Error('call team reset() first');
+        const [head, obs] = this.team.step(h, payload);
+        return [head, f32(obs)];
+      }
+      case 'team_act': {
+        if (!this.team) throw new Error('call team reset() first');
+        if (typeof h.pilot !== 'string') throw new Error('team_act needs a pilot id');
+        return [{}, f32(this.team.act(h.pilot))];
+      }
+      default:
+        return this.session(h).handleAsync(h, payload);
+    }
+  }
+}
+
 async function main(): Promise<void> {
   // Anything the sim logs must not corrupt the protocol stream.
   console.log = console.info = console.warn = console.debug = (...args: unknown[]) => process.stderr.write(`${args.join(' ')}\n`);
-  const session = new Session();
-  await session.init();
+  const server = new Server();
+  await server.init();
   let buf: Buffer = Buffer.alloc(0);
   // Requests are answered one at a time, in order, even when one of them waits (an image to decode).
   let queue: Promise<void> = Promise.resolve();
   const answer = async (header: Header, payload: Buffer) => {
     try {
-      const [head, out] = await session.handleAsync(header, payload);
+      const [head, out] = await server.handle(header, payload);
       send({ ok: true, ...head }, out);
     } catch (err) {
       send({ ok: false, error: err instanceof Error ? err.message : String(err) });

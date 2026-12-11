@@ -87,8 +87,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: npm ci
       - run: npm run build:py
-      - run: pip install './python[test]'
+      - run: pip install './python[test,typecheck]'
       - run: python -m pytest python/tests -q
+      # The package ships py.typed: its own annotations must hold under mypy --strict.
+      - run: python -m mypy --config-file python/pyproject.toml python/frontierfly
       # The installed package checks its own machine, from outside the checkout, as a user would.
       - run: python -m frontierfly.doctor
         working-directory: ${{ runner.temp }}
@@ -157,6 +159,28 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: npm run api:compat -- --base "origin/$BASE_REF"
 
+  # Upgrade safety (docs/UPGRADING.md): re-run the commands that wrote the golden files of older releases
+  # (tests/fixtures/v*/manifest.json) on this commit and require the same outputs, field for field, then read the
+  # old result files with `convert`. tests/unit/upgrade.test.ts loads the rest of the golden files in `test`.
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build:py
+      - run: pip install ./python
+      - run: npm run upgrade:check
+
   # Standard outputs (docs/FORMATS.md) with the outside tools that check them: every committed result to CSV and
   # JSON Lines and back, JUnit reports validated by xmllint against src/formats/junit.xsd, and MCAP flight logs
   # checked by the official mcap CLI (pinned by checksum). The bundled CLI writes a sample log, which the mcap
@@ -205,6 +229,32 @@ jobs:
       # as one that ran straight through (docs/SWEEPS.md).
       - name: Kill a sweep, resume it, compare
         run: node scripts/sweep/check-resume.mjs examples/sweeps/smoke.json --kill-at 15
+
+  # Scenario packs (docs/PACKS.md): the smoke pack passes the reference planner and fails a random walk, and
+  # every shipped pack still matches the version it was published as.
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Every shipped pack matches its published version
+        run: npm run pack:lock -- --check
+      - name: The reference planner passes the smoke pack
+        run: npm run pack -- smoke --pilot planner-view
+      - name: A random walk fails it
+        run: |
+          set +e
+          npm run pack -- smoke --pilot random-walk
+          code=$?
+          echo "exit code $code (1 = the pack failed, as it should)"
+          test "$code" = 1
 
   # The CI gate other teams use (action.yml, docs/GATE.md), run end to end on the sample team repository in
   # tests/fixtures/gate-team: a change that flies the same passes, a change that flies worse fails.
@@ -305,6 +355,34 @@ jobs:
         with:
           name: frontier-fly-sdk
           path: dist-sdk/frontier-fly-sdk-*
+
+  # The task tutorials (docs/tutorials/): run every one the way a reader would, block by block, in a fresh folder,
+  # and fail when a command no longer works or its output no longer matches the page (scripts/tutorials/). The
+  # pip index, embed.js and the sample buildings come from this commit (the built site and the wheel built from
+  # python/), not from the deployed site.
+  tutorials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: playwright
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install-deps chromium
+      - if: steps.playwright.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - run: npm run build
+      - run: npm run tutorials -- --site dist
 
   e2e:
     runs-on: ubuntu-latest

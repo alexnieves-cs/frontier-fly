@@ -31,9 +31,10 @@ import math
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Literal, Optional, Sequence
+from typing import Any, Callable, Literal, Optional, Sequence
 
 import numpy as np
+from numpy.typing import NDArray
 
 #: The version of this interface. A pilot written for version 1 keeps working through every 2.x release.
 PILOT_API_VERSION = 1
@@ -114,9 +115,9 @@ class SensorFrame:
     """
 
     #: Seen-free voxels: free space the lidar has swept.
-    seen: np.ndarray
+    seen: NDArray[np.uint8]
     #: Voxels the drone's centre has flown through.
-    visited: np.ndarray
+    visited: NDArray[np.uint8]
     vw: int
     vd: int
     floors: int
@@ -125,11 +126,11 @@ class SensorFrame:
     pos: tuple[float, float, float]
     yaw: float
     #: Horizontal lidar ranges, metres, ray i at yaw + i * 2 pi / len(lidar); LIDAR_MAX means no return.
-    lidar: np.ndarray
+    lidar: NDArray[np.float64]
     #: Distance to whatever is below, metres.
     alt: float
     #: Voxels a lidar return landed in (walls, furniture). None when the task does not provide it.
-    occupied: Optional[np.ndarray] = None
+    occupied: Optional[NDArray[np.uint8]] = None
     #: Measured horizontal velocity, world frame, m/s. None when the task does not provide it.
     vel: Optional[tuple[float, float]] = None
     #: Overwatch tasks: the sighting this step, or None when the person is out of view. Absent (``has_person``
@@ -143,12 +144,13 @@ class SensorFrame:
     def __post_init__(self) -> None:
         self._shape = (int(self.floors), int(self.vd), int(self.vw))
 
-    def grid(self, name: Literal["seen", "visited", "occupied"]) -> np.ndarray:
+    def grid(self, name: Literal["seen", "visited", "occupied"]) -> NDArray[np.uint8]:
         """One voxel grid as a ``floors x vd x vw`` view."""
         g = getattr(self, name)
         if g is None:
             raise ValueError(f"this frame has no {name} grid")
-        return g.reshape(self._shape)
+        out: NDArray[np.uint8] = g.reshape(self._shape)
+        return out
 
 
 class Pilot:
@@ -160,7 +162,7 @@ class Pilot:
     def reset(self, ctx: Context) -> None:
         """Called at the start of every flight."""
 
-    def act(self, obs: np.ndarray, frame: SensorFrame) -> Sequence[float]:
+    def act(self, obs: NDArray[np.float32], frame: SensorFrame) -> Sequence[float]:
         """Return forward, left, up and yaw rate, each in [-1, 1]."""
         raise NotImplementedError
 
@@ -173,7 +175,7 @@ class Pilot:
 PilotFactory = Callable[[], Pilot]
 
 
-def context_from(c: dict) -> Context:
+def context_from(c: dict[str, Any]) -> Context:
     """A :class:`Context` from the scorer's JSON (``BenchContext``: camelCase keys)."""
     d = c.get("drone")
     drone = DroneInfo(id=str(d["id"]), radius_m=float(d["radiusM"]), lidar_range_m=float(d["lidarRangeM"]), speed_v=float(d["speedV"]), yaw_rate=float(d["yawRate"])) if d else None
@@ -205,7 +207,7 @@ def load_pilot(path: str | Path) -> Pilot:
     make = getattr(module, "make_pilot", None)
     if not callable(make):
         raise TypeError(f"{file.name} must define make_pilot() returning a frontierfly.pilot.Pilot")
-    pilot = make()
+    pilot: Pilot = make()
     check_pilot(pilot)
     return pilot
 
@@ -219,7 +221,7 @@ def check_pilot(pilot: object) -> None:
         raise TypeError("a pilot needs a name (str)")
 
 
-def action_array(action: Sequence[float]) -> np.ndarray:
+def action_array(action: Sequence[float]) -> NDArray[np.float32]:
     """A pilot's action as the four float32 numbers the scorer applies, as a TypeScript pilot's Float32Array would hold them."""
     a = np.asarray(action, dtype=np.float32).reshape(-1)
     if a.shape[0] != 4:

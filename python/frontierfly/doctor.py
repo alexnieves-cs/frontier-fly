@@ -13,6 +13,7 @@ import json
 import platform
 import sys
 from importlib import metadata
+from pathlib import Path
 from typing import Any, Callable
 
 from . import _bridge
@@ -59,7 +60,7 @@ def run() -> dict[str, Any]:
         "node",
         "Node.js",
         lambda: {"status": "ok", "detail": _node_detail(_bridge._node_binary())},
-        f"Install Node.js {_bridge.MIN_NODE_MAJOR} LTS from https://nodejs.org (the simulator runs in Node), or set FRONTIERFLY_NODE to its path.",
+        _node_fix(),
     )
 
     server = _bridge._server_dir()
@@ -91,11 +92,22 @@ def run() -> dict[str, Any]:
     return {"frontierfly": __version__, "ok": all(c["status"] != "fail" for c in checks), "checks": checks}
 
 
+def _node_fix() -> str:
+    if _bridge.node_source()[1] == "FRONTIERFLY_NODE":
+        return f"Point FRONTIERFLY_NODE at Node.js {_bridge.MIN_NODE_MAJOR} or newer, or unset it to use the Node.js installed with the package."
+    return (
+        "Reinstall with pip so the bundled Node.js (the nodejs-wheel-binaries dependency) comes too. On a platform it has "
+        f"no wheel for, install Node.js {_bridge.MIN_NODE_MAJOR} LTS from https://nodejs.org or set FRONTIERFLY_NODE to its path."
+    )
+
+
 def _node_detail(node: str) -> str:
     import subprocess
 
     version = subprocess.run([node, "--version"], capture_output=True, text=True, check=True).stdout.strip()
-    return f"{version} at {node} (needs {_bridge.MIN_NODE_MAJOR} or newer)"
+    _, source = _bridge.node_source()
+    where = {"bundled": "installed with the package", "FRONTIERFLY_NODE": "from FRONTIERFLY_NODE", "PATH": "from PATH"}[source]
+    return f"{version} at {node}, {where} (needs {_bridge.MIN_NODE_MAJOR} or newer)"
 
 
 def _env_step() -> dict[str, Any]:
@@ -112,7 +124,7 @@ def _env_step() -> dict[str, Any]:
     return {"status": "ok", "detail": f"FrontierFly-room-v0 reset and stepped ({obs.shape[0]} observations)"}
 
 
-def _reference_flight(server) -> dict[str, Any]:
+def _reference_flight(server: Path) -> dict[str, Any]:
     from .bench import evaluate
 
     path = server / "assets" / REFERENCE_FLIGHT_FILE

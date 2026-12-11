@@ -12,19 +12,17 @@ Want something here sooner, or something that is not here? Open an issue saying 
 ## Now: 2.0.0, the stable release
 
 From 2.0.0 the [API contract](docs/API.md) applies in full: stable names, commands, file formats and scores keep
-working for the whole major version.
+working for the whole major version. The pip-only Python package and upgrade safety (files saved by 1.x keep
+loading) are in; what is left is the release itself.
 
 | Item | What it gives you | Done when |
 | --- | --- | --- |
-| pip-only Python package | `pip install` with no separate Node.js; a vectorised env, a multi-agent API for drone teams, and type hints | one pip command in a clean container with no Node installs it and the example trains, on Linux, macOS and Windows |
-| Upgrade safety | Mission files, results, replays and checkpoints saved by 1.x load in 2.0, and a migration guide for anything that changed | golden files from 1.4.0 load in CI; the guide lists every change with a before and after |
 | Release 2.0.0 | Release notes and every artifact, signed | the release is published |
 
 ## Next: 2.1.0, connecting to other tools
 
 | Item | What it gives you | Done when |
 | --- | --- | --- |
-| Scenario packs | Named, versioned sets of scenarios (smoke, hazards, drift, faults) with pass ranges: an acceptance test for your own autonomy code | packs are versioned files with schemas, and no scoreboard number changes |
 | Container family | Images for the CLI, the ROS 2 bridge and notebooks, for Intel and ARM, and an updated dev container | each image builds and passes a smoke test in CI on both architectures |
 | Release 2.1.0 | The integrations release | the release is published |
 
@@ -32,7 +30,6 @@ working for the whole major version.
 
 | Item | What it gives you | Done when |
 | --- | --- | --- |
-| Five task tutorials | Evaluate your planner in 10 minutes, train a policy, import your building, gate your CI, embed a mission | CI runs every tutorial's commands, so one that stops working fails the build |
 | Tested cookbook | Runnable examples and notebooks for common training libraries | every example runs in CI on each change to the Python package |
 
 ## Done recently
@@ -42,7 +39,8 @@ signed artifacts with bills of materials, fuzzed inputs, speed budgets, errors w
 one-click releases, scheduled health checks, model and data cards; then the public API contract, the
 TypeScript SDK, drone files, the pilot interface for TypeScript and Python, building import, standard outputs
 (CSV, JSON Lines, JUnit, MCAP), the docs site, the sweep runner, the CI gate for other teams, PX4 and ArduPilot
-in the loop, the embeddable player, the ROS 2 bridge in simulation, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
+in the loop, the embeddable player, the ROS 2 bridge in simulation, scenario packs, `pip install` with no
+Node.js, upgrade checks for files saved by 1.x, five task tutorials run in CI, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
 
 ## Not planned
 

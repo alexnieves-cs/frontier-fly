@@ -66,6 +66,12 @@ jobs:
         with:
           name: python-dist
           path: dist-py/
+      # The same pip index pages.yml puts on the site, for the install jobs below to serve and install from.
+      - run: npm run pip:index -- dist-py site
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pip-index
+          path: site/pip/
       # Bills of materials for the wheel: its Python dependencies as pip installs them (CycloneDX,
       # from a clean environment with no test extras), and the simulator bundled inside it (SPDX,
       # written by npm run build:py and shipped in the wheel as frontierfly/_server/sbom.spdx.json).
@@ -82,6 +88,77 @@ jobs:
         with:
           name: python-sbom
           path: sbom/
+
+  # One pip command, nothing else installed first: the wheel brings the simulator and pip brings Node.js
+  # (nodejs-wheel-binaries). Each job serves the index the site will serve, installs from it the way the
+  # README says, checks the simulator runs on the bundled Node.js (not one already on the runner), trains
+  # the example and runs the package's tests.
+  install:
+    name: pip install (${{ matrix.os }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pip-index
+          path: ${{ runner.temp }}/pip
+      - name: pip install from the index
+        run: |
+          python -m http.server 8765 --directory "$RUNNER_TEMP/pip" >/dev/null 2>&1 &
+          sleep 2
+          python -m venv "$RUNNER_TEMP/env"
+          py="$RUNNER_TEMP/env/bin/python"; [ -x "$py" ] || py="$RUNNER_TEMP/env/Scripts/python.exe"
+          echo "PY=$py" >> "$GITHUB_ENV"
+          "$py" -m pip install frontierfly pytest --extra-index-url http://localhost:8765/simple/
+      - name: The simulator runs on the Node.js pip installed
+        working-directory: ${{ runner.temp }}
+        run: |
+          "$PY" -m frontierfly.doctor
+          "$PY" -m frontierfly.doctor --json | "$PY" -c "import json,sys; r=json.load(sys.stdin); n=next(c for c in r['checks'] if c['id']=='node'); print(n['detail']); assert 'installed with the package' in n['detail'], n"
+      - name: The example trains
+        working-directory: ${{ runner.temp }}
+        run: '"$PY" "$GITHUB_WORKSPACE/python/examples/train_imitation.py" --quick'
+      - name: Package tests on the installed wheel
+        working-directory: ${{ runner.temp }}
+        run: '"$PY" -m pytest "$GITHUB_WORKSPACE/python/tests" -q -p no:cacheprovider'
+
+  # The same in a bare python image: no Node.js anywhere on the machine.
+  install-no-node:
+    name: pip install (python:3.12-slim, no Node.js)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: python:3.12-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pip-index
+          path: /tmp/pip
+      - name: No Node.js on this machine
+        run: '! command -v node'
+      - name: One pip command
+        run: |
+          python -m http.server 8765 --directory /tmp/pip >/dev/null 2>&1 &
+          sleep 2
+          pip install frontierfly --extra-index-url http://localhost:8765/simple/
+      - name: Doctor and the training example
+        working-directory: /tmp
+        run: |
+          python -m frontierfly.doctor
+          python "$GITHUB_WORKSPACE/python/examples/train_imitation.py" --quick
 
   # Signed build provenance and both SBOMs for the wheel and sdist, on every build that is not a pull
   # request (main, releases and manual runs). PyPI uploads add PEP 740 attestations of their own.

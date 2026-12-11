@@ -16,7 +16,7 @@ import os
 from typing import Any, Union
 
 #: What ``drone=`` accepts: a built-in id, a drone file's path, or its parsed JSON.
-DroneSpec = Union[str, "os.PathLike[str]", dict]
+DroneSpec = Union[str, "os.PathLike[str]", "dict[str, Any]"]
 
 
 def load_drone(drone: DroneSpec | None) -> str | dict[str, Any] | None:

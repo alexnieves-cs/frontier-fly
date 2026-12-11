@@ -24,7 +24,7 @@ All simulated, on held-out seeds, regenerated from the result files on every bui
 | --- | --- | --- |
 | Show the problem to someone in five minutes | The [live site](https://alexnieves-cs.github.io/frontier-fly/): film, missions, race, drone team, safety numbers | A browser |
 | Score a planner against published methods | FrontierBench, eight tracks with dev and test seeds ([LEADERBOARD.md](LEADERBOARD.md)) | Node 22 or Docker |
-| Train or evaluate a learned policy | A Gymnasium env and the scorer in Python ([python/README.md](../python/README.md)) | Python 3.10+ and Node 22 |
+| Train or evaluate a learned policy | A Gymnasium env, vector env, drone-team env and the scorer in Python ([python/README.md](../python/README.md)) | Python 3.10+ (pip brings Node.js) |
 | Gate a planner change in CI | The headless CLI or Docker image; a seed gives the same flight on every OS and processor ([CLI.md](CLI.md)) | Docker |
 | Take mission logic toward an autopilot | QGroundControl plan export and PX4 SITL in the loop ([PX4.md](PX4.md)) | PX4 SITL |
 

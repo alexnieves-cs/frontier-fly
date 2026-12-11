@@ -1469,7 +1469,7 @@ module frontierfly
   export load_drone
   export make
 const frontierfly.TASKS = ('room', 'hard', 'dark', 'fast', 'floors', 'quad')
-def frontierfly.make(task: str | None = 'hard', **kwargs) -> FrontierFlyEnv
+def frontierfly.make(task: str | None = 'hard', **kwargs: Any) -> FrontierFlyEnv
 env-id FrontierFly-custom-v0
 env-id FrontierFly-room-v0
 env-id FrontierFly-hard-v0
@@ -1477,12 +1477,12 @@ env-id FrontierFly-dark-v0
 env-id FrontierFly-fast-v0
 env-id FrontierFly-floors-v0
 env-id FrontierFly-quad-v0
-class frontierfly.env.FrontierFlyEnv(gym.Env)
+class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
   def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None, building: Any = None) -> None
-  def reset(*, seed: int | None = None, options: dict[str, Any] | None = None)
-  def step(action, *, protection_level: float | None = None)
+  def reset(*, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[Obs, dict[str, Any]]
+  def step(action: Any, *, protection_level: float | None = None) -> StepResult
   def close() -> None
-  def building_reset(seed: int = 1)
+  def building_reset(seed: int = 1) -> tuple[Obs, dict[str, Any]]
 const frontierfly.bench.TRACKS = ('hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity', 'dynamic')
 def frontierfly.bench.track_score(result: dict[str, Any]) -> tuple[str, float]
 def frontierfly.bench.evaluate(policy: Policy, split: str = 'dev', tasks: list[str] | None = None, *, name: str | None = None, log: Callable[[str], None] | None = None, max_flights: int | None = None, track: str | None = None, drone: DroneSpec | None = None) -> dict[str, Any]
@@ -1524,7 +1524,7 @@ const frontierfly.obs.LOCAL_VISITED = slice(64, 64 + MAP_CELLS)
 const frontierfly.obs.LOCAL_FRONTIER = slice(64 + MAP_CELLS, 64 + 2 * MAP_CELLS)
 const frontierfly.obs.COARSE_VISITED = slice(64 + 2 * MAP_CELLS, 64 + 3 * MAP_CELLS)
 const frontierfly.obs.COARSE_FRONTIER = slice(64 + 3 * MAP_CELLS, 64 + 4 * MAP_CELLS)
-def frontierfly.obs.maps(observation)
+def frontierfly.obs.maps(observation: NDArray[np.float32]) -> NDArray[np.float32]
 const frontierfly.pilot.PILOT_API_VERSION = 1
 const frontierfly.pilot.TRACK_STATES = ('tracking', 'degraded', 'lost')
 class frontierfly.pilot.DroneInfo
@@ -1532,15 +1532,15 @@ class frontierfly.pilot.Context
 class frontierfly.pilot.PersonSighting
 class frontierfly.pilot.PoseHealth
 class frontierfly.pilot.SensorFrame
-  def grid(name: Literal['seen', 'visited', 'occupied']) -> np.ndarray
+  def grid(name: Literal['seen', 'visited', 'occupied']) -> NDArray[np.uint8]
 class frontierfly.pilot.Pilot
   def reset(ctx: Context) -> None
-  def act(obs: np.ndarray, frame: SensorFrame) -> Sequence[float]
+  def act(obs: NDArray[np.float32], frame: SensorFrame) -> Sequence[float]
   def protection_level() -> float
-def frontierfly.pilot.context_from(c: dict) -> Context
+def frontierfly.pilot.context_from(c: dict[str, Any]) -> Context
 def frontierfly.pilot.load_pilot(path: str | Path) -> Pilot
 def frontierfly.pilot.check_pilot(pilot: object) -> None
-def frontierfly.pilot.action_array(action: Sequence[float]) -> np.ndarray
+def frontierfly.pilot.action_array(action: Sequence[float]) -> NDArray[np.float32]
 def frontierfly.pilot.protection_level_of(pilot: object) -> float
 const frontierfly.doctor.MIN_PYTHON = (3, 10)
 const frontierfly.doctor.EXIT_ENVIRONMENT = 3
@@ -1554,12 +1554,39 @@ cli frontierfly.doctor
 Defined in `python/frontierfly/`.
 
 ```text
-class frontierfly.env.FrontierFlyEnv(gym.Env)
-  def step_pilot(pilot: str = 'planner')
-  def pilot_action(pilot: str = 'planner') -> np.ndarray
+module frontierfly
+  export FrontierFlyTeamEnv
+  export FrontierFlyVectorEnv
+  export make_team
+  export make_vec
+class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
+  def step_pilot(pilot: str = 'planner') -> StepResult
+  def pilot_action(pilot: str = 'planner') -> NDArray[np.float32]
   def sensor_frame() -> dict[str, Any]
   def pilot_frame() -> SensorFrame
-  def bench_reset(task: str, split: str, index: int, track: str | None = None)
+  def bench_reset(task: str, split: str, index: int, track: str | None = None) -> tuple[Obs, dict[str, Any]]
+class frontierfly.vector.FrontierFlyVectorEnv(gym.vector.VectorEnv)
+  def __init__(num_envs: int = 8, task: str | None = 'hard', *, workers: int | None = None, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
+  def reset(*, seed: int | Sequence[int] | None = None, options: dict[str, Any] | None = None) -> tuple[Obs, dict[str, Any]]
+  def step(actions: Any) -> tuple[Obs, NDArray[np.float64], NDArray[np.bool_], NDArray[np.bool_], dict[str, Any]]
+  def close_extras(**kwargs: Any) -> None
+  def step_pilot(pilot: str = 'planner-view') -> tuple[Obs, NDArray[np.float64], NDArray[np.bool_], NDArray[np.bool_], dict[str, Any]]
+  def pilot_actions(pilot: str = 'planner-view') -> NDArray[np.float32]
+def frontierfly.vector.make_vec(task: str | None = 'hard', num_envs: int = 8, **kwargs: Any) -> FrontierFlyVectorEnv
+class frontierfly.team.FrontierFlyTeamEnv
+  def __init__(task: str | None = 'hard', *, drones: int = 3, launch_gap: int = 20, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
+  def observation_space(agent: AgentID) -> spaces.Box
+  def action_space(agent: AgentID) -> spaces.Box
+  def num_agents() -> int
+  def max_num_agents() -> int
+  def reset(seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, dict[str, Any]]]
+  def step(actions: dict[AgentID, Any]) -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
+  def render() -> None
+  def close() -> None
+  def state() -> dict[str, Any]
+  def step_pilot(pilot: str | dict[AgentID, str | None] = 'planner-view') -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
+  def pilot_actions(pilot: str = 'planner-view') -> dict[AgentID, NDArray[np.float32]]
+def frontierfly.team.make_team(task: str | None = 'hard', drones: int = 3, **kwargs: Any) -> FrontierFlyTeamEnv
 def frontierfly.doctor.run() -> dict[str, Any]
 def frontierfly.doctor.text(report: dict[str, Any]) -> str
 ```
@@ -1844,7 +1871,7 @@ format junit-report
 
 ## File formats (experimental)
 
-Defined in `drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json`.
+Defined in `drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json, src/packs/pack.schema.json`.
 
 ```text
 format drone-file
@@ -1966,6 +1993,57 @@ format sweep-experiment
   #/$defs/gate.minScore: number minimum 0 maximum 1
   #/$defs/gate.pilot: string minLength 1
   outputs report.html, summary.json, flights.csv, flights.jsonl, sweep.json
+format scenario-pack
+  schemaVersion 1
+  $id https://frontier-fly.dev/schemas/pack/v1.json
+  $: object closed
+  $.$schema: string
+  $.description: string maxLength 2000
+  $.name: string pattern "^[a-z0-9][a-z0-9-]{0,31}$" (required)
+  $.ranges: string maxLength 2000
+  $.reference{*}: $ref #/$defs/referenceRun
+  $.reference: object
+  $.scenarios: array minItems 1 maxItems 32 (required)
+  $.scenarios[]: $ref #/$defs/scenario
+  $.schemaVersion: integer const 1 (required)
+  $.title: string minLength 1 maxLength 120 (required)
+  $.version: string pattern "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" (required)
+  #/$defs/pass: object closed
+  #/$defs/pass.maxCrashRate: number minimum 0 maximum 1
+  #/$defs/pass.minScore: number minimum 0 maximum 1
+  #/$defs/referenceRun: object closed
+  #/$defs/referenceRun.frontierFly: string (required)
+  #/$defs/referenceRun.label: string
+  #/$defs/referenceRun.pass: boolean
+  #/$defs/referenceRun.scenarios{*}: object closed
+  #/$defs/referenceRun.scenarios{*}.crashRate: number (required)
+  #/$defs/referenceRun.scenarios{*}.flights: integer (required)
+  #/$defs/referenceRun.scenarios{*}.pass: boolean
+  #/$defs/referenceRun.scenarios{*}.score: number (required)
+  #/$defs/referenceRun.scenarios: object (required)
+  #/$defs/scenario: object closed
+  #/$defs/scenario.drone: string minLength 1
+  #/$defs/scenario.id: string pattern "^[a-z0-9][a-z0-9-]{0,31}$" (required)
+  #/$defs/scenario.label: string minLength 1 maxLength 120 (required)
+  #/$defs/scenario.pass: $ref #/$defs/pass (required)
+  #/$defs/scenario.seeds: object closed (required)
+  #/$defs/scenario.seeds.base: integer minimum 1 maximum 2000000000 (required)
+  #/$defs/scenario.seeds.count: integer minimum 1 maximum 100 (required)
+  #/$defs/scenario.set: object
+  #/$defs/scenario.tasks: array minItems 1
+  #/$defs/scenario.tasks[]: string minLength 1
+  #/$defs/scenario.track: string (required)
+  #/$defs/scenario.track enum "hard"
+  #/$defs/scenario.track enum "return"
+  #/$defs/scenario.track enum "drift"
+  #/$defs/scenario.track enum "sensor"
+  #/$defs/scenario.track enum "drift-hard"
+  #/$defs/scenario.track enum "overwatch"
+  #/$defs/scenario.track enum "integrity"
+  #/$defs/scenario.track enum "dynamic"
+  #/$defs/scenario.track enum "v3"
+  #/$defs/scenario.why: string maxLength 1000
+  built-in smoke@1.0.0, hazards@1.0.0, drift@1.0.0, faults@1.0.0
 ```
 
 ## GitHub Action (experimental)

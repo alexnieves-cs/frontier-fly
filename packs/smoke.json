@@ -1,0 +1,83 @@
+{
+  "$schema": "../src/packs/pack.schema.json",
+  "schemaVersion": 1,
+  "name": "smoke",
+  "version": "1.0.0",
+  "title": "Smoke: does it fly at all",
+  "description": "Twenty short flights a pilot should clear before any longer pack: the 30 s rooms sprint on the kinematic airframe and the quadrotor with the lights off. Under a minute on four cores. Passing says the pilot loads, explores and does not crash; it says little about how well.",
+  "ranges": "Chosen 2026-12-11 on calibration seeds this pack never flies (each scenario's own block less 20,000, 20 flights per task), by one rule (docs/PACKS.md, packRanges): minScore = the nearest-frontier explorer's (yamauchi) mean score less two standard errors of a mean over this pack's flights, rounded down to a whole point; maxCrashRate = the view-first planner's (planner-view) crash share plus two standard errors of a share over this pack's flights, a clean calibration counted as one crash, rounded up to a whole point.",
+  "scenarios": [
+    {
+      "id": "rooms-sprint",
+      "label": "Rooms, hallways and loops in 30 s",
+      "why": "Explores a fresh building quickly without touching a wall.",
+      "track": "hard",
+      "tasks": [
+        "sprint"
+      ],
+      "seeds": {
+        "base": 340001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.61,
+        "maxCrashRate": 0.14
+      }
+    },
+    {
+      "id": "quad-dark",
+      "label": "Quadrotor, lights off, 120 s",
+      "why": "Flies the randomized quadrotor (its real dynamics and braking) in the dark, on lidar alone.",
+      "track": "hard",
+      "tasks": [
+        "quad-dark"
+      ],
+      "seeds": {
+        "base": 341001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.55,
+        "maxCrashRate": 0.14
+      }
+    }
+  ],
+  "reference": {
+    "planner-view": {
+      "frontierFly": "1.5.0",
+      "pass": true,
+      "scenarios": {
+        "rooms-sprint": {
+          "score": 0.9498,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        },
+        "quad-dark": {
+          "score": 0.9801,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        }
+      }
+    },
+    "yamauchi": {
+      "frontierFly": "1.5.0",
+      "pass": false,
+      "scenarios": {
+        "rooms-sprint": {
+          "score": 0.6258,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        },
+        "quad-dark": {
+          "score": 0.6198,
+          "crashRate": 0.2,
+          "flights": 10,
+          "pass": false
+        }
+      }
+    }
+  }
+}

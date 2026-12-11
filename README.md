@@ -84,13 +84,15 @@ Everything runs in a browser tab, on desktop or phone. Pick the way that suits y
 | Terminal or Docker | The whole mission, FrontierBench and QGroundControl plan export with no browser: `docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission`, see [CLI.md](docs/CLI.md) | Docker, or Node 22 |
 | TypeScript | The simulator, FrontierBench, mission files and a flight viewer as typed modules for Node and browser bundlers, installed from a release tarball (no registry account), see [SDK.md](docs/SDK.md) | Node 22, or any bundler |
 | GitHub Actions | Your own planner flown on every pull request against itself at the base commit, failing the build when it flies worse: `uses: alexnieves-cs/frontier-fly@<tag>`, see [GATE.md](docs/GATE.md) | A GitHub repository |
-| Python | A Gymnasium env (`gym.make("FrontierFly-hard-v0")`) and the FrontierBench scorer, on the same simulator, install from a checkout (not on PyPI yet), see [python/](python/README.md#install) | Python 3.10+ and Node 22 |
+| Python | A Gymnasium env (`gym.make("FrontierFly-hard-v0")`), a batched vector env, drone teams and the FrontierBench scorer, on the same simulator; one pip command from the site's own index (not on PyPI yet), see [python/](python/README.md#install) | Python 3.10+ (pip brings Node.js) |
 
 Also: [GitHub Codespaces](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1), the PX4 and ArduPilot autopilots in the loop in simulation ([AUTOPILOTS.md](docs/AUTOPILOTS.md)), and a simulated Crazyflie model ([CRAZYFLIE.md](docs/CRAZYFLIE.md)).
 
 ```bash
 npm ci && npm run dev   # Node 22, then open http://127.0.0.1:3000
 ```
+
+New here with a job to do? Five [tutorials](docs/tutorials/README.md), each tested in CI: [evaluate your planner in 10 minutes](docs/tutorials/evaluate-your-planner.md), [train a policy](docs/tutorials/train-a-policy.md), [import your building](docs/tutorials/import-your-building.md), [gate your CI](docs/tutorials/gate-your-ci.md) and [embed a mission](docs/tutorials/embed-a-mission.md).
 
 Deciding whether it fits your work? Read [intended use and limits](docs/INTENDED_USE.md), the [FAQ](docs/FAQ.md), a [sourced comparison with other drone simulators](docs/COMPARISON.md) and the [one-page brief for teams](docs/TEAM_BRIEF.md).
 

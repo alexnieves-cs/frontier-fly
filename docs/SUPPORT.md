@@ -63,7 +63,9 @@ The rest of CI (the unit tests, the build, the browsers) runs on Linux. The Dock
 | `3.14` | the package, as for 3.10 | 2030-10 |
 | `3.15` | the package, as for 3.10 | 2031-10 |
 
-`pyproject.toml` asks for Python `>=3.10`. The package still needs Node 22 or newer on the `PATH`.
+`pyproject.toml` asks for Python `>=3.10`. The wheel brings its own Node.js from PyPI, so no separate Node.js
+is needed; `pypi.yml` installs it with pip from the project's index, checks the bundled Node.js runs, trains the
+example and runs the package's tests on Linux (x64 and ARM), macOS (ARM) and Windows (x64), under Python 3.12.
 Python 3.10 has passed its upstream end of life; it stays supported, and tested, until the next major release
 (3.0.0), which may drop it. Dates are from the
 [Python release cycle](https://devguide.python.org/versions/).

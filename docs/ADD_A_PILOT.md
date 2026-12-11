@@ -3,7 +3,8 @@
 A pilot is the code that flies the drone: each step it gets the observation and the sensor frame and answers
 with four numbers. You can write one in TypeScript or Python, score it on your machine exactly as CI will, and
 put it on the [scoreboard](LEADERBOARD.md) with a pull request. The full contract is [PILOTS.md](PILOTS.md); this
-page is the path from nothing to an entry.
+page is the path from nothing to an entry. To try a planner without a pull request at all, the tutorial
+[Evaluate your planner in 10 minutes](tutorials/evaluate-your-planner.md) does it from `pip install`.
 
 ## 1. Copy an example
 

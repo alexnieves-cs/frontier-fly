@@ -63,12 +63,12 @@ def track_score(result: dict[str, Any]) -> tuple[str, float]:
 
 def _task_value(e: dict[str, Any], track: str | None) -> float:
     if track is None:
-        return e["coverage"]
+        return float(e["coverage"])
     if track == "overwatch":
-        return e["watch"]["score"]
+        return float(e["watch"]["score"])
     if track == "integrity":
-        return e["integrity"]["score"]
-    return e["camera"]["footprint"]
+        return float(e["integrity"]["score"])
+    return float(e["camera"]["footprint"])
 
 
 def evaluate(
@@ -152,8 +152,8 @@ def evaluate(
                         obs, _, term, trunc, step_info = env.step(action, protection_level=None if np.isnan(level) else level)
                     else:
                         action = policy.act(obs, env) if hasattr(policy, "act") else policy(obs)
-                        level = pl() if pl is not None else None
-                        obs, _, term, trunc, step_info = env.step(np.asarray(action, dtype=np.float32), protection_level=level)
+                        claim = pl() if pl is not None else None
+                        obs, _, term, trunc, step_info = env.step(np.asarray(action, dtype=np.float32), protection_level=claim)
                     if term or trunc:
                         mine.append(step_info["episode"])
                         break
@@ -162,7 +162,7 @@ def evaluate(
                 value = sum(_task_value(e, track) for e in mine) / max(1, len(mine))
                 crashed = sum(1 for e in mine if e["crashed"])
                 log(f"{task}: {value * 100:.1f}% over {len(mine)} flights, {crashed} crashed ({time.time() - t0:.0f} s)")
-        extra = {} if track is None else {"track": track}
+        extra: dict[str, Any] = {} if track is None else {"track": track}
         reply, _ = env._bridge.call("summarize", episodes=episodes, **extra)
     finally:
         env.close()

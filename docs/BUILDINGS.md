@@ -53,8 +53,9 @@ with scan specks and unknown space). `npm run plans:samples` writes them.
 
 - **Walls that close the building.** The drone starts at the entrance and searches what the outside walls
   enclose. A gap of up to 1.6 m in the outside wall is read as the entrance; a wider one lets the outside in.
-- **A way into every room.** A door feature, or just a gap in the wall, is a way through. Rooms the drone
-  cannot reach are named in the problems.
+- **A way into every room.** A door feature, or just a gap in the wall, is a way through. A room with no way
+  in is closed off, not reported as a problem: the check's room count drops and `droppedRooms` counts it, so
+  compare the count with the rooms you drew.
 - **Rooms**, if you have them. When a file names no rooms (or no doors), the importer finds them from the
   walls: it shrinks the free space by half a door width, takes each piece that is left as a room and grows it
   back (morphological room segmentation), and reads the narrow places where two rooms meet as doors. The
