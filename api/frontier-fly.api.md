@@ -1587,6 +1587,7 @@ format sweep-experiment
   $.configs: array minItems 1 maxItems 64
   $.configs[]: $ref #/$defs/config
   $.description: string maxLength 2000
+  $.gate: $ref #/$defs/gate
   $.name: string pattern "^[a-z0-9][a-z0-9-]{0,63}$" (required)
   $.pilots: array minItems 1 maxItems 64 (required)
   $.pilots[]: string minLength 1
@@ -1619,5 +1620,43 @@ format sweep-experiment
   #/$defs/config.label: string minLength 1 maxLength 80
   #/$defs/config.name: string pattern "^[a-z0-9][a-z0-9-]{0,47}$" (required)
   #/$defs/config.set: object
+  #/$defs/gate: object closed
+  #/$defs/gate.against: string minLength 1
+  #/$defs/gate.maxCrashRate: number minimum 0 maximum 1
+  #/$defs/gate.maxCrashRise: integer minimum 0
+  #/$defs/gate.maxDrop: number minimum 0 maximum 1
+  #/$defs/gate.maxTaskDrop: number minimum 0 maximum 1
+  #/$defs/gate.minScore: number minimum 0 maximum 1
+  #/$defs/gate.pilot: string minLength 1
   outputs report.html, summary.json, flights.csv, flights.jsonl, sweep.json
+```
+
+## GitHub Action (experimental)
+
+Defined in `action.yml, .github/workflows/gate.yml`.
+
+```text
+action alexnieves-cs/frontier-fly (composite)
+  input experiment (required)
+  input against
+  input base-ref
+  input pilot
+  input max-drop
+  input max-task-drop
+  input max-crash-rise
+  input min-score
+  input max-crash-rate
+  input jobs
+  input working-directory default ${{ github.workspace }}
+  input python default auto
+  input upload-artifact default 'true'
+  input artifact-name default frontier-fly-gate
+  input fail default 'true'
+  output verdict
+  output score
+  output baseline-score
+  output diff
+  output report
+  output out
+reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)
 ```

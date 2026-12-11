@@ -37,6 +37,7 @@
       "items": { "type": "string", "minLength": 1 },
       "description": "Built-in pilot ids (frontier-fly list), or pilot files (pilot.ts or pilot.py, docs/PILOTS.md) relative to this file. The first pilot is the baseline the others are compared with."
     },
+    "gate": { "$ref": "#/$defs/gate" },
     "configs": {
       "type": "array",
       "minItems": 1,
@@ -46,6 +47,20 @@
     }
   },
   "$defs": {
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Rules for the CI gate (npm run gate, the GitHub Action, docs/GATE.md). Ignored by a plain sweep, and left out of the hash a resume checks.",
+      "properties": {
+        "pilot": { "type": "string", "minLength": 1, "description": "The pilot under test, as `pilots` lists it. Default: the first pilot file, else the first pilot." },
+        "against": { "type": "string", "minLength": 1, "description": "What it is compared with: base (the same pilot at the pull request's base commit), another pilot of this experiment, a flights.jsonl file or sweep folder relative to this file, or none. Default base." },
+        "maxDrop": { "type": "number", "minimum": 0, "maximum": 1, "description": "Largest drop in score allowed, on the 0 to 1 scale (0.02 = 2 points). Default 0.02." },
+        "maxTaskDrop": { "type": "number", "minimum": 0, "maximum": 1, "description": "Largest drop allowed on any one task. Default: no per-task limit." },
+        "maxCrashRise": { "type": "integer", "minimum": 0, "description": "How many more crashed flights than the baseline are allowed. Default 0." },
+        "minScore": { "type": "number", "minimum": 0, "maximum": 1, "description": "Lowest score the pilot may have, whatever the baseline. Default: none." },
+        "maxCrashRate": { "type": "number", "minimum": 0, "maximum": 1, "description": "Largest share of crashed flights allowed, whatever the baseline. Default: none." }
+      }
+    },
     "config": {
       "type": "object",
       "additionalProperties": false,

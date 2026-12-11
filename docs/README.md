@@ -68,6 +68,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
 | [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
 | [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
+| [GATE.md](GATE.md) | The CI gate: a GitHub Action that flies your planner on every pull request, compares it flight by flight with the base commit, and fails the build when it got worse |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
 | [PX4.md](PX4.md) | Exported missions flown by PX4 in software-in-the-loop, and a team of up to four PX4 drones searching a building |

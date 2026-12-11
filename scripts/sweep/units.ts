@@ -80,11 +80,15 @@ function readJson(path: string, what: string): unknown {
 const sha256 = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
 
 /** Read an experiment file and check everything it names. Throws ExperimentError with a fix when something is wrong. */
-export function resolveExperiment(file: string, version: string): ResolvedExperiment {
+export function resolveExperiment(file: string, version: string, opts: { pilots?: readonly string[] } = {}): ResolvedExperiment {
   const data = readJson(file, 'experiment file');
   const v = validateExperiment(data);
   if (!v.ok) throw new ExperimentError(`${file} is not a valid experiment:\n${v.issues.map((i) => `  ${i.path || '(file)'}: ${i.message}`).join('\n')}`, SCHEMA_HINT);
-  const e = v.experiment;
+  // The gate block changes no flight, so it stays out of the hash: retuning a limit keeps the flights already flown.
+  const flown: Experiment = { ...v.experiment };
+  delete flown.gate;
+  const e: Experiment = opts.pilots ? { ...flown, pilots: flown.pilots.filter((p) => opts.pilots!.includes(p)) } : flown;
+  if (opts.pilots && !e.pilots.length) throw new ExperimentError(`${file} has none of the pilots ${opts.pilots.join(', ')}.`, 'Name a pilot the experiment lists.');
   const dir = dirname(resolve(file));
   const local = (p: string) => (isAbsolute(p) ? p : resolve(dir, p));
   const track: SweepTrack = e.track ?? 'hard';

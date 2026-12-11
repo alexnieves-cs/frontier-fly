@@ -31,6 +31,10 @@ export interface SweepOptions {
   reportOnly?: boolean;
   /** Stop after this many new flights, as a stop would (for tests and demos of resuming). */
   stopAfter?: number;
+  /** Fly only these of the experiment's pilots (the gate flies the pilot under test, not every pilot). */
+  pilots?: readonly string[];
+  /** Start over, instead of stopping, when the output folder holds flights of a different experiment (the gate reuses its folders). */
+  replaceStale?: boolean;
   log?: (line: string) => void;
 }
 
@@ -93,7 +97,7 @@ function writeOutputs(r: ResolvedExperiment, out: string, flights: readonly Swee
 /** Run (or resume) one experiment. Throws ExperimentError when the experiment or the output folder is wrong. */
 export async function runSweep(file: string, opts: SweepOptions = {}): Promise<SweepOutcome> {
   const log = opts.log ?? ((s: string) => process.stderr.write(`${s}\n`));
-  const r = resolveExperiment(file, VERSION);
+  const r = resolveExperiment(file, VERSION, opts.pilots ? { pilots: opts.pilots } : {});
   const defaultOut = join('sweeps', r.experiment.name);
   const out = opts.out ?? defaultOut;
   const command = commandFor(file);
@@ -146,7 +150,8 @@ async function sweepIn(r: ResolvedExperiment, file: string, out: string, command
   if (opts.fresh) rmSync(journal, { force: true });
   else if (existsSync(statePath)) {
     const state = JSON.parse(readFileSync(statePath, 'utf8')) as { experimentHash?: string };
-    if (state.experimentHash !== r.hash && existsSync(journal)) {
+    if (state.experimentHash !== r.hash && existsSync(journal) && opts.replaceStale) rmSync(journal, { force: true });
+    else if (state.experimentHash !== r.hash && existsSync(journal)) {
       throw new ExperimentError(`${out} holds flights of a different experiment (or of a changed drone file, pilot file or frontier-fly version), so they cannot be resumed.`, 'Run again with --fresh to start over there, or pass --out with a new folder.');
     }
   }

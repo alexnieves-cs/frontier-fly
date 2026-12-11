@@ -17,6 +17,19 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 - New CLI commands `import` and `fly`, which take the plan file as a positional argument. `FrontierFlyEnv` takes an optional `building` keyword and gains `building_reset`; `frontierfly.building` is new. New experimental TypeScript exports listed above. Nothing existing changed.
 
+### CI gate for other teams (2026-12-11)
+
+- A GitHub Action, `uses: alexnieves-cs/frontier-fly@<tag>` ([docs/GATE.md](docs/GATE.md)), and a reusable workflow (`.github/workflows/gate.yml`) that gate a team's own planner: on every pull request they fly the pilot as it is in the pull request and as it was at the base commit, pair the flights (same config, task, seed and plan), and fail the check when the score drops by more than `maxDrop` (default 2 points) or more flights crash. Optional per-task, minimum-score and crash-rate rules; the baseline can also be another pilot (a floor) or saved flights.
+- The rules live in a new `gate` block of the sweep experiment file; a plain sweep ignores it and it stays out of the resume hash. Pilots may be `pilot.ts` (importing `frontier-fly` by package name) or `pilot.py`, and run in the bench's sandbox.
+- Because every flight is deterministic, a change that does not change how the drone flies scores a difference of exactly zero: the gate never fails on noise and never needs a retry. The summary still gives a 95% bootstrap interval for the seed sample, a row per config, every rule and the ten flights that changed most; the artifact holds `gate.md`, `gate.json`, a JUnit report (one case per rule, valid against `junit.xsd`) and both sides' sweep reports.
+- `npm run gate -- <experiment.json> --base-ref <ref>` runs the same gate from a checkout (exit 0 pass, 1 fail, 2 usage).
+- `tests/fixtures/gate-team` is a sample outside-style repository. CI's new `gate` job lays it out as a fresh git repository and runs the Action on it end to end: a refactor passes with a difference of exactly 0, a slower cruise speed fails (−11.9 points on its three flights). `tests/unit/gate.test.ts` covers the rules, the outputs and the same repository through the command line, including a first pull request with no baseline yet. A Python pilot gated against its TypeScript twin (`waypoint`) also scores a difference of exactly 0.
+- No simulator code or score changed.
+
+### API changes (CI gate)
+
+- New experimental surface: the GitHub Action's inputs and outputs and the reusable workflow, now listed in the API report; the sweep experiment file gains the optional `gate` block. `runSweep` takes `pilots` (fly only some of the experiment's pilots) and `replaceStale`; `src/sweep/report.ts` exports `stratified`.
+
 ### Docs site (2026-12-11)
 
 - Every page in `docs/` is now also a page of the website, at [docs.html](https://alexnieves-cs.github.io/frontier-fly/docs.html), in the site's own look and with the shared nav (**More > Docs**). The README, changelog, contributing guide, the Python package's README and the API report are pages too. A new Markdown file in `docs/` becomes a page on the next build with no other step; the sidebar follows the groups of [docs/README.md](docs/README.md).

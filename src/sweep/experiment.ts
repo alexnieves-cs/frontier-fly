@@ -10,6 +10,7 @@
 import experimentSchemaJson from './experiment.schema.json';
 import { validateJsonSchema, type JsonSchema } from '../mission/schemaValidate';
 import type { FlightRecord } from '../formats/flights';
+import type { GateRules } from './gate';
 
 /** Version of the experiment file format (src/sweep/experiment.schema.json). */
 export const EXPERIMENT_SCHEMA_VERSION = 1;
@@ -45,6 +46,8 @@ export interface Experiment {
   seeds: SweepSeeds;
   pilots: string[];
   configs?: SweepConfig[];
+  /** Rules for the CI gate (docs/GATE.md); a plain sweep ignores them. */
+  gate?: GateRules;
 }
 
 export interface ExperimentIssue {
@@ -74,6 +77,7 @@ function ruleIssues(e: Experiment): ExperimentIssue[] {
   if (c !== undefined) out.push({ path: 'configs', message: `Two configs are named ${c}.` });
   const t = dup(e.tasks ?? []);
   if (t !== undefined) out.push({ path: 'tasks', message: `Lists ${t} twice.` });
+  if (e.gate?.pilot !== undefined && !e.pilots.includes(e.gate.pilot)) out.push({ path: 'gate.pilot', message: `${e.gate.pilot} is not one of the experiment's pilots.` });
   return out;
 }
 
