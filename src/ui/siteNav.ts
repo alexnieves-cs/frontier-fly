@@ -13,7 +13,7 @@ export const AUTHOR = {
   site: 'https://alexnieves.me',
 } as const;
 
-export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
+export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
 
 /**
  * Named for what a visitor does there. The bar shows four items (Home, Watch, Try it, Scoreboard) and a More menu:
@@ -28,6 +28,7 @@ const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: s
   { id: 'team', href: './team.html', label: 'Team', title: 'Several drones search one building together', group: 'try' },
   { id: 'duo', href: './duo.html', label: 'Two ways in', title: 'Two drones search a cabin, each taking its own way in', group: 'try' },
   { id: 'sim', href: './sim.html', label: 'Fly indoors', title: 'Fly or train the indoor drone yourself', group: 'try', gap: true },
+  { id: 'build', href: './build.html', label: 'Your building', title: 'Load or draw a floor plan and fly the drone through it', group: 'try' },
   { id: 'outdoor', href: './outdoor.html', label: 'Fly outdoors', title: 'Fly the procedural forest site', group: 'try' },
   { id: 'mission', href: './mission.html', label: 'Plan', title: 'Plan a mission and export it', group: 'try' },
   { id: 'px4', href: './px4.html', label: 'PX4', title: 'PX4 SITL flies this simulator', group: 'try' },

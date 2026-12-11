@@ -12,10 +12,11 @@
 //
 // `npm run build:cli` bundles this file and the two data files it reads into dist-cli/, which is
 // what the Docker image ships. Run from the repository, it reads the same files from public/.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASELINES, policyPilot } from '../../src/bench/baselines';
+import { buildingRuns, buildingTask } from '../../src/bench/building';
 import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
 import type { BenchPilot } from '../../src/bench/pilot';
 import { runBenchEpisode, type BenchEpisode } from '../../src/bench/run';
@@ -32,6 +33,8 @@ import { GEO_ORIGINS, type GeoOriginId } from '../../src/mission/export/geo';
 import { routeFromCoverage } from '../../src/mission/export/route';
 import { woodsSampleMission } from '../../src/mission/outdoorWorld';
 import { parsePlanSet, type PlanSet } from '../../src/plans';
+import { BUILDING_FORMATS, checkBuilding, importBuilding, ImportError, MAX_BUILDING_FILE_BYTES, planToGeoJson, type BuildingFile, type BuildingFormat, type ImportedBuilding } from '../../src/plans/import';
+import { parseMapYaml } from '../../src/plans/import/occupancy';
 import { parseCheckpoint, SHIPPED_POLICY_URL } from '../../src/rl/checkpoint';
 import { actingWeights, InferPolicy } from '../../src/rl/infer';
 import { RNG } from '../../src/shared/rng';
@@ -43,6 +46,7 @@ import { flightFailures, flightsToJunit } from '../../src/formats/junit';
 import { writeFlightLog } from '../../src/formats/mcap';
 import { AUTOPILOTS, AUTOPILOT_PORTS, type Autopilot } from '../../src/autopilot';
 import { DEFAULT_HOME, resolveWorld, serveAutopilot } from '../autopilot/serve';
+import { LIGHTING_PRESETS, type LightingPreset } from '../../src/sim/lighting';
 import { summarize } from '../bench/lib';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
 import { doctorText, PLAN_SET_FILE, runDoctor } from './doctor';
@@ -109,6 +113,24 @@ Commands
             --duration <s>    stop after this many simulated seconds
             --truth <file>    write the true track (1 Hz) and the closest approach to any tree as JSON
             --json <file>     write the session summary as JSON
+  import    Read your own floor plan, check every room can be reached, and save it (docs/BUILDINGS.md).
+            frontier-fly import <file> [options]: GeoJSON, ASCII DXF, a ROS map (.yaml; its image is read
+            from beside it, or name the .pgm/.png too) or a plan .json
+            --format <f>      ${BUILDING_FORMATS.join(', ')} (default: from the file)
+            --resolution <m>  metres per pixel of a map image given without its .yaml (default 0.05)
+            --door-width <m>  narrowest gap read as a corridor, not a doorway, when rooms are found (default 0.9)
+            --out <file>      write the plan as JSON (fly reads it back exactly)
+            --geojson <file>  write the plan as GeoJSON, to edit and import again
+            --json            print the summary as JSON
+  fly       Fly a pilot through your floor plan and print what it covered (the apartments task's rules).
+            frontier-fly fly <file> [options]: any file import reads
+            --pilot <id>      as for bench (default planner)
+            --flights <n>     flights, one per seed (default 3)
+            --seed <n>        first seed; it draws the lighting, sensor noise and dynamics (default 1)
+            --lighting <id>   ${LIGHTING_PRESETS.join(', ')} (default day)
+            --quad            fly the quadrotor model with randomized dynamics, not the kinematic drone
+            --drone <drone>   fly this drone, as for bench
+            --out <file>      write the flights as JSON
   list      Scenarios, mission pilots, bench pilots, tasks and built-in drones.
   doctor    Check this machine can run every command: Node, WebAssembly, data files, physics, and one
             published flight flown again and compared. Exits 3 if a check fails.
@@ -519,6 +541,124 @@ async function autopilot(args: ParsedArgs): Promise<number> {
   return EXIT.ok;
 }
 
+/** Read the files a building import names; a map.yaml brings the image it names from beside it. */
+function readBuildingFiles(paths: readonly string[]): BuildingFile[] {
+  if (paths.length === 0) throw new UsageError('name the floor plan file: frontier-fly import <file>');
+  const read = (path: string): BuildingFile => {
+    if (!existsSync(path)) throw new CliError('usage', `no such file: ${path}.`, 'Check the path; frontier-fly import reads GeoJSON, DXF, a ROS map .yaml or a plan .json.');
+    if (statSync(path).size > MAX_BUILDING_FILE_BYTES) throw new CliError('usage', `${path} is larger than 64 MB.`, 'Crop the plan to one building.');
+    return { name: basename(path), bytes: new Uint8Array(readFileSync(path)) };
+  };
+  const files = paths.map(read);
+  const yamlAt = paths.findIndex((p) => /\.ya?ml$/i.test(p));
+  if (yamlAt >= 0 && files.length === 1) {
+    let image: string;
+    try {
+      image = parseMapYaml(new TextDecoder().decode(files[0]!.bytes)).image;
+    } catch (e) {
+      throw importFailure(e);
+    }
+    files.push(read(join(dirname(paths[yamlAt]!), basename(image))));
+  }
+  return files;
+}
+
+/** An import that failed: a usage error (nothing ran) whose message and next step come from the importer. */
+function importFailure(e: unknown): unknown {
+  if (!(e instanceof ImportError)) return e;
+  const [first, ...rest] = e.issues;
+  return new CliError('usage', `${first ?? e.message}.`, rest.length ? `${rest.join('; ')}.` : 'docs/BUILDINGS.md shows each format; frontier-fly import --help lists the options.');
+}
+
+function metres(args: ParsedArgs, name: string, lo: number, hi: number): number | undefined {
+  const v = args.string(name);
+  if (v === undefined) return undefined;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < lo || n > hi) throw new UsageError(`--${name} must be a number of metres from ${lo} to ${hi}, got "${v}"`);
+  return n;
+}
+
+async function importFiles(args: ParsedArgs): Promise<ImportedBuilding> {
+  const files = readBuildingFiles(args.positional);
+  const format = args.string('format');
+  try {
+    return await importBuilding(files, {
+      ...(format !== undefined ? { format: oneOf(format, BUILDING_FORMATS, 'format') as BuildingFormat } : {}),
+      ...(metres(args, 'resolution', 0.001, 1) !== undefined ? { resolution: metres(args, 'resolution', 0.001, 1)! } : {}),
+      ...(metres(args, 'door-width', 0.5, 3) !== undefined ? { doorWidth: metres(args, 'door-width', 0.5, 3)! } : {}),
+    });
+  } catch (e) {
+    throw importFailure(e);
+  }
+}
+
+async function importCommand(args: ParsedArgs): Promise<number> {
+  const imported = await importFiles(args);
+  const check = checkBuilding(imported.plan);
+  const s = check.summary;
+  if (args.flag('json')) {
+    out(JSON.stringify({ frontierFly: VERSION, format: imported.format, id: imported.plan.id, ok: check.ok, problems: check.problems, warnings: imported.warnings, summary: s }, null, 2));
+  } else {
+    out(`${imported.plan.id} (${imported.format}): ${imported.plan.areas.length} rooms, ${imported.plan.walls.length} walls, ${imported.plan.doors.length} doors in the plan`);
+    if (s) {
+      out(`  simulator: ${s.planSize[0].toFixed(1)} × ${s.planSize[1].toFixed(1)} m on a ${s.gridSize[0]} × ${s.gridSize[1]} cell grid, ${s.rooms} rooms${s.droppedRooms ? ` (${s.droppedRooms} too small to list)` : ''}, ${s.doors} door cells, ${s.entrance ? 'starts at the entrance' : 'no entrance found: starts in the largest room'}`);
+      out(`  reachable: ${check.ok ? 'yes' : 'NO'}, ${s.reachableVoxels} voxels at flight altitude`);
+    }
+    for (const w of imported.warnings) out(`  note: ${w}`);
+    for (const p of check.problems) out(`  problem: ${p}`);
+  }
+  const file = args.string('out');
+  if (file) {
+    writeOutput(file, `${JSON.stringify(imported.plan)}\n`);
+    progress(`wrote ${file}`);
+  }
+  const geo = args.string('geojson');
+  if (geo) {
+    writeOutput(geo, planToGeoJson(imported.plan));
+    progress(`wrote ${geo}`);
+  }
+  return check.ok ? EXIT.ok : EXIT.failure;
+}
+
+async function fly(args: ParsedArgs): Promise<number> {
+  const imported = await importFiles(args);
+  const check = checkBuilding(imported.plan);
+  if (!check.ok) throw new CliError('failure', `${imported.plan.id} cannot be flown: ${check.problems.join('; ')}.`, 'frontier-fly import <file> shows what was read; docs/BUILDINGS.md says how to fix a plan.');
+  const flights = args.int('flights') ?? 3;
+  if (flights < 1 || flights > 1000) throw new UsageError('--flights must be from 1 to 1000');
+  const seed = args.int('seed') ?? 1;
+  if (seed < 0 || seed > 0xffffffff) throw new UsageError('--seed must be from 0 to 4294967295');
+  const lighting = oneOf<LightingPreset>(args.string('lighting') ?? 'day', LIGHTING_PRESETS, 'lighting');
+  const pilotId = args.string('pilot') ?? 'planner';
+  const pilot = benchPilot(args, pilotId);
+  const task = buildingTask({ lighting, dynamics: args.flag('quad') ? 'quad' : 'kinematic' });
+  const droneArg = args.string('drone');
+  const drone = droneArg === undefined ? undefined : loadDrone(droneArg);
+  if (drone) progress(`Drone: ${describeDrone(drone)}`);
+  const env = await createEnv();
+  const episodes: BenchEpisode[] = [];
+  const t0 = performance.now();
+  try {
+    for (const plain of buildingRuns(imported.plan, flights, seed)) {
+      const run = drone ? { ...plain, drone } : plain;
+      const e = runBenchEpisode(env, task, run, pilot);
+      episodes.push(e);
+      progress(`flight ${episodes.length} (seed ${run.seed}): flew ${(e.coverage * 100).toFixed(1)}%, saw ${(e.footprint * 100).toFixed(1)}%, ${e.collisions} contacts${e.crashed ? ', crashed' : ''} (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
+    }
+  } finally {
+    env.dispose();
+  }
+  const mean = (f: (e: BenchEpisode) => number) => episodes.reduce((a, e) => a + f(e), 0) / episodes.length;
+  out(`${pilot.name} in ${imported.plan.id}: flew ${(mean((e) => e.coverage) * 100).toFixed(1)}% of the reachable air, its sensors swept ${(mean((e) => e.footprint) * 100).toFixed(1)}% of the floor, ${episodes.filter((e) => e.crashed).length}/${episodes.length} crashed`);
+  // Not a FrontierBench result (no track or split), so no flight tables: the JSON only.
+  const file = args.string('out');
+  if (file) {
+    writeOutput(file, `${JSON.stringify({ frontierFly: VERSION, building: imported.plan.id, format: imported.format, name: pilot.name, source: `baseline:${pilotId}`, ...(drone ? { drone: drone.id } : {}), task, summary: check.summary, ...summarize(episodes, [task]), episodes }, null, 2)}\n`);
+    progress(`wrote ${file}`);
+  }
+  return 0;
+}
+
 function list(): number {
   out('Mission scenarios (frontier-fly mission --scenario <id>)');
   for (const s of BENCH_SCENARIOS) out(`  ${s.id.padEnd(18)} ${s.title}; expect ${s.expect.outcome}${s.world.seed !== undefined ? `; seed ${s.world.seed}` : ''}`);
@@ -545,7 +685,7 @@ async function doctor(args: ParsedArgs): Promise<number> {
 }
 
 const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag', 'json-errors': 'flag' };
-const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args: ParsedArgs) => number | Promise<number> }> = {
+const COMMANDS: Record<string, { options: Record<string, OptionKind>; positional?: true; run: (args: ParsedArgs) => number | Promise<number> }> = {
   mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', mcap: 'value', log: 'flag' }, run: mission },
   bench: {
     options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', drone: 'value', out: 'value', csv: 'value', jsonl: 'value', junit: 'value', 'fail-below': 'value', mcap: 'value' },
@@ -558,6 +698,8 @@ const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args
     options: { firmware: 'value', seed: 'int', home: 'value', plan: 'value', port: 'int', speed: 'value', duration: 'value', truth: 'value', json: 'value' },
     run: autopilot,
   },
+  import: { options: { format: 'value', resolution: 'value', 'door-width': 'value', out: 'value', geojson: 'value', json: 'flag' }, positional: true, run: importCommand },
+  fly: { options: { pilot: 'value', flights: 'int', seed: 'int', lighting: 'value', quad: 'flag', drone: 'value', out: 'value' }, positional: true, run: fly },
   list: { options: {}, run: list },
   doctor: { options: { json: 'flag' }, run: doctor },
 };
@@ -586,6 +728,8 @@ export function cliSurface(): {
     },
     plan: { home: Object.keys(GEO_ORIGINS), firmware: ['px4', 'ardupilot'], finish: ['rtl', 'land'] },
     autopilot: { firmware: AUTOPILOTS, home: Object.keys(GEO_ORIGINS) },
+    import: { format: BUILDING_FORMATS },
+    fly: { pilot: [...Object.keys(BASELINES), 'policy', 'guarded'], lighting: LIGHTING_PRESETS },
   };
   const commands: ReturnType<typeof cliSurface>['commands'] = {};
   for (const [name, spec] of Object.entries(COMMANDS)) commands[name] = { options: spec.options, values: values[name] ?? {} };
@@ -614,7 +758,10 @@ export async function main(argv: readonly string[]): Promise<number> {
     if (tooOld) throw tooOld;
     if (!known) throw new UsageError(`unknown command "${command}"; commands: ${Object.keys(COMMANDS).join(', ')}`);
     const spec = COMMANDS[known]!;
-    const args = parseArgs(rest, { ...GLOBAL, ...spec.options });
+    // import and fly take the plan's file names first, before any option.
+    const positional: string[] = [];
+    while (spec.positional && rest.length && !rest[0]!.startsWith('--')) positional.push(rest.shift()!);
+    const args = parseArgs(rest, { ...GLOBAL, ...spec.options }, positional);
     if (args.flag('help')) {
       out(HELP);
       return EXIT.ok;

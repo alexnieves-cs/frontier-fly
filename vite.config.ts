@@ -102,6 +102,7 @@ export default defineConfig({
         how: resolve(root, 'how.html'),
         swarm: resolve(root, 'swarm.html'),
         duo: resolve(root, 'duo.html'),
+        build: resolve(root, 'build.html'),
         // The docs site: Vite bundles this one page and scripts/docs-site/plugin.ts writes the rest from it.
         docs: resolve(root, 'docs.html'),
       },

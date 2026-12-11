@@ -11,9 +11,11 @@ export interface ParsedArgs {
   string(name: string): string | undefined;
   int(name: string): number | undefined;
   flag(name: string): boolean;
+  /** Arguments before the first option, for commands that take file names (import, fly). */
+  positional: readonly string[];
 }
 
-export function parseArgs(argv: readonly string[], known: Readonly<Record<string, OptionKind>>): ParsedArgs {
+export function parseArgs(argv: readonly string[], known: Readonly<Record<string, OptionKind>>, positional: readonly string[] = []): ParsedArgs {
   const values = new Map<string, string>();
   const flags = new Set<string>();
   for (let i = 0; i < argv.length; i++) {
@@ -43,5 +45,6 @@ export function parseArgs(argv: readonly string[], known: Readonly<Record<string
     string: (name) => values.get(name),
     int: (name) => (values.has(name) ? Number(values.get(name)) : undefined),
     flag: (name) => flags.has(name),
+    positional,
   };
 }

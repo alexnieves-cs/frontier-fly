@@ -493,6 +493,7 @@ interface AutonomyReport
 const BASELINES: Record<string, () => BenchPilot>
 const BENCH_SCENARIOS: readonly Scenario[]
 const BENCH_TASKS: readonly BenchTask[]
+const BUILDING_FORMATS: readonly ['geojson', 'dxf', 'occupancy', 'plan']
 interface BenchEpisode
   area: { flown: number; footprint: number; }
   camera?: { footprint: number; area: number; halfS: number | null; seen?: number; }
@@ -548,6 +549,15 @@ interface BenchTask
   stage: number
   stairs?: boolean
   wind?: number
+interface BuildingCheck
+  converted: ConvertedPlan | null
+  ok: boolean
+  problems: string[]
+  summary: BuildingSummary | null
+interface BuildingFile
+  bytes: Uint8Array
+  name: string
+type BuildingFormat = (typeof BUILDING_FORMATS)[number]
 interface BuildingSpec
   cellSize: number
   floorHeight: number
@@ -557,6 +567,18 @@ interface BuildingSpec
   reachableVoxels: number
   seed: number
   spawn: [number, number, number]
+interface BuildingSummary
+  doors: number
+  droppedRooms: number
+  entrance: boolean
+  gridSize: [number, number]
+  planSize: [number, number]
+  reachableVoxels: number
+  rooms: number
+  walkableCells: number
+interface BuildingTaskOptions
+  dynamics?: 'kinematic' | 'quad'
+  lighting?: LightingPreset
 interface ConvertedPlan
   doors: number
   droppedAreas: number
@@ -708,6 +730,19 @@ interface GenParams
   seed: number
   stage: number
   w: number
+class ImportError extends Error
+  constructor(message: string, issues?: string[])
+  readonly issues: string[]
+  name: string
+interface ImportOptions
+  doorWidth?: number
+  format?: BuildingFormat
+  id?: string
+  resolution?: number
+interface ImportedBuilding
+  format: BuildingFormat
+  plan: PlanRecord
+  warnings: string[]
 interface JsonState
   accelBody: Vec3
   gyro: Vec3
@@ -870,13 +905,18 @@ function benchRuns(split: BenchSplit, taskIndex: number, plans?: PlanSet): Bench
 function buildMissionWorld(options: MissionWorldOptions): MissionWorld
 function buildReport(run: RunRecord, source: LiveDetectionSource, world?: MissionWorld): AutonomyReport
 function buildingBoxes(spec: BuildingSpec, origin?: readonly [number, number, number]): FlightLogBox[]
+function buildingEpisodeSetup(spec: BuildingSpec, seed: number, lighting?: LightingPreset): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function buildingFromJson(raw: BuildingJson): BuildingSpec
+function buildingRuns(plan: PlanRecord, flights: number, seed?: number): BenchRun[]
+function buildingTask(opts?: BuildingTaskOptions): BenchTask
 function buildingToJson(spec: BuildingSpec): BuildingJson
+function checkBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): BuildingCheck
 function createEnv(): Promise<ExplorerEnv>
 function createMissionRunner(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<MissionRunner>
 function createPerceptionSource(world: MissionWorld, opts?: PerceptionOptions): LiveDetectionSource
 function decodeServoPacket(bytes: Uint8Array): ServoPacket | null
 function describeDrone(d: DroneConfig): string
+function detectFormat(file: BuildingFile): BuildingFormat | null
 function droneDynParams(d: DroneConfig): DynParams
 function droneEnergyModel(d: DroneConfig, base: BatteryConfig): BatteryConfig
 const droneSchema: JsonSchema
@@ -884,6 +924,7 @@ function droneVehicle(d: DroneConfig): VehicleConfig
 function encodeJsonState(s: JsonState): string
 function encodeServoPacket(packet: ServoPacket): Uint8Array
 function generateBuilding(p: GenParams): BuildingSpec
+function importBuilding(files: BuildingFile | BuildingFile[], opts?: ImportOptions): Promise<ImportedBuilding>
 function loadScenario(id: string): LoadedScenario
 function missionFlightLog(run: RunRecord, world: MissionWorld, metadata?: Record<string, string>): FlightLog
 function missionForWorld(world: MissionWorld, options: MissionForWorldOptions): Mission
@@ -892,6 +933,7 @@ function parseDrone(input: string | unknown, source?: string): DroneConfig
 function parsePlanSet(raw: unknown): PlanSet
 function planBuilding(plan: PlanRecord): ConvertedPlan | null
 function planToBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): ConvertedPlan | null
+function planToGeoJson(plan: Pick<PlanRecord, 'id' | 'areas' | 'walls' | 'doors' | 'windows'>): string
 function plannerPilot(name: string, opts?: SensorPlannerOptions, stairs?: boolean): BenchPilot
 function policyFromCheckpoint(checkpoint: Checkpoint): NormalizedPolicy
 function policyPilot(name: string, policy: (obs: Float32Array) => Float32Array, guarded: boolean): BenchPilot
@@ -1068,6 +1110,45 @@ command doctor
   --json
 command drone
   --check <value>
+command fly
+  --drone <value>
+  --flights <n>
+  --lighting <value>
+  --out <value>
+  --pilot <value>
+  --quad
+  --seed <n>
+  --lighting day
+  --lighting dusk
+  --lighting ir
+  --lighting night-dark
+  --lighting night-lit
+  --pilot boustrophedon
+  --pilot guarded
+  --pilot heuristic
+  --pilot info-gain
+  --pilot learned-view
+  --pilot nbvp
+  --pilot planner
+  --pilot planner-momentum
+  --pilot planner-tracker
+  --pilot planner-view
+  --pilot policy
+  --pilot random-walk
+  --pilot rapid-frontier
+  --pilot waypoint
+  --pilot yamauchi
+command import
+  --door-width <value>
+  --format <value>
+  --geojson <value>
+  --json
+  --out <value>
+  --resolution <value>
+  --format dxf
+  --format geojson
+  --format occupancy
+  --format plan
 command list
 command mission
   --json <value>
@@ -1138,6 +1219,7 @@ module frontierfly
   export Pilot
   export SensorFrame
   export TASKS
+  export building
   export load_drone
   export make
 const frontierfly.TASKS = ('room', 'hard', 'dark', 'fast', 'floors', 'quad')
@@ -1150,10 +1232,11 @@ env-id FrontierFly-fast-v0
 env-id FrontierFly-floors-v0
 env-id FrontierFly-quad-v0
 class frontierfly.env.FrontierFlyEnv(gym.Env)
-  def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
+  def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None, building: Any = None) -> None
   def reset(*, seed: int | None = None, options: dict[str, Any] | None = None)
   def step(action, *, protection_level: float | None = None)
   def close() -> None
+  def building_reset(seed: int = 1)
 const frontierfly.bench.TRACKS = ('hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity', 'dynamic')
 def frontierfly.bench.track_score(result: dict[str, Any]) -> tuple[str, float]
 def frontierfly.bench.evaluate(policy: Policy, split: str = 'dev', tasks: list[str] | None = None, *, name: str | None = None, log: Callable[[str], None] | None = None, max_flights: int | None = None, track: str | None = None, drone: DroneSpec | None = None) -> dict[str, Any]
