@@ -61,12 +61,12 @@ def track_score(result: dict[str, Any]) -> tuple[str, float]:
 
 def _task_value(e: dict[str, Any], track: str | None) -> float:
     if track is None:
-        return e["coverage"]
+        return float(e["coverage"])
     if track == "overwatch":
-        return e["watch"]["score"]
+        return float(e["watch"]["score"])
     if track == "integrity":
-        return e["integrity"]["score"]
-    return e["camera"]["footprint"]
+        return float(e["integrity"]["score"])
+    return float(e["camera"]["footprint"])
 
 
 def evaluate(
@@ -150,7 +150,7 @@ def evaluate(
                 value = sum(_task_value(e, track) for e in mine) / max(1, len(mine))
                 crashed = sum(1 for e in mine if e["crashed"])
                 log(f"{task}: {value * 100:.1f}% over {len(mine)} flights, {crashed} crashed ({time.time() - t0:.0f} s)")
-        extra = {} if track is None else {"track": track}
+        extra: dict[str, Any] = {} if track is None else {"track": track}
         reply, _ = env._bridge.call("summarize", episodes=episodes, **extra)
     finally:
         env.close()

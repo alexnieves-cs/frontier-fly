@@ -15,11 +15,22 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
   "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Typing :: Typed",
 ]
-dependencies = ["gymnasium>=1.0", "numpy>=1.24"]
+dependencies = [
+  "gymnasium>=1.0",
+  "numpy>=1.24",
+  # Node.js itself, as a wheel (MIT; Node 24 today): the simulator runs in it, so no separate install.
+  # Platforms it has no wheel for fall back to node on PATH or FRONTIERFLY_NODE.
+  "nodejs-wheel-binaries>=22.12; (sys_platform == 'linux' or sys_platform == 'darwin' or sys_platform == 'win32') and platform_machine in 'x86_64 AMD64 amd64 aarch64 arm64 ARM64'",
+]
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
+typecheck = ["mypy>=1.11"]
 
 [project.urls]
 Homepage = "https://alexnieves-cs.github.io/frontier-fly/"
@@ -31,7 +42,14 @@ include = ["frontierfly*"]
 namespaces = true
 
 [tool.setuptools.package-data]
-frontierfly = ["_server/server.mjs", "_server/LICENSE.*", "_server/sbom.spdx.json", "_server/THIRD_PARTY_NOTICES.txt", "_server/assets/checkpoints/*.bin", "_server/assets/plans/*.json", "_server/assets/reference-flight.json"]
+frontierfly = ["py.typed", "_server/server.mjs", "_server/LICENSE.*", "_server/sbom.spdx.json", "_server/THIRD_PARTY_NOTICES.txt", "_server/assets/checkpoints/*.bin", "_server/assets/plans/*.json", "_server/assets/reference-flight.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = false
+# Gymnasium's own annotations are partial: its generic Env/VectorEnv bases are taken as given.
+disallow_subclassing_any = false

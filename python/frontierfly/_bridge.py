@@ -6,6 +6,7 @@ One `Bridge` is one Node process holding one simulator. Messages are framed as
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -19,7 +20,7 @@ from typing import Any
 
 import numpy as np
 
-PROTOCOL = 3
+PROTOCOL = 4
 MIN_NODE_MAJOR = 22
 
 
@@ -38,13 +39,44 @@ def _server_dir() -> Path:
     return Path(str(resources.files("frontierfly") / "_server"))
 
 
+def bundled_node() -> str | None:
+    """The Node.js that pip installed with the package (the ``nodejs-wheel-binaries`` wheel), if any."""
+    spec = importlib.util.find_spec("nodejs_wheel")
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    root = Path(next(iter(spec.submodule_search_locations)))
+    path = root / "node.exe" if os.name == "nt" else root / "bin" / "node"
+    return str(path) if path.is_file() else None
+
+
+def node_source() -> tuple[str | None, str]:
+    """Which Node.js the simulator will run on, and where it came from.
+
+    In order: ``FRONTIERFLY_NODE``, the Node.js installed with the package, then ``node`` on PATH.
+    """
+    env = os.environ.get("FRONTIERFLY_NODE")
+    if env:
+        return env, "FRONTIERFLY_NODE"
+    bundled = bundled_node()
+    if bundled:
+        return bundled, "bundled"
+    on_path = shutil.which("node")
+    return on_path, "PATH"
+
+
+_checked: dict[str, str] = {}
+
+
 def _node_binary() -> str:
-    node = os.environ.get("FRONTIERFLY_NODE") or shutil.which("node")
+    node, _ = node_source()
     if not node:
         raise BridgeError(
-            "frontierfly needs Node.js 22 or newer on PATH: the simulator runs in Node. "
-            "Install the LTS from https://nodejs.org, or set FRONTIERFLY_NODE to its path."
+            "frontierfly could not find Node.js 22 or newer: the simulator runs in Node. It normally comes with "
+            "the package (the nodejs-wheel-binaries dependency); there is none for this platform, so install the "
+            "LTS from https://nodejs.org, or set FRONTIERFLY_NODE to its path."
         )
+    if node in _checked:
+        return node
     try:
         version = subprocess.run([node, "--version"], capture_output=True, text=True, check=True).stdout.strip()
         major = int(version.lstrip("v").split(".")[0])
@@ -52,11 +84,12 @@ def _node_binary() -> str:
         raise BridgeError(f"could not run {node} --version: {str(err).rstrip('.')}. Check FRONTIERFLY_NODE points at a working Node.js {MIN_NODE_MAJOR}+.") from err
     if major < MIN_NODE_MAJOR:
         raise BridgeError(f"frontierfly needs Node.js {MIN_NODE_MAJOR}+, found {version} at {node}. Install the LTS from https://nodejs.org, or set FRONTIERFLY_NODE to a newer one.")
+    _checked[node] = version
     return node
 
 
 class Bridge:
-    """A Node process running one frontier-fly simulator."""
+    """A Node process running frontier-fly simulators (one, unless a vector env spawns more)."""
 
     def __init__(self) -> None:
         server = _server_dir() / "server.mjs"
@@ -77,7 +110,7 @@ class Bridge:
         if hello.get("protocol") != PROTOCOL:
             self.close()
             raise BridgeError(f"simulator speaks protocol {hello.get('protocol')}, this package speaks {PROTOCOL}; rebuild with `npm run build:py`")
-        self.hello = hello
+        self.hello: dict[str, Any] = hello
 
     def _drain_stderr(self) -> None:
         assert self._proc.stderr is not None
@@ -96,7 +129,8 @@ class Bridge:
             n -= len(chunk)
         return b"".join(chunks)
 
-    def call(self, cmd: str, payload: bytes = b"", **fields: Any) -> tuple[dict[str, Any], bytes]:
+    def send(self, cmd: str, payload: bytes = b"", **fields: Any) -> None:
+        """Send one command without waiting for the answer; read it with :meth:`recv`."""
         if self._proc.poll() is not None:
             raise BridgeError("the simulator process is not running: this env was closed. Make a new one.")
         head = json.dumps({"cmd": cmd, **fields}, separators=(",", ":")).encode()
@@ -107,16 +141,24 @@ class Bridge:
             self._proc.stdin.flush()
         except BrokenPipeError as err:
             raise BridgeError(f"the simulator process exited. {CHECK}\n" + "\n".join(self._stderr)) from err
+
+    def recv(self) -> tuple[dict[str, Any], bytes]:
+        """The answer to the oldest command sent and not yet read."""
         (total,) = struct.unpack("<I", self._read(4))
         body = self._read(total)
         (json_len,) = struct.unpack("<I", body[:4])
-        reply = json.loads(body[4 : 4 + json_len])
+        reply: dict[str, Any] = json.loads(body[4 : 4 + json_len])
         if not reply.pop("ok", False):
             raise BridgeError(reply.get("error", "unknown simulator error"))
         return reply, body[4 + json_len :]
 
+    def call(self, cmd: str, payload: bytes = b"", **fields: Any) -> tuple[dict[str, Any], bytes]:
+        """Send one command and wait for its answer."""
+        self.send(cmd, payload, **fields)
+        return self.recv()
+
     @staticmethod
-    def floats(payload: bytes) -> np.ndarray:
+    def floats(payload: bytes) -> np.ndarray[Any, np.dtype[np.float32]]:
         return np.frombuffer(payload, dtype="<f4").astype(np.float32)
 
     def close(self) -> None:

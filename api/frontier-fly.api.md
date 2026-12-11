@@ -909,7 +909,7 @@ module frontierfly
   export load_drone
   export make
 const frontierfly.TASKS = ('room', 'hard', 'dark', 'fast', 'floors', 'quad')
-def frontierfly.make(task: str | None = 'hard', **kwargs) -> FrontierFlyEnv
+def frontierfly.make(task: str | None = 'hard', **kwargs: Any) -> FrontierFlyEnv
 env-id FrontierFly-custom-v0
 env-id FrontierFly-room-v0
 env-id FrontierFly-hard-v0
@@ -917,10 +917,10 @@ env-id FrontierFly-dark-v0
 env-id FrontierFly-fast-v0
 env-id FrontierFly-floors-v0
 env-id FrontierFly-quad-v0
-class frontierfly.env.FrontierFlyEnv(gym.Env)
+class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
   def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
-  def reset(*, seed: int | None = None, options: dict[str, Any] | None = None)
-  def step(action, *, protection_level: float | None = None)
+  def reset(*, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[Obs, dict[str, Any]]
+  def step(action: Any, *, protection_level: float | None = None) -> StepResult
   def close() -> None
 const frontierfly.bench.TRACKS = ('hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity', 'dynamic')
 def frontierfly.bench.track_score(result: dict[str, Any]) -> tuple[str, float]
@@ -962,7 +962,7 @@ const frontierfly.obs.LOCAL_VISITED = slice(64, 64 + MAP_CELLS)
 const frontierfly.obs.LOCAL_FRONTIER = slice(64 + MAP_CELLS, 64 + 2 * MAP_CELLS)
 const frontierfly.obs.COARSE_VISITED = slice(64 + 2 * MAP_CELLS, 64 + 3 * MAP_CELLS)
 const frontierfly.obs.COARSE_FRONTIER = slice(64 + 3 * MAP_CELLS, 64 + 4 * MAP_CELLS)
-def frontierfly.obs.maps(observation)
+def frontierfly.obs.maps(observation: NDArray[np.float32]) -> NDArray[np.float32]
 const frontierfly.doctor.MIN_PYTHON = (3, 10)
 const frontierfly.doctor.EXIT_ENVIRONMENT = 3
 def frontierfly.doctor.main(argv: list[str] | None = None) -> int
@@ -975,11 +975,38 @@ cli frontierfly.doctor
 Defined in `python/frontierfly/`.
 
 ```text
-class frontierfly.env.FrontierFlyEnv(gym.Env)
-  def step_pilot(pilot: str = 'planner')
-  def pilot_action(pilot: str = 'planner') -> np.ndarray
+module frontierfly
+  export FrontierFlyTeamEnv
+  export FrontierFlyVectorEnv
+  export make_team
+  export make_vec
+class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
+  def step_pilot(pilot: str = 'planner') -> StepResult
+  def pilot_action(pilot: str = 'planner') -> NDArray[np.float32]
   def sensor_frame() -> dict[str, Any]
-  def bench_reset(task: str, split: str, index: int, track: str | None = None)
+  def bench_reset(task: str, split: str, index: int, track: str | None = None) -> tuple[Obs, dict[str, Any]]
+class frontierfly.vector.FrontierFlyVectorEnv(gym.vector.VectorEnv)
+  def __init__(num_envs: int = 8, task: str | None = 'hard', *, workers: int | None = None, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
+  def reset(*, seed: int | Sequence[int] | None = None, options: dict[str, Any] | None = None) -> tuple[Obs, dict[str, Any]]
+  def step(actions: Any) -> tuple[Obs, NDArray[np.float64], NDArray[np.bool_], NDArray[np.bool_], dict[str, Any]]
+  def close_extras(**kwargs: Any) -> None
+  def step_pilot(pilot: str = 'planner-view') -> tuple[Obs, NDArray[np.float64], NDArray[np.bool_], NDArray[np.bool_], dict[str, Any]]
+  def pilot_actions(pilot: str = 'planner-view') -> NDArray[np.float32]
+def frontierfly.vector.make_vec(task: str | None = 'hard', num_envs: int = 8, **kwargs: Any) -> FrontierFlyVectorEnv
+class frontierfly.team.FrontierFlyTeamEnv
+  def __init__(task: str | None = 'hard', *, drones: int = 3, launch_gap: int = 20, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
+  def observation_space(agent: AgentID) -> spaces.Box
+  def action_space(agent: AgentID) -> spaces.Box
+  def num_agents() -> int
+  def max_num_agents() -> int
+  def reset(seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, dict[str, Any]]]
+  def step(actions: dict[AgentID, Any]) -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
+  def render() -> None
+  def close() -> None
+  def state() -> dict[str, Any]
+  def step_pilot(pilot: str | dict[AgentID, str | None] = 'planner-view') -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
+  def pilot_actions(pilot: str = 'planner-view') -> dict[AgentID, NDArray[np.float32]]
+def frontierfly.team.make_team(task: str | None = 'hard', drones: int = 3, **kwargs: Any) -> FrontierFlyTeamEnv
 def frontierfly.doctor.run() -> dict[str, Any]
 def frontierfly.doctor.text(report: dict[str, Any]) -> str
 ```

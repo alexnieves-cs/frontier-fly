@@ -12,8 +12,8 @@ buildings ([README](../README.md)).
 
 **Do I need to install anything?**
 No, to look around: the [live site](https://alexnieves-cs.github.io/frontier-fly/) runs every page in the tab. To
-benchmark or train, you need Node 22 or newer, or Docker, or Python 3.10 or newer with Node 22 for the Python
-package. A [Codespace](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1) has everything set up
+benchmark or train, you need Node 22 or newer, or Docker, or just Python 3.10 or newer for the Python package (pip
+brings Node.js with it). A [Codespace](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1) has everything set up
 ([README: Run it](../README.md#run-it)).
 
 **Do I need a GPU?**
@@ -34,7 +34,8 @@ Write a pilot module, tune it on the dev split, then run the test split once:
 
 **Can I use it from Python and my usual RL library?**
 Yes: `gym.make("FrontierFly-hard-v0")` gives a Gymnasium env, and `frontierfly.bench.evaluate` scores a pilot on any
-track. It installs from a checkout for now; it is not on PyPI yet ([python/README.md](../python/README.md)).
+track; `gym.make_vec` batches envs and `frontierfly.make_team` flies drone teams with the PettingZoo API. One pip
+command installs it from the project site's own index; it is not on PyPI yet ([python/README.md](../python/README.md#install)).
 
 **Does it work with PX4, ArduPilot or ROS?**
 PX4: yes, in simulation. PX4 SITL flies the plans the mission editor exports, and frontier-fly can stand in as PX4's
