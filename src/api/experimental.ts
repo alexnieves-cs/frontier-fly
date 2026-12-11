@@ -101,3 +101,13 @@ export type { RecordedFlight } from '../formats/flightLogs';
 // of vehicle state out) and its lockstep session. The stable entry point is createAutopilotSim.
 export { ArduPilotSimSession, SERVO_MAGIC_16, SERVO_MAGIC_32, decodeServoPacket, encodeJsonState, encodeServoPacket, pwmToOutput } from '../autopilot/ardupilot';
 export type { ArduPilotSessionOptions, ArduPilotStats, JsonState, ServoPacket } from '../autopilot/ardupilot';
+// The ROS 2 bridge (docs/ROS2.md), simulation only: one drone stepped on the sim clock and seen and steered
+// through ROS 2 topics over rosbridge, plus the rosbridge client, message builders and camera behind it.
+export { DEFAULT_FRAMES, ROS_TOPICS, RosSimBridge } from '../ros/bridge';
+export type { BridgeSetup, BridgeStatus, RosBridgeOptions, RosFrames, RosLink } from '../ros/bridge';
+export { BridgeCamera } from '../ros/camera';
+export type { BridgeCameraFrame, BridgeCameraOptions } from '../ros/camera';
+export { ROS_TYPES, base64, fromBase64, rosSeconds, rosTime, twistToAction } from '../ros/messages';
+export type { PinholeIntrinsics, RosTime, RosTwist } from '../ros/messages';
+export { RosbridgeClient } from '../ros/rosbridge';
+export type { RosServiceHandler, RosSocket, RosbridgeStatus } from '../ros/rosbridge';

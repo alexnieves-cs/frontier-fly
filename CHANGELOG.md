@@ -29,6 +29,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 - New stable exports: `createAutopilotSim`, `AUTOPILOTS`, `AUTOPILOT_PORTS`, `AUTOPILOT_TRANSPORTS`, `AUTOPILOT_STEP_US` and the types `Autopilot`, `AutopilotSim`, `AutopilotSimOptions`, `AutopilotSimStats`, `AutopilotVehicleState`. New stable CLI command `autopilot`. New experimental exports for ArduPilot's wire format: `ArduPilotSimSession`, `decodeServoPacket`, `encodeServoPacket`, `encodeJsonState`, `pwmToOutput`, `SERVO_MAGIC_16`, `SERVO_MAGIC_32`.
 
+### ROS 2 bridge, in simulation (2026-12-11)
+
+- `frontier-fly ros` connects one simulated drone to ROS 2 through a rosbridge server ([docs/ROS2.md](docs/ROS2.md)): `/clock` (simulated time, which keeps counting through resets), `/odom`, `/tf` and `/tf_static` (REP 105 frames), `/scan` (the 32-beam lidar ring), a forward camera as `/camera/image_raw` (rgb8), `/camera/depth/image_raw` (32FC1 metres) and `/camera/camera_info`, `/map` (the true plan of the floor the drone is on) and `/frontier_fly/status` (JSON) go out; `/cmd_vel` (body-frame `geometry_msgs/Twist`) and the `/frontier_fly/reset` service (`std_srvs/Trigger`) come in. Odometry, lidar and TF at 20 Hz, the camera at 5 Hz, all on the simulator's clock.
+- It flies a FrontierBench task's building (`--task`, `--seed`) or your own (any file `import` reads, including a ROS `map.yaml`), any drone (`--drone`), at real time or faster (`--rate`), under a namespace (`--namespace`). With `--pilot`, a bench pilot flies whenever `/cmd_vel` has been quiet for 0.5 s and ROS takes over the moment a command arrives; without it the drone hovers. Commands go through the same dynamics, collisions and crash rule as every pilot.
+- frontier-fly needs no ROS install: it speaks the rosbridge protocol over a WebSocket (Node 22's or a browser's). The camera draws any building with the vision camera's rasterizer; its centre pixel's depth matches the lidar beam it looks along.
+- CI's new `ros2` workflow builds a ROS 2 Jazzy image with rosbridge (`scripts/ros/Dockerfile`), connects the bridge and runs `scripts/ros/check_bridge.py`, a ROS 2 node that checks every topic, rate, frame and the tf2 tree, flies the drone with `/cmd_vel` (move, turn, climb, stop, hover) and calls the reset. Three cases must pass all 19 checks: a bench room, the sample ROS map with the planner flying and a namespace at twice real time, and the randomized quadrotor. `scripts/ros/run-check.sh` runs the same on any machine with Docker.
+- Episodes gain an optional `openEnded` flag (keep flying after full coverage), used only by the bridge. No score changed.
+
+### API changes (ROS 2 bridge)
+
+- New CLI command `ros`. New experimental TypeScript exports: `RosSimBridge`, `RosbridgeClient`, `BridgeCamera`, `ROS_TOPICS`, `ROS_TYPES`, `DEFAULT_FRAMES` and the message helpers. `EpisodeConfig` gains the optional `openEnded`. Nothing existing changed.
+
 ### Bring your own building (2026-12-11)
 
 - Import a floor plan and fly it: GeoJSON (metres, other units, or longitude and latitude), ASCII DXF (walls, doors, windows and rooms by layer, units from `$INSUNITS`) and ROS occupancy maps (`map.yaml` with a PGM or PNG, as slam_toolbox, Cartographer and GMapping save them), plus the plan JSON the shipped apartments use. Plans that are turned are straightened; rooms and doors a file leaves out are found from the walls. Guide: [docs/BUILDINGS.md](docs/BUILDINGS.md).

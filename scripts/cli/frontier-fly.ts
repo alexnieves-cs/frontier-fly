@@ -19,7 +19,7 @@ import { BASELINES, policyPilot } from '../../src/bench/baselines';
 import { buildingRuns, buildingTask } from '../../src/bench/building';
 import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
 import type { BenchPilot } from '../../src/bench/pilot';
-import { runBenchEpisode, type BenchEpisode } from '../../src/bench/run';
+import { benchContext, benchEpisodeSetup, runBenchEpisode, type BenchEpisode } from '../../src/bench/run';
 import { BENCH_SEEDS, BENCH_TASKS, BENCH_VERSION, benchRuns, SAFE_COLLISIONS, type BenchSplit } from '../../src/bench/tasks';
 import { BENCH_SCENARIOS, isMissionMode, MISSION_MODE_SPECS, MISSION_MODES, missionModeOptions, type MissionMode } from '../../src/eval/missions';
 import { createPerceptionSource } from '../../src/mission/autonomy/perception';
@@ -47,6 +47,8 @@ import { writeFlightLog } from '../../src/formats/mcap';
 import { AUTOPILOTS, AUTOPILOT_PORTS, type Autopilot } from '../../src/autopilot';
 import { DEFAULT_HOME, resolveWorld, serveAutopilot } from '../autopilot/serve';
 import { LIGHTING_PRESETS, type LightingPreset } from '../../src/sim/lighting';
+import { RosbridgeClient } from '../../src/ros/rosbridge';
+import { RosSimBridge, type BridgeStatus } from '../../src/ros/bridge';
 import { summarize } from '../bench/lib';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
 import { doctorText, PLAN_SET_FILE, runDoctor } from './doctor';
@@ -54,6 +56,9 @@ import { CliError, classify, EXIT, formatError, nodeVersionError, wantsJsonError
 
 declare const __FF_VERSION__: string | undefined;
 const VERSION = typeof __FF_VERSION__ === 'string' ? __FF_VERSION__ : 'dev';
+
+/** v3 tasks the ros command can fly by seed (the real-plan task needs a file: pass one instead). */
+const ROS_TASKS = BENCH_TASKS.filter((t) => !t.plans).map((t) => t.id);
 
 const HELP = `frontier-fly ${VERSION}: a search-and-rescue drone autopilot, headless.
 
@@ -131,6 +136,21 @@ Commands
             --quad            fly the quadrotor model with randomized dynamics, not the kinematic drone
             --drone <drone>   fly this drone, as for bench
             --out <file>      write the flights as JSON
+  ros       Fly one drone through ROS 2 (simulation only): lidar, odometry, TF, camera and the floor plan
+            out, /cmd_vel and a reset service in, on the sim clock (/clock). Needs a rosbridge server
+            (ros2 launch rosbridge_server rosbridge_websocket_launch.xml); guide docs/ROS2.md.
+            frontier-fly ros [building file] [options]: a file import reads, or a FrontierBench task
+            --url <ws://...>  the rosbridge server (default ws://localhost:9090)
+            --task <id>       ${ROS_TASKS.join(', ')} (default room; ignored with a building file)
+            --seed <n>        the building and noise seed (default: the task's first dev seed; 1 for a file)
+            --pilot <id>      fly this bench pilot whenever /cmd_vel is quiet (default: hover); as for bench
+            --drone <drone>   fly this drone, as for bench
+            --lighting <id>   with a building file, as for fly
+            --quad            with a building file, as for fly
+            --rate <x>        simulated seconds per wall second (default 1; 0 runs as fast as it can)
+            --duration <s>    stop after this many simulated seconds (default: run until stopped)
+            --namespace <ns>  put the drone's topics under this name, e.g. /drone1 (/clock and TF stay global)
+            --no-camera       publish no camera topics
   list      Scenarios, mission pilots, bench pilots, tasks and built-in drones.
   doctor    Check this machine can run every command: Node, WebAssembly, data files, physics, and one
             published flight flown again and compared. Exits 3 if a check fails.
@@ -659,6 +679,90 @@ async function fly(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
+async function ros(args: ParsedArgs): Promise<number> {
+  const url = args.string('url') ?? 'ws://localhost:9090';
+  if (!/^wss?:\/\/[^\s]+$/.test(url)) throw new UsageError(`--url must be a ws:// or wss:// address, got "${url}"`);
+  const rateArg = args.string('rate');
+  const rate = rateArg === undefined ? 1 : Number(rateArg);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw new UsageError(`--rate must be a number from 0 to 100, got "${rateArg}"`);
+  const durationArg = args.string('duration');
+  const duration = durationArg === undefined ? Infinity : Number(durationArg);
+  if (!(duration > 0)) throw new UsageError(`--duration must be a positive number of seconds, got "${durationArg}"`);
+  const droneArg = args.string('drone');
+  const drone = droneArg === undefined ? undefined : loadDrone(droneArg);
+  const pilotId = args.string('pilot');
+  const pilot = pilotId === undefined ? undefined : benchPilot(args, pilotId);
+  const seedArg = args.int('seed');
+  if (seedArg !== undefined && (seedArg < 0 || seedArg > 0xffffffff)) throw new UsageError('--seed must be from 0 to 4294967295');
+  let task;
+  let run;
+  let label: string;
+  if (args.positional.length) {
+    const imported = await importFiles(args);
+    const check = checkBuilding(imported.plan);
+    if (!check.ok) throw new CliError('failure', `${imported.plan.id} cannot be flown: ${check.problems.join('; ')}.`, 'frontier-fly import <file> shows what was read; docs/BUILDINGS.md says how to fix a plan.');
+    const lighting = oneOf<LightingPreset>(args.string('lighting') ?? 'day', LIGHTING_PRESETS, 'lighting');
+    task = buildingTask({ lighting, dynamics: args.flag('quad') ? 'quad' : 'kinematic' });
+    run = buildingRuns(imported.plan, 1, seedArg ?? 1)[0]!;
+    label = `${imported.plan.id} (${imported.format})`;
+  } else {
+    const id = oneOf(args.string('task') ?? 'room', ROS_TASKS, 'task');
+    const index = BENCH_TASKS.findIndex((t) => t.id === id);
+    task = BENCH_TASKS[index]!;
+    run = { seed: seedArg ?? benchRuns('dev', index)[0]!.seed };
+    label = `${task.label} (${task.id}), seed ${run.seed}`;
+  }
+  if (drone) run = { ...run, drone };
+  // The same building, lighting, dynamics and drone a bench or fly flight of this task and seed gets.
+  const setup = benchEpisodeSetup(task, run);
+  let client: RosbridgeClient;
+  try {
+    client = await RosbridgeClient.connect(url, { timeoutMs: 10000 });
+  } catch (e) {
+    throw new CliError('environment', `Could not reach a rosbridge server at ${url}: ${(e as Error).message}.`, 'Start one in ROS 2 (ros2 launch rosbridge_server rosbridge_websocket_launch.xml), or run the image in docs/ROS2.md; then pass its address with --url.');
+  }
+  const env = await createEnv();
+  const bridge = new RosSimBridge(env, client, setup, {
+    ...(pilot ? { pilot, pilotContext: benchContext(task, run, setup.cfg as typeof setup.cfg & { maxSteps: number }) } : {}),
+    ...(args.string('namespace') !== undefined ? { namespace: args.string('namespace')! } : {}),
+    ...(args.flag('no-camera') ? { camera: false as const } : {}),
+  });
+  const T = bridge.topics;
+  progress(`Connected to ${url}: flying ${label}${drone ? ` on ${describeDrone(drone)}` : ''}${pilot ? `; ${pilot.name} flies when ${T.cmdVel} is quiet` : `; hovering until ${T.cmdVel}`}.`);
+  progress(`Publishing ${[T.clock, T.odom, T.tf, T.tfStatic, T.scan, ...(args.flag('no-camera') ? [] : [T.image, T.depth, T.cameraInfo]), T.map, T.status].join(' ')}; reset with ros2 service call ${T.reset} std_srvs/srv/Trigger.`);
+  const stop = new AbortController();
+  const onSignal = () => stop.abort();
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+  let lastReport = 0;
+  let closed = false;
+  client.onclose = () => {
+    closed = true;
+  };
+  let status: BridgeStatus;
+  try {
+    status = await bridge.run({
+      rate,
+      durationS: duration,
+      signal: stop.signal,
+      onStep: (s) => {
+        if (s.t - lastReport >= 10 || s.t < lastReport) {
+          lastReport = s.t;
+          progress(`t ${s.t.toFixed(0)} s: ${s.control}, at (${s.pos.map((v) => v.toFixed(1)).join(', ')}), flew ${(s.coverage * 100).toFixed(1)}%, ${s.collisions} contacts${s.crashed ? ', crashed (call the reset service)' : ''}`);
+        }
+      },
+    });
+  } finally {
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
+    if (!closed) client.close();
+    env.dispose();
+  }
+  out(JSON.stringify(status));
+  if (closed && !stop.signal.aborted && status.t < duration - 1e-6) throw new CliError('environment', `The rosbridge server at ${url} closed the connection after ${status.t.toFixed(1)} simulated seconds.`, 'Check the rosbridge server is still running, then start the bridge again.');
+  return EXIT.ok;
+}
+
 function list(): number {
   out('Mission scenarios (frontier-fly mission --scenario <id>)');
   for (const s of BENCH_SCENARIOS) out(`  ${s.id.padEnd(18)} ${s.title}; expect ${s.expect.outcome}${s.world.seed !== undefined ? `; seed ${s.world.seed}` : ''}`);
@@ -700,6 +804,11 @@ const COMMANDS: Record<string, { options: Record<string, OptionKind>; positional
   },
   import: { options: { format: 'value', resolution: 'value', 'door-width': 'value', out: 'value', geojson: 'value', json: 'flag' }, positional: true, run: importCommand },
   fly: { options: { pilot: 'value', flights: 'int', seed: 'int', lighting: 'value', quad: 'flag', drone: 'value', out: 'value' }, positional: true, run: fly },
+  ros: {
+    options: { url: 'value', task: 'value', seed: 'int', pilot: 'value', drone: 'value', lighting: 'value', quad: 'flag', rate: 'value', duration: 'value', namespace: 'value', 'no-camera': 'flag', format: 'value', resolution: 'value', 'door-width': 'value' },
+    positional: true,
+    run: ros,
+  },
   list: { options: {}, run: list },
   doctor: { options: { json: 'flag' }, run: doctor },
 };
@@ -730,6 +839,7 @@ export function cliSurface(): {
     autopilot: { firmware: AUTOPILOTS, home: Object.keys(GEO_ORIGINS) },
     import: { format: BUILDING_FORMATS },
     fly: { pilot: [...Object.keys(BASELINES), 'policy', 'guarded'], lighting: LIGHTING_PRESETS },
+    ros: { task: ROS_TASKS, pilot: [...Object.keys(BASELINES), 'policy', 'guarded'], lighting: LIGHTING_PRESETS, format: BUILDING_FORMATS },
   };
   const commands: ReturnType<typeof cliSurface>['commands'] = {};
   for (const [name, spec] of Object.entries(COMMANDS)) commands[name] = { options: spec.options, values: values[name] ?? {} };
