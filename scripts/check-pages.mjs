@@ -64,7 +64,13 @@ function pageNames() {
 
 const ISOLATION_GRACE_MS = 10_000;
 
-async function checkPage(browser, url) {
+/**
+ * Pages that are not cross-origin isolated on purpose. The embed player runs in other sites' iframes, where
+ * the top page decides isolation, so it ships without coi-serviceworker.js and needs no SharedArrayBuffer.
+ */
+const NOT_ISOLATED = new Set(['embed.html']);
+
+async function checkPage(browser, url, name) {
   // Match the e2e device profile. With LANG=C, headless Chromium reports a locale Intl rejects.
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
   const page = await context.newPage();
@@ -100,7 +106,7 @@ async function checkPage(browser, url) {
   // (a check that throws mid-reload counts as not yet).
   let isolated = false;
   const until = Date.now() + ISOLATION_GRACE_MS;
-  while (ready && !isolated && Date.now() < until) {
+  while (ready && !isolated && !NOT_ISOLATED.has(name) && Date.now() < until) {
     isolated = await page.evaluate(() => globalThis.crossOriginIsolated === true).catch(() => false);
     if (!isolated) await page.waitForTimeout(250);
   }
@@ -122,14 +128,14 @@ async function main() {
   const rows = [];
   for (const name of names) {
     const url = name === 'index.html' ? base : `${base}${name}`;
-    rows.push({ name, ...(await checkPage(browser, url)) });
+    rows.push({ name, ...(await checkPage(browser, url, name)) });
   }
   await browser.close();
   server?.close();
 
   let failed = false;
   for (const row of rows) {
-    const ok = row.status === 200 && row.ready && row.isolated && row.errors.length === 0 && row.csp && row.violations.length === 0;
+    const ok = row.status === 200 && row.ready && (row.isolated || NOT_ISOLATED.has(row.name)) && row.errors.length === 0 && row.csp && row.violations.length === 0;
     failed ||= !ok;
     console.log(
       `${ok ? 'ok  ' : 'FAIL'} ${row.name.padEnd(14)} status=${row.status} ready=${row.ready} isolated=${row.isolated} csp=${row.csp} ${row.ms} ms`,

@@ -5,6 +5,19 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Embeddable player (2026-12-11)
+
+- A drone flight in any web page with two lines ([docs/EMBED.md](docs/EMBED.md)): `<script type="module" src="https://alexnieves-cs.github.io/frontier-fly/embed.js">` and `<frontier-fly-player>`. With no attributes it flies the planner's scoreboard flight on the `room` task live, in the reader's browser; `track`, `task`, `seed` and `pilot` pick any built-in pilot on any task of the v3 set or of the eight scoreboard tracks, and `src` replays an MCAP flight log (or the same log as JSON) that the host page serves.
+- The player (`embed.html`) draws the flight top-down: the building, the path flown so far, the drone's heading and its lidar, only the drone's floor solid, with play, pause, a scrubber, a speed menu (0.25 to 16x) and the task's running score; keyboard and screen-reader friendly (axe-checked). The simulator runs in a worker and streams the flight while it flies, so a 120 s Hard flight starts playing within a second.
+- A small versioned message API over `postMessage` (`protocol: 'frontier-fly-embed'`, `v: 1`): `play`, `pause`, `seek`, `speed`, `load`, `hello` in; `ready`, `time`, `ended` (with the scored episode) and `error` out. The element wraps it as methods, properties and DOM events; a page can also speak it to a bare iframe. Both sides check every field, the player takes commands only from its parent and sends back only flight data, and it fetches nothing from other sites (the site's Content Security Policy is unchanged; a cross-site `src` is fetched by the host page and handed over as bytes).
+- The embedded live flight equals the committed scoreboard result field for field: `tests/e2e/embed.spec.ts` puts the two lines on a blank page served from another origin and checks the `ended` episode against `bench/results/planner.json`, steers a bare iframe through the message API, and replays an MCAP log made by `frontier-fly bench --mcap`. The player also runs in the browser and device matrix, has a speed budget, and passes the page check (it is the one page that is not cross-origin isolated, on purpose: other sites' pages decide that).
+- `embed.js` is 5 kB (2 kB compressed) with no dependencies; the player page is 9 kB compressed before the simulator loads.
+- No simulator code or score changed.
+
+### API changes (embeddable player)
+
+- New experimental entry point `frontier-fly/embed` (src/api/embed.ts), also in the SDK tarball: `definePlayer`, `playerUrl`, `PLAYER_TAG`, `PLAYER_ATTRIBUTES`, the message API (`EmbedCommand`, `EmbedEvent`, `EmbedSource`, `EMBED_PROTOCOL`, `embedMessage`, `readEmbedCommand`, `readEmbedEvent`) and the replay reader (`parseReplay`, `flightFromLog`, `flightFromMessages`, `EmbedFlight`). `recordBenchFlight` takes an optional `onFrame` callback that receives each frame as it is recorded.
+
 ### Autopilots in the loop: PX4 and ArduPilot (2026-12-11)
 
 - `frontier-fly autopilot` makes frontier-fly the simulator for a real autopilot running in software ([docs/AUTOPILOTS.md](docs/AUTOPILOTS.md)): `--firmware px4` listens on TCP 4560 for PX4 SITL, `--firmware ardupilot` on UDP 9002 for ArduPilot SITL started with `--model JSON`. The autopilot's own estimator and controllers fly frontier-fly's motor-level quadrotor over the woods of `--seed` (or a plan's own), and `--truth` records the true track. Simulation only; loopback only.

@@ -33,6 +33,7 @@ the tarball holds its licence notices and an SPDX bill of materials (`sbom.spdx.
 | `frontier-fly` | stable | The FrontierBench pilot contract (`BenchPilot`, `BenchContext`, `SensorFrame`), track ids, versions and seeds, the observation layout (`OBS`, `OBS_DIM`), mission files with their validator and share links, flight-plan export to QGroundControl, Mission Planner and MAVLink, checkpoint parsing |
 | `frontier-fly/experimental` | experimental | The env (`createEnv`), scored bench episodes (`runBenchEpisode`), the built-in pilots (`BASELINES`), task tables, the headless woods-to-building mission runner, generated buildings and real floor plans |
 | `frontier-fly/viewer` | experimental | `recordFlight` keeps a flight's path; `flightSvg` and `drawFlight` draw it top-down over the floor plan, as an SVG string or onto any 2D canvas context |
+| `frontier-fly/embed` | experimental | `definePlayer` registers `<frontier-fly-player>` in your app; the player's postMessage API (`readEmbedEvent`, `embedMessage` and their types) and its flight-log reader (`parseReplay`). For a page without a bundler, the site's `embed.js` does the same in one script tag ([EMBED.md](EMBED.md)) |
 
 The tiers are the ones in [API.md](API.md): stable names keep working for the whole major version, experimental
 ones may change in a minor release and the changelog says how. The exact list of every name and signature is

@@ -18,6 +18,7 @@ export const TS_ENTRY_POINTS: readonly TsEntryPoint[] = [
   { specifier: 'frontier-fly', file: 'src/api/index.ts', tier: 'stable' },
   { specifier: 'frontier-fly/experimental', file: 'src/api/experimental.ts', tier: 'experimental' },
   { specifier: 'frontier-fly/viewer', file: 'src/api/viewer.ts', tier: 'experimental' },
+  { specifier: 'frontier-fly/embed', file: 'src/api/embed.ts', tier: 'experimental' },
 ];
 
 export interface TsSection {
