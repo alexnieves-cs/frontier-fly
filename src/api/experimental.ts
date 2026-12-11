@@ -89,3 +89,10 @@ export type { BuildingCheck, BuildingFile, BuildingFormat, BuildingSummary, Impo
 export { buildingEpisodeSetup } from '../plans/import/episode';
 export { buildingRuns, buildingTask } from '../bench/building';
 export type { BuildingTaskOptions } from '../bench/building';
+
+// Flight logs as MCAP for Foxglove (docs/FORMATS.md): a bench flight recorded step by step, a mission, the
+// building as boxes, and the writer and reader behind them.
+export { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION, readFlightLog, writeFlightLog, yawPitchRollQuat } from '../formats/mcap';
+export type { FlightLog, FlightLogBox, FlightLogEntry, FlightLogFrame, FlightLogMessage } from '../formats/mcap';
+export { LIDAR_SCAN, buildingBoxes, missionFlightLog, recordBenchFlight } from '../formats/flightLogs';
+export type { RecordedFlight } from '../formats/flightLogs';

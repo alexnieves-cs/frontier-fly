@@ -98,6 +98,24 @@ export type { MavFrame } from '../mission/export/mavlink';
 export type { RouteSource, SimplifyOptions, WaypointRouteOptions } from '../mission/export/route';
 export type { V3 } from '../mission/autonomy/contracts';
 
+// Standard outputs (docs/FORMATS.md): result flights as CSV and JSON Lines (src/formats/flight.schema.json),
+// and as a JUnit XML test report for CI systems (src/formats/junit.xsd).
+export {
+  FLIGHT_COLUMNS,
+  FLIGHT_FORMAT_VERSION,
+  flightColumns,
+  flightRecords,
+  flightsToCsv,
+  flightsToJsonl,
+  parseFlightsCsv,
+  parseFlightsJsonl,
+  recordEpisodes,
+  resultTrack,
+} from '../formats/flights';
+export type { FlightRecord, FlightSource, FlightTrack } from '../formats/flights';
+export { flightFailures, flightScore, flightsToJunit, parseJunit, resultToJunit } from '../formats/junit';
+export type { FlightFailure, JunitCase, JunitOptions, JunitReport, JunitSuite } from '../formats/junit';
+
 // Policy checkpoints (public/checkpoints/*.bin).
 export { checkpointMismatch, parseCheckpoint } from '../rl/checkpoint';
 export type { Checkpoint } from '../rl/checkpoint';

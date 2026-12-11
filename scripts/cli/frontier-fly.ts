@@ -11,7 +11,7 @@
 //
 // `npm run build:cli` bundles this file and the two data files it reads into dist-cli/, which is
 // what the Docker image ships. Run from the repository, it reads the same files from public/.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASELINES, policyPilot } from '../../src/bench/baselines';
@@ -39,6 +39,10 @@ import { actingWeights, InferPolicy } from '../../src/rl/infer';
 import { RNG } from '../../src/shared/rng';
 import { createEnv } from '../../src/sim/env';
 import { DEFAULT_DRONE, DRONES, describeDrone, validateDrone, type DroneConfig } from '../../src/drone';
+import { flightRecords, flightsToCsv, flightsToJsonl, type FlightRecord, type FlightSource } from '../../src/formats/flights';
+import { recordBenchFlight, missionFlightLog } from '../../src/formats/flightLogs';
+import { flightFailures, flightsToJunit } from '../../src/formats/junit';
+import { writeFlightLog } from '../../src/formats/mcap';
 import { LIGHTING_PRESETS, type LightingPreset } from '../../src/sim/lighting';
 import { summarize } from '../bench/lib';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
@@ -60,6 +64,7 @@ Commands
             --json <file>     write the report and flight summary as JSON
             --report <file>   write the report as Markdown
             --track <file>    write the flown track as CSV (t, x, y, z, phase)
+            --mcap <file>     write the flight log as MCAP (opens in Foxglove)
             --log             print the mission log as it was recorded
   bench     Score a pilot on FrontierBench: a scoreboard track, or the legacy v${BENCH_VERSION} tasks.
             --track <id>      ${HARD_TRACKS.join(', ')}; leave out for v${BENCH_VERSION}
@@ -70,6 +75,18 @@ Commands
             --drone <drone>   fly this drone: a built-in id (${Object.keys(DRONES).join(', ')}) or a drone file;
                               anything but the default is not a leaderboard score
             --out <file>      write the result JSON (same shape as npm run bench:score)
+            --csv <file>      write one row per flight as CSV
+            --jsonl <file>    write one line per flight as JSON Lines
+            --junit <file>    write a JUnit XML test report: a test case per flight, failed on a crash
+                              or a missed return
+            --fail-below <x>  in the JUnit report, also fail a flight that scores under x (0 to 1)
+            --mcap <dir>      write each flight's log as MCAP into this folder (opens in Foxglove)
+  convert   Turn result JSON files (bench/results/, bench --out) into CSV, JSON Lines or JUnit XML.
+            --in <a,b>        result files, comma-separated; their flights go in one table
+            --csv <file>      (default when no output is named: CSV on stdout)
+            --jsonl <file>
+            --junit <file>
+            --fail-below <x>  as for bench
   drone     List the built-in drones, or check a drone file and print what it flies like.
             --check <drone>   a built-in id or a drone file (schema drones/drone.schema.json, guide docs/DRONES.md)
   plan      Export the woods coverage sweep as a QGroundControl .plan (PX4 or ArduPilot).
@@ -139,7 +156,7 @@ function parseAsset<T>(args: ParsedArgs, file: string, parse: (bytes: Buffer) =>
 const shippedCheckpoint = (args: ParsedArgs) => parseAsset(args, SHIPPED_POLICY_URL, (b) => parseCheckpoint(b));
 
 /** Write an output file, turning a missing folder, a permission error or a full disk into a message with a fix. */
-function writeOutput(path: string, data: string): void {
+function writeOutput(path: string, data: string | Uint8Array): void {
   try {
     writeFileSync(path, data);
   } catch (e) {
@@ -227,6 +244,12 @@ async function mission(args: ParsedArgs): Promise<number> {
     writeOutput(track, `t,x,y,z,phase\n${rows.join('\n')}\n`);
     progress(`wrote ${track} (${rows.length} samples)`);
   }
+  const mcap = args.string('mcap');
+  if (mcap) {
+    const bytes = await writeFlightLog(missionFlightLog(run, world, { scenario: scenario.id, pilot, frontierFly: VERSION }), `frontier-fly ${VERSION}`);
+    writeOutput(mcap, bytes);
+    progress(`wrote ${mcap} (${run.track.length} poses, ${(bytes.length / 1024).toFixed(0)} KiB)`);
+  }
   return 0;
 }
 
@@ -265,6 +288,7 @@ async function bench(args: ParsedArgs): Promise<number> {
   for (const t of only) oneOf(t, taskList.map((x) => x.id), 'task');
   const limit = args.int('limit');
   if (limit !== undefined && limit < 1) throw new UsageError('--limit must be at least 1');
+  failBelow(args); // a bad --fail-below stops here, before any flight
   const pilotId = args.string('pilot') ?? 'planner';
   const pilot = benchPilot(args, pilotId);
   const droneArg = args.string('drone');
@@ -274,20 +298,34 @@ async function bench(args: ParsedArgs): Promise<number> {
   const env = await createEnv();
   const t0 = performance.now();
   const episodes: BenchEpisode[] = [];
+  const mcapDir = args.string('mcap');
+  if (mcapDir) mkdirOutput(mcapDir);
+  const trackName = track ?? `v${BENCH_VERSION}`;
   try {
-    taskList.forEach((task, ti) => {
-      if (only.length && !only.includes(task.id)) return;
+    for (const [ti, task] of taskList.entries()) {
+      if (only.length && !only.includes(task.id)) continue;
       if (task.plans) plans ??= parseAsset(args, PLAN_SET_FILE, (b) => parsePlanSet(JSON.parse(b.toString('utf8'))));
       const runs = (track ? trackRuns(track, split as 'dev' | 'test', ti) : benchRuns(split as BenchSplit, ti, task.plans ? plans! : undefined)).slice(0, limit).map((r) => (drone ? { ...r, drone } : r));
-      const mine = runs.map((run) => runBenchEpisode(env, task, run, pilot));
+      const mine: BenchEpisode[] = [];
+      for (const run of runs) {
+        if (!mcapDir) {
+          mine.push(runBenchEpisode(env, task, run, pilot));
+          continue;
+        }
+        // Recording reads the drone's state before each step and changes nothing about the flight.
+        const rec = recordBenchFlight(env, task, run, pilot, { metadata: { track: trackName, split, source: `baseline:${pilotId}`, frontierFly: VERSION } });
+        mine.push(rec.episode);
+        writeOutput(join(mcapDir, `${trackName}-${task.id}-${run.seed}${run.plan ? `-${run.plan.record.id}` : ''}.mcap`), await writeFlightLog(rec.log, `frontier-fly ${VERSION}`));
+      }
       episodes.push(...mine);
       const mean = (f: (e: BenchEpisode) => number) => mine.reduce((a, e) => a + f(e), 0) / mine.length;
       const value = track ? mean((e) => (track === 'overwatch' ? e.watch!.score : track === 'integrity' ? e.integrity!.score : e.camera!.footprint)) : mean((e) => e.coverage);
       progress(`${task.id.padEnd(12)} ${(value * 100).toFixed(1).padStart(5)}% over ${mine.length} flights, ${mine.filter((e) => e.crashed).length} crashed (${((performance.now() - t0) / 1000).toFixed(0)} s)`);
-    });
+    }
   } finally {
     env.dispose();
   }
+  if (mcapDir) progress(`wrote ${episodes.length} flight logs to ${mcapDir}`);
   const partial = limit !== undefined ? ' [partial run: not comparable to the leaderboard]' : drone && drone.id !== DEFAULT_DRONE.id ? ` [drone ${drone.id}: not comparable to the leaderboard]` : '';
   const droneField = drone ? { drone: drone.id } : {};
   const crashes = `${episodes.filter((e) => e.crashed).length}/${episodes.length} crashed`;
@@ -344,11 +382,75 @@ function drone(args: ParsedArgs): number {
   return 0;
 }
 
-function writeResult(args: ParsedArgs, result: unknown): void {
+function writeResult(args: ParsedArgs, result: FlightSource): void {
   const file = args.string('out');
-  if (!file) return;
-  writeOutput(file, `${JSON.stringify(result, null, 2)}\n`);
-  progress(`wrote ${file}`);
+  if (file) {
+    writeOutput(file, `${JSON.stringify(result, null, 2)}\n`);
+    progress(`wrote ${file}`);
+  }
+  writeTables(args, flightRecords(result), false);
+}
+
+/** --fail-below, checked: a share from 0 to 1. */
+function failBelow(args: ParsedArgs): number | undefined {
+  const raw = args.string('fail-below');
+  if (raw === undefined) return undefined;
+  const x = Number(raw);
+  if (!/^\s*[\d.]+\s*$/.test(raw) || !Number.isFinite(x) || x < 0 || x > 1) throw new UsageError(`--fail-below must be a share from 0 to 1 (0.6 for 60%), got "${raw}"`);
+  return x;
+}
+
+/** Write the flight tables the options name (--csv, --jsonl, --junit); with none and `csvToStdout`, CSV on stdout. */
+function writeTables(args: ParsedArgs, records: FlightRecord[], csvToStdout: boolean): void {
+  const below = failBelow(args);
+  const csv = args.string('csv');
+  const jsonl = args.string('jsonl');
+  const junit = args.string('junit');
+  if (csv) {
+    writeOutput(csv, flightsToCsv(records));
+    progress(`wrote ${csv} (${records.length} flights)`);
+  }
+  if (jsonl) {
+    writeOutput(jsonl, flightsToJsonl(records));
+    progress(`wrote ${jsonl} (${records.length} flights)`);
+  }
+  if (junit) {
+    writeOutput(junit, flightsToJunit(records, { failBelow: below, properties: { frontierFly: VERSION } }));
+    const failed = records.filter((r) => flightFailures(r, below).length).length;
+    progress(`wrote ${junit} (${records.length} test cases, ${failed} failed)`);
+  }
+  if (!csv && !jsonl && !junit && csvToStdout) out(flightsToCsv(records));
+}
+
+/** Create an output folder (and its parents), or stop with the reason it cannot be made. */
+function mkdirOutput(dir: string): void {
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch (e) {
+    throw writeError(dir, e) ?? e;
+  }
+}
+
+function convert(args: ParsedArgs): number {
+  const files = (args.string('in') ?? '').split(',').filter(Boolean);
+  if (!files.length) throw new UsageError('convert needs --in <result.json>[,<more.json>]: the result files to read');
+  const records: FlightRecord[] = [];
+  for (const file of files) {
+    if (!existsSync(file)) throw new UsageError(`no result file "${file}"`);
+    let data: unknown;
+    try {
+      data = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (e) {
+      throw new CliError('usage', `${file} is not JSON: ${(e as Error).message}.`, 'Pass a result file written by frontier-fly bench --out or one from bench/results/.');
+    }
+    try {
+      records.push(...flightRecords(data as FlightSource));
+    } catch (e) {
+      throw new CliError('usage', `${file} is not a FrontierBench result: ${(e as Error).message}.`, 'Pass a result file written by frontier-fly bench --out or one from bench/results/ (src/formats/bench-result.schema.json).');
+    }
+  }
+  writeTables(args, records, true);
+  return 0;
 }
 
 function plan(args: ParsedArgs): number {
@@ -478,7 +580,12 @@ async function fly(args: ParsedArgs): Promise<number> {
   }
   const mean = (f: (e: BenchEpisode) => number) => episodes.reduce((a, e) => a + f(e), 0) / episodes.length;
   out(`${pilot.name} in ${imported.plan.id}: flew ${(mean((e) => e.coverage) * 100).toFixed(1)}% of the reachable air, its sensors swept ${(mean((e) => e.footprint) * 100).toFixed(1)}% of the floor, ${episodes.filter((e) => e.crashed).length}/${episodes.length} crashed`);
-  writeResult(args, { frontierFly: VERSION, building: imported.plan.id, format: imported.format, name: pilot.name, source: `baseline:${pilotId}`, ...(drone ? { drone: drone.id } : {}), task, summary: check.summary, ...summarize(episodes, [task]), episodes });
+  // Not a FrontierBench result (no track or split), so no flight tables: the JSON only.
+  const file = args.string('out');
+  if (file) {
+    writeOutput(file, `${JSON.stringify({ frontierFly: VERSION, building: imported.plan.id, format: imported.format, name: pilot.name, source: `baseline:${pilotId}`, ...(drone ? { drone: drone.id } : {}), task, summary: check.summary, ...summarize(episodes, [task]), episodes }, null, 2)}\n`);
+    progress(`wrote ${file}`);
+  }
   return 0;
 }
 
@@ -509,8 +616,12 @@ async function doctor(args: ParsedArgs): Promise<number> {
 
 const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag', 'json-errors': 'flag' };
 const COMMANDS: Record<string, { options: Record<string, OptionKind>; positional?: true; run: (args: ParsedArgs) => number | Promise<number> }> = {
-  mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', log: 'flag' }, run: mission },
-  bench: { options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', drone: 'value', out: 'value' }, run: bench },
+  mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', mcap: 'value', log: 'flag' }, run: mission },
+  bench: {
+    options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', drone: 'value', out: 'value', csv: 'value', jsonl: 'value', junit: 'value', 'fail-below': 'value', mcap: 'value' },
+    run: bench,
+  },
+  convert: { options: { in: 'value', csv: 'value', jsonl: 'value', junit: 'value', 'fail-below': 'value' }, run: convert },
   plan: { options: { seed: 'int', home: 'value', firmware: 'value', finish: 'value', out: 'value' }, run: plan },
   drone: { options: { check: 'value' }, run: drone },
   import: { options: { format: 'value', resolution: 'value', 'door-width': 'value', out: 'value', geojson: 'value', json: 'flag' }, positional: true, run: importCommand },

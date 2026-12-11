@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (372 files, 78,099 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (376 files, 79,138 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -85,6 +85,7 @@ flowchart LR
   drone["drone"]
   eval["eval"]
   film["film"]
+  formats["formats"]
   gen["gen"]
   landing["landing"]
   loc["loc"]
@@ -110,6 +111,7 @@ flowchart LR
   api -->|6| app
   api -->|17| bench
   api -->|2| eval
+  api -->|8| formats
   api -->|1| gen
   api -->|1| loc
   api -->|20| mission
@@ -151,6 +153,10 @@ flowchart LR
   film -->|3| targets
   film -->|4| ui
   film -->|6| viz
+  formats -->|3| bench
+  formats -->|1| mission
+  formats -->|3| shared
+  formats -->|1| sim
   gen -->|21| shared
   landing -->|2| film
   landing -->|6| ui
@@ -255,19 +261,20 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 3 | 206 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `plans`, `rl`, `shared`, `sim`, `viewer` | — | — |
+| `src/api` | 3 | 231 | `app`, `bench`, `eval`, `formats`, `gen`, `loc`, `mission`, `plans`, `rl`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/bench` | 13 | 2,297 | `app`, `eval`, `gen`, `loc`, `perception`, `plans`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
 | `src/drone` | 1 | 279 | `mission`, `shared`, `sim` | — | — |
 | `src/eval` | 18 | 3,012 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
+| `src/formats` | 4 | 1,011 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | 1,661 | `shared` | — | — |
 | `src/landing` | 4 | 995 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,053 | `shared` | — | — |
 | `src/mission` | 65 | 16,300 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
 | `src/perception` | 8 | 869 | `gen`, `shared`, `sim`, `targets` | — | — |
-| `src/plans` | 13 | 3,009 | `gen`, `shared`, `sim` | — | — |
+| `src/plans` | 13 | 3,012 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,440 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | 3,807 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
 | `src/shared` | 9 | 2,123 | `mission` | — | — |

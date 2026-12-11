@@ -16,6 +16,19 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 ### API changes (bring your own building)
 
 - New CLI commands `import` and `fly`, which take the plan file as a positional argument. `FrontierFlyEnv` takes an optional `building` keyword and gains `building_reset`; `frontierfly.building` is new. New experimental TypeScript exports listed above. Nothing existing changed.
+### Standard outputs (2026-12-11)
+
+- Results in formats other tools already read ([docs/FORMATS.md](docs/FORMATS.md)): every flight as a CSV row or a JSON Lines record (`frontier-fly bench --csv/--jsonl`), a JUnit XML test report with a test case per flight for CI systems (`--junit`, failed on a crash, a missed return or, with `--fail-below`, a low score), and flight logs as MCAP that open in Foxglove with the building, the drone, its lidar and the log (`bench --mcap <dir>`, `mission --mcap <file>`).
+- `frontier-fly convert --in <results>` turns result JSON from any release, including everything in `bench/results/`, into one CSV, JSON Lines or JUnit file.
+- Each format has a schema: [bench-result.schema.json](src/formats/bench-result.schema.json) for result files, [flight.schema.json](src/formats/flight.schema.json) for flight rows, [junit.xsd](src/formats/junit.xsd) for reports, and a documented channel list for MCAP. Tests convert all 237 committed result files (31,440 flights) to CSV and JSON Lines and read them back bit for bit, validate every result and flight against its schema, validate the reports with `xmllint`, and check flight logs with the official `mcap doctor`; CI's new `formats` job runs them with both tools installed.
+- Recording a flight log only reads the drone's state; a recorded flight's episode equals the published one (tested). No simulator code or score changed.
+- New dependency: `@mcap/core` (MIT) for writing and reading MCAP.
+
+### API changes (standard outputs)
+
+- `bench-results`: the result JSON is now specified by a schema and stable (it was experimental). The schema's required fields (`source`, `split`, `episodes`, and one of `hard`, `bench`, `teamBench`) are ones every result has always had, so nothing that reads or writes results changes.
+- New stable exports for the flight tables and JUnit (`flightRecords`, `flightsToCsv`, `parseFlightsCsv`, `flightsToJsonl`, `parseFlightsJsonl`, `resultToJunit`, `parseJunit` and friends); new experimental exports for MCAP flight logs (`recordBenchFlight`, `missionFlightLog`, `writeFlightLog`, `readFlightLog`). `runBenchEpisode`'s optional `beforeAct` callback now also receives the observation. The CLI gains `bench --csv/--jsonl/--junit/--fail-below/--mcap`, `mission --mcap` and the `convert` command.
+
 ### Pilot plug-in interface v1 (2026-12-11)
 
 - One pilot interface in two languages, written down in [docs/PILOTS.md](docs/PILOTS.md): `reset(context)`, `act(observation, frame)` and an optional protection level, with the same context, the same frame fields and the same four-number action in TypeScript (`BenchPilot`) and Python (the new stable module `frontierfly.pilot`: `Pilot`, `Context`, `SensorFrame`, `load_pilot`).
