@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontier-fly.dev/schemas/experiment/v1.json",
+  "title": "FrontierFlyExperiment",
+  "description": "A sweep: every pilot flies every config on every task and seed. npm run sweep -- <file> runs it in parallel, resumes after a stop and writes a self-contained HTML report. docs/SWEEPS.md explains each field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "seeds", "pilots"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path or URL of this schema, for editors. Ignored." },
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "description": "Short lower-case name; the default output folder is sweeps/<name>/." },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Heading of the report. Defaults to the name." },
+    "description": { "type": "string", "maxLength": 2000, "description": "What the sweep asks, shown under the heading." },
+    "track": {
+      "type": "string",
+      "enum": ["hard", "return", "drift", "sensor", "drift-hard", "overwatch", "integrity", "dynamic", "v3"],
+      "description": "A scoreboard track, or v3 for the legacy FrontierBench tasks. Default hard."
+    },
+    "tasks": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Only these tasks of the track. Default: all of them." },
+    "seeds": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Which flights each task flies: a split of the track (optionally its first `limit` seeds), or a seed block of your own (`base`, `count`). Task i flies base + 100 i onwards, so count is at most 100.",
+      "properties": {
+        "split": { "type": "string", "enum": ["dev", "test"] },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "base": { "type": "integer", "minimum": 1, "maximum": 2000000000 },
+        "count": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "plans": { "type": "string", "enum": ["dev", "eval"], "description": "v3 seed blocks only: which real floor plans the real-plan task flies. Default dev." }
+      }
+    },
+    "pilots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "type": "string", "minLength": 1 },
+      "description": "Built-in pilot ids (frontier-fly list), or pilot files (pilot.ts or pilot.py, docs/PILOTS.md) relative to this file. The first pilot is the baseline the others are compared with."
+    },
+    "configs": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/config" },
+      "description": "The setups every pilot flies. Default: one config, the default airframe. The first config is the baseline the others are compared with."
+    }
+  },
+  "$defs": {
+    "config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,47}$", "description": "Short lower-case name used in the report and the flight tables." },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Longer name for the report." },
+        "drone": { "type": "string", "minLength": 1, "description": "A built-in drone id (frontier-fly drone) or a drone file relative to this file. Left out: the default airframe, flown exactly as the leaderboard flies it." },
+        "set": { "type": "object", "description": "Fields to change in that drone file, as a partial drone file (for example {\"world\": {\"windMps\": 3}}). The result must still be a valid drone (drones/drone.schema.json)." }
+      }
+    }
+  }
+}
