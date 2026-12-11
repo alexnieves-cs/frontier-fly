@@ -1,0 +1,77 @@
+name: ros2
+
+# The ROS 2 bridge, end to end (docs/ROS2.md). Simulation only. A ROS 2 Jazzy container runs
+# rosbridge_server; `frontier-fly ros` connects to it; scripts/ros/check_bridge.py, a ROS 2 node inside
+# the container, checks every published topic and the TF tree, flies the drone with /cmd_vel and calls
+# the reset service. Each case below must pass every check.
+on:
+  # Pull requests only: see ci.yml for why there is no push trigger.
+  pull_request:
+  workflow_dispatch:
+  # So health.yml (or anything else) can run it on a schedule.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ros2-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # A FrontierBench room, hovering until ROS steers.
+          - case: room
+            bridge: --task room
+            check: ''
+          # A ROS map imported as the building (docs/BUILDINGS.md), the sensor-only planner flying
+          # whenever /cmd_vel is quiet, every topic under a namespace.
+          - case: ros-map-pilot
+            bridge: public/buildings/office-map.yaml --pilot planner --namespace /drone1 --rate 2
+            check: --pilot --namespace /drone1
+          # The quadrotor model with randomized dynamics and sensor noise.
+          - case: quad
+            bridge: --task quad
+            check: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build the ROS 2 image (rosbridge_server on Jazzy)
+        run: docker build -t frontier-fly-ros2 scripts/ros
+      - name: Fly through ROS 2 (${{ matrix.case }})
+        env:
+          ROS_CHECK_ARGS: ${{ matrix.check }}
+        # The matrix values are fixed strings above, split into options on purpose.
+        run: scripts/ros/run-check.sh test-results/ros2/${{ matrix.case }} ${{ matrix.bridge }}
+      - if: always()
+        name: Summary
+        run: |
+          python3 - "${{ matrix.case }}" test-results/ros2/${{ matrix.case }}/check.json >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          case, path = sys.argv[1], sys.argv[2]
+          try:
+              report = json.load(open(path))
+          except OSError:
+              print(f"### ROS 2 bridge, {case}: no report (see the job log)")
+              sys.exit(0)
+          print(f"### ROS 2 bridge, {case}: {report['passed']}/{len(report['checks'])} checks passed\n")
+          print("| | Check | Detail |\n| --- | --- | --- |")
+          for c in report["checks"]:
+              print(f"| {'✅' if c['ok'] else '❌'} | {c['check']} | `{json.dumps(c.get('detail', ''))[:160]}` |")
+          PY
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ros2-${{ matrix.case }}
+          path: test-results/ros2
+          retention-days: 14

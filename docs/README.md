@@ -66,6 +66,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [CLI.md](CLI.md) | The headless CLI and the Docker image |
+| [ROS2.md](ROS2.md) | The ROS 2 bridge, in simulation: lidar, odometry, TF, camera and the floor plan out, `/cmd_vel` and a reset in, on the sim clock, tested against ROS 2 Jazzy in CI |
 | [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
 | [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
 | [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |

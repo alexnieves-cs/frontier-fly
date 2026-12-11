@@ -39,7 +39,8 @@ track. It installs from a checkout for now; it is not on PyPI yet ([python/READM
 **Does it work with PX4, ArduPilot or ROS?**
 PX4 and ArduPilot: yes, in simulation. Both fly the plans the mission editor exports in CI, on their own simulators
 and on frontier-fly's physics, which `frontier-fly autopilot` serves to either one ([AUTOPILOTS.md](AUTOPILOTS.md)).
-ROS is not supported today. Plans export in the QGroundControl format ([QGC_EXPORT.md](QGC_EXPORT.md)).
+ROS 2: yes, in simulation: `frontier-fly ros` publishes lidar, odometry, TF, a camera and the floor plan and
+takes `/cmd_vel` ([ROS2.md](ROS2.md)). Plans export in the QGroundControl format ([QGC_EXPORT.md](QGC_EXPORT.md)).
 
 **Can I bring my own building?**
 The real-plan track reads Swiss Dwellings floor plans, and the indoor sim opens one with `sim.html?plan=`

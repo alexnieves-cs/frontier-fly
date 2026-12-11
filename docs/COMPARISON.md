@@ -14,7 +14,7 @@ Projects change; check the source before you rely on a cell. If a cell is wrong 
 
 | Simulator | Built on | Autopilots and robotics middleware | Learning interface and ready-made tasks | Licence | Status when checked |
 | --- | --- | --- | --- | --- | --- |
-| **frontier-fly** | TypeScript, Rapier physics, Three.js rendering; runs in a browser tab, or headless in Node 22 or Docker | PX4 and ArduPilot SITL ([AUTOPILOTS.md](AUTOPILOTS.md)); QGroundControl plan export. No ROS | Gymnasium env in Python; PPO, behaviour cloning and DAgger in TypeScript. FrontierBench: eight scored indoor-search tracks with held-out test seeds and five reimplemented published baselines ([LEADERBOARD.md](LEADERBOARD.md)) | MIT | Maintained, one maintainer |
+| **frontier-fly** | TypeScript, Rapier physics, Three.js rendering; runs in a browser tab, or headless in Node 22 or Docker | PX4 and ArduPilot SITL ([AUTOPILOTS.md](AUTOPILOTS.md)); QGroundControl plan export; ROS 2 through rosbridge ([ROS2.md](ROS2.md)) | Gymnasium env in Python; PPO, behaviour cloning and DAgger in TypeScript. FrontierBench: eight scored indoor-search tracks with held-out test seeds and five reimplemented published baselines ([LEADERBOARD.md](LEADERBOARD.md)) | MIT | Maintained, one maintainer |
 | **Gazebo** (gz sim) | OGRE 2 rendering and several physics engines through Gazebo Physics [S1]; multicopter motor model and multicopter control systems [S2] | Supported by the PX4 core team [S3]; ArduPilot SITL supports Gazebo Garden and Harmonic [S4] | Not stated | Apache-2.0 [S1] | Maintained. PX4 is moving Gazebo Classic to community support [S3] |
 | **AirSim** | Unreal Engine, with an experimental Unity release [S5] | PX4 and ArduPilot software in the loop; a ROS 2 wrapper [S5] | A reinforcement learning tutorial [S5]; no task list stated | MIT [S5] | Archived: "no further updates will be made" [S6] |
 | **Pegasus Simulator** | NVIDIA Omniverse and Isaac Sim [S7]; Isaac Sim lists an RTX 4080 as its minimum desktop GPU, on Windows 11 or Ubuntu 22.04/24.04 [S8] | PX4 and ArduPilot [S7] | Not stated; multirotors only [S7] | BSD-3-Clause [S7]; Isaac Sim has its own terms | Maintained; v5.1.0 for Isaac Sim 5.1.0 released 2025-10-26 [S7] |
@@ -29,7 +29,9 @@ Projects change; check the source before you rely on a cell. If a cell is wrong 
 - **You need photorealistic camera images** for perception work: AirSim (Unreal) or the Isaac Sim based tools.
   frontier-fly renders with Three.js in a browser, and its default camera detector is geometric: it models misses
   with distance, occlusion, darkness and motion instead of looking at photographic images.
-- **You need ROS 2 or ArduPilot:** Gazebo, AirSim, Pegasus or Webots. frontier-fly has neither today.
+- **You need ROS 2 with full-rate sensors:** Gazebo, AirSim, Pegasus or Webots. frontier-fly's ROS 2 bridge passes
+  JSON through rosbridge: a 32-beam lidar and a 160 × 120 camera,
+  not dense scans or high-resolution images ([ROS2.md](ROS2.md)).
 - **You train on thousands of drones at once on a GPU:** Aerial Gym, Isaac Lab or Flightmare. frontier-fly runs
   on the CPU, about ten thousand environment steps a second on four worker threads ([BENCHMARKS.md](BENCHMARKS.md)).
 - **You fly fixed-wing, VTOL or rovers:** Gazebo or Webots. frontier-fly models one small quadrotor and a
