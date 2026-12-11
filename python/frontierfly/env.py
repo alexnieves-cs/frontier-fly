@@ -253,7 +253,7 @@ class FrontierFlyEnv(gym.Env):
         """
         if self.building is None:
             raise ValueError("building_reset needs an env made with building=...")
-        extra = {k: v for k, v in self._episode.items() if k in ("lighting", "dynamics")}
+        extra = {k: v for k, v in self._episode.items() if k in ("lighting", "dynamics", "drone")}
         reply, payload = self._bridge.call("bench_reset", building=True, seed=int(seed), **extra)
         return Bridge.floats(payload), _snake(reply["info"])
 

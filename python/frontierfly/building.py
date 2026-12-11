@@ -91,16 +91,18 @@ def fly(
     seed: int = 1,
     lighting: str = "day",
     quad: bool = False,
+    drone: Any = None,
 ) -> dict[str, Any]:
     """Fly a built-in pilot through your floor plan, one scored flight per seed.
 
     Returns ``coverage`` (mean share of the reachable air flown), ``footprint`` (mean share swept by
     the 3 m sensor footprint), ``crashes`` and ``episodes`` (each flight's full record, as
-    ``frontier-fly fly --out`` writes them).
+    ``frontier-fly fly --out`` writes them). ``drone`` flies your own drone, as ``FrontierFlyEnv``'s
+    ``drone`` does.
     """
     from .env import FrontierFlyEnv
 
-    env = FrontierFlyEnv(None, building=source, lighting=lighting, dynamics="quad" if quad else "kinematic")
+    env = FrontierFlyEnv(None, building=source, lighting=lighting, dynamics="quad" if quad else "kinematic", drone=drone)
     episodes = []
     try:
         for k in range(int(flights)):

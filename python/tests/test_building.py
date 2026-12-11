@@ -41,6 +41,12 @@ def test_fly_scores_a_pilot(repo):
     assert result["crashes"] == 0
 
 
+def test_fly_your_drone_in_your_building(repo):
+    result = building.fly(repo / "public" / "buildings" / "office.geojson", flights=1, drone="micro-whoop")
+    assert result["episodes"][0]["drone"] == "micro-whoop"
+    assert result["coverage"] > 0.2
+
+
 def test_refusals(repo, tmp_path):
     with pytest.raises(ValueError, match="task=None"):
         frontierfly.make("hard", building=repo / "public" / "buildings" / "office.geojson")
