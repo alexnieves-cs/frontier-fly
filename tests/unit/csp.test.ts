@@ -5,8 +5,8 @@ import { cspFor, inlineScripts, readCsp, scriptHash, withCsp } from '../../scrip
 const pages = readdirSync('.').filter((f) => f.endsWith('.html'));
 
 describe('content security policy', () => {
-  it('covers all 15 pages', () => {
-    expect(pages).toHaveLength(15);
+  it('covers all 16 pages', () => {
+    expect(pages).toHaveLength(16);
   });
 
   it('puts the charset first and the policy right after it, before any script', () => {

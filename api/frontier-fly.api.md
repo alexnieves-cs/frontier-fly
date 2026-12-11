@@ -939,7 +939,7 @@ function policyFromCheckpoint(checkpoint: Checkpoint): NormalizedPolicy
 function policyPilot(name: string, policy: (obs: Float32Array) => Float32Array, guarded: boolean): BenchPilot
 function pwmToOutput(pwm: number, min?: number, max?: number): number
 function readFlightLog(bytes: Uint8Array): Promise<{ library: string; messages: FlightLogMessage[]; metadata: Record<string, Record<string, string>>; }>
-function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; }): RecordedFlight
+function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; onFrame?: (frame: FlightLogFrame) => void; }): RecordedFlight
 function reportMarkdown(report: AutonomyReport): string
 function routeFromCoverage(mission: Mission, world: MissionWorld, options?: SimplifyOptions & { plan?: CoveragePlan; }): MissionRoute
 function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder, obs: Float32Array) => void): BenchEpisode
@@ -997,6 +997,70 @@ function drawFlight(ctx: Canvas2D, building: BuildingSpec, trail: readonly numbe
 function drawingSize(building: BuildingSpec, options?: DrawOptions): { width: number; height: number; }
 function flightSvg(building: BuildingSpec, trail: readonly number[], options?: DrawOptions): string
 function recordFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: RecordOptions): FlightRecording
+```
+
+## TypeScript `frontier-fly/embed` (experimental)
+
+Defined in `src/api/embed.ts`.
+
+```text
+const EMBED_PROTOCOL: 'frontier-fly-embed'
+const EMBED_PROTOCOL_VERSION: 1
+type EmbedCommand = { type: 'play'; } | { type: 'pause'; } | { type: 'seek'; t: number; } | { type: 'speed'; rate: number; } | { type: 'load'; source: EmbedSource; } | { type: 'hello'; }
+type EmbedEvent = ({ type: 'ready'; } & EmbedFlightInfo) | { type: 'time'; t: number; duration: number; complete: boolean; playing: boolean; rate: number; progress: number | null; } | ({ type: 'ended'; episode: Record<string, unknown> | null; } & EmbedFlightInfo) | { type: 'error'; message: string; }
+interface EmbedFlight
+  boxes: FlightLogBox[]
+  episode: Record<string, unknown> | null
+  frames: FlightLogFrame[]
+  log: FlightLogEntry[]
+  metadata: Record<string, string>
+  scan: { startAngle: number; angleStep: number; maxRange: number; } | null
+interface EmbedFlightInfo
+  complete: boolean
+  duration: number
+  metadata: Record<string, string>
+  source: 'live' | 'replay'
+interface EmbedLiveSource
+  kind: 'live'
+  pilot?: string
+  seed?: number
+  task?: string
+  track?: string
+type EmbedMessage<T> = T & { protocol: typeof EMBED_PROTOCOL; v: number; }
+interface EmbedReplaySource
+  bytes: ArrayBuffer
+  kind: 'replay'
+  name?: string
+type EmbedSource = EmbedLiveSource | EmbedReplaySource
+interface FrontierFlyPlayerElement extends HTMLElement
+  readonly currentTime: number
+  readonly duration: number
+  readonly episode: Record<string, unknown> | null
+  readonly flight: EmbedFlightInfo | null
+  pause(): void
+  play(): void
+  readonly playing: boolean
+  seek(t: number): void
+  speed: number
+interface FrontierFlyPlayerEventMap
+  ended: CustomEvent<Extract<EmbedEvent, { type: 'ended'; }>>
+  error: CustomEvent<Extract<EmbedEvent, { type: 'error'; }>>
+  ready: CustomEvent<Extract<EmbedEvent, { type: 'ready'; }>>
+  timeupdate: CustomEvent<Extract<EmbedEvent, { type: 'time'; }>>
+const MAX_BOXES: 60000
+const MAX_FRAMES: 40000
+const MAX_REPLAY_BYTES: number
+const PLAYER_ATTRIBUTES: readonly ['track', 'task', 'seed', 'pilot', 'src', 'speed', 'paused', 'controls', 'player']
+const PLAYER_TAG: 'frontier-fly-player'
+function definePlayer(scriptUrl: string, tag?: string): CustomElementConstructor
+function embedMessage<T extends EmbedCommand | EmbedEvent>(body: T): EmbedMessage<T>
+function flightFromLog(value: unknown): EmbedFlight
+function flightFromMessages(messages: readonly FlightLogMessage[], metadata: Record<string, Record<string, string>>): EmbedFlight
+function isMcap(bytes: Uint8Array): boolean
+function parseReplay(bytes: Uint8Array): Promise<EmbedFlight>
+function playerUrl(scriptUrl: string, attrs: Partial<Record<(typeof PLAYER_ATTRIBUTES)[number], string | null>>): string
+function readEmbedCommand(data: unknown): EmbedCommand | null
+function readEmbedEvent(data: unknown): EmbedEvent | null
 ```
 
 ## Command line `frontier-fly` (stable)

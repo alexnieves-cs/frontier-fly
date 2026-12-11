@@ -62,6 +62,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [BENCHMARKS.md](BENCHMARKS.md) | Coverage, missions and throughput on the project's own protocol, and how each is measured |
 | [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
 | [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
+| [EMBED.md](EMBED.md) | Embed a flight in any web page with two lines: a live FrontierBench flight or a recorded flight log, steered from script by a small message API |
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [CLI.md](CLI.md) | The headless CLI and the Docker image |
@@ -101,7 +102,7 @@ list it, or under **More** until they do. Links between Markdown files become li
 link to any other file in the repository goes to it on GitHub.
 
 - **API reference.** One page per TypeScript entry point (`frontier-fly`, `frontier-fly/experimental`,
-  `frontier-fly/viewer`) and one for the Python package, generated from the code by the same rules as the
+  `frontier-fly/viewer`, `frontier-fly/embed`) and one for the Python package, generated from the code by the same rules as the
   [API report](../api/frontier-fly.api.md): every export with its signature, members, doc comment and source line.
 - **Search.** Every heading of every page, searched in the browser from a small index built with the pages.
   Press `/` on any docs page.
