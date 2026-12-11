@@ -27,14 +27,14 @@ export interface SweepReportMeta {
 
 const RESAMPLES = 2000;
 
-interface Stat {
+export interface Stat {
   mean: number;
   ci: [number, number];
   n: number;
 }
 
 /** Mean of task means, with a bootstrap interval that resamples within each task. Groups in a fixed order. */
-function stratified(groups: readonly number[][], label: string): Stat {
+export function stratified(groups: readonly number[][], label: string): Stat {
   const gs = groups.filter((g) => g.length);
   const n = gs.reduce((a, g) => a + g.length, 0);
   if (!gs.length) return { mean: 0, ci: [0, 0], n: 0 };

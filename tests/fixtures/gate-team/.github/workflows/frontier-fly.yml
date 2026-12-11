@@ -1,0 +1,22 @@
+# How a team gates its planner on FrontierBench: on every pull request, fly the planner as it is in the pull
+# request and as it is at the base commit, and fail the check when it flies worse. docs/GATE.md in
+# alexnieves-cs/frontier-fly is the guide.
+name: FrontierFly gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: alexnieves-cs/frontier-fly@v2
+        with:
+          experiment: frontier-fly/experiment.json

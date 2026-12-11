@@ -1,0 +1,98 @@
+# FrontierFly gate as a reusable workflow: one job that checks out your repository, flies your pilot and the
+# same pilot at the pull request's base commit, and fails when it got worse. docs/GATE.md is the guide.
+#
+#   jobs:
+#     frontier-fly:
+#       uses: alexnieves-cs/frontier-fly/.github/workflows/gate.yml@v2
+#       with:
+#         experiment: frontier-fly/experiment.json
+#         frontier-fly-ref: v2
+#
+# It only runs when another workflow calls it; nothing in this repository triggers it.
+name: FrontierFly gate (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      experiment:
+        description: Your experiment file, relative to your repository's root.
+        type: string
+        required: true
+      frontier-fly-ref:
+        description: The frontier-fly release (tag) or commit to fly with. Pin it to the tag in your `uses:` line.
+        type: string
+        default: main
+      against:
+        description: "base, a pilot of the experiment, a flights.jsonl file or sweep folder, or none. Default: the gate block's, else base."
+        type: string
+        default: ''
+      pilot:
+        type: string
+        default: ''
+      max-drop:
+        type: string
+        default: ''
+      max-task-drop:
+        type: string
+        default: ''
+      max-crash-rise:
+        type: string
+        default: ''
+      min-score:
+        type: string
+        default: ''
+      max-crash-rate:
+        type: string
+        default: ''
+      python:
+        type: string
+        default: auto
+      runs-on:
+        description: The runner label.
+        type: string
+        default: ubuntu-latest
+      timeout-minutes:
+        type: number
+        default: 30
+    outputs:
+      verdict:
+        description: pass or fail.
+        value: ${{ jobs.gate.outputs.verdict }}
+      diff:
+        description: Paired score difference against the baseline, 0 to 1.
+        value: ${{ jobs.gate.outputs.diff }}
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ${{ inputs.runs-on }}
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    outputs:
+      verdict: ${{ steps.gate.outputs.verdict }}
+      diff: ${{ steps.gate.outputs.diff }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out frontier-fly
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: alexnieves-cs/frontier-fly
+          ref: ${{ inputs.frontier-fly-ref }}
+          path: .frontier-fly
+          persist-credentials: false
+      - name: Fly the gate
+        id: gate
+        uses: ./.frontier-fly
+        with:
+          experiment: ${{ inputs.experiment }}
+          against: ${{ inputs.against }}
+          pilot: ${{ inputs.pilot }}
+          max-drop: ${{ inputs.max-drop }}
+          max-task-drop: ${{ inputs.max-task-drop }}
+          max-crash-rise: ${{ inputs.max-crash-rise }}
+          min-score: ${{ inputs.min-score }}
+          max-crash-rate: ${{ inputs.max-crash-rate }}
+          python: ${{ inputs.python }}

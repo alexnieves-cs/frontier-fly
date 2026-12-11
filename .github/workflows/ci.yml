@@ -200,6 +200,65 @@ jobs:
       - name: Kill a sweep, resume it, compare
         run: node scripts/sweep/check-resume.mjs examples/sweeps/smoke.json --kill-at 15
 
+  # The CI gate other teams use (action.yml, docs/GATE.md), run end to end on the sample team repository in
+  # tests/fixtures/gate-team: a change that flies the same passes, a change that flies worse fails.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lay out a team's repository
+        run: |
+          team="$RUNNER_TEMP/team"
+          cp -r tests/fixtures/gate-team "$team"
+          cd "$team"
+          git init -q -b main
+          git add -A
+          git -c user.name=Team -c user.email=team@example.com commit -qm "Our planner"
+          # A refactor that flies the same, left uncommitted on main.
+          echo "// tidied" >> planner/pilot.ts
+          echo "TEAM=$team" >> "$GITHUB_ENV"
+      - name: A change that flies the same passes
+        id: same
+        uses: ./
+        with:
+          working-directory: ${{ env.TEAM }}
+          experiment: frontier-fly/experiment.json
+          base-ref: main
+          artifact-name: gate-same
+      - name: Commit a change that flies worse
+        run: |
+          cd "$TEAM"
+          git checkout -q -- planner/pilot.ts
+          git checkout -qb slower
+          echo "export const CRUISE_MPS = 0.5;" > planner/tuning.ts
+          git -c user.name=Team -c user.email=team@example.com commit -qam "Cruise slower"
+      - name: A change that flies worse fails
+        id: worse
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ env.TEAM }}
+          experiment: frontier-fly/experiment.json
+          base-ref: main
+          artifact-name: gate-worse
+      - name: Check the verdicts
+        env:
+          SAME: ${{ steps.same.outputs.verdict }}
+          SAME_DIFF: ${{ steps.same.outputs.diff }}
+          WORSE: ${{ steps.worse.outputs.verdict }}
+          WORSE_OUTCOME: ${{ steps.worse.outcome }}
+          WORSE_DIFF: ${{ steps.worse.outputs.diff }}
+        run: |
+          echo "same: $SAME (diff $SAME_DIFF); worse: $WORSE, step $WORSE_OUTCOME (diff $WORSE_DIFF)"
+          test "$SAME" = pass
+          test "$SAME_DIFF" = 0
+          test "$WORSE" = fail
+          test "$WORSE_OUTCOME" = failure
+          node -e "process.exit(Number(process.env.WORSE_DIFF) < -0.02 ? 0 : 1)"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
