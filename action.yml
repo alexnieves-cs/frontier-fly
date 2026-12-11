@@ -1,0 +1,199 @@
+# FrontierFly gate: score your drone planner on FrontierBench, in simulation, on every pull request, and fail
+# the build when it flies worse than it did at the pull request's base commit. docs/GATE.md is the guide.
+#
+#   - uses: actions/checkout@v4
+#   - uses: alexnieves-cs/frontier-fly@v2
+#     with:
+#       experiment: frontier-fly/experiment.json
+#
+# Simulation only, civilian use only: see docs/INTENDED_USE.md.
+name: FrontierFly gate
+description: Fly your drone planner on FrontierBench in simulation on every pull request and fail the build when it gets worse.
+author: alexnieves-cs
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  experiment:
+    description: Your experiment file (docs/SWEEPS.md, with an optional `gate` block), relative to working-directory.
+    required: true
+  against:
+    description: "What to compare with: base (the same pilot at the base commit), a pilot of the experiment, a flights.jsonl file or sweep folder, or none. Default: the experiment's gate.against, else base."
+    default: ''
+  base-ref:
+    description: The commit to compare with when against is base. Default: the pull request's base commit, or the commit before a push.
+    default: ''
+  pilot:
+    description: "The pilot under test, as the experiment lists it. Default: the gate block's, else the first pilot file."
+    default: ''
+  max-drop:
+    description: Largest drop in score allowed, 0 to 1 (0.02 = 2 points). Overrides the gate block. Default 0.02.
+    default: ''
+  max-task-drop:
+    description: Largest drop allowed on any one task, 0 to 1. Overrides the gate block.
+    default: ''
+  max-crash-rise:
+    description: How many more crashed flights than the baseline are allowed. Overrides the gate block. Default 0.
+    default: ''
+  min-score:
+    description: Lowest score allowed whatever the baseline, 0 to 1. Overrides the gate block.
+    default: ''
+  max-crash-rate:
+    description: Largest share of crashed flights allowed whatever the baseline, 0 to 1. Overrides the gate block.
+    default: ''
+  jobs:
+    description: Flights at once. Default one per core.
+    default: ''
+  working-directory:
+    description: Root of the repository that holds the experiment file.
+    default: ${{ github.workspace }}
+  python:
+    description: "Set up Python with numpy and gymnasium for pilot.py files: auto (when the experiment names a .py pilot), true or false."
+    default: auto
+  upload-artifact:
+    description: Upload the verdict, the sweep reports and the flights as a job artifact (true or false).
+    default: 'true'
+  artifact-name:
+    description: Name of that artifact.
+    default: frontier-fly-gate
+  fail:
+    description: Fail the step when the gate fails (true), or only report it (false).
+    default: 'true'
+
+outputs:
+  verdict:
+    description: pass or fail.
+    value: ${{ steps.gate.outputs.verdict }}
+  score:
+    description: The pilot's score on the first config, 0 to 1.
+    value: ${{ steps.gate.outputs.score }}
+  baseline-score:
+    description: The baseline's score on the same flights, 0 to 1 (empty with no baseline).
+    value: ${{ steps.gate.outputs.baseline-score }}
+  diff:
+    description: Paired difference, score minus baseline (empty with no baseline).
+    value: ${{ steps.gate.outputs.diff }}
+  report:
+    description: Path of the candidate's HTML sweep report.
+    value: ${{ steps.gate.outputs.report }}
+  out:
+    description: Folder with gate.md, gate.json, gate.junit.xml, the reports and the flights.
+    value: ${{ steps.gate.outputs.out }}
+
+runs:
+  using: composite
+  steps:
+    # Inputs reach the shell as environment variables only, never pasted into the script.
+    - name: Prepare
+      id: prep
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        WORKDIR: ${{ inputs.working-directory }}
+        EXPERIMENT: ${{ inputs.experiment }}
+        PYTHON_MODE: ${{ inputs.python }}
+        BASE_INPUT: ${{ inputs.base-ref }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        cd "$WORKDIR"
+        exp="$(realpath -- "$EXPERIMENT")"
+        if [ ! -f "$exp" ]; then echo "::error title=FrontierFly gate::No experiment file at $EXPERIMENT (relative to $WORKDIR)."; exit 2; fi
+        base="$BASE_INPUT"
+        if [ -z "$base" ]; then base="$PR_BASE"; fi
+        if [ -z "$base" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then base="$PUSH_BEFORE"; fi
+        python=false
+        case "$PYTHON_MODE" in
+          true) python=true ;;
+          auto) if grep -Eq '\.py"' "$exp"; then python=true; fi ;;
+        esac
+        lock="$(sha256sum "$ACTION_PATH/package-lock.json" | cut -c1-16)"
+        {
+          echo "experiment=$exp"
+          echo "base=$base"
+          echo "python=$python"
+          echo "lock=$lock"
+          echo "out=$RUNNER_TEMP/frontier-fly-gate"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Cache npm downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.npm
+        key: frontier-fly-gate-npm-${{ runner.os }}-${{ steps.prep.outputs.lock }}
+
+    - name: Set up Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+
+    - name: Set up Python
+      if: steps.prep.outputs.python == 'true'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+
+    - name: Install frontier-fly
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        PYTHON: ${{ steps.prep.outputs.python }}
+      run: |
+        npm ci --no-audit --no-fund
+        if [ "$PYTHON" = true ]; then python -m pip install --quiet numpy gymnasium; fi
+
+    - name: Fly the gate
+      id: gate
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        EXPERIMENT: ${{ steps.prep.outputs.experiment }}
+        OUT: ${{ steps.prep.outputs.out }}
+        BASE: ${{ steps.prep.outputs.base }}
+        AGAINST: ${{ inputs.against }}
+        PILOT: ${{ inputs.pilot }}
+        MAX_DROP: ${{ inputs.max-drop }}
+        MAX_TASK_DROP: ${{ inputs.max-task-drop }}
+        MAX_CRASH_RISE: ${{ inputs.max-crash-rise }}
+        MIN_SCORE: ${{ inputs.min-score }}
+        MAX_CRASH_RATE: ${{ inputs.max-crash-rate }}
+        JOBS: ${{ inputs.jobs }}
+      run: |
+        set -uo pipefail
+        args=("$EXPERIMENT" --out "$OUT")
+        add() { if [ -n "$2" ]; then args+=("$1" "$2"); fi; }
+        add --against "$AGAINST"
+        add --pilot "$PILOT"
+        add --max-drop "$MAX_DROP"
+        add --max-task-drop "$MAX_TASK_DROP"
+        add --max-crash-rise "$MAX_CRASH_RISE"
+        add --min-score "$MIN_SCORE"
+        add --max-crash-rate "$MAX_CRASH_RATE"
+        add --jobs "$JOBS"
+        add --base-ref "$BASE"
+        code=0
+        npm run -s gate -- "${args[@]}" || code=$?
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -ge 2 ]; then echo "::error title=FrontierFly gate::The gate could not run (exit $code); the log above says why."; fi
+        if [ "$code" = 1 ] && [ -f "$OUT/gate.json" ]; then echo "::error title=FrontierFly gate::The pilot flies worse than its baseline. The job summary has the verdict."; fi
+        exit 0
+
+    - name: Upload the verdict and reports
+      if: always() && inputs.upload-artifact == 'true' && steps.prep.outputs.out != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.prep.outputs.out }}
+        if-no-files-found: ignore
+
+    - name: Verdict
+      shell: bash
+      env:
+        CODE: ${{ steps.gate.outputs.code }}
+        FAIL: ${{ inputs.fail }}
+      run: |
+        if [ "${CODE:-2}" = 0 ]; then exit 0; fi
+        if [ "${CODE:-2}" = 1 ] && [ "$FAIL" != true ]; then echo "The gate failed; fail is false, so the step passes."; exit 0; fi
+        exit "${CODE:-2}"

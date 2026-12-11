@@ -147,7 +147,14 @@ describe('api report: the real one', () => {
       'Python `frontierfly` (experimental)',
       'File formats (stable)',
       'File formats (experimental)',
+      'GitHub Action (experimental)',
     ]);
+  });
+  it('lists every input and output of the GitHub Action', () => {
+    const text = [...sections.get('GitHub Action (experimental)')!.entries].flatMap(([k, members]) => [k, ...members]).join('\n');
+    for (const name of ['experiment', 'against', 'base-ref', 'max-drop', 'fail']) expect(text).toContain(`input ${name}`);
+    expect(text).toContain('input experiment (required)');
+    for (const name of ['verdict', 'score', 'baseline-score', 'diff', 'report', 'out']) expect(text).toContain(`output ${name}`);
   });
   it('lists every runtime export of the stable entry point', () => {
     const names = new Set([...sections.get('TypeScript `frontier-fly` (stable)')!.entries.keys()].map(entryName));

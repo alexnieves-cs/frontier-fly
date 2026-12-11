@@ -49,6 +49,7 @@ the [API report](../api/frontier-fly.api.md) lists it field by field.
 | `seeds` | `{ "split": "dev" }` or `"test"`, optionally with `"limit": n` for the first n seeds of each task; or a seed block of your own, `{ "base": 300001, "count": 20 }`, where task i flies `base + 100 i` onwards. On `v3`, a block's real-plan task flies the `dev` plans unless `"plans": "eval"` |
 | `pilots` | Built-in pilot ids (`frontier-fly list`), or pilot files, `pilot.ts` or `pilot.py` ([PILOTS.md](PILOTS.md)), relative to the experiment file. Pilot files run in the bench's sandbox. The first pilot is the baseline the others are compared with |
 | `configs` | What every pilot flies on. Each has a `name`, an optional `label`, an optional `drone` (a built-in id or a drone file relative to the experiment file, [DRONES.md](DRONES.md)) and an optional `set`: fields to change in that drone, as a partial drone file, for example `{ "world": { "windMps": 3 } }`. A config with no `drone` and no `set` flies the default airframe exactly as the leaderboard does. A changed drone flies under the config's name. The first config is the baseline. Default: one config, the default airframe |
+| `gate` | Rules for the [CI gate](GATE.md): the pilot under test, what it is compared with, and the score drop and crashes it may not exceed. A plain sweep ignores it, and it is left out of the hash a resume checks |
 
 Flights = pilots x configs x tasks x seeds. Editors that read JSON Schema complete and check the file
 through its `$schema` line; `npm run sweep` checks it too and names every field that is wrong.
@@ -143,3 +144,9 @@ CI runs the same check on every pull request on the 40-flight smoke sweep (job `
 - The built-in pilots and pilot files run as the bench runs them. A pilot file that imports other files is
   hashed by its own contents only; change a file it imports and use `--fresh`.
 - Simulation only, like everything in frontier-fly.
+
+## Gate a pull request on a sweep
+
+Add a `gate` block to an experiment file and the [FrontierFly gate](GATE.md) flies it on every pull request,
+against the same pilot at the base commit, and fails the build when the pilot got worse. A plain sweep ignores
+the block, and changing it never invalidates flights already flown.

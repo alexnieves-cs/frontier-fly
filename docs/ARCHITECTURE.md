@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (366 files, 77,042 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (367 files, 77,363 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -199,7 +199,7 @@ flowchart LR
   swarm -->|1| team
   swarm -->|1| ui
   swarm -->|4| viz
-  sweep -->|1| bench
+  sweep -->|2| bench
   sweep -->|1| formats
   sweep -->|1| mission
   sweep -->|1| shared
@@ -282,7 +282,7 @@ flowchart LR
 | `src/shared` | 9 | 2,123 | `mission` | — | — |
 | `src/sim` | 39 | 8,610 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | 1,932 | `shared`, `team`, `ui`, `viz` | Three.js | — |
-| `src/sweep` | 2 | 409 | `bench`, `formats`, `mission`, `shared` | — | — |
+| `src/sweep` | 3 | 730 | `bench`, `formats`, `mission`, `shared` | — | — |
 | `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |

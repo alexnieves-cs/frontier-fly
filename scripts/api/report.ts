@@ -146,6 +146,43 @@ function experimentalFormatLines(): string[] {
   ];
 }
 
+/**
+ * The GitHub Action's interface (action.yml, docs/GATE.md): every input with its default, every output. Read
+ * with a few lines instead of a YAML library: action.yml keeps to two-space keys under `inputs:` and `outputs:`.
+ */
+function actionLines(): string[] {
+  const lines = readFileSync(join(ROOT, 'action.yml'), 'utf8').split('\n');
+  const out: string[] = [];
+  let block: 'inputs' | 'outputs' | null = null;
+  let current: { name: string; fields: Record<string, string> } | null = null;
+  const flush = () => {
+    if (!current || !block) return;
+    const f = current.fields;
+    if (block === 'inputs') out.push(`input ${current.name}${f.required === 'true' ? ' (required)' : ''}${f.default !== undefined && f.default !== "''" ? ` default ${f.default}` : ''}`);
+    else out.push(`output ${current.name}`);
+    current = null;
+  };
+  for (const line of lines) {
+    const top = /^([a-z-]+):/.exec(line);
+    if (top) {
+      flush();
+      block = top[1] === 'inputs' || top[1] === 'outputs' ? top[1] : null;
+      continue;
+    }
+    if (!block) continue;
+    const key = /^ {2}([a-z][a-z0-9-]*):\s*$/.exec(line);
+    if (key) {
+      flush();
+      current = { name: key[1]!, fields: {} };
+      continue;
+    }
+    const field = /^ {4}(required|default):\s*(.*)$/.exec(line);
+    if (field && current) current.fields[field[1]!] = field[2]!.trim();
+  }
+  flush();
+  return ['action alexnieves-cs/frontier-fly (composite)', ...out.map((l) => `  ${l}`), 'reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)'];
+}
+
 export function buildReport(): { text: string; errors: string[] } {
   const ts = tsSurface(ROOT, TS_ENTRY_POINTS);
   const py = pythonLines();
@@ -156,6 +193,7 @@ export function buildReport(): { text: string; errors: string[] } {
     { title: 'Python `frontierfly`', tier: 'experimental', source: 'python/frontierfly/', lines: py.experimental },
     { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/formats/, src/shared/constants.ts', lines: formatLines() },
     { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json', lines: experimentalFormatLines() },
+    { title: 'GitHub Action', tier: 'experimental', source: 'action.yml, .github/workflows/gate.yml', lines: actionLines() },
   ];
   return { text: renderReport(sections), errors: ts.errors };
 }
