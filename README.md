@@ -12,7 +12,7 @@
   <img src="docs/media/film-hero.gif" alt="Mission film: the drone crosses the roof of the cabin and lines up on the garage gap it will fly through" width="720">
 </p>
 
-### [▶ Try it live](https://alexnieves-cs.github.io/frontier-fly/) · [Watch a mission](https://alexnieves-cs.github.io/frontier-fly/film.html) · [Scoreboard](#frontierbench-scoreboard) · [How it works](https://alexnieves-cs.github.io/frontier-fly/how.html) · [Tech report (PDF)](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) · [All docs](docs/README.md)
+### [▶ Try it live](https://alexnieves-cs.github.io/frontier-fly/) · [Watch a mission](https://alexnieves-cs.github.io/frontier-fly/film.html) · [Scoreboard](#frontierbench-scoreboard) · [How it works](https://alexnieves-cs.github.io/frontier-fly/how.html) · [Tech report (PDF)](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) · [Docs](https://alexnieves-cs.github.io/frontier-fly/docs.html)
 
 Built by **Alex Nieves** · [portfolio](https://alexnieves.me) · [GitHub](https://github.com/alexnieves-cs) · [about the project](#about-the-project)
 
@@ -83,9 +83,10 @@ Everything runs in a browser tab, on desktop or phone. Pick the way that suits y
 | Your computer | The site, training and benchmarks (`npm run train:ppo`, `npm run study:missions`, ...) | Node 22 |
 | Terminal or Docker | The whole mission, FrontierBench and QGroundControl plan export with no browser: `docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission`, see [CLI.md](docs/CLI.md) | Docker, or Node 22 |
 | TypeScript | The simulator, FrontierBench, mission files and a flight viewer as typed modules for Node and browser bundlers, installed from a release tarball (no registry account), see [SDK.md](docs/SDK.md) | Node 22, or any bundler |
+| GitHub Actions | Your own planner flown on every pull request against itself at the base commit, failing the build when it flies worse: `uses: alexnieves-cs/frontier-fly@<tag>`, see [GATE.md](docs/GATE.md) | A GitHub repository |
 | Python | A Gymnasium env (`gym.make("FrontierFly-hard-v0")`), a batched vector env, drone teams and the FrontierBench scorer, on the same simulator; one pip command from the site's own index (not on PyPI yet), see [python/](python/README.md#install) | Python 3.10+ (pip brings Node.js) |
 
-Also: [GitHub Codespaces](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1), the PX4 autopilot in the loop in simulation ([PX4.md](docs/PX4.md)), and a simulated Crazyflie model ([CRAZYFLIE.md](docs/CRAZYFLIE.md)).
+Also: [GitHub Codespaces](https://codespaces.new/alexnieves-cs/frontier-fly?quickstart=1), the PX4 and ArduPilot autopilots in the loop in simulation ([AUTOPILOTS.md](docs/AUTOPILOTS.md)), and a simulated Crazyflie model ([CRAZYFLIE.md](docs/CRAZYFLIE.md)).
 
 ```bash
 npm ci && npm run dev   # Node 22, then open http://127.0.0.1:3000
@@ -93,7 +94,7 @@ npm ci && npm run dev   # Node 22, then open http://127.0.0.1:3000
 
 Deciding whether it fits your work? Read [intended use and limits](docs/INTENDED_USE.md), the [FAQ](docs/FAQ.md), a [sourced comparison with other drone simulators](docs/COMPARISON.md) and the [one-page brief for teams](docs/TEAM_BRIEF.md).
 
-The [project guide](docs/GUIDE.md) covers the pages, every benchmark table, the studies, and how to train the policy, and the [docs index](docs/README.md) lists every write-up. [ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes. Code is [MIT](LICENSE). Every asset is CC0, MIT, Apache-2.0 or CC BY 4.0 and listed in [CREDITS.md](CREDITS.md); every shipped model and dataset has a [card](docs/cards/README.md), and the open-source packages it ships are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The [project guide](docs/GUIDE.md) covers the pages, every benchmark table, the studies, and how to train the policy, and the [docs index](docs/README.md) lists every write-up; the [docs site](https://alexnieves-cs.github.io/frontier-fly/docs.html) has them all with search, a version switch and an API reference for TypeScript and Python generated from the code. [ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes. Code is [MIT](LICENSE). Every asset is CC0, MIT, Apache-2.0 or CC BY 4.0 and listed in [CREDITS.md](CREDITS.md); every shipped model and dataset has a [card](docs/cards/README.md), and the open-source packages it ships are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Project status
 

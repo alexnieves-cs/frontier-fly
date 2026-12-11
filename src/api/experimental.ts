@@ -81,3 +81,33 @@ export { buildingFromJson, buildingToJson } from '../shared/serialize';
 export type { BuildingSpec, GenParams } from '../shared/types';
 export { parsePlanSet, planBuilding, planToBuilding } from '../plans';
 export type { ConvertedPlan, PlanRecord, PlanSet } from '../plans';
+
+// Your own building: read a floor plan from GeoJSON, ASCII DXF, a ROS occupancy map or plan JSON, check every
+// room can be reached, and fly it under the apartments task's rules (docs/BUILDINGS.md).
+export { BUILDING_FORMATS, ImportError, checkBuilding, detectFormat, importBuilding, planToGeoJson } from '../plans/import';
+export type { BuildingCheck, BuildingFile, BuildingFormat, BuildingSummary, ImportOptions, ImportedBuilding } from '../plans/import';
+export { buildingEpisodeSetup } from '../plans/import/episode';
+export { buildingRuns, buildingTask } from '../bench/building';
+export type { BuildingTaskOptions } from '../bench/building';
+
+// Flight logs as MCAP for Foxglove (docs/FORMATS.md): a bench flight recorded step by step, a mission, the
+// building as boxes, and the writer and reader behind them.
+export { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION, readFlightLog, writeFlightLog, yawPitchRollQuat } from '../formats/mcap';
+export type { FlightLog, FlightLogBox, FlightLogEntry, FlightLogFrame, FlightLogMessage } from '../formats/mcap';
+export { LIDAR_SCAN, buildingBoxes, missionFlightLog, recordBenchFlight } from '../formats/flightLogs';
+export type { RecordedFlight } from '../formats/flightLogs';
+
+// The wire formats under the autopilot link: ArduPilot's JSON SITL protocol (servo packets in, one JSON line
+// of vehicle state out) and its lockstep session. The stable entry point is createAutopilotSim.
+export { ArduPilotSimSession, SERVO_MAGIC_16, SERVO_MAGIC_32, decodeServoPacket, encodeJsonState, encodeServoPacket, pwmToOutput } from '../autopilot/ardupilot';
+export type { ArduPilotSessionOptions, ArduPilotStats, JsonState, ServoPacket } from '../autopilot/ardupilot';
+// The ROS 2 bridge (docs/ROS2.md), simulation only: one drone stepped on the sim clock and seen and steered
+// through ROS 2 topics over rosbridge, plus the rosbridge client, message builders and camera behind it.
+export { DEFAULT_FRAMES, ROS_TOPICS, RosSimBridge } from '../ros/bridge';
+export type { BridgeSetup, BridgeStatus, RosBridgeOptions, RosFrames, RosLink } from '../ros/bridge';
+export { BridgeCamera } from '../ros/camera';
+export type { BridgeCameraFrame, BridgeCameraOptions } from '../ros/camera';
+export { ROS_TYPES, base64, fromBase64, rosSeconds, rosTime, twistToAction } from '../ros/messages';
+export type { PinholeIntrinsics, RosTime, RosTwist } from '../ros/messages';
+export { RosbridgeClient } from '../ros/rosbridge';
+export type { RosServiceHandler, RosSocket, RosbridgeStatus } from '../ros/rosbridge';

@@ -226,6 +226,11 @@ export interface EpisodeConfig {
    * motor health and dead lidar rays. Left out, the env flies the default airframe's.
    */
   vehicle?: VehicleConfig;
+  /**
+   * Keep flying after the building is covered: reaching COVERAGE_SUCCESS does not end the episode. For
+   * flights someone else steers (the ROS 2 bridge, src/ros); left out, every study and score is as before.
+   */
+  openEnded?: boolean;
 }
 
 /** The parts of a drone file (drones/drone.schema.json) the env applies beyond DynParams, noise and energy. */

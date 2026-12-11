@@ -129,7 +129,7 @@ jobs:
       - run: npm run notices:check
       # The failure atlas page and docs/ATLAS.md are rendered from docs/atlas/*.json by their own script.
       - run: npx vite-node scripts/study/atlas-report.ts && git diff --exit-code docs/ATLAS.md docs/atlas.json
-      # The PX4 results table in docs/PX4.md must match docs/px4-flight-check.json.
+      # The autopilot results table in docs/AUTOPILOTS.md must match docs/autopilot-flight-check.json.
       - run: npx vite-node scripts/px4/report.ts -- --check
 
   # The public API contract (docs/API.md): api/frontier-fly.api.md must match the code, and on a pull request
@@ -153,6 +153,114 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: npm run api:compat -- --base "origin/$BASE_REF"
 
+  # Standard outputs (docs/FORMATS.md) with the outside tools that check them: every committed result to CSV and
+  # JSON Lines and back, JUnit reports validated by xmllint against src/formats/junit.xsd, and MCAP flight logs
+  # checked by the official mcap CLI (pinned by checksum). The bundled CLI writes a sample log, which the mcap
+  # CLI must pass too.
+  formats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MCAP_VERSION: 0.0.55
+      MCAP_SHA256: 331b1977873fe463419e8dddba066d6ae07ca6dce088e3cfd23c0ff009dfa91e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install xmllint and the mcap CLI
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libxml2-utils
+          curl -fsSL -o "$RUNNER_TEMP/mcap" "https://github.com/foxglove/mcap/releases/download/releases%2Fmcap-cli%2Fv$MCAP_VERSION/mcap-linux-amd64"
+          echo "$MCAP_SHA256  $RUNNER_TEMP/mcap" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/mcap"
+          echo "MCAP_CLI=$RUNNER_TEMP/mcap" >> "$GITHUB_ENV"
+      - run: npx vitest run tests/unit/formats.test.ts
+      - name: The bundled CLI writes outputs the outside tools accept
+        run: |
+          npm run build:cli
+          out="$RUNNER_TEMP/out" && mkdir -p "$out"
+          node dist-cli/frontier-fly.mjs bench --track hard --pilot planner-view --split test --tasks large --limit 1 \
+            --csv "$out/f.csv" --junit "$out/r.xml" --mcap "$out/logs"
+          xmllint --noout --schema src/formats/junit.xsd "$out/r.xml"
+          for f in "$out"/logs/*.mcap; do "$MCAP_CLI" doctor "$f"; "$MCAP_CLI" info "$f"; done
+
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # A sweep killed with SIGKILL part way and resumed writes the same report, summary and flight table
+      # as one that ran straight through (docs/SWEEPS.md).
+      - name: Kill a sweep, resume it, compare
+        run: node scripts/sweep/check-resume.mjs examples/sweeps/smoke.json --kill-at 15
+
+  # The CI gate other teams use (action.yml, docs/GATE.md), run end to end on the sample team repository in
+  # tests/fixtures/gate-team: a change that flies the same passes, a change that flies worse fails.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lay out a team's repository
+        run: |
+          team="$RUNNER_TEMP/team"
+          cp -r tests/fixtures/gate-team "$team"
+          cd "$team"
+          git init -q -b main
+          git add -A
+          git -c user.name=Team -c user.email=team@example.com commit -qm "Our planner"
+          # A refactor that flies the same, left uncommitted on main.
+          echo "// tidied" >> planner/pilot.ts
+          echo "TEAM=$team" >> "$GITHUB_ENV"
+      - name: A change that flies the same passes
+        id: same
+        uses: ./
+        with:
+          working-directory: ${{ env.TEAM }}
+          experiment: frontier-fly/experiment.json
+          base-ref: main
+          artifact-name: gate-same
+      - name: Commit a change that flies worse
+        run: |
+          cd "$TEAM"
+          git checkout -q -- planner/pilot.ts
+          git checkout -qb slower
+          echo "export const CRUISE_MPS = 0.5;" > planner/tuning.ts
+          git -c user.name=Team -c user.email=team@example.com commit -qam "Cruise slower"
+      - name: A change that flies worse fails
+        id: worse
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ env.TEAM }}
+          experiment: frontier-fly/experiment.json
+          base-ref: main
+          artifact-name: gate-worse
+      - name: Check the verdicts
+        env:
+          SAME: ${{ steps.same.outputs.verdict }}
+          SAME_DIFF: ${{ steps.same.outputs.diff }}
+          WORSE: ${{ steps.worse.outputs.verdict }}
+          WORSE_OUTCOME: ${{ steps.worse.outcome }}
+          WORSE_DIFF: ${{ steps.worse.outputs.diff }}
+        run: |
+          echo "same: $SAME (diff $SAME_DIFF); worse: $WORSE, step $WORSE_OUTCOME (diff $WORSE_DIFF)"
+          test "$SAME" = pass
+          test "$SAME_DIFF" = 0
+          test "$WORSE" = fail
+          test "$WORSE_OUTCOME" = failure
+          node -e "process.exit(Number(process.env.WORSE_DIFF) < -0.02 ? 0 : 1)"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -163,7 +271,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The docs site builds with two release versions beside main's, and with its Python API reference.
+      - run: node scripts/docs-site/fetch-versions.mjs --max 2
       - run: npm run build
+        env:
+          DOCS_STRICT: '1'
       # The headless CLI bundle checks its own machine (and flies one published flight bit for bit),
       # run from outside the checkout so it finds its data files beside the bundle, not in public/.
       - run: npm run build:cli

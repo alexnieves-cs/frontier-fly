@@ -244,8 +244,8 @@ export class BenchEpisodeRecorder {
   }
 }
 
-/** `beforeAct`, if given, sees the episode before each pilot step (a learner reads `rec.progress()` there). */
-export function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder) => void): BenchEpisode {
+/** `beforeAct`, if given, sees the episode and the observation before each pilot step (a learner reads `rec.progress()` there; a flight log reads the lidar). */
+export function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder, obs: Float32Array) => void): BenchEpisode {
   const rec = new BenchEpisodeRecorder(env, task, run);
   pilot.reset(rec.ctx);
   let obs = rec.obs;
@@ -253,7 +253,7 @@ export function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun
   const meter = task.integrity && drift ? new IntegrityMeter() : null;
   let first = true;
   for (let step = 0; ; step++) {
-    beforeAct?.(step, rec);
+    beforeAct?.(step, rec, obs);
     const action = pilot.act(obs, rec.decorate(drift ? drift.frame(obs, first) : sensorFrame(env, obs)));
     if (meter) meter.step(drift!.error(), pilot.protectionLevel?.() ?? 0);
     const s = env.step(action);

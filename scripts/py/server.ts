@@ -16,6 +16,9 @@
 //   act    {pilot}                             the baseline's action for the current observation
 //   frame                                      the bench sensor frame (pose, lidar, seen/visited grids)
 //   summarize {episodes, track?}               the leaderboard summary of scored episodes
+//   building {names, sizes, format?, resolution?, doorWidth?} + the files' bytes, one after another
+//                                              import a floor plan (src/plans/import); later resets may fly it
+//   reset / bench_reset {building: true, seed, lighting?, dynamics?}   a flight in the imported building
 //   close
 //
 // Every command above takes `env: k` to talk to the k-th simulator this process holds (default 0).
@@ -42,10 +45,13 @@ import type { BenchContext, BenchPilot } from '../../src/bench/pilot';
 import { DriftFrames } from '../../src/bench/drift';
 import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
 import { IntegrityMeter } from '../../src/bench/integrity';
+import { buildingRuns, buildingTask } from '../../src/bench/building';
 import { BenchEpisodeRecorder, benchContext, benchEpisodeSetup, type BenchEpisode } from '../../src/bench/run';
 import { DRONES, parseDrone, type DroneConfig } from '../../src/drone';
 import { BENCH_SEEDS, BENCH_TASKS, BENCH_VERSION, benchRuns, type BenchSplit, type BenchTask } from '../../src/bench/tasks';
 import { parsePlanSet, type PlanSet } from '../../src/plans';
+import { BUILDING_FORMATS, checkBuilding, importBuilding, type BuildingFormat } from '../../src/plans/import';
+import type { PlanRecord } from '../../src/plans/types';
 import { parseCheckpoint, SHIPPED_POLICY_URL } from '../../src/rl/checkpoint';
 import { actingWeights, InferPolicy } from '../../src/rl/infer';
 import { RNG } from '../../src/shared/rng';
@@ -59,7 +65,7 @@ import { voxelCount, voxelLayout } from '../../src/shared/voxels';
 import { summarize } from '../bench/lib';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
-const PROTOCOL = 4;
+const PROTOCOL = 5;
 
 const assetsArg = process.argv.indexOf('--assets');
 const ASSETS = assetsArg >= 0 ? process.argv[assetsArg + 1]! : 'public';
@@ -164,6 +170,8 @@ class Session {
   /** This step's sensor frame, built once: a drift frame advances the estimator. */
   private frameNow: SensorFrame | null = null;
   private firstFrame = true;
+  /** The floor plan the last `building` command imported, if it can be flown. */
+  private building: PlanRecord | null = null;
 
   async init(): Promise<void> {
     this.env = await createEnv();
@@ -224,6 +232,46 @@ class Session {
     };
   }
 
+  /** The imported building's task and flight for a reset with `building: true`. */
+  private buildingFlight(h: Header, seed: number) {
+    if (!this.building) throw new Error('import a building first (the building command)');
+    const lighting = (h.lighting ?? 'day') as LightingPreset;
+    if (!LIGHTING_PRESETS.includes(lighting)) throw new Error(`lighting must be one of ${LIGHTING_PRESETS.join(', ')}`);
+    const dynamics = h.dynamics ?? 'kinematic';
+    if (dynamics !== 'kinematic' && dynamics !== 'quad') throw new Error('dynamics must be "kinematic" or "quad"');
+    return { task: buildingTask({ lighting, dynamics }), run: buildingRuns(this.building, 1, seed)[0]! };
+  }
+
+  /** Import a floor plan sent as one or more files (a map.yaml and its image). */
+  private async importPlan(h: Header, payload: Buffer): Promise<Record<string, unknown>> {
+    const names = h.names;
+    const sizes = h.sizes;
+    if (!Array.isArray(names) || !Array.isArray(sizes) || names.length !== sizes.length || names.length === 0 || names.length > 4) throw new Error('building needs names and sizes for 1 to 4 files');
+    const files = [];
+    let at = 0;
+    for (let i = 0; i < names.length; i++) {
+      const size = sizes[i];
+      if (typeof names[i] !== 'string' || typeof size !== 'number' || !Number.isInteger(size) || size < 0 || at + size > payload.byteLength) throw new Error('building: file sizes do not match the bytes sent');
+      files.push({ name: names[i] as string, bytes: new Uint8Array(payload.subarray(at, at + size)) });
+      at += size;
+    }
+    if (h.format !== undefined && h.format !== null && !BUILDING_FORMATS.includes(h.format as BuildingFormat)) throw new Error(`format must be one of ${BUILDING_FORMATS.join(', ')}`);
+    const imported = await importBuilding(files, {
+      ...(typeof h.format === 'string' ? { format: h.format as BuildingFormat } : {}),
+      ...(h.resolution !== undefined && h.resolution !== null ? { resolution: num(h, 'resolution', 0.05) } : {}),
+      ...(h.doorWidth !== undefined && h.doorWidth !== null ? { doorWidth: num(h, 'doorWidth', 0.9) } : {}),
+    });
+    const check = checkBuilding(imported.plan);
+    this.building = check.ok ? imported.plan : null;
+    return { id: imported.plan.id, format: imported.format, flyable: check.ok, problems: check.problems, warnings: imported.warnings, summary: check.summary, plan: imported.plan };
+  }
+
+  /** Commands that may wait (an image to decode); everything else answers at once. */
+  async handleAsync(h: Header, payload: Buffer): Promise<[Record<string, unknown>, Uint8Array?]> {
+    if (h.cmd === 'building') return [await this.importPlan(h, payload)];
+    return this.handle(h, payload);
+  }
+
   get hasEpisode(): boolean {
     return this.obs !== null;
   }
@@ -237,10 +285,12 @@ class Session {
   trainReset(h: Header): [Record<string, unknown>, Float32Array] {
     const seed = num(h, 'seed', 0);
     if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be an integer in [0, 2^32)');
-    const task = taskFrom(h);
-    if (task.plans) throw new Error('the apartments task flies fixed plans: use bench_reset');
+    const mine = h.building === true ? this.buildingFlight(h, seed) : null;
+    const task = mine ? mine.task : taskFrom(h);
+    if (task.plans && !mine) throw new Error('the apartments task flies fixed plans: use bench_reset');
     const drone = droneFrom(h);
-    const run = drone ? { seed, drone } : { seed };
+    const base = mine ? mine.run : { seed };
+    const run = drone ? { ...base, drone } : base;
     const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
     if (h.maxSteps !== undefined && h.maxSteps !== null) cfg.maxSteps = num(h, 'maxSteps', cfg.maxSteps);
     this.bench = null;
@@ -248,7 +298,7 @@ class Session {
     this.meter = null;
     const obs = this.env.reset(spec, envSeed, cfg);
     this.startEpisode(obs, benchContext(task, run, cfg));
-    return [{ info: { task: task.id, seed, ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() } }, obs];
+    return [{ info: { task: task.id, seed, ...(mine ? { building: this.building!.id } : {}), ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() } }, obs];
   }
 
   /** One policy step (the `step` command): the payload's action, or a built-in pilot's. */
@@ -336,6 +386,18 @@ class Session {
         return [head, f32(obs)];
       }
       case 'bench_reset': {
+        if (h.building === true) {
+          const seed = num(h, 'seed', 1);
+          if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be an integer in [0, 2^32)');
+          const flight = this.buildingFlight(h, seed);
+          const drone = droneFrom(h);
+          const run = drone ? { ...flight.run, drone } : flight.run;
+          this.bench = new BenchEpisodeRecorder(this.env, flight.task, run);
+          this.drift = null;
+          this.meter = null;
+          this.startEpisode(this.bench.obs, this.bench.ctx);
+          return [{ info: { task: flight.task.id, building: this.building!.id, seed, ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() } }, f32(this.bench.obs)];
+        }
         const track = findTrack(h.track);
         const { task, index: ti } = track ? findTrackTask(track, h.task) : findTask(h.task);
         const split = h.split as BenchSplit;
@@ -768,7 +830,7 @@ class Server {
         return [{}, f32(this.team.act(h.pilot))];
       }
       default:
-        return this.session(h).handle(h, payload);
+        return this.session(h).handleAsync(h, payload);
     }
   }
 }
@@ -779,33 +841,29 @@ async function main(): Promise<void> {
   const server = new Server();
   await server.init();
   let buf: Buffer = Buffer.alloc(0);
-  let busy = false;
-  // Frames are answered strictly in order, one at a time: some commands (spawn, team_reset) await.
-  const pump = async (): Promise<void> => {
-    if (busy) return;
-    busy = true;
+  // Requests are answered one at a time, in order, even when one of them waits (an image to decode).
+  let queue: Promise<void> = Promise.resolve();
+  const answer = async (header: Header, payload: Buffer) => {
+    try {
+      const [head, out] = await server.handle(header, payload);
+      send({ ok: true, ...head }, out);
+    } catch (err) {
+      send({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  };
+  process.stdin.on('data', (chunk: Buffer) => {
+    buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;
     while (buf.length >= 4) {
       const total = buf.readUInt32LE(0);
       if (buf.length < 4 + total) break;
       const jsonLen = buf.readUInt32LE(4);
       const header = JSON.parse(buf.subarray(8, 8 + jsonLen).toString('utf8')) as Header;
-      const payload = buf.subarray(8 + jsonLen, 4 + total);
+      const payload = Buffer.from(buf.subarray(8 + jsonLen, 4 + total));
       buf = buf.subarray(4 + total);
-      if (header.cmd === 'close') process.exit(0);
-      try {
-        const [head, out] = await server.handle(header, payload);
-        send({ ok: true, ...head }, out);
-      } catch (err) {
-        send({ ok: false, error: err instanceof Error ? err.message : String(err) });
-      }
+      queue = queue.then(() => (header.cmd === 'close' ? process.exit(0) : answer(header, payload)));
     }
-    busy = false;
-  };
-  process.stdin.on('data', (chunk: Buffer) => {
-    buf = buf.length ? Buffer.concat([buf, chunk]) : chunk;
-    void pump();
   });
-  process.stdin.on('end', () => process.exit(0));
+  process.stdin.on('end', () => void queue.then(() => process.exit(0)));
 }
 
 void main();

@@ -1,6 +1,6 @@
 # PX4 in the loop
 
-The mission editor [exports QGroundControl plans](QGC_EXPORT.md). This page is about what happens when a real autopilot gets one. Two things are checked here:
+The mission editor [exports QGroundControl plans](QGC_EXPORT.md). This page is about what happens when PX4 gets one; [AUTOPILOTS.md](AUTOPILOTS.md) covers PX4 and ArduPilot side by side, with the `frontier-fly autopilot` command and the results of both. Two things are checked here:
 
 1. **The flight check.** PX4 SITL (v1.15.4) loads the exact `.plan` files the editor's **Download** button writes, then flies each one. A script checks the flight against the plan. CI does this on every push (`.github/workflows/px4.yml`).
 2. **The PX4 bridge.** frontier-fly can be PX4's simulator. PX4's controllers and estimator fly frontier-fly's own physics and sensors over the generated woods, either headless in Node or in the browser at [`px4.html`](https://alexnieves-cs.github.io/frontier-fly/px4.html).
@@ -9,32 +9,9 @@ Everything here runs in software and on simulators. Fly a real aircraft only whe
 
 ## Results
 
-The latest run, made in the cloud container with `scripts/px4/report.ts`. Every row is one plan flown on a fresh PX4 instance.
-
-<!-- px4-results:start -->
-| Simulator | Plan | Result | Waypoints | Off route, max / p95 (m) | Height error (m) | Fence margin (m) | Landed from target (m) | Flight (s, plan estimate) | PX4 estimate vs truth, p95 / max (m) | Closest tree (m) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| PX4's own simulator (SIH) | Practice site, land at the pad | pass | 25/25 | 1.15 / 0.80 | 0.25 | 0.89 | 0.36 | 361 (286) | – | – |
-| PX4's own simulator (SIH) | Woods seed 11, video on, land at the pad | pass | 10/10 | 1.32 / 0.66 | 0.32 | 2.16 | 0.29 | 113 (61) | – | – |
-| PX4's own simulator (SIH) | Woods seed 11, return to launch | pass | 9/9 | 1.51 / 0.69 | 0.31 | 2.16 | 1.70 | 142 (61) | – | – |
-| PX4's own simulator (SIH) | Woods seed 4242, return to launch | pass | 12/12 | 1.56 / 1.07 | 0.47 | 2.26 | 2.21 | 144 (61) | – | – |
-| PX4's own simulator (SIH) | Woods seed 5150, return to launch | pass | 12/12 | 1.38 / 0.87 | 0.37 | 2.14 | 1.12 | 145 (60) | – | – |
-| frontier-fly physics, headless bridge | Practice site, land at the pad | pass | 25/25 | 0.78 / 0.58 | 0.13 | 1.45 | 0.01 | 324 (286) | 0.23 / 0.37 | – |
-| frontier-fly physics, headless bridge | Woods seed 11, video on, land at the pad | pass | 10/10 | 0.92 / 0.61 | 0.29 | 3.12 | 0.01 | 102 (61) | 0.27 / 0.35 | 5.7 |
-| frontier-fly physics, headless bridge | Woods seed 11, return to launch | pass | 9/9 | 1.42 / 0.62 | 0.29 | 3.18 | 0.02 | 123 (61) | 0.13 / 0.21 | 5.7 |
-| frontier-fly physics, headless bridge | Woods seed 4242, return to launch | pass | 12/12 | 1.37 / 0.64 | 0.47 | 3.35 | 0.01 | 129 (61) | 0.28 / 0.40 | 3.7 |
-| frontier-fly physics, headless bridge | Woods seed 5150, return to launch | pass | 12/12 | 1.29 / 0.57 | 0.29 | 3.15 | 0.02 | 125 (60) | 0.10 / 0.14 | 5.9 |
-| frontier-fly page in Chromium | Woods seed 4242, return to launch | pass | 12/12 | 1.38 / 0.63 | 0.47 | 3.33 | 0.01 | 129 (61) | – | – |
-<!-- px4-results:end -->
-
-How to read the table:
-
-- **Off route** is the horizontal distance from each airborne position sample to the planned path (pad, every waypoint, then back to the pad for a return). A multicopter rounds each corner inside its 2 m acceptance radius, so a meter or so is expected.
-- **Height error** is the gap between the height when PX4 reached a waypoint and the height in the plan.
-- **Fence margin** is the smallest distance from any airborne sample to an edge of the geofence or a no-fly zone, on the allowed side. Negative would mean a breach.
-- **Flight time** is longer than the plan's estimate on the woods because PX4's return-to-launch first climbs to its default return height, `RTL_RETURN_ALT` = 30 m, and then descends at landing speed. The plan's estimate assumes the sim's own flight profile.
-- **PX4 estimate vs truth** is only measured where frontier-fly is the simulator, because only there do we know the true position. It compares PX4's EKF2 position, as PX4 reports it over MAVLink, with the simulated true position at the same time. It says the simulated IMU, compass, barometer and GNSS are consistent enough for PX4's estimator to converge on them.
-- **Closest tree** is the true track's closest approach to any trunk or canopy in the sim world. PX4 knows nothing about the trees. The planner's sweep height keeps the route above them.
+The results table for both autopilots, with how to read it, is in [AUTOPILOTS.md](AUTOPILOTS.md#results). On
+PX4 it has three runs per plan: PX4's own simulator (SIH), frontier-fly's physics headless, and the page in
+Chromium. Every plan passes on all three.
 
 ## What the flight check does
 
@@ -75,7 +52,7 @@ The simulator side is in `src/px4/`:
 | `session.ts` | The lockstep loop and the sensors. The IMU runs at 250 Hz. The compass and barometer run at 50 Hz. The compass uses Earth's field from PX4's own World Magnetic Model tables, so heading checks pass. The barometer uses the standard atmosphere. GNSS runs at 10 Hz. Each sensor has small, seeded noise. |
 | `bridge.worker.ts`, `page.ts` | The browser version. A worker runs the lockstep loop, so rendering never holds PX4's clock back. The page draws the vehicle in the same 3D woods as the outdoor page, with the planned route and the flown track on the map. |
 
-In Node, `scripts/px4/sim-node.ts` listens on TCP 4560 itself. A browser cannot accept a TCP connection, so `scripts/px4/bridge.mjs` accepts PX4's connection and relays the bytes to the page over a WebSocket. It has no dependencies and binds to 127.0.0.1 only. All decoding, physics and sensors run in the page.
+In Node, `frontier-fly autopilot --firmware px4` listens on TCP 4560 itself ([AUTOPILOTS.md](AUTOPILOTS.md)); `scripts/px4/sim-node.ts` does the same with the extra plants and logs the physics validation uses. A browser cannot accept a TCP connection, so `scripts/px4/bridge.mjs` accepts PX4's connection and relays the bytes to the page over a WebSocket. It has no dependencies and binds to 127.0.0.1 only. All decoding, physics and sensors run in the page.
 
 The ground under the vehicle is the woods terrain from the plan's own seed, measured from the pad. The plan's heights are relative to the pad and follow the terrain, so PX4 flies the same 3D profile the planner made.
 
@@ -111,7 +88,7 @@ The page's `?seed=` picks the woods (default 4242). `?ws=` points at another bri
 export PX4_BUILD=/path/to/PX4-Autopilot/build/px4_sitl_default
 npx vite-node scripts/px4/export-plans.ts -- --set full --out test-results/px4/plans
 scripts/px4/run-check.sh test-results/px4/plans test-results/px4/sih sih         # PX4's own simulator
-scripts/px4/run-check.sh test-results/px4/plans test-results/px4/bridge bridge   # frontier-fly physics, headless
+scripts/px4/run-check.sh test-results/px4/plans test-results/px4/bridge bridge   # frontier-fly physics, headless (frontier-fly autopilot)
 CI=1 scripts/px4/run-browser-check.sh test-results/px4/plans/woods-4242-rtl.plan test-results/px4/browser
 npx vite-node scripts/px4/report.ts -- --sih test-results/px4/sih --bridge test-results/px4/bridge --browser test-results/px4/browser --write
 ```
@@ -139,19 +116,20 @@ npx vite-node scripts/px4/team-film.ts -- --dir test-results/px4team/hard --cond
 - PX4's GNSS here has no multipath or dropouts, so the estimator has an easy time. The fault bench in [SAFETY_CASE.md](SAFETY_CASE.md) covers degraded sensors with frontier-fly's own failsafe, not with PX4's.
 - PX4 SITL needs real-time thread priority to run reliably. Without it, the work queue that runs PX4's simulated barometer, compass and battery can stall for a few seconds after arming, and PX4 then fails safe (`No valid data from Baro 0`, `Battery unhealthy`). This showed up only on GitHub's runners at first, because PX4 there ran as an ordinary user, and it reproduced in the cloud container once real-time priority was taken away. CI now gives the PX4 binary that right (`setcap cap_sys_nice+ep`). If you run the checks yourself as an ordinary user, do the same or run PX4 as root.
 - The checks pin PX4 to v1.15.4. A newer PX4 may change defaults such as the return height.
-- ArduPilot is not flown yet. Its `.plan` and `.waypoints` exports are checked only against QGroundControl's loaders ([QGC_EXPORT.md](QGC_EXPORT.md)).
+- ArduPilot flies the same plans, on its own simulator and on frontier-fly's physics: see [AUTOPILOTS.md](AUTOPILOTS.md). Its `.waypoints` export is still checked only against QGroundControl's loader ([QGC_EXPORT.md](QGC_EXPORT.md)).
 
 ## Code
 
 | File | Role |
 | --- | --- |
 | `scripts/px4/export-plans.ts` | Writes the `.plan` files and a `.meta.json` next to each (pad, seed, plan summary) |
-| `scripts/px4/flight_check.py` | Uploads, flies and checks one plan over MAVLink |
-| `scripts/px4/run-check.sh` | Flies every plan in a folder on a fresh PX4, with SIH or the headless bridge |
+| `scripts/px4/flight_check.py` | Uploads, flies and checks one plan over MAVLink, on PX4 or ArduPilot (`--autopilot`) |
+| `scripts/px4/run-check.sh` | Flies every plan in a folder on a fresh autopilot: PX4 on SIH or frontier-fly's physics, ArduPilot on its own model or frontier-fly's physics |
 | `scripts/px4/run-browser-check.sh` | PX4, the bridge, Chromium on `px4.html`, and the flight check together |
-| `scripts/px4/sim-node.ts` | The headless simulator. It also writes the true track and the closest approach to any tree. |
+| `scripts/autopilot/serve.ts` | The headless simulator behind `frontier-fly autopilot`, for PX4 and ArduPilot. It also writes the true track and the closest approach to any tree. |
+| `scripts/px4/sim-node.ts` | The headless simulator with frontier-fly's own plant, wind and a state log, for the physics validation |
 | `scripts/px4/bridge.mjs` | The TCP-to-WebSocket relay |
 | `scripts/physics/` | The physics validation: the same maneuvers on PX4 SIH, PX4 on frontier-fly physics and frontier-fly's own controller ([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)) |
-| `scripts/px4/report.ts` | Collects reports into `docs/px4-flight-check.json` and the table above. `--check` keeps them in sync in CI. |
+| `scripts/px4/report.ts` | Collects reports into `docs/autopilot-flight-check.json` and the table in [AUTOPILOTS.md](AUTOPILOTS.md). `--check` keeps them in sync in CI. |
 | `scripts/px4/mavlink_fixtures.py` | Regenerates the pymavlink test frames |
 | `src/px4/` | The MAVLink codec, the quad, the sensors, the lockstep session and the page |

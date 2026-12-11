@@ -7,6 +7,7 @@
     ".": "./src/api/index.ts",
     "./experimental": "./src/api/experimental.ts",
     "./viewer": "./src/api/viewer.ts",
+    "./embed": "./src/api/embed.ts",
     "./package.json": "./package.json"
   },
   "description": "A search-and-rescue drone autopilot that searches buildings from the treeline to the last room on its own sensors, with its failure rates measured, entirely in the browser.",
@@ -47,6 +48,7 @@
     "release:notes": "node scripts/release/notes.mjs",
     "pack:checkpoint": "vite-node scripts/pack-checkpoint.ts --",
     "pack:policy": "vite-node scripts/pack-policy.ts",
+    "plans:samples": "vite-node scripts/plans/make-building-samples.ts",
     "eval:coverage": "vite-node scripts/eval-coverage.ts --",
     "train:dagger": "vite-node scripts/train-dagger.ts --",
     "train:indoor": "vite-node scripts/train-indoor.ts --",
@@ -67,6 +69,8 @@
     "bench:verify": "vite-node scripts/bench/verify.ts",
     "bench:team": "vite-node scripts/bench/team.ts",
     "bench:hard": "vite-node scripts/bench/hard.ts",
+    "sweep": "vite-node scripts/sweep/cli.ts --",
+    "gate": "vite-node scripts/sweep/gate-cli.ts --",
     "determinism": "vite-node scripts/determinism/check.ts --",
     "drone:compare": "vite-node scripts/drone/compare.ts --",
     "study:vision": "node scripts/study/parallel.mjs vision-study docs/vision-bench.json",
@@ -89,6 +93,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.14.0",
+    "@mcap/core": "2.4.0",
     "@tensorflow/tfjs": "4.22.0",
     "three": "0.170.0",
     "uplot": "1.6.32"
@@ -105,6 +110,7 @@
     "fast-check": "^4.11.0",
     "globals": "17.15.0",
     "happy-dom": "21.0.4",
+    "marked": "18.4.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.1",

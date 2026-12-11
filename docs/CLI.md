@@ -71,6 +71,7 @@ flies home, and prints the after-action report (outcome, coverage, false clears,
 | `--json` | | Report, phases, entries, collisions, battery and log as JSON |
 | `--report` | | The report as Markdown |
 | `--track` | | The flown track as CSV: `t,x,y,z,phase`, meters in the sim frame (x east, y north) |
+| `--mcap` | | The flight log as MCAP, to open in Foxglove: the track, phases, log and buildings ([FORMATS.md](FORMATS.md#flight-logs-as-mcap)) |
 | `--log` | | Print the mission log |
 
 A marginal opening asks the operator to approve entry. Headless, the CLI approves, as the mission bench
@@ -97,15 +98,49 @@ frontier-fly bench --track drift --pilot nbvp --split test --out nbvp-drift.json
 | `--tasks` | all | Comma list of the track's tasks (`frontier-fly list` names them) |
 | `--limit` | | First n flights of each task: a smoke run, marked `partial` and not comparable to the leaderboard |
 | `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
-| `--out` | | The result JSON, in the leaderboard's shape |
+| `--out` | | The result JSON, in the leaderboard's shape ([bench-result.schema.json](../src/formats/bench-result.schema.json)) |
+| `--csv` | | One row per flight as CSV ([FORMATS.md](FORMATS.md#flights-as-csv-and-json-lines)) |
+| `--jsonl` | | One line per flight as JSON Lines |
+| `--junit` | | A JUnit XML test report for CI: a test case per flight, failed on a crash or a missed return ([FORMATS.md](FORMATS.md#test-reports-as-junit-xml)) |
+| `--fail-below` | | In the JUnit report, also fail a flight scoring under this share (0 to 1) |
+| `--mcap` | | A folder: each flight's log as MCAP (pose, lidar, building, log), to open in Foxglove |
 
 A Hard-track flight takes 1 to 3 s; a full test split (120 to 150 flights) takes a few minutes on one core.
+
+### `convert`: results to CSV, JSON Lines or JUnit
+
+Reads result JSON files (`bench --out`, anything in `bench/results/`, from any release) and writes their flights
+as one table or one test report. With no output named, CSV goes to stdout. See [FORMATS.md](FORMATS.md).
+
+```bash
+frontier-fly convert --in bench/results/hard/planner-view.json,bench/results/hard/nbvp.json --csv hard.csv
+frontier-fly convert --in run.json --junit report.xml --fail-below 0.6
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `--in` | | Result files, comma-separated (required) |
+| `--csv`, `--jsonl`, `--junit` | CSV on stdout | Where to write each format |
+| `--fail-below` | | As for `bench` |
 
 ### `plan`: export a QGroundControl plan
 
 The woods coverage sweep the mission planner page exports, as a QGroundControl `.plan` for PX4 or ArduPilot;
 see [QGC_EXPORT.md](QGC_EXPORT.md). `--seed` (4242), `--home` (`px4-sitl` or `ardupilot-sitl`), `--firmware`,
 `--finish` (`rtl` or `land`), `--out`.
+
+### `autopilot`: be the simulator for PX4 or ArduPilot
+
+frontier-fly's motor-level quadrotor, flown by a real autopilot running in software (simulation only). With
+`--firmware px4` it listens on TCP 4560 for PX4 SITL (airframe 10016); with `--firmware ardupilot` on UDP 9002 for
+ArduPilot SITL started with `--model JSON`. `--seed` (4242) picks the woods under the route, `--home` the pad on the
+globe, `--plan` takes both from an exported plan; `--port`, `--speed` (PX4 only), `--duration`, `--truth` and
+`--json` as in [AUTOPILOTS.md](AUTOPILOTS.md#the-command). It exits 0 with a summary when the autopilot goes away,
+and 3 if the port is taken.
+
+```bash
+frontier-fly autopilot --firmware ardupilot --seed 4242 --truth track.json
+```
 
 ### `drone`: list or check drones
 
@@ -119,6 +154,48 @@ frontier-fly bench --track hard --pilot planner-view --drone my-drone.json --lim
 ```
 
 In Docker, mount the folder that holds the file: `-v "$PWD:/work"` and pass `--drone my-drone.json`.
+
+### `import`: read your own floor plan
+
+`frontier-fly import <file>` reads a GeoJSON, ASCII DXF, ROS occupancy map (`.yaml`; its image is read from
+beside it, or name the `.pgm`/`.png` after it) or plan `.json`, turns it into a building, and prints the rooms,
+size, doors and whether every room can be reached from the entrance. It exits 1 if the plan cannot be flown,
+naming each problem, and 2 if the file cannot be read. `--out <file>` saves the plan as JSON, `--geojson <file>`
+as GeoJSON to edit and import again, `--json` prints the summary as JSON. `--format` overrides the guess from the
+file, `--resolution` sets the metres per pixel of a map image given without its `.yaml` (0.05), and
+`--door-width` the narrowest gap read as a corridor when rooms are found from the walls (0.9). See
+[BUILDINGS.md](BUILDINGS.md).
+
+### `fly`: fly a pilot through your floor plan
+
+`frontier-fly fly <file>` flies a pilot through any file `import` reads under the apartments task's rules and
+prints the share of the reachable air it flew, the share of the floor its sensors swept and the crashes.
+`--pilot` (as for `bench`, default `planner`), `--flights` (3), `--seed` (1; it draws the lighting, sensor noise and
+dynamics), `--lighting` (`day`), `--quad` (the randomized quadrotor), `--drone` (as for `bench`), `--out` (every
+flight as bench results JSON). These are not leaderboard scores.
+
+```bash
+frontier-fly import office-map.yaml --out office.json
+frontier-fly fly office.json --pilot planner-view --flights 5 --out flights.json
+```
+
+In Docker, mount the folder that holds the plan: `-v "$PWD:/work"`.
+
+### `ros`: fly a drone through ROS 2 (simulation only)
+
+`frontier-fly ros [file]` connects to a rosbridge server (`--url`, default `ws://localhost:9090`) and flies one
+drone on the simulator's clock: lidar, odometry, TF, a camera and the floor plan out as ROS 2 topics, `/cmd_vel`
+and a reset service in. With no file it flies a FrontierBench task's building (`--task`, default `room`; `--seed`);
+with a file, any building `import` reads (`--lighting`, `--quad`). `--drone` as for `bench`; `--pilot` flies a
+bench pilot whenever `/cmd_vel` is quiet; `--rate` (1 is real time, 0 as fast as it goes), `--duration` (simulated
+seconds; default until Ctrl-C), `--namespace`, `--no-camera`. Exits 3 when no rosbridge answers. Topics, frames
+and how CI checks it against ROS 2 Jazzy: [ROS2.md](ROS2.md).
+
+```bash
+ros2 launch rosbridge_server rosbridge_websocket_launch.xml &   # in ROS 2
+frontier-fly ros --task hard --pilot planner
+docker run --rm --network host ghcr.io/alexnieves-cs/frontier-fly ros   # the image, on the host's network
+```
 
 ### `list`
 

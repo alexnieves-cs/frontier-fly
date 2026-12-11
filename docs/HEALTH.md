@@ -17,7 +17,7 @@ its issue as it is. So the open `health-check` issues are exactly what is broken
 | `scoreboard` | weekly | Every FrontierBench entry re-scores to its committed result (`npm run bench:verify`, `npm run bench:team -- --verify`), and a sample of scoreboard flights re-flies bit for bit (`npm run determinism`). |
 | `dependencies` | weekly | `npm audit --audit-level=high` finds nothing, and no direct dependency is a whole major version behind, except the ones [`.github/dependabot.yml`](../.github/dependabot.yml) holds back on purpose ([`scripts/health/freshness.mjs`](../scripts/health/freshness.mjs)). |
 | `published-image` | weekly | `ghcr.io/alexnieves-cs/frontier-fly:latest` pulls, and its `doctor` command flies the reference flight identical to the published result. |
-| `px4` | weekly | The whole PX4 SITL flight check ([`px4.yml`](../.github/workflows/px4.yml), [PX4.md](PX4.md)) passes on `main` as it stands. |
+| `px4` | weekly | The whole PX4 and ArduPilot SITL flight check ([`px4.yml`](../.github/workflows/px4.yml), [AUTOPILOTS.md](AUTOPILOTS.md)) passes on `main` as it stands. |
 
 Daily runs start at 06:17 UTC; the weekly checks join on Mondays. Actions, **health**, **Run workflow**
 runs every check at once.

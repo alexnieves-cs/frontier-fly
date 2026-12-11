@@ -1,0 +1,11 @@
+# The vehicle frontier-fly simulates for ArduPilot over the JSON interface (--model JSON):
+# the motor-level Iris in src/px4/quad.ts, a 1.5 kg quad X. Its rotor order is ArduPilot's
+# quad X order, servo n drives rotor n, and a motor output spans 1000 to 2000 us.
+FRAME_CLASS     1
+FRAME_TYPE      1
+MOT_PWM_MIN     1000
+MOT_PWM_MAX     2000
+# Rotor speed is linear in the output and thrust goes with its square (src/px4/quad.ts): hover
+# sits near 0.69 of full output, which ArduPilot learns in flight (MOT_HOVER_LEARN 2).
+MOT_THST_EXPO   0.65
+MOT_THST_HOVER  0.6

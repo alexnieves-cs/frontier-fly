@@ -4,7 +4,8 @@ import { currentSitePage, siteNavLinks } from '../../src/ui/siteNav';
 
 describe('site nav', () => {
   it('links every page at the repo root, and marks only the current one', () => {
-    const pages = readdirSync('.').filter((name) => name.endsWith('.html'));
+    // embed.html is the embeddable player: it lives in other sites' iframes, not in the site's menus.
+    const pages = readdirSync('.').filter((name) => name.endsWith('.html') && name !== 'embed.html');
     const html = siteNavLinks('race');
     for (const page of pages) expect(html).toContain(`href="./${page}"`);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
@@ -18,7 +19,7 @@ describe('site nav', () => {
     const labels = [...top.matchAll(/<(?:a [^>]*|button [^>]*)>([^<]+)<\/(?:a|button)>/g)].map((m) => m[1]);
     expect(labels).toEqual(['Home', 'Watch', 'Try it', 'Scoreboard', 'More']);
     expect(html).toMatch(/aria-controls="site-more-\d+"[^>]*>More</);
-    for (const name of ['How it works', 'Safety', 'About', 'GitHub']) expect(html).toContain(`>${name}</a>`);
+    for (const name of ['How it works', 'Safety', 'Docs', 'About', 'GitHub']) expect(html).toContain(`>${name}</a>`);
   });
 
   it('names the page a path shows', () => {

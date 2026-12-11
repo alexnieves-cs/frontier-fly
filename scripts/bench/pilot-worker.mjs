@@ -24,7 +24,7 @@ function reply(ok, message) {
 let pilot;
 let server;
 try {
-  server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, watch: null }, logLevel: 'error' });
+  server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
   const node = new ViteNodeServer(server);
   const runner = new ViteNodeRunner({
     root: server.config.root,

@@ -72,7 +72,7 @@ describe('frontier-fly exit codes', () => {
 
   it('exits 2 on usage errors with a next step, as JSON when asked', async () => {
     expect(await main(['teleport'])).toBe(2);
-    expect(stderr.join('')).toMatch(/unknown command "teleport"; commands: mission, bench, plan, drone, list, doctor\n {2}next: /);
+    expect(stderr.join('')).toMatch(/unknown command "teleport"; commands: mission, bench, convert, plan, drone, autopilot, import, fly, ros, list, doctor\n {2}next: /);
     stderr.length = 0;
     expect(await main(['bench', '--pilot', 'nobody', '--json-errors'])).toBe(2);
     const err = JSON.parse(stderr.join('')) as { error: { kind: string; exitCode: number; message: string; hint: string } };

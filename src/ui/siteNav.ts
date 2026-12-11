@@ -13,7 +13,7 @@ export const AUTHOR = {
   site: 'https://alexnieves.me',
 } as const;
 
-export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'outdoor' | 'mission' | 'px4' | 'swarm';
+export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
 
 /**
  * Named for what a visitor does there. The bar shows four items (Home, Watch, Try it, Scoreboard) and a More menu:
@@ -28,12 +28,14 @@ const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: s
   { id: 'team', href: './team.html', label: 'Team', title: 'Several drones search one building together', group: 'try' },
   { id: 'duo', href: './duo.html', label: 'Two ways in', title: 'Two drones search a cabin, each taking its own way in', group: 'try' },
   { id: 'sim', href: './sim.html', label: 'Fly indoors', title: 'Fly or train the indoor drone yourself', group: 'try', gap: true },
+  { id: 'build', href: './build.html', label: 'Your building', title: 'Load or draw a floor plan and fly the drone through it', group: 'try' },
   { id: 'outdoor', href: './outdoor.html', label: 'Fly outdoors', title: 'Fly the procedural forest site', group: 'try' },
   { id: 'mission', href: './mission.html', label: 'Plan', title: 'Plan a mission and export it', group: 'try' },
   { id: 'px4', href: './px4.html', label: 'PX4', title: 'PX4 SITL flies this simulator', group: 'try' },
   { id: 'swarm', href: './swarm.html', label: 'Swarm', title: 'Four PX4 drones search one building, replayed in 3D', group: 'try' },
   { id: 'how', href: './how.html', label: 'How it works', title: 'The autopilot explained in seven steps', group: 'more' },
   { id: 'atlas', href: './atlas.html', label: 'Safety', title: 'How often it fails, how, and the flights to prove it', group: 'more' },
+  { id: 'docs', href: './docs.html', label: 'Docs', title: 'Guides, results, and the TypeScript and Python API reference', group: 'more' },
 ];
 
 /** Which site page a path shows (`/frontier-fly/` and `/frontier-fly/race.html` alike), or null for an unknown page. */
@@ -119,8 +121,8 @@ export function siteFooter(): string {
   return `<footer class="site-footer">
     <span>frontier-fly · built by <a href="${AUTHOR.site}" rel="noopener">${AUTHOR.name}</a> · civilian search, inspection and confirm-clear only · MIT</span>
     <span class="site-footer-links">
-      <a href="${REPO_URL}/blob/main/docs/REPORT.md" rel="noopener">Research report</a>
-      <a href="${REPO_URL}/blob/main/docs/ARCHITECTURE.md" rel="noopener">Architecture</a>
+      <a href="./docs/report.html">Research report</a>
+      <a href="./docs.html">Docs</a>
       <a href="${REPO_URL}" rel="noopener">Source</a>
     </span>
   </footer>`;

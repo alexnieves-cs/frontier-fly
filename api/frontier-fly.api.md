@@ -13,10 +13,42 @@ Defined in `src/api/index.ts`.
 
 ```text
 const ACT_DIM: 4
+const AUTOPILOTS: readonly Autopilot[]
+const AUTOPILOT_PORTS: Readonly<Record<Autopilot, number>>
+const AUTOPILOT_STEP_US: Readonly<Record<Autopilot, number>>
+const AUTOPILOT_TRANSPORTS: Readonly<Record<Autopilot, 'tcp' | 'udp'>>
 interface AltitudeBand
   maxM: number
   minM: number
 type AltitudeRef = 'relative' | 'terrain'
+type Autopilot = 'px4' | 'ardupilot'
+interface AutopilotSim
+  abort(): void
+  readonly armed: boolean
+  readonly autopilot: Autopilot
+  geodetic(): GeoPoint
+  readonly motors: Float32Array
+  receive(bytes: Uint8Array): void
+  readonly simTimeSec: number
+  readonly state: AutopilotVehicleState
+  readonly stats: AutopilotSimStats
+  step(): Promise<boolean>
+interface AutopilotSimOptions
+  groundDown?: (north: number, east: number) => number
+  home: GeoPoint
+  lockstepTimeoutMs?: number
+  seed?: number
+interface AutopilotSimStats
+  controlsReceived: number
+  simTimeSec: number
+  steps: number
+  timeouts: number
+interface AutopilotVehicleState
+  readonly omega: readonly [number, number, number]
+  readonly onGround: boolean
+  readonly pos: readonly [number, number, number]
+  readonly q: readonly [number, number, number, number]
+  readonly vel: readonly [number, number, number]
 const BENCH_SEEDS: Record<BenchSplit, { base: number; count: number; }>
 const BENCH_VERSION: 3
 interface BenchContext
@@ -59,6 +91,8 @@ interface ExportOptions
   firmware: Firmware
   home: GeoPoint
   video: boolean
+const FLIGHT_COLUMNS: readonly ['pilot', 'track', 'split', 'task', 'seed', 'plan', 'drone', 'coverage', 'collisions', 'crashed', 'energyWh', 'halfS', 'steps', 'footprint', 'area.flown', 'area.footprint', 'footprintHalfS', 'camera.footprint', 'camera.area', 'camera.halfS', 'camera.seen', 'returned', 'drift.mean', 'drift.max', 'drift.final', 'drift.lostTicks', 'drift.other.mean', 'drift.other.max', 'drift.other.final', 'watch.score', 'watch.found', 'watch.findS', 'watch.kept', 'watch.losses', 'watch.reacquireS', 'watch.breachS', 'integrity.score', 'integrity.availability', 'integrity.hmiRate', 'integrity.badShare', 'integrity.misleadShare', 'integrity.caught', 'dynamic.walkers', 'dynamic.doorsShut', 'dynamic.doors', 'dynamic.closePassS', 'dynamic.blockedS', 'dynamic.heldS', 'dynamic.personTouch', 'dynamic.doorTouch']
+const FLIGHT_FORMAT_VERSION: 1
 const FLOOR_HEIGHT: 3
 interface FencePolygon
   id: string
@@ -67,6 +101,7 @@ interface FencePolygon
   vertices: { latDeg: number; lonDeg: number; }[]
 type Finish = 'rtl' | 'land'
 type Firmware = 'px4' | 'ardupilot'
+type FlightFailure = 'crash' | 'no-return' | 'below-threshold'
 interface FlightItem
   altM: number
   autoContinue: boolean
@@ -90,6 +125,38 @@ interface FlightPlan
   source: MissionRoute['source']
   summary: FlightSummary
   warnings: string[]
+interface FlightRecord
+  [extra: string]: unknown;
+  area?: { flown: number; footprint: number; }
+  camera?: { footprint: number; area: number; halfS: number | null; seen?: number; }
+  collisions?: number
+  coverage?: number
+  crashed?: boolean
+  drift?: { mean: number; max: number; final: number; lostTicks: number; loop?: Record<string, number>; other?: { mean: number; max: number; final: number; }; }
+  drone?: string
+  dynamic?: { walkers: number; doorsShut: number; doors: number; closePassS: number; blockedS: number; heldS: number; personTouch: number; doorTouch: number; }
+  energyWh?: number
+  footprint?: number
+  footprintHalfS?: number | null
+  halfS?: number | null
+  integrity?: { score: number; availability: number; hmiRate: number; badShare: number; misleadShare: number; caught: number | null; }
+  pilot: string
+  plan?: string
+  returned?: boolean
+  seed: number
+  split: string
+  steps?: number
+  task: string
+  track: FlightTrack
+  watch?: { score: number; found: boolean; findS: number | null; kept: number; losses: number; reacquireS: number | null; breachS: number; }
+interface FlightSource
+  bench?: number
+  episodes: readonly object[]
+  hard?: number
+  source: string
+  split: string
+  teamBench?: number
+  track?: string
 interface FlightSummary
   estimatedSec: number
   items: number
@@ -98,6 +165,7 @@ interface FlightSummary
   sweepM: number
   transitM: number
   waypoints: number
+type FlightTrack = string
 const GEO_ORIGINS: {
   'ardupilot-sitl': { readonly id: 'ardupilot-sitl'; readonly label: 'ArduPilot SITL default home'; readonly latDeg: -35.363261; readonly lonDeg: 149.16523; readonly altM: 584; }
   'px4-sitl': { readonly id: 'px4-sitl'; readonly label: 'PX4 SITL default home'; readonly latDeg: 47.397742; readonly lonDeg: 8.545594; readonly altM: 488; }
@@ -113,6 +181,29 @@ const HARD_TRACKS: readonly HardTrack[]
 const HARD_VERSION: 1
 const HOME_RADIUS: 1.5
 type HardTrack = 'hard' | 'return' | 'drift' | 'sensor' | 'drift-hard' | 'overwatch' | 'integrity' | 'dynamic'
+interface JunitCase
+  classname: string
+  failure?: { type: string; message: string; }
+  name: string
+  systemOut?: string
+  time: number
+interface JunitOptions
+  failBelow?: number
+  name?: string
+  properties?: Record<string, string | number | boolean>
+interface JunitReport
+  failures: number
+  name: string
+  suites: JunitSuite[]
+  tests: number
+  time: number
+interface JunitSuite
+  cases: JunitCase[]
+  failures: number
+  name: string
+  properties: Record<string, string>
+  tests: number
+  time: number
 const LIDAR_H: 32
 const LIDAR_MAX: 8
 const LIDAR_TILT: 8
@@ -318,12 +409,26 @@ function buildFlightPlan(mission: Mission, route: MissionRoute, options: ExportO
 function canonicalMission(mission: Mission): Mission
 function canonicalMissionJson(mission: Mission): string
 function checkpointMismatch(c: Pick<Checkpoint, 'obsDim' | 'obsVersion'>, obsDim?: number, obsVersion?: number): string | null
+function createAutopilotSim(autopilot: Autopilot, send: (bytes: Uint8Array) => void, options: AutopilotSimOptions): AutopilotSim
 function decodeMissionHash(hash: string): MissionValidation
+function flightColumns(records: readonly FlightRecord[]): string[]
+function flightFailures(record: FlightRecord, failBelow?: number): FlightFailure[]
+function flightRecords(result: FlightSource): FlightRecord[]
+function flightScore(record: FlightRecord): number
+function flightsToCsv(records: readonly FlightRecord[]): string
+function flightsToJsonl(records: readonly FlightRecord[]): string
+function flightsToJunit(records: readonly FlightRecord[], options?: JunitOptions): string
 function importQgcPlan(text: string, base: Mission): PlanImport
 function mavlinkJson(plan: FlightPlan): string
 function missionToHash(mission: Mission): string
 function parseCheckpoint(data: string | ArrayBuffer | Uint8Array): Checkpoint
+function parseFlightsCsv(text: string): FlightRecord[]
+function parseFlightsJsonl(text: string): FlightRecord[]
+function parseJunit(xml: string): JunitReport
 function qgcPlanJson(plan: FlightPlan): string
+function recordEpisodes(records: readonly FlightRecord[]): Record<string, unknown>[]
+function resultToJunit(result: FlightSource, options?: JunitOptions): string
+function resultTrack(result: Pick<FlightSource, 'bench' | 'hard' | 'teamBench' | 'track'>): FlightTrack
 function routeFromPreview(mission: Mission, options?: SimplifyOptions): MissionRoute
 function routeFromWaypoints(waypoints: readonly V3[], options: WaypointRouteOptions): MissionRoute
 function routeLength(route: MissionRoute, kind?: LegKind): number
@@ -339,6 +444,33 @@ function validateMission(input: unknown): MissionValidation
 Defined in `src/api/experimental.ts`.
 
 ```text
+interface ArduPilotSessionOptions
+  lockstepTimeoutMs?: number
+  pwmMax?: number
+  pwmMin?: number
+  quad?: Px4Plant
+  seed?: number
+  stepUs?: number
+class ArduPilotSimSession
+  constructor(send: (text: string) => void, options?: ArduPilotSessionOptions)
+  abort(): void
+  armed: boolean
+  jsonState(): JsonState
+  lastPacket: ServoPacket | null
+  readonly motors: Float32Array<ArrayBuffer>
+  readonly quad: Px4Plant
+  receive(datagram: Uint8Array): void
+  simTimeSec: number
+  readonly stats: ArduPilotStats
+  step(): Promise<boolean>
+  readonly stepUs: number
+interface ArduPilotStats
+  badPackets: number
+  controlsReceived: number
+  resent: number
+  simTimeSec: number
+  steps: number
+  timeouts: number
 interface AutonomyReport
   batteryUsedPct: number
   collisions: number
@@ -361,6 +493,7 @@ interface AutonomyReport
 const BASELINES: Record<string, () => BenchPilot>
 const BENCH_SCENARIOS: readonly Scenario[]
 const BENCH_TASKS: readonly BenchTask[]
+const BUILDING_FORMATS: readonly ['geojson', 'dxf', 'occupancy', 'plan']
 interface BenchEpisode
   area: { flown: number; footprint: number; }
   camera?: { footprint: number; area: number; halfS: number | null; seen?: number; }
@@ -416,6 +549,49 @@ interface BenchTask
   stage: number
   stairs?: boolean
   wind?: number
+class BridgeCamera
+  constructor(spec: BuildingSpec, options?: BridgeCameraOptions)
+  readonly height: number
+  readonly intrinsics: PinholeIntrinsics
+  readonly mount: readonly [number, number, number]
+  render(pos: readonly [number, number, number], yaw: number, pitch?: number, roll?: number): BridgeCameraFrame
+  readonly width: number
+interface BridgeCameraFrame
+  depth: Float32Array
+  rgb: Uint8Array
+interface BridgeCameraOptions
+  far?: number
+  fovX?: number
+  height?: number
+  mount?: readonly [number, number, number]
+  width?: number
+interface BridgeSetup
+  cfg: EpisodeConfig
+  envSeed: number
+  spec: BuildingSpec
+interface BridgeStatus
+  clock: number
+  collisions: number
+  commands: number
+  control: 'ros' | 'pilot' | 'hover'
+  coverage: number
+  crashed: boolean
+  done: boolean
+  home: [number, number, number]
+  pos: [number, number, number]
+  resets: number
+  step: number
+  t: number
+  yaw: number
+interface BuildingCheck
+  converted: ConvertedPlan | null
+  ok: boolean
+  problems: string[]
+  summary: BuildingSummary | null
+interface BuildingFile
+  bytes: Uint8Array
+  name: string
+type BuildingFormat = (typeof BUILDING_FORMATS)[number]
 interface BuildingSpec
   cellSize: number
   floorHeight: number
@@ -425,6 +601,18 @@ interface BuildingSpec
   reachableVoxels: number
   seed: number
   spawn: [number, number, number]
+interface BuildingSummary
+  doors: number
+  droppedRooms: number
+  entrance: boolean
+  gridSize: [number, number]
+  planSize: [number, number]
+  reachableVoxels: number
+  rooms: number
+  walkableCells: number
+interface BuildingTaskOptions
+  dynamics?: 'kinematic' | 'quad'
+  lighting?: LightingPreset
 interface ConvertedPlan
   doors: number
   droppedAreas: number
@@ -437,6 +625,7 @@ interface ConvertedPlan
   spec: BuildingSpec
   walkableCells: number
 const DEFAULT_DRONE: DroneConfig
+const DEFAULT_FRAMES: RosFrames
 const DRONES: Readonly<Record<string, DroneConfig>>
 const DRONE_SCHEMA_VERSION: 1
 interface DriftProfile
@@ -530,12 +719,76 @@ class ExplorerEnv implements Env
   useDynamics(d: Dynamics): Float32Array
   visitedGrid: Uint8Array<ArrayBufferLike>
   world: PhysicsWorld | null
+const FLIGHT_LOG_CHANNELS: {
+  '/log': 'foxglove.Log'
+  '/path': 'foxglove.PosesInFrame'
+  '/pose': 'foxglove.PoseInFrame'
+  '/scan': 'foxglove.LaserScan'
+  '/scene': 'foxglove.SceneUpdate'
+  '/state': 'frontierfly.FlightState'
+  '/tf': 'foxglove.FrameTransform'
+const FLIGHT_LOG_VERSION: 1
+interface FlightLog
+  boxes?: readonly FlightLogBox[]
+  extraMetadata?: Readonly<Record<string, Readonly<Record<string, string>>>>
+  frames: readonly FlightLogFrame[]
+  log?: readonly FlightLogEntry[]
+  metadata?: Readonly<Record<string, string>>
+  scan?: { startAngle: number; angleStep: number; maxRange: number; }
+interface FlightLogBox
+  center: readonly [number, number, number]
+  color: readonly [number, number, number, number]
+  size: readonly [number, number, number]
+  yaw?: number
+interface FlightLogEntry
+  level: 'debug' | 'info' | 'warning' | 'error'
+  message: string
+  t: number
+interface FlightLogFrame
+  phase?: string
+  pitch?: number
+  pos: readonly [number, number, number]
+  progress?: number
+  roll?: number
+  scan?: readonly number[]
+  t: number
+  vel?: readonly [number, number, number]
+  yaw?: number
+interface FlightLogMessage
+  data: unknown
+  logTime: bigint
+  schema: string
+  topic: string
 interface GenParams
   d: number
   floors: number
   seed: number
   stage: number
   w: number
+class ImportError extends Error
+  constructor(message: string, issues?: string[])
+  readonly issues: string[]
+  name: string
+interface ImportOptions
+  doorWidth?: number
+  format?: BuildingFormat
+  id?: string
+  resolution?: number
+interface ImportedBuilding
+  format: BuildingFormat
+  plan: PlanRecord
+  warnings: string[]
+interface JsonState
+  accelBody: Vec3
+  gyro: Vec3
+  position: Vec3
+  quaternion: [number, number, number, number]
+  timestamp: number
+  velocity: Vec3
+const LIDAR_SCAN: {
+  angleStep: number
+  maxRange: 8
+  startAngle: 0
 interface LiveDetectionSource
   readonly id: string
   observe(pose: DronePose, tSec: number): Observation
@@ -590,6 +843,13 @@ interface PerceptionOptions
   gimbal?: boolean
   rangeNoise?: number
   thermal?: boolean
+interface PinholeIntrinsics
+  cx: number
+  cy: number
+  fx: number
+  fy: number
+  height: number
+  width: number
 interface PlanRecord
   areas: PlanArea[]
   doors: number[][]
@@ -602,6 +862,99 @@ interface PlanRecord
 interface PlanSet
   dataset: { name: string; version: string; license: string; url: string; doi: string; attribution: string; changes: string; }
   plans: PlanRecord[]
+const ROS_TOPICS: {
+  cameraInfo: '/camera/camera_info'
+  clock: '/clock'
+  cmdVel: '/cmd_vel'
+  depth: '/camera/depth/image_raw'
+  image: '/camera/image_raw'
+  map: '/map'
+  odom: '/odom'
+  reset: '/frontier_fly/reset'
+  scan: '/scan'
+  status: '/frontier_fly/status'
+  tf: '/tf'
+  tfStatic: '/tf_static'
+const ROS_TYPES: {
+  cameraInfo: 'sensor_msgs/msg/CameraInfo'
+  clock: 'rosgraph_msgs/msg/Clock'
+  image: 'sensor_msgs/msg/Image'
+  laserScan: 'sensor_msgs/msg/LaserScan'
+  occupancyGrid: 'nav_msgs/msg/OccupancyGrid'
+  odometry: 'nav_msgs/msg/Odometry'
+  string: 'std_msgs/msg/String'
+  tf: 'tf2_msgs/msg/TFMessage'
+  trigger: 'std_srvs/srv/Trigger'
+  twist: 'geometry_msgs/msg/Twist'
+interface RecordedFlight
+  episode: BenchEpisode
+  log: FlightLog
+interface RosBridgeOptions
+  camera?: BridgeCameraOptions | false
+  cameraEvery?: number
+  cmdTimeoutS?: number
+  frames?: Partial<RosFrames>
+  maxBacklog?: number
+  namespace?: string
+  pilot?: BenchPilot
+  pilotContext?: BenchContext
+interface RosFrames
+  base: string
+  camera: string
+  laser: string
+  map: string
+  odom: string
+  optical: string
+interface RosLink
+  advertise(topic: string, type: string, options?: { latch?: boolean; queueSize?: number; }): void
+  advertiseService(service: string, type: string, handler: RosServiceHandler): void
+  readonly backlog: number
+  readonly isOpen: boolean
+  publish(topic: string, msg: unknown): void
+  subscribe(topic: string, type: string, callback: (msg: unknown) => void, options?: { throttleMs?: number; queueLength?: number; }): () => void
+type RosServiceHandler = (args: Record<string, unknown>) => Record<string, unknown> | Promise<Record<string, unknown>>
+class RosSimBridge
+  constructor(env: ExplorerEnv, link: RosLink, setup: BridgeSetup, options?: RosBridgeOptions)
+  clock: number
+  readonly frames: RosFrames
+  lastCommand: Float32Array<ArrayBufferLike>
+  reset(): void
+  run(options?: { rate?: number; durationS?: number; signal?: AbortSignal; onStep?: (s: BridgeStatus) => void; }): Promise<BridgeStatus>
+  start(): void
+  state: BridgeStatus
+  step(): BridgeStatus
+  time: number
+  readonly topics: Record<keyof typeof ROS_TOPICS, string>
+interface RosSocket
+  readonly bufferedAmount?: number
+  close(): void
+  onclose: ((ev: unknown) => void) | null
+  onerror: ((ev: unknown) => void) | null
+  onmessage: ((ev: { data: unknown; }) => void) | null
+  onopen: ((ev: unknown) => void) | null
+  readonly readyState: number
+  send(data: string): void
+interface RosTime
+  nanosec: number
+  sec: number
+interface RosTwist
+  angular: RosVector3
+  linear: RosVector3
+class RosbridgeClient
+  constructor(socket: RosSocket)
+  advertise(topic: string, type: string, options?: { latch?: boolean; queueSize?: number; }): void
+  advertiseService(service: string, type: string, handler: RosServiceHandler): void
+  backlog: number
+  close(): void
+  isOpen: boolean
+  onclose: (() => void) | null
+  publish(topic: string, msg: unknown): void
+  readonly status: RosbridgeStatus[]
+  subscribe(topic: string, type: string, callback: (msg: unknown) => void, options?: { throttleMs?: number; queueLength?: number; }): () => void
+  static connect(url: string, options?: { timeoutMs?: number; WebSocket?: new (url: string) => RosSocket; }): Promise<RosbridgeClient>
+interface RosbridgeStatus
+  level: string
+  msg: string
 interface RunRecord
   batteryEndPct: number
   batteryStartPct: number
@@ -648,6 +1001,8 @@ interface RunnerOptions
   vehicleFactory?: (args: VehicleFactoryArgs) => import('./vehicle').Vehicle
   wind?: (tSec: number) => V3
 const SCENARIOS: readonly Scenario[]
+const SERVO_MAGIC_16: 18458
+const SERVO_MAGIC_32: 29569
 const STAIR_BASELINES: Record<string, () => BenchPilot>
 interface Scenario
   blurb: string
@@ -664,6 +1019,10 @@ interface SensorFaults
   flowDead?: boolean
   lidarKeep?: number
   lidarSector?: number
+interface ServoPacket
+  frameCount: number
+  frameRate: number
+  pwm: Uint16Array
 interface VehicleConfig
   deadLidarRays: readonly number[]
   lidarRangeM: number
@@ -673,41 +1032,63 @@ interface VehicleConfig
   yawRate: number
 function applyDrone(cfg: EpisodeConfig, d: DroneConfig, task: DroneTaskContext): EpisodeConfig
 function applyDroneNoise(cfg: EpisodeConfig, d: DroneConfig): EpisodeConfig
+function base64(bytes: Uint8Array): string
 function benchEpisodeSetup(task: BenchTask, run: BenchRun): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function benchRuns(split: BenchSplit, taskIndex: number, plans?: PlanSet): BenchRun[]
 function buildMissionWorld(options: MissionWorldOptions): MissionWorld
 function buildReport(run: RunRecord, source: LiveDetectionSource, world?: MissionWorld): AutonomyReport
+function buildingBoxes(spec: BuildingSpec, origin?: readonly [number, number, number]): FlightLogBox[]
+function buildingEpisodeSetup(spec: BuildingSpec, seed: number, lighting?: LightingPreset): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function buildingFromJson(raw: BuildingJson): BuildingSpec
+function buildingRuns(plan: PlanRecord, flights: number, seed?: number): BenchRun[]
+function buildingTask(opts?: BuildingTaskOptions): BenchTask
 function buildingToJson(spec: BuildingSpec): BuildingJson
+function checkBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): BuildingCheck
 function createEnv(): Promise<ExplorerEnv>
 function createMissionRunner(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<MissionRunner>
 function createPerceptionSource(world: MissionWorld, opts?: PerceptionOptions): LiveDetectionSource
+function decodeServoPacket(bytes: Uint8Array): ServoPacket | null
 function describeDrone(d: DroneConfig): string
+function detectFormat(file: BuildingFile): BuildingFormat | null
 function droneDynParams(d: DroneConfig): DynParams
 function droneEnergyModel(d: DroneConfig, base: BatteryConfig): BatteryConfig
 const droneSchema: JsonSchema
 function droneVehicle(d: DroneConfig): VehicleConfig
+function encodeJsonState(s: JsonState): string
+function encodeServoPacket(packet: ServoPacket): Uint8Array
+function fromBase64(text: string): Uint8Array
 function generateBuilding(p: GenParams): BuildingSpec
+function importBuilding(files: BuildingFile | BuildingFile[], opts?: ImportOptions): Promise<ImportedBuilding>
 function loadScenario(id: string): LoadedScenario
+function missionFlightLog(run: RunRecord, world: MissionWorld, metadata?: Record<string, string>): FlightLog
 function missionForWorld(world: MissionWorld, options: MissionForWorldOptions): Mission
 function missionModeOptions(mode: MissionMode, policy: RunnerOptions['policy']): RunnerOptions
 function parseDrone(input: string | unknown, source?: string): DroneConfig
 function parsePlanSet(raw: unknown): PlanSet
 function planBuilding(plan: PlanRecord): ConvertedPlan | null
 function planToBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): ConvertedPlan | null
+function planToGeoJson(plan: Pick<PlanRecord, 'id' | 'areas' | 'walls' | 'doors' | 'windows'>): string
 function plannerPilot(name: string, opts?: SensorPlannerOptions, stairs?: boolean): BenchPilot
 function policyFromCheckpoint(checkpoint: Checkpoint): NormalizedPolicy
 function policyPilot(name: string, policy: (obs: Float32Array) => Float32Array, guarded: boolean): BenchPilot
+function pwmToOutput(pwm: number, min?: number, max?: number): number
+function readFlightLog(bytes: Uint8Array): Promise<{ library: string; messages: FlightLogMessage[]; metadata: Record<string, Record<string, string>>; }>
+function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; onFrame?: (frame: FlightLogFrame) => void; }): RecordedFlight
 function reportMarkdown(report: AutonomyReport): string
+function rosSeconds(time: RosTime): number
+function rosTime(t: number): RosTime
 function routeFromCoverage(mission: Mission, world: MissionWorld, options?: SimplifyOptions & { plan?: CoveragePlan; }): MissionRoute
-function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder) => void): BenchEpisode
+function runBenchEpisode(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, beforeAct?: (step: number, rec: BenchEpisodeRecorder, obs: Float32Array) => void): BenchEpisode
 function runMission(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<RunRecord>
 function statelessPilot(name: string, act: (obs: Float32Array) => Float32Array): BenchPilot
 function trackRuns(track: HardTrack, split: 'dev' | 'test' | { base: number; count: number; }, taskIndex: number): BenchRun[]
 function trackTasks(track: HardTrack): readonly BenchTask[]
+function twistToAction(twist: unknown, limits: { speedH: number; speedV: number; yawRate: number; }, out?: Float32Array<ArrayBuffer>): Float32Array
 function validateDrone(data: unknown): DroneValidation
 function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs?: boolean): BenchPilot
 function woodsSampleMission(seed: number): Mission
+function writeFlightLog(log: FlightLog, library?: string): Promise<Uint8Array>
+function yawPitchRollQuat(yaw: number, pitch?: number, roll?: number): { x: number; y: number; z: number; w: number; }
 ```
 
 ## TypeScript `frontier-fly/viewer` (experimental)
@@ -755,6 +1136,70 @@ function flightSvg(building: BuildingSpec, trail: readonly number[], options?: D
 function recordFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: RecordOptions): FlightRecording
 ```
 
+## TypeScript `frontier-fly/embed` (experimental)
+
+Defined in `src/api/embed.ts`.
+
+```text
+const EMBED_PROTOCOL: 'frontier-fly-embed'
+const EMBED_PROTOCOL_VERSION: 1
+type EmbedCommand = { type: 'play'; } | { type: 'pause'; } | { type: 'seek'; t: number; } | { type: 'speed'; rate: number; } | { type: 'load'; source: EmbedSource; } | { type: 'hello'; }
+type EmbedEvent = ({ type: 'ready'; } & EmbedFlightInfo) | { type: 'time'; t: number; duration: number; complete: boolean; playing: boolean; rate: number; progress: number | null; } | ({ type: 'ended'; episode: Record<string, unknown> | null; } & EmbedFlightInfo) | { type: 'error'; message: string; }
+interface EmbedFlight
+  boxes: FlightLogBox[]
+  episode: Record<string, unknown> | null
+  frames: FlightLogFrame[]
+  log: FlightLogEntry[]
+  metadata: Record<string, string>
+  scan: { startAngle: number; angleStep: number; maxRange: number; } | null
+interface EmbedFlightInfo
+  complete: boolean
+  duration: number
+  metadata: Record<string, string>
+  source: 'live' | 'replay'
+interface EmbedLiveSource
+  kind: 'live'
+  pilot?: string
+  seed?: number
+  task?: string
+  track?: string
+type EmbedMessage<T> = T & { protocol: typeof EMBED_PROTOCOL; v: number; }
+interface EmbedReplaySource
+  bytes: ArrayBuffer
+  kind: 'replay'
+  name?: string
+type EmbedSource = EmbedLiveSource | EmbedReplaySource
+interface FrontierFlyPlayerElement extends HTMLElement
+  readonly currentTime: number
+  readonly duration: number
+  readonly episode: Record<string, unknown> | null
+  readonly flight: EmbedFlightInfo | null
+  pause(): void
+  play(): void
+  readonly playing: boolean
+  seek(t: number): void
+  speed: number
+interface FrontierFlyPlayerEventMap
+  ended: CustomEvent<Extract<EmbedEvent, { type: 'ended'; }>>
+  error: CustomEvent<Extract<EmbedEvent, { type: 'error'; }>>
+  ready: CustomEvent<Extract<EmbedEvent, { type: 'ready'; }>>
+  timeupdate: CustomEvent<Extract<EmbedEvent, { type: 'time'; }>>
+const MAX_BOXES: 60000
+const MAX_FRAMES: 40000
+const MAX_REPLAY_BYTES: number
+const PLAYER_ATTRIBUTES: readonly ['track', 'task', 'seed', 'pilot', 'src', 'speed', 'paused', 'controls', 'player']
+const PLAYER_TAG: 'frontier-fly-player'
+function definePlayer(scriptUrl: string, tag?: string): CustomElementConstructor
+function embedMessage<T extends EmbedCommand | EmbedEvent>(body: T): EmbedMessage<T>
+function flightFromLog(value: unknown): EmbedFlight
+function flightFromMessages(messages: readonly FlightLogMessage[], metadata: Record<string, Record<string, string>>): EmbedFlight
+function isMcap(bytes: Uint8Array): boolean
+function parseReplay(bytes: Uint8Array): Promise<EmbedFlight>
+function playerUrl(scriptUrl: string, attrs: Partial<Record<(typeof PLAYER_ATTRIBUTES)[number], string | null>>): string
+function readEmbedCommand(data: unknown): EmbedCommand | null
+function readEmbedEvent(data: unknown): EmbedEvent | null
+```
+
 ## Command line `frontier-fly` (stable)
 
 Defined in `scripts/cli/frontier-fly.ts`.
@@ -765,9 +1210,28 @@ global frontier-fly
   --help
   --json-errors
   --version
+command autopilot
+  --duration <value>
+  --firmware <value>
+  --home <value>
+  --json <value>
+  --plan <value>
+  --port <n>
+  --seed <n>
+  --speed <value>
+  --truth <value>
+  --firmware ardupilot
+  --firmware px4
+  --home ardupilot-sitl
+  --home px4-sitl
 command bench
+  --csv <value>
   --drone <value>
+  --fail-below <value>
+  --jsonl <value>
+  --junit <value>
   --limit <n>
+  --mcap <value>
   --out <value>
   --pilot <value>
   --split <value>
@@ -837,14 +1301,60 @@ command bench
   --track overwatch
   --track return
   --track sensor
+command convert
+  --csv <value>
+  --fail-below <value>
+  --in <value>
+  --jsonl <value>
+  --junit <value>
 command doctor
   --json
 command drone
   --check <value>
+command fly
+  --drone <value>
+  --flights <n>
+  --lighting <value>
+  --out <value>
+  --pilot <value>
+  --quad
+  --seed <n>
+  --lighting day
+  --lighting dusk
+  --lighting ir
+  --lighting night-dark
+  --lighting night-lit
+  --pilot boustrophedon
+  --pilot guarded
+  --pilot heuristic
+  --pilot info-gain
+  --pilot learned-view
+  --pilot nbvp
+  --pilot planner
+  --pilot planner-momentum
+  --pilot planner-tracker
+  --pilot planner-view
+  --pilot policy
+  --pilot random-walk
+  --pilot rapid-frontier
+  --pilot waypoint
+  --pilot yamauchi
+command import
+  --door-width <value>
+  --format <value>
+  --geojson <value>
+  --json
+  --out <value>
+  --resolution <value>
+  --format dxf
+  --format geojson
+  --format occupancy
+  --format plan
 command list
 command mission
   --json <value>
   --log
+  --mcap <value>
   --pilot <value>
   --report <value>
   --scenario <value>
@@ -874,6 +1384,51 @@ command plan
   --firmware px4
   --home ardupilot-sitl
   --home px4-sitl
+command ros
+  --door-width <value>
+  --drone <value>
+  --duration <value>
+  --format <value>
+  --lighting <value>
+  --namespace <value>
+  --no-camera
+  --pilot <value>
+  --quad
+  --rate <value>
+  --resolution <value>
+  --seed <n>
+  --task <value>
+  --url <value>
+  --format dxf
+  --format geojson
+  --format occupancy
+  --format plan
+  --lighting day
+  --lighting dusk
+  --lighting ir
+  --lighting night-dark
+  --lighting night-lit
+  --pilot boustrophedon
+  --pilot guarded
+  --pilot heuristic
+  --pilot info-gain
+  --pilot learned-view
+  --pilot nbvp
+  --pilot planner
+  --pilot planner-momentum
+  --pilot planner-tracker
+  --pilot planner-view
+  --pilot policy
+  --pilot random-walk
+  --pilot rapid-frontier
+  --pilot waypoint
+  --pilot yamauchi
+  --task dark
+  --task fast
+  --task floors
+  --task hard
+  --task quad
+  --task room
 exit-codes frontier-fly
   0 ok
   1 failure
@@ -910,6 +1465,7 @@ module frontierfly
   export Pilot
   export SensorFrame
   export TASKS
+  export building
   export load_drone
   export make
 const frontierfly.TASKS = ('room', 'hard', 'dark', 'fast', 'floors', 'quad')
@@ -922,10 +1478,11 @@ env-id FrontierFly-fast-v0
 env-id FrontierFly-floors-v0
 env-id FrontierFly-quad-v0
 class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
-  def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
+  def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None, building: Any = None) -> None
   def reset(*, seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[Obs, dict[str, Any]]
   def step(action: Any, *, protection_level: float | None = None) -> StepResult
   def close() -> None
+  def building_reset(seed: int = 1) -> tuple[Obs, dict[str, Any]]
 const frontierfly.bench.TRACKS = ('hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity', 'dynamic')
 def frontierfly.bench.track_score(result: dict[str, Any]) -> tuple[str, float]
 def frontierfly.bench.evaluate(policy: Policy, split: str = 'dev', tasks: list[str] | None = None, *, name: str | None = None, log: Callable[[str], None] | None = None, max_flights: int | None = None, track: str | None = None, drone: DroneSpec | None = None) -> dict[str, Any]
@@ -1036,7 +1593,7 @@ def frontierfly.doctor.text(report: dict[str, Any]) -> str
 
 ## File formats (stable)
 
-Defined in `src/mission/*.schema.json, src/shared/constants.ts`.
+Defined in `src/mission/*.schema.json, src/formats/, src/shared/constants.ts`.
 
 ```text
 format mission-file
@@ -1181,11 +1738,140 @@ format checkpoint
 format bench-results
   BENCH_VERSION 3
   HARD_VERSION 1
+  $id https://frontier-fly.dev/schemas/bench-result/v1.json
+  $: object
+  $.baseline: boolean
+  $.bench: integer minimum 1
+  $.cameraScore: number
+  $.commit: string
+  $.crashShare: number minimum 0 maximum 1
+  $.drone: string
+  $.episodes: array (required)
+  $.episodes[]: $ref #/$defs/episode
+  $.footprintScore: number
+  $.frontierFly: string
+  $.hard: integer minimum 1
+  $.integrityScore: number
+  $.name: string
+  $.partial: boolean
+  $.safeShare: number minimum 0 maximum 1
+  $.score: number
+  $.source: string (required)
+  $.split: string (required)
+  $.taskDefs: array
+  $.taskDefs[]: object
+  $.taskDefs[].id: string (required)
+  $.taskDefs[].label: string
+  $.tasks{*}: object
+  $.tasks: object
+  $.teamBench: integer minimum 1
+  $.track: string
+  $.watchScore: number
+  $ anyOf [{"required":["hard"]},{"required":["bench"]},{"required":["teamBench"]}]
+  #/$defs/episode: object
+  #/$defs/episode.area: object
+  #/$defs/episode.area.flown: number minimum 0 maximum 1 (required)
+  #/$defs/episode.area.footprint: number minimum 0 maximum 1 (required)
+  #/$defs/episode.baseKnown: number minimum 0 maximum 1
+  #/$defs/episode.camera: object
+  #/$defs/episode.camera.area: number minimum 0 maximum 1 (required)
+  #/$defs/episode.camera.footprint: number minimum 0 maximum 1 (required)
+  #/$defs/episode.camera.halfS: number|null (required)
+  #/$defs/episode.camera.seen: number minimum 0 maximum 1
+  #/$defs/episode.collisions: integer minimum 0
+  #/$defs/episode.coverage: number minimum 0 maximum 1
+  #/$defs/episode.crashed: boolean
+  #/$defs/episode.drift: object
+  #/$defs/episode.drift.final: number (required)
+  #/$defs/episode.drift.loop: object
+  #/$defs/episode.drift.lostTicks: integer minimum 0 (required)
+  #/$defs/episode.drift.max: number (required)
+  #/$defs/episode.drift.mean: number (required)
+  #/$defs/episode.drift.other: object
+  #/$defs/episode.drift.other.final: number (required)
+  #/$defs/episode.drift.other.max: number (required)
+  #/$defs/episode.drift.other.mean: number (required)
+  #/$defs/episode.drone: string
+  #/$defs/episode.droneContacts: integer minimum 0
+  #/$defs/episode.dynamic: object
+  #/$defs/episode.dynamic.blockedS: number (required)
+  #/$defs/episode.dynamic.closePassS: number (required)
+  #/$defs/episode.dynamic.doorTouch: number (required)
+  #/$defs/episode.dynamic.doors: number (required)
+  #/$defs/episode.dynamic.doorsShut: number (required)
+  #/$defs/episode.dynamic.heldS: number (required)
+  #/$defs/episode.dynamic.personTouch: number (required)
+  #/$defs/episode.dynamic.walkers: number (required)
+  #/$defs/episode.energyWh: number minimum 0
+  #/$defs/episode.footprint: number minimum 0 maximum 1
+  #/$defs/episode.footprintHalfS: number|null
+  #/$defs/episode.halfS: number|null
+  #/$defs/episode.integrity: object
+  #/$defs/episode.integrity.availability: number minimum 0 maximum 1 (required)
+  #/$defs/episode.integrity.badShare: number minimum 0 maximum 1 (required)
+  #/$defs/episode.integrity.caught: number|null minimum 0 maximum 1 (required)
+  #/$defs/episode.integrity.hmiRate: number minimum 0 maximum 1 (required)
+  #/$defs/episode.integrity.misleadShare: number minimum 0 maximum 1 (required)
+  #/$defs/episode.integrity.score: number (required)
+  #/$defs/episode.overlap: number minimum 0
+  #/$defs/episode.plan: string
+  #/$defs/episode.returned: boolean
+  #/$defs/episode.seed: integer (required)
+  #/$defs/episode.steps: integer minimum 0
+  #/$defs/episode.t80: number|null
+  #/$defs/episode.task: string (required)
+  #/$defs/episode.watch: object
+  #/$defs/episode.watch.breachS: number (required)
+  #/$defs/episode.watch.findS: number|null (required)
+  #/$defs/episode.watch.found: boolean (required)
+  #/$defs/episode.watch.kept: number minimum 0 maximum 1 (required)
+  #/$defs/episode.watch.losses: integer minimum 0 (required)
+  #/$defs/episode.watch.reacquireS: number|null (required)
+  #/$defs/episode.watch.score: number minimum 0 maximum 1 (required)
+format flight-table
+  version 1
+  $id https://frontier-fly.dev/schemas/flight/v1.json
+  $: object
+  $.pilot: string (required)
+  $.split: string (required)
+  $.track: string (required)
+  $ allOf [{"$ref":"https://frontier-fly.dev/schemas/bench-result/v1.json#/$defs/episode"}]
+  csv columns pilot,track,split,task,seed,plan,drone,coverage,collisions,crashed,energyWh,halfS,steps,footprint,area.flown,area.footprint,footprintHalfS,camera.footprint,camera.area,camera.halfS,camera.seen,returned,drift.mean,drift.max,drift.final,drift.lostTicks,drift.other.mean,drift.other.max,drift.other.final,watch.score,watch.found,watch.findS,watch.kept,watch.losses,watch.reacquireS,watch.breachS,integrity.score,integrity.availability,integrity.hmiRate,integrity.badShare,integrity.misleadShare,integrity.caught,dynamic.walkers,dynamic.doorsShut,dynamic.doors,dynamic.closePassS,dynamic.blockedS,dynamic.heldS,dynamic.personTouch,dynamic.doorTouch
+format junit-report
+  element testsuites
+  testsuites > testsuite (optional many)
+  testsuites@name xs:string (required)
+  testsuites@tests xs:nonNegativeInteger (required)
+  testsuites@failures xs:nonNegativeInteger (required)
+  testsuites@errors xs:nonNegativeInteger (required)
+  testsuites@skipped xs:nonNegativeInteger (required)
+  testsuites@time seconds (required)
+  element testsuite
+  testsuite > properties
+  properties > property (optional many)
+  property@name xs:string (required)
+  property@value xs:string (required)
+  testsuite > testcase (optional many)
+  testsuite@name xs:string (required)
+  testsuite@tests xs:nonNegativeInteger (required)
+  testsuite@failures xs:nonNegativeInteger (required)
+  testsuite@errors xs:nonNegativeInteger (required)
+  testsuite@skipped xs:nonNegativeInteger (required)
+  testsuite@time seconds (required)
+  element testcase
+  testcase > failure (optional)
+  failure@type failureReasons (required)
+  failure@message xs:string (required)
+  testcase > system-out (optional) xs:string
+  testcase@name xs:string (required)
+  testcase@classname xs:string (required)
+  testcase@time seconds (required)
+  failure reasons crash, no-return, below-threshold
 ```
 
 ## File formats (experimental)
 
-Defined in `drones/drone.schema.json`.
+Defined in `drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json`.
 
 ```text
 format drone-file
@@ -1248,4 +1934,93 @@ format drone-file
   #/$defs/positiveVec3: array minItems 3 maxItems 3
   #/$defs/positiveVec3[]: number exclusiveMinimum 0 maximum 10
   built-in frontier-ducted, micro-whoop, heavy-inspector
+format flight-log (MCAP)
+  version 1
+  channel /tf foxglove.FrameTransform json
+  channel /pose foxglove.PoseInFrame json
+  channel /path foxglove.PosesInFrame json
+  channel /scan foxglove.LaserScan json
+  channel /scene foxglove.SceneUpdate json
+  channel /log foxglove.Log json
+  channel /state frontierfly.FlightState json
+format sweep-experiment
+  schemaVersion 1
+  $id https://frontier-fly.dev/schemas/experiment/v1.json
+  $: object closed
+  $.$schema: string
+  $.configs: array minItems 1 maxItems 64
+  $.configs[]: $ref #/$defs/config
+  $.description: string maxLength 2000
+  $.gate: $ref #/$defs/gate
+  $.name: string pattern "^[a-z0-9][a-z0-9-]{0,63}$" (required)
+  $.pilots: array minItems 1 maxItems 64 (required)
+  $.pilots[]: string minLength 1
+  $.schemaVersion: integer const 1 (required)
+  $.seeds: object closed (required)
+  $.seeds.base: integer minimum 1 maximum 2000000000
+  $.seeds.count: integer minimum 1 maximum 100
+  $.seeds.limit: integer minimum 1 maximum 100
+  $.seeds.plans: string
+  $.seeds.plans enum "dev"
+  $.seeds.plans enum "eval"
+  $.seeds.split: string
+  $.seeds.split enum "dev"
+  $.seeds.split enum "test"
+  $.tasks: array minItems 1
+  $.tasks[]: string minLength 1
+  $.title: string minLength 1 maxLength 120
+  $.track: string
+  $.track enum "hard"
+  $.track enum "return"
+  $.track enum "drift"
+  $.track enum "sensor"
+  $.track enum "drift-hard"
+  $.track enum "overwatch"
+  $.track enum "integrity"
+  $.track enum "dynamic"
+  $.track enum "v3"
+  #/$defs/config: object closed
+  #/$defs/config.drone: string minLength 1
+  #/$defs/config.label: string minLength 1 maxLength 80
+  #/$defs/config.name: string pattern "^[a-z0-9][a-z0-9-]{0,47}$" (required)
+  #/$defs/config.set: object
+  #/$defs/gate: object closed
+  #/$defs/gate.against: string minLength 1
+  #/$defs/gate.maxCrashRate: number minimum 0 maximum 1
+  #/$defs/gate.maxCrashRise: integer minimum 0
+  #/$defs/gate.maxDrop: number minimum 0 maximum 1
+  #/$defs/gate.maxTaskDrop: number minimum 0 maximum 1
+  #/$defs/gate.minScore: number minimum 0 maximum 1
+  #/$defs/gate.pilot: string minLength 1
+  outputs report.html, summary.json, flights.csv, flights.jsonl, sweep.json
+```
+
+## GitHub Action (experimental)
+
+Defined in `action.yml, .github/workflows/gate.yml`.
+
+```text
+action alexnieves-cs/frontier-fly (composite)
+  input experiment (required)
+  input against
+  input base-ref
+  input pilot
+  input max-drop
+  input max-task-drop
+  input max-crash-rise
+  input min-score
+  input max-crash-rate
+  input jobs
+  input working-directory default ${{ github.workspace }}
+  input python default auto
+  input upload-artifact default 'true'
+  input artifact-name default frontier-fly-gate
+  input fail default 'true'
+  output verdict
+  output score
+  output baseline-score
+  output diff
+  output report
+  output out
+reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)
 ```

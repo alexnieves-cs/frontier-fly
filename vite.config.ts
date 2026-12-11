@@ -5,6 +5,7 @@ import { COOP_COEP_HEADERS } from './coopHeaders';
 import { noticesText } from './scripts/security/notices.mjs';
 import { withCsp } from './scripts/security/csp.mjs';
 import { runtimeClosure, spdxJson } from './scripts/security/sbom.mjs';
+import { docsSite } from './scripts/docs-site/plugin';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -18,7 +19,36 @@ function crossOriginIsolation(): Plugin {
   return {
     name: 'coi-serviceworker',
     apply: 'build',
-    transformIndexHtml: () => [{ tag: 'script', attrs: { src: './coi-serviceworker.js' }, injectTo: 'head-prepend' }],
+    // The embed player runs inside other people's pages, where it can never be cross-origin isolated (the top
+    // page decides that), and needs no SharedArrayBuffer: the worker would only reload it in a loop.
+    transformIndexHtml: (_html, ctx) => (ctx.path.endsWith('/embed.html') ? [] : [{ tag: 'script', attrs: { src: './coi-serviceworker.js' }, injectTo: 'head-prepend' }]),
+  };
+}
+
+/**
+ * embed.js at the site root: the <frontier-fly-player> element (src/embed/embed.ts) as one small module with a
+ * fixed name, so other sites can load it with one script tag (docs/EMBED.md). The dev server builds it per
+ * request; the build writes it once.
+ */
+function embedScript(): Plugin {
+  const bundle = async (minify: boolean): Promise<string> => {
+    const { build } = await import('esbuild');
+    const out = await build({ entryPoints: [resolve(root, 'src/embed/embed.ts')], bundle: true, format: 'esm', target: 'es2022', minify, write: false, legalComments: 'none' });
+    return out.outputFiles[0]!.text;
+  };
+  return {
+    name: 'embed-script',
+    configureServer(server) {
+      server.middlewares.use('/embed.js', (_req, res, next) => {
+        bundle(false).then((code) => {
+          res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+          res.end(code);
+        }, next);
+      });
+    },
+    async generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'embed.js', source: `// frontier-fly embed player: https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/EMBED.md (MIT)\n${await bundle(true)}` });
+    },
   };
 }
 
@@ -65,7 +95,7 @@ function softwareBillOfMaterials(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [crossOriginIsolation(), contentSecurityPolicy(), thirdPartyLicenses(), softwareBillOfMaterials()],
+  plugins: [crossOriginIsolation(), contentSecurityPolicy(), thirdPartyLicenses(), softwareBillOfMaterials(), docsSite(), embedScript()],
   server: {
     host: '127.0.0.1',
     port: 3000,
@@ -101,6 +131,11 @@ export default defineConfig({
         how: resolve(root, 'how.html'),
         swarm: resolve(root, 'swarm.html'),
         duo: resolve(root, 'duo.html'),
+        build: resolve(root, 'build.html'),
+        // The embed player: other sites put it in an iframe, usually through embed.js (embedScript above).
+        embed: resolve(root, 'embed.html'),
+        // The docs site: Vite bundles this one page and scripts/docs-site/plugin.ts writes the rest from it.
+        docs: resolve(root, 'docs.html'),
       },
     },
   },

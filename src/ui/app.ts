@@ -1,6 +1,7 @@
 import './styles.css';
 import { generateBuilding } from '../gen/building';
 import { parsePlanSet, PLAN_SET_URL, PLAN_STAGE, planBuilding, type PlanRecord, type PlanSet } from '../plans';
+import { loadMyBuilding, MY_BUILDING_PLAN } from './build/stored';
 import { ACT_DIM, HIDDEN, OBS_DIM } from '../shared/constants';
 import { RNG } from '../shared/rng';
 import type { MetricsPayload } from '../shared/messages';
@@ -565,8 +566,13 @@ class Session {
     this.resize();
   }
 
-  /** Real apartments for `?plan=`. A failed fetch falls back to generated buildings. */
+  /** Real apartments for `?plan=`, or the visitor's own building for `?plan=mine`. A failed fetch falls back to generated buildings. */
   private async loadPlans(): Promise<void> {
+    if (this.launch.plan === MY_BUILDING_PLAN) {
+      const mine = loadMyBuilding();
+      this.plans = mine ? { dataset: { name: 'Your building', version: '', license: '', url: '', doi: '', attribution: '', changes: '' }, plans: [mine] } : null;
+      return;
+    }
     try {
       const response = await fetch(`${import.meta.env.BASE_URL}${PLAN_SET_URL}`);
       if (response.ok) this.plans = parsePlanSet(await response.json());
@@ -579,6 +585,7 @@ class Session {
   private launchPlan(): PlanRecord | null {
     const key = this.launch.plan;
     if (!this.plans || !key) return null;
+    if (key === MY_BUILDING_PLAN) return this.plans.plans[0] ?? null;
     const byId = this.plans.plans.find((p) => p.id === key);
     if (byId) return byId;
     const evalPlans = this.plans.plans.filter((p) => p.split === 'eval');

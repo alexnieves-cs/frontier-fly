@@ -13,11 +13,104 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - New experimental `frontierfly.FrontierFlyTeamEnv` (`frontierfly.make_team("hard", drones=3)`): several drones in one building with the PettingZoo parallel API, launched one at a time from the entry, each with its own observation and reward, and the team's union coverage, per-step team gain and drone contacts reported. A one-drone team flies exactly the single env (tested).
 - The package ships `py.typed` and passes `mypy --strict` (CI's python job checks it); `FrontierFlyEnv`'s `reset`, `step`, `step_pilot`, `bench_reset` and `frontierfly.obs.maps` now carry return types.
 - New example [python/examples/train_imitation.py](python/examples/train_imitation.py): numpy-only DAgger from the view-first planner on a vector env, about 15 seconds; on held-out one-room buildings the student flies 32% in 1,000 steps against 14% for random actions and 95% for the planner.
-- The Python bridge protocol moves to 4 (batch and team commands; every single-env command is unchanged). No flight or score changed: the bench parity tests and the doctor's reference flight are bit-identical, on Node 22 and on the Node 24 that pip installs.
+- The Python bridge protocol moves to 5 (batch and team commands; every single-env command is unchanged). No flight or score changed: the bench parity tests and the doctor's reference flight are bit-identical, on Node 22 and on the Node 24 that pip installs.
 
 ### API changes (pip install)
 
 - Type annotations only, so `mypy --strict` passes; each accepts and returns what it did before: `frontierfly.make` (`**kwargs: Any`), `frontierfly.obs.maps` (an observation array in, the maps array out), `frontierfly.pilot.context_from` (`dict[str, Any]`), and `frontierfly.env.FrontierFlyEnv`, which now subclasses `gym.Env[Obs, NDArray[np.float32]]`.
+
+### Embeddable player (2026-12-11)
+
+- A drone flight in any web page with two lines ([docs/EMBED.md](docs/EMBED.md)): `<script type="module" src="https://alexnieves-cs.github.io/frontier-fly/embed.js">` and `<frontier-fly-player>`. With no attributes it flies the planner's scoreboard flight on the `room` task live, in the reader's browser; `track`, `task`, `seed` and `pilot` pick any built-in pilot on any task of the v3 set or of the eight scoreboard tracks, and `src` replays an MCAP flight log (or the same log as JSON) that the host page serves.
+- The player (`embed.html`) draws the flight top-down: the building, the path flown so far, the drone's heading and its lidar, only the drone's floor solid, with play, pause, a scrubber, a speed menu (0.25 to 16x) and the task's running score; keyboard and screen-reader friendly (axe-checked). The simulator runs in a worker and streams the flight while it flies, so a 120 s Hard flight starts playing within a second.
+- A small versioned message API over `postMessage` (`protocol: 'frontier-fly-embed'`, `v: 1`): `play`, `pause`, `seek`, `speed`, `load`, `hello` in; `ready`, `time`, `ended` (with the scored episode) and `error` out. The element wraps it as methods, properties and DOM events; a page can also speak it to a bare iframe. Both sides check every field, the player takes commands only from its parent and sends back only flight data, and it fetches nothing from other sites (the site's Content Security Policy is unchanged; a cross-site `src` is fetched by the host page and handed over as bytes).
+- The embedded live flight equals the committed scoreboard result field for field: `tests/e2e/embed.spec.ts` puts the two lines on a blank page served from another origin and checks the `ended` episode against `bench/results/planner.json`, steers a bare iframe through the message API, and replays an MCAP log made by `frontier-fly bench --mcap`. The player also runs in the browser and device matrix, has a speed budget, and passes the page check (it is the one page that is not cross-origin isolated, on purpose: other sites' pages decide that).
+- `embed.js` is 5 kB (2 kB compressed) with no dependencies; the player page is 9 kB compressed before the simulator loads.
+- No simulator code or score changed.
+
+### API changes (embeddable player)
+
+- New experimental entry point `frontier-fly/embed` (src/api/embed.ts), also in the SDK tarball: `definePlayer`, `playerUrl`, `PLAYER_TAG`, `PLAYER_ATTRIBUTES`, the message API (`EmbedCommand`, `EmbedEvent`, `EmbedSource`, `EMBED_PROTOCOL`, `embedMessage`, `readEmbedCommand`, `readEmbedEvent`) and the replay reader (`parseReplay`, `flightFromLog`, `flightFromMessages`, `EmbedFlight`). `recordBenchFlight` takes an optional `onFrame` callback that receives each frame as it is recorded.
+
+### Autopilots in the loop: PX4 and ArduPilot (2026-12-11)
+
+- `frontier-fly autopilot` makes frontier-fly the simulator for a real autopilot running in software ([docs/AUTOPILOTS.md](docs/AUTOPILOTS.md)): `--firmware px4` listens on TCP 4560 for PX4 SITL, `--firmware ardupilot` on UDP 9002 for ArduPilot SITL started with `--model JSON`. The autopilot's own estimator and controllers fly frontier-fly's motor-level quadrotor over the woods of `--seed` (or a plan's own), and `--truth` records the true track. Simulation only; loopback only.
+- ArduPilot is new: frontier-fly speaks ArduPilot's JSON SITL protocol (servo packets in, one line of vehicle state out, lockstep on ArduPilot's frames), with [`scripts/ardupilot/frontier-iris.parm`](scripts/ardupilot/frontier-iris.parm) for the vehicle. A unit test reads the state line the way ArduPilot's own parser does.
+- The flight check (`scripts/px4/flight_check.py --autopilot ardupilot`) flies an exported plan on ArduCopter the way QGroundControl does: home as item 0, fence upload and `FENCE_ENABLE`, Guided, arm, `MAV_CMD_MISSION_START`. CI (`px4.yml`) now builds ArduCopter 4.5.7 SITL once and flies all five plans on ArduPilot's own quad and on frontier-fly's physics, beside the three PX4 runs. Every plan passes all nine checks on both autopilots ([results](docs/AUTOPILOTS.md#results)).
+- The PX4 headless check now runs through `frontier-fly autopilot` too. The results table moved to docs/AUTOPILOTS.md (`docs/px4-flight-check.json` is now `docs/autopilot-flight-check.json`). No simulator code or score changed.
+
+### API changes (autopilots)
+
+- New stable exports: `createAutopilotSim`, `AUTOPILOTS`, `AUTOPILOT_PORTS`, `AUTOPILOT_TRANSPORTS`, `AUTOPILOT_STEP_US` and the types `Autopilot`, `AutopilotSim`, `AutopilotSimOptions`, `AutopilotSimStats`, `AutopilotVehicleState`. New stable CLI command `autopilot`. New experimental exports for ArduPilot's wire format: `ArduPilotSimSession`, `decodeServoPacket`, `encodeServoPacket`, `encodeJsonState`, `pwmToOutput`, `SERVO_MAGIC_16`, `SERVO_MAGIC_32`.
+
+### ROS 2 bridge, in simulation (2026-12-11)
+
+- `frontier-fly ros` connects one simulated drone to ROS 2 through a rosbridge server ([docs/ROS2.md](docs/ROS2.md)): `/clock` (simulated time, which keeps counting through resets), `/odom`, `/tf` and `/tf_static` (REP 105 frames), `/scan` (the 32-beam lidar ring), a forward camera as `/camera/image_raw` (rgb8), `/camera/depth/image_raw` (32FC1 metres) and `/camera/camera_info`, `/map` (the true plan of the floor the drone is on) and `/frontier_fly/status` (JSON) go out; `/cmd_vel` (body-frame `geometry_msgs/Twist`) and the `/frontier_fly/reset` service (`std_srvs/Trigger`) come in. Odometry, lidar and TF at 20 Hz, the camera at 5 Hz, all on the simulator's clock.
+- It flies a FrontierBench task's building (`--task`, `--seed`) or your own (any file `import` reads, including a ROS `map.yaml`), any drone (`--drone`), at real time or faster (`--rate`), under a namespace (`--namespace`). With `--pilot`, a bench pilot flies whenever `/cmd_vel` has been quiet for 0.5 s and ROS takes over the moment a command arrives; without it the drone hovers. Commands go through the same dynamics, collisions and crash rule as every pilot.
+- frontier-fly needs no ROS install: it speaks the rosbridge protocol over a WebSocket (Node 22's or a browser's). The camera draws any building with the vision camera's rasterizer; its centre pixel's depth matches the lidar beam it looks along.
+- CI's new `ros2` workflow builds a ROS 2 Jazzy image with rosbridge (`scripts/ros/Dockerfile`), connects the bridge and runs `scripts/ros/check_bridge.py`, a ROS 2 node that checks every topic, rate, frame and the tf2 tree, flies the drone with `/cmd_vel` (move, turn, climb, stop, hover) and calls the reset. Three cases must pass all 19 checks: a bench room, the sample ROS map with the planner flying and a namespace at twice real time, and the randomized quadrotor. `scripts/ros/run-check.sh` runs the same on any machine with Docker.
+- Episodes gain an optional `openEnded` flag (keep flying after full coverage), used only by the bridge. No score changed.
+
+### API changes (ROS 2 bridge)
+
+- New CLI command `ros`. New experimental TypeScript exports: `RosSimBridge`, `RosbridgeClient`, `BridgeCamera`, `ROS_TOPICS`, `ROS_TYPES`, `DEFAULT_FRAMES` and the message helpers. `EpisodeConfig` gains the optional `openEnded`. Nothing existing changed.
+
+### Bring your own building (2026-12-11)
+
+- Import a floor plan and fly it: GeoJSON (metres, other units, or longitude and latitude), ASCII DXF (walls, doors, windows and rooms by layer, units from `$INSUNITS`) and ROS occupancy maps (`map.yaml` with a PGM or PNG, as slam_toolbox, Cartographer and GMapping save them), plus the plan JSON the shipped apartments use. Plans that are turned are straightened; rooms and doors a file leaves out are found from the walls. Guide: [docs/BUILDINGS.md](docs/BUILDINGS.md).
+- A new page, [Your building](https://alexnieves-cs.github.io/frontier-fly/build.html), reads a file in the browser, shows the building the simulator made of it, draws one with a small wall editor, downloads it as GeoJSON or plan JSON, and flies it in the 3D sim (`sim.html?plan=mine`).
+- `frontier-fly import <file>` checks a plan and saves it (`--out`, `--geojson`); `frontier-fly fly <file>` flies a pilot through it under the apartments task's rules (`--pilot`, `--flights`, `--seed`, `--lighting`, `--quad`, `--drone`, `--out`). Python: `frontierfly.building.check` / `fly`, `FrontierFlyEnv(None, building=...)` and `env.building_reset`. TypeScript: `importBuilding`, `checkBuilding`, `planToGeoJson`, `buildingTask`, `buildingRuns` in `frontier-fly/experimental`.
+- Sample office in every format in `public/buildings/` (`npm run plans:samples`), unit tests for each importer (the twelve shipped plans survive a GeoJSON round trip), fuzzers for each format, and an end-to-end test of the page. The converter the scoreboard uses (`planToBuilding`) is unchanged.
+- The Python bridge protocol moves to 4.
+
+### API changes (bring your own building)
+
+- New CLI commands `import` and `fly`, which take the plan file as a positional argument. `FrontierFlyEnv` takes an optional `building` keyword and gains `building_reset`; `frontierfly.building` is new. New experimental TypeScript exports listed above. Nothing existing changed.
+
+### CI gate for other teams (2026-12-11)
+
+- A GitHub Action, `uses: alexnieves-cs/frontier-fly@<tag>` ([docs/GATE.md](docs/GATE.md)), and a reusable workflow (`.github/workflows/gate.yml`) that gate a team's own planner: on every pull request they fly the pilot as it is in the pull request and as it was at the base commit, pair the flights (same config, task, seed and plan), and fail the check when the score drops by more than `maxDrop` (default 2 points) or more flights crash. Optional per-task, minimum-score and crash-rate rules; the baseline can also be another pilot (a floor) or saved flights.
+- The rules live in a new `gate` block of the sweep experiment file; a plain sweep ignores it and it stays out of the resume hash. Pilots may be `pilot.ts` (importing `frontier-fly` by package name) or `pilot.py`, and run in the bench's sandbox.
+- Because every flight is deterministic, a change that does not change how the drone flies scores a difference of exactly zero: the gate never fails on noise and never needs a retry. The summary still gives a 95% bootstrap interval for the seed sample, a row per config, every rule and the ten flights that changed most; the artifact holds `gate.md`, `gate.json`, a JUnit report (one case per rule, valid against `junit.xsd`) and both sides' sweep reports.
+- `npm run gate -- <experiment.json> --base-ref <ref>` runs the same gate from a checkout (exit 0 pass, 1 fail, 2 usage).
+- `tests/fixtures/gate-team` is a sample outside-style repository. CI's new `gate` job lays it out as a fresh git repository and runs the Action on it end to end: a refactor passes with a difference of exactly 0, a slower cruise speed fails (−11.9 points on its three flights). `tests/unit/gate.test.ts` covers the rules, the outputs and the same repository through the command line, including a first pull request with no baseline yet. A Python pilot gated against its TypeScript twin (`waypoint`) also scores a difference of exactly 0.
+- No simulator code or score changed.
+
+### API changes (CI gate)
+
+- New experimental surface: the GitHub Action's inputs and outputs and the reusable workflow, now listed in the API report; the sweep experiment file gains the optional `gate` block. `runSweep` takes `pilots` (fly only some of the experiment's pilots) and `replaceStale`; `src/sweep/report.ts` exports `stratified`.
+
+### Docs site (2026-12-11)
+
+- Every page in `docs/` is now also a page of the website, at [docs.html](https://alexnieves-cs.github.io/frontier-fly/docs.html), in the site's own look and with the shared nav (**More > Docs**). The README, changelog, contributing guide, the Python package's README and the API report are pages too. A new Markdown file in `docs/` becomes a page on the next build with no other step; the sidebar follows the groups of [docs/README.md](docs/README.md).
+- An API reference generated from the code: one page for each TypeScript entry point (`frontier-fly`, `frontier-fly/experimental`, `frontier-fly/viewer`) with every export's signature, members, doc comment and source line, through the same compiler walk as `api/frontier-fly.api.md`, and one for the Python package `frontierfly` from its docstrings.
+- Search across every heading of every page, in the browser from an index built with the site (press `/`), and a version switch between `main` and the newest release of each of the last five minor versions (`scripts/docs-site/fetch-versions.mjs`), which keeps the page you are on when the other version has it.
+- Built by `npm run build` (`scripts/docs-site/`); CI builds it with two releases and fails if the Python reference cannot be made. `tests/unit/docsSite.test.ts` fails on any link to a page, heading or image that does not exist and on an export the reference leaves out; `tests/e2e/docs.spec.ts` covers search, the sidebar, the version list, axe and the phone layout. The site footer's report link now opens the report on the site.
+
+### Sweep runner (2026-12-11)
+
+- `npm run sweep -- <experiment.json>` runs an experiment ([docs/SWEEPS.md](docs/SWEEPS.md)): one file names the track, the seeds, the pilots (built-in ids or `pilot.ts`/`pilot.py` files) and the configs (built-in drones, drone files, or a drone with some fields changed), and every pilot flies every config on every task and seed, one flight per core at a time.
+- Every flight goes to a journal the moment it lands, so a stopped sweep (Ctrl-C, SIGKILL, a cancelled CI job) resumes where it stopped. A resume checks a hash of the experiment, its drone and pilot files and the version, and never mixes in flights of a changed setup.
+- The report is one self-contained HTML file: a pilots x configs score grid with 95% bootstrap intervals and crashes, paired comparisons against the baseline pilot and config, per-task means, every flight as a dot, the crashed flights, and how to reproduce it. It depends only on the experiment and its flights, so a sweep killed and resumed writes the same bytes as one run straight through. Alongside: `summary.json`, `flights.csv` (the standard flight table with a `config` column) and the JSON Lines journal.
+- The 1,000-flight example (`examples/sweeps/pilots-by-drone.json`: five explorers on two airframes) was killed with SIGKILL at 665 flights (mid-write) and resumed, and its report, summary and flight table matched an uninterrupted run byte for byte. A sweep stopped with Ctrl-C exits 130 with a partial report and resumes the same way. CI's new `sweep` job repeats the kill-and-resume check on the 40-flight smoke sweep on every pull request. A sweep's flights equal `frontier-fly bench`'s flight for flight.
+- No simulator code or score changed.
+
+### API changes (sweep runner)
+
+- New experimental file format: the sweep experiment file ([src/sweep/experiment.schema.json](src/sweep/experiment.schema.json)), listed in the API report. `scripts/bench/lib.ts` exports `blockRuns`.
+
+### Standard outputs (2026-12-11)
+
+- Results in formats other tools already read ([docs/FORMATS.md](docs/FORMATS.md)): every flight as a CSV row or a JSON Lines record (`frontier-fly bench --csv/--jsonl`), a JUnit XML test report with a test case per flight for CI systems (`--junit`, failed on a crash, a missed return or, with `--fail-below`, a low score), and flight logs as MCAP that open in Foxglove with the building, the drone, its lidar and the log (`bench --mcap <dir>`, `mission --mcap <file>`).
+- `frontier-fly convert --in <results>` turns result JSON from any release, including everything in `bench/results/`, into one CSV, JSON Lines or JUnit file.
+- Each format has a schema: [bench-result.schema.json](src/formats/bench-result.schema.json) for result files, [flight.schema.json](src/formats/flight.schema.json) for flight rows, [junit.xsd](src/formats/junit.xsd) for reports, and a documented channel list for MCAP. Tests convert all 237 committed result files (31,440 flights) to CSV and JSON Lines and read them back bit for bit, validate every result and flight against its schema, validate the reports with `xmllint`, and check flight logs with the official `mcap doctor`; CI's new `formats` job runs them with both tools installed.
+- Recording a flight log only reads the drone's state; a recorded flight's episode equals the published one (tested). No simulator code or score changed.
+- New dependency: `@mcap/core` (MIT) for writing and reading MCAP.
+
+### API changes (standard outputs)
+
+- `bench-results`: the result JSON is now specified by a schema and stable (it was experimental). The schema's required fields (`source`, `split`, `episodes`, and one of `hard`, `bench`, `teamBench`) are ones every result has always had, so nothing that reads or writes results changes.
+- New stable exports for the flight tables and JUnit (`flightRecords`, `flightsToCsv`, `parseFlightsCsv`, `flightsToJsonl`, `parseFlightsJsonl`, `resultToJunit`, `parseJunit` and friends); new experimental exports for MCAP flight logs (`recordBenchFlight`, `missionFlightLog`, `writeFlightLog`, `readFlightLog`). `runBenchEpisode`'s optional `beforeAct` callback now also receives the observation. The CLI gains `bench --csv/--jsonl/--junit/--fail-below/--mcap`, `mission --mcap` and the `convert` command.
 
 ### Pilot plug-in interface v1 (2026-12-11)
 

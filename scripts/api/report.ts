@@ -17,18 +17,14 @@ import { ACT_DIM, OBS_DIM, OBS_VERSION } from '../../src/shared/constants';
 import { BENCH_VERSION } from '../../src/bench/tasks';
 import { HARD_VERSION } from '../../src/bench/hard';
 import { DRONES, DRONE_SCHEMA_VERSION } from '../../src/drone';
+import { EXPERIMENT_SCHEMA_VERSION, SWEEP_OUTPUTS } from '../../src/sweep/experiment';
 import { SHIPPED_CHECKPOINT_PATH, SHIPPED_POLICY_PATH } from '../../src/rl/checkpoint';
-import { tsSurface, type TsEntryPoint } from './typescript';
+import { FLIGHT_COLUMNS, FLIGHT_FORMAT_VERSION } from '../../src/formats/flights';
+import { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION } from '../../src/formats/mcap';
+import { tsSurface, TS_ENTRY_POINTS } from './typescript';
 import { REPORT_PATH, renderReport, schemaLines, type ReportSection } from './lib';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-
-/** The public TypeScript entry points; package.json "exports" maps the specifiers to these files. */
-export const TS_ENTRY_POINTS: readonly TsEntryPoint[] = [
-  { specifier: 'frontier-fly', file: 'src/api/index.ts', tier: 'stable' },
-  { specifier: 'frontier-fly/experimental', file: 'src/api/experimental.ts', tier: 'experimental' },
-  { specifier: 'frontier-fly/viewer', file: 'src/api/viewer.ts', tier: 'experimental' },
-];
 
 /** Every kind of CLI error, so the report lists them all (a missing one is a type error here). */
 const ERROR_KINDS: Record<ErrorKind, true> = { usage: true, environment: true, failure: true, internal: true };
@@ -88,13 +84,96 @@ function formatLines(): string[] {
     'format bench-results',
     `  BENCH_VERSION ${BENCH_VERSION}`,
     `  HARD_VERSION ${HARD_VERSION}`,
+    ...schemaLines(json('src/formats/bench-result.schema.json')).map((l) => `  ${l}`),
+    'format flight-table',
+    `  version ${FLIGHT_FORMAT_VERSION}`,
+    ...schemaLines(json('src/formats/flight.schema.json')).map((l) => `  ${l}`),
+    `  csv columns ${FLIGHT_COLUMNS.join(',')}`,
+    'format junit-report',
+    ...junitLines().map((l) => `  ${l}`),
   ];
 }
 
-/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md). */
+/** The JUnit report's shape, read from src/formats/junit.xsd: each element with its attributes and children, and the failure reasons. */
+function junitLines(): string[] {
+  const xsd = readFileSync(join(ROOT, 'src/formats/junit.xsd'), 'utf8');
+  const lines: string[] = [];
+  const stack: string[] = [];
+  const attr = (tag: string, name: string) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1];
+  for (const [tag] of xsd.matchAll(/<\/?xs:(?:element|attribute)\b[^>]*>/g)) {
+    if (tag.startsWith('</xs:element')) {
+      stack.pop();
+      continue;
+    }
+    const closed = tag.endsWith('/>');
+    const parent = stack[stack.length - 1];
+    if (tag.startsWith('<xs:attribute')) {
+      lines.push(`${parent}@${attr(tag, 'name')} ${attr(tag, 'type') ?? ''}${attr(tag, 'use') === 'required' ? ' (required)' : ''}`);
+      continue;
+    }
+    const name = attr(tag, 'name') ?? attr(tag, 'ref')!;
+    const occurs = [attr(tag, 'minOccurs') === '0' ? 'optional' : '', attr(tag, 'maxOccurs') === 'unbounded' ? 'many' : ''].filter(Boolean).join(' ');
+    lines.push(parent ? `${parent} > ${name}${occurs ? ` (${occurs})` : ''}${attr(tag, 'type') ? ` ${attr(tag, 'type')}` : ''}` : `element ${name}`);
+    if (!closed && attr(tag, 'name')) stack.push(name);
+  }
+  const reasons = /<xs:pattern value="\(([^)]+)\)/.exec(xsd);
+  if (reasons) lines.push(`failure reasons ${reasons[1]!.split('|').join(', ')}`);
+  return lines;
+}
+
+/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md), MCAP flight logs and sweep experiment files (docs/SWEEPS.md). */
 function experimentalFormatLines(): string[] {
   const json = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as unknown;
-  return ['format drone-file', `  schemaVersion ${DRONE_SCHEMA_VERSION}`, ...schemaLines(json('drones/drone.schema.json')).map((l) => `  ${l}`), `  built-in ${Object.keys(DRONES).join(', ')}`];
+  return [
+    'format drone-file',
+    `  schemaVersion ${DRONE_SCHEMA_VERSION}`,
+    ...schemaLines(json('drones/drone.schema.json')).map((l) => `  ${l}`),
+    `  built-in ${Object.keys(DRONES).join(', ')}`,
+    'format flight-log (MCAP)',
+    `  version ${FLIGHT_LOG_VERSION}`,
+    ...Object.entries(FLIGHT_LOG_CHANNELS).map(([topic, schema]) => `  channel ${topic} ${schema} json`),
+    'format sweep-experiment',
+    `  schemaVersion ${EXPERIMENT_SCHEMA_VERSION}`,
+    ...schemaLines(json('src/sweep/experiment.schema.json')).map((l) => `  ${l}`),
+    `  outputs ${SWEEP_OUTPUTS.join(', ')}`,
+  ];
+}
+
+/**
+ * The GitHub Action's interface (action.yml, docs/GATE.md): every input with its default, every output. Read
+ * with a few lines instead of a YAML library: action.yml keeps to two-space keys under `inputs:` and `outputs:`.
+ */
+function actionLines(): string[] {
+  const lines = readFileSync(join(ROOT, 'action.yml'), 'utf8').split('\n');
+  const out: string[] = [];
+  let block: 'inputs' | 'outputs' | null = null;
+  let current: { name: string; fields: Record<string, string> } | null = null;
+  const flush = () => {
+    if (!current || !block) return;
+    const f = current.fields;
+    if (block === 'inputs') out.push(`input ${current.name}${f.required === 'true' ? ' (required)' : ''}${f.default !== undefined && f.default !== "''" ? ` default ${f.default}` : ''}`);
+    else out.push(`output ${current.name}`);
+    current = null;
+  };
+  for (const line of lines) {
+    const top = /^([a-z-]+):/.exec(line);
+    if (top) {
+      flush();
+      block = top[1] === 'inputs' || top[1] === 'outputs' ? top[1] : null;
+      continue;
+    }
+    if (!block) continue;
+    const key = /^ {2}([a-z][a-z0-9-]*):\s*$/.exec(line);
+    if (key) {
+      flush();
+      current = { name: key[1]!, fields: {} };
+      continue;
+    }
+    const field = /^ {4}(required|default):\s*(.*)$/.exec(line);
+    if (field && current) current.fields[field[1]!] = field[2]!.trim();
+  }
+  flush();
+  return ['action alexnieves-cs/frontier-fly (composite)', ...out.map((l) => `  ${l}`), 'reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)'];
 }
 
 export function buildReport(): { text: string; errors: string[] } {
@@ -105,8 +184,9 @@ export function buildReport(): { text: string; errors: string[] } {
     { title: 'Command line `frontier-fly`', tier: 'stable', source: 'scripts/cli/frontier-fly.ts', lines: cliLines() },
     { title: 'Python `frontierfly`', tier: 'stable', source: 'python/frontierfly/', lines: py.stable },
     { title: 'Python `frontierfly`', tier: 'experimental', source: 'python/frontierfly/', lines: py.experimental },
-    { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/shared/constants.ts', lines: formatLines() },
-    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json', lines: experimentalFormatLines() },
+    { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/formats/, src/shared/constants.ts', lines: formatLines() },
+    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json', lines: experimentalFormatLines() },
+    { title: 'GitHub Action', tier: 'experimental', source: 'action.yml, .github/workflows/gate.yml', lines: actionLines() },
   ];
   return { text: renderReport(sections), errors: ts.errors };
 }

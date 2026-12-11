@@ -38,9 +38,10 @@ track; `gym.make_vec` batches envs and `frontierfly.make_team` flies drone teams
 command installs it from the project site's own index; it is not on PyPI yet ([python/README.md](../python/README.md#install)).
 
 **Does it work with PX4, ArduPilot or ROS?**
-PX4: yes, in simulation. PX4 SITL flies the plans the mission editor exports, and frontier-fly can stand in as PX4's
-simulator ([PX4.md](PX4.md)). ArduPilot and ROS are not supported today. Plans export in the QGroundControl format
-([QGC_EXPORT.md](QGC_EXPORT.md)).
+PX4 and ArduPilot: yes, in simulation. Both fly the plans the mission editor exports in CI, on their own simulators
+and on frontier-fly's physics, which `frontier-fly autopilot` serves to either one ([AUTOPILOTS.md](AUTOPILOTS.md)).
+ROS 2: yes, in simulation: `frontier-fly ros` publishes lidar, odometry, TF, a camera and the floor plan and
+takes `/cmd_vel` ([ROS2.md](ROS2.md)). Plans export in the QGroundControl format ([QGC_EXPORT.md](QGC_EXPORT.md)).
 
 **Can I bring my own building?**
 The real-plan track reads Swiss Dwellings floor plans, and the indoor sim opens one with `sim.html?plan=`

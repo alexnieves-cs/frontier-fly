@@ -16,6 +16,7 @@ from typing import Any
 
 from gymnasium.envs.registration import register
 
+from . import building
 from ._bridge import BridgeError
 from .drone import load_drone
 from .env import FrontierFlyEnv
@@ -23,7 +24,7 @@ from .pilot import PILOT_API_VERSION, Context, Pilot, SensorFrame
 from .team import FrontierFlyTeamEnv, make_team
 from .vector import FrontierFlyVectorEnv, make_vec
 
-__all__ = ["FrontierFlyEnv", "FrontierFlyVectorEnv", "FrontierFlyTeamEnv", "BridgeError", "TASKS", "make", "make_vec", "make_team", "load_drone", "Pilot", "Context", "SensorFrame", "PILOT_API_VERSION"]
+__all__ = ["FrontierFlyEnv", "FrontierFlyVectorEnv", "FrontierFlyTeamEnv", "BridgeError", "TASKS", "building", "make", "make_vec", "make_team", "load_drone", "Pilot", "Context", "SensorFrame", "PILOT_API_VERSION"]
 __version__ = "1.5.0"
 
 #: FrontierBench tasks that work as training envs (``apartments`` flies fixed real plans: score it with ``bench``).

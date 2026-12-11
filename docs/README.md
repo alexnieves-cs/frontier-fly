@@ -4,6 +4,9 @@ Three tiers. **Start here** is enough to know what the project is, how good it i
 **Deep dives** take one topic each, for when a number on the scoreboard raises a question. **Reference** is for
 running, extending or shipping the code.
 
+The same pages are a [docs site](https://alexnieves-cs.github.io/frontier-fly/docs.html) with search, a version
+switch and an API reference for TypeScript and Python generated from the code (see [The docs site](#the-docs-site)).
+
 ## Start here
 
 | Page | What it covers |
@@ -59,12 +62,19 @@ running, extending or shipping the code.
 | [BENCHMARKS.md](BENCHMARKS.md) | Coverage, missions and throughput on the project's own protocol, and how each is measured |
 | [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
 | [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
+| [EMBED.md](EMBED.md) | Embed a flight in any web page with two lines: a live FrontierBench flight or a recorded flight log, steered from script by a small message API |
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [CLI.md](CLI.md) | The headless CLI and the Docker image |
+| [ROS2.md](ROS2.md) | The ROS 2 bridge, in simulation: lidar, odometry, TF, camera and the floor plan out, `/cmd_vel` and a reset in, on the sim clock, tested against ROS 2 Jazzy in CI |
+| [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
+| [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
+| [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
+| [GATE.md](GATE.md) | The CI gate: a GitHub Action that flies your planner on every pull request, compares it flight by flight with the base commit, and fails the build when it got worse |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
-| [PX4.md](PX4.md) | Exported missions flown by PX4 in software-in-the-loop, and a team of up to four PX4 drones searching a building |
+| [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |
+| [PX4.md](PX4.md) | PX4 in detail: the MAVLink bridge, PX4 flying the page in the browser, and a team of up to four PX4 drones searching a building |
 | [QGC_EXPORT.md](QGC_EXPORT.md) | Exporting a planned mission to QGroundControl |
 | [CRAZYFLIE.md](CRAZYFLIE.md) | A Crazyflie version of the explorer, its room-scale simulator and flight script (simulation only) |
 | [RELEASING.md](RELEASING.md) | How the site, the image, the Python package and releases ship |
@@ -83,3 +93,25 @@ the generated pages and the README's results table from them, and CI fails if a 
 | [history/](history/README.md) | Retired write-ups, the original spec and an early coordination log, kept for the record |
 
 Older runs that the docs still cite are in [results/archive](../results/archive/README.md).
+
+## The docs site
+
+`npm run build` turns every Markdown file in this folder into a page of the site, next to the README, the
+changelog, the contributing guide, the Python package's README and the API report
+(`scripts/docs-site/build.ts`). A new page needs no other step: it appears in the sidebar where the tables above
+list it, or under **More** until they do. Links between Markdown files become links between pages, and a
+link to any other file in the repository goes to it on GitHub.
+
+- **API reference.** One page per TypeScript entry point (`frontier-fly`, `frontier-fly/experimental`,
+  `frontier-fly/viewer`, `frontier-fly/embed`) and one for the Python package, generated from the code by the same rules as the
+  [API report](../api/frontier-fly.api.md): every export with its signature, members, doc comment and source line.
+- **Search.** Every heading of every page, searched in the browser from a small index built with the pages.
+  Press `/` on any docs page.
+- **Versions.** The pages of `main` and of the newest release of each of the last five minor versions.
+  `node scripts/docs-site/fetch-versions.mjs` checks the releases out into `.docs-versions/` before the build
+  (the Pages workflow does); without it the site has `main` only.
+- **Checks.** `tests/unit/docsSite.test.ts` fails on a link to a page, heading or image that does not exist,
+  and on an export the API reference leaves out; `tests/e2e/docs.spec.ts` tries search, the sidebar and the
+  phone layout in Chromium.
+
+`npm run dev` serves the pages at `/docs.html` and rebuilds them when a Markdown file changes.

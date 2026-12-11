@@ -56,7 +56,7 @@ With a SITL preset, the plan opens right next to the simulated vehicle.
 3. In QGroundControl, go to **Plan**, then **File > Open**, pick the file, and **Upload**. The fence and the mission upload together.
 4. Arm and start the mission from the Fly view.
 
-CI does this on every push without QGroundControl: PX4 SITL flies each exported plan and a script checks the flight against it. PX4 can also fly frontier-fly's own physics in the browser. See [PX4.md](PX4.md).
+CI does this on every push without QGroundControl: PX4 SITL and ArduPilot SITL each fly every exported plan, on their own simulators and on frontier-fly's physics, and a script checks the flight against it. PX4 can also fly frontier-fly's own physics in the browser. See [AUTOPILOTS.md](AUTOPILOTS.md) and [PX4.md](PX4.md).
 
 For ArduPilot, pick **ArduPilot** and **ArduPilot SITL home**, run `sim_vehicle.py -v ArduCopter`, and load either the `.plan` in QGroundControl or the `.waypoints` file in Mission Planner or MAVProxy (`wp load file.waypoints`).
 
