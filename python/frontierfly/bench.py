@@ -34,6 +34,7 @@ from typing import Any, Callable
 import numpy as np
 
 from .env import FrontierFlyEnv
+from .drone import DroneSpec
 
 Policy = Any
 
@@ -77,6 +78,7 @@ def evaluate(
     log: Callable[[str], None] | None = None,
     max_flights: int | None = None,
     track: str | None = None,
+    drone: DroneSpec | None = None,
 ) -> dict[str, Any]:
     """Fly every flight of ``split`` (or the listed ``tasks``) and score it.
 
@@ -96,6 +98,10 @@ def evaluate(
     ``track`` scores a FrontierBench Hard scoreboard track (``TRACKS``) instead of
     the v3 tasks; ``tasks`` then names that track's tasks.
 
+    ``drone`` flies a drone of your own (``frontierfly.drone``): a built-in id, a
+    drone file's path or its JSON. Any drone but the default (``frontier-ducted``) is
+    not a leaderboard score; the result and every episode record the drone's id.
+
     ``max_flights`` caps the flights per task (for smoke tests; a capped run is
     not a FrontierBench score). Returns the summary the TypeScript scorer writes:
     ``score``, ``safeShare``, per-task stats, every episode, and on a track its
@@ -105,7 +111,7 @@ def evaluate(
         raise ValueError('split must be "dev" or "test"')
     if track is not None and track not in TRACKS:
         raise ValueError(f"unknown track {track!r}; known: {', '.join(TRACKS)}")
-    env = FrontierFlyEnv("room")
+    env = FrontierFlyEnv("room", drone=drone)
     try:
         hello = env._bridge.hello
         task_defs = hello["tracks"][track]["tasks"] if track is not None else hello["tasks"]
@@ -156,6 +162,7 @@ def evaluate(
         "source": f"baseline:{policy}" if builtin else "python",
         "split": split,
         "partial": max_flights is not None,
+        **({"drone": episodes[0]["drone"]} if episodes and "drone" in episodes[0] else {}),
         # A track's result lists the tasks flown (as the CLI's does); v3's lists all seven (as bench:score's does).
         "taskDefs": task_defs if track is None else [t for t in task_defs if t["id"] in chosen],
         **reply["summary"],
@@ -180,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--track", default=None, choices=TRACKS, help="a FrontierBench Hard scoreboard track (default: the v3 tasks)")
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--tasks", default="", help="comma-separated task ids (default: all of the track's or v3's)")
+    parser.add_argument("--drone", default=None, help="fly this drone: a built-in id or a drone file (default: the default airframe)")
     parser.add_argument("--max-flights", type=int, default=None, help="cap flights per task (smoke tests only)")
     parser.add_argument("--out", default="", help="write the result JSON here")
     parser.add_argument("--list-tracks", action="store_true", help="print each scoreboard track's tasks and exit")
@@ -194,8 +202,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     policy: Policy = _load(args.policy) if args.policy else (args.pilot or "planner")
     tasks = [t for t in args.tasks.split(",") if t] or None
-    result = evaluate(policy, args.split, tasks, log=print, max_flights=args.max_flights, track=args.track)
+    result = evaluate(policy, args.split, tasks, log=print, max_flights=args.max_flights, track=args.track, drone=args.drone)
     partial = " [partial run: not comparable to the leaderboard]" if result["partial"] else ""
+    if not partial and result.get("drone", "frontier-ducted") != "frontier-ducted":
+        partial = f" [drone {result['drone']}: not comparable to the leaderboard]"
     if args.track is not None:
         label, value = track_score(result)
         crashed = sum(1 for e in result["episodes"] if e["crashed"])

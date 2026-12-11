@@ -9,6 +9,7 @@ import numpy as np
 from gymnasium import spaces
 
 from ._bridge import Bridge
+from .drone import DroneSpec, load_drone
 
 _CUSTOM_KEYS = ("stage", "lighting", "dynamics", "speed", "dr")
 
@@ -47,6 +48,11 @@ class FrontierFlyEnv(gym.Env):
         speed: horizontal speed of a full action, m/s.
         dr: domain-randomization scale for the quadrotor (mass, thrust, drag, lag, noise).
         max_steps: override the episode length in steps.
+        drone: fly this drone instead of the default airframe: a built-in id
+            (``micro-whoop``, ``heavy-inspector``), a drone file's path, or its JSON
+            as a dict (``frontierfly.drone``, ``docs/DRONES.md``). Its speed limits,
+            size, sensors and physics replace the default's; a full action then asks
+            for the drone's speeds.
 
     ``reset(seed=n)`` flies building ``n``: the same seed is the same building,
     lighting and noise. Without a seed, the env draws building seeds from its own
@@ -65,6 +71,7 @@ class FrontierFlyEnv(gym.Env):
         speed: float | None = None,
         dr: float | None = None,
         max_steps: int | None = None,
+        drone: DroneSpec | None = None,
     ) -> None:
         custom = {"stage": stage, "lighting": lighting, "dynamics": dynamics, "speed": speed, "dr": dr}
         if task is not None and any(v is not None for v in custom.values()):
@@ -89,6 +96,11 @@ class FrontierFlyEnv(gym.Env):
             )
         if max_steps is not None:
             self._episode["maxSteps"] = int(max_steps)
+        self._drone = load_drone(drone)
+        if self._drone is not None:
+            self._episode["drone"] = self._drone
+        #: Built-in drone ids the simulator knows.
+        self.drones: list[str] = list(hello.get("drones", []))
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(hello["obsDim"],), dtype=np.float32)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(hello["actDim"],), dtype=np.float32)
         self.pilots: list[str] = list(hello["pilots"])
@@ -180,7 +192,9 @@ class FrontierFlyEnv(gym.Env):
         ``track`` picks a FrontierBench Hard scoreboard track (``frontierfly.bench.TRACKS``);
         left out, ``task`` is a FrontierBench v3 task.
         """
-        extra = {} if track is None else {"track": track}
+        extra: dict[str, Any] = {} if track is None else {"track": track}
+        if self._drone is not None:
+            extra["drone"] = self._drone
         reply, payload = self._bridge.call("bench_reset", task=task, split=split, index=int(index), **extra)
         return Bridge.floats(payload), _snake(reply["info"])
 

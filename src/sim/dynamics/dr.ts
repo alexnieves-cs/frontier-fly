@@ -3,7 +3,10 @@ import { AIRFRAME } from '../../shared/airframe';
 import { GRAVITY } from '../../shared/constants';
 import type { RNG } from '../../shared/rng';
 
-const HOVER_W = 700;
+/** Rotor speed at full throttle in the quadrotor model, rad/s (controller.ts and quad.ts MOTOR_MAX). */
+const MOTOR_MAX = 1100;
+/** Yaw reaction torque per newton of rotor thrust. */
+const YAW_TORQUE_RATIO = 0.02;
 
 function cloneDyn(base: DynParams): DynParams {
   return {
@@ -24,22 +27,39 @@ function scalePos(rng: RNG, value: number, scale: number): number {
   return out > 1e-9 ? out : 1e-9;
 }
 
-/** The airframe (shared/airframe.ts); hover rotor speed is about 700 rad/s. */
-export function defaultDynParams(): DynParams {
-  const mass = AIRFRAME.massKg;
-  const hoverForcePerMotor = (mass * GRAVITY) / 4;
-  const kf = hoverForcePerMotor / (HOVER_W * HOVER_W);
-  const km = kf * 0.02;
+/** What `dynParamsFor` reads from an airframe: the fields of a drone file's `airframe` (drones/drone.schema.json). */
+export interface AirframeDynamics {
+  massKg: number;
+  inertia: readonly [number, number, number];
+  armM: number;
+  motorTauS: number;
+  thrustToWeight: number;
+  dragLinear: readonly [number, number, number];
+  dragQuadratic: readonly [number, number, number];
+}
+
+/**
+ * Rigid-body parameters of an airframe. Rotors hover at MOTOR_MAX / sqrt(thrustToWeight) rad/s; the
+ * default's thrust-to-weight of (1100 / 700)^2 puts that at exactly 700 rad/s.
+ */
+export function dynParamsFor(a: AirframeDynamics): DynParams {
+  const hoverW = MOTOR_MAX / Math.sqrt(a.thrustToWeight);
+  const kf = (a.massKg * GRAVITY) / 4 / (hoverW * hoverW);
   return {
-    mass,
-    inertia: [AIRFRAME.inertia[0], AIRFRAME.inertia[1], AIRFRAME.inertia[2]],
-    arm: AIRFRAME.armM,
+    mass: a.massKg,
+    inertia: [a.inertia[0], a.inertia[1], a.inertia[2]],
+    arm: a.armM,
     kf,
-    km,
-    motorTau: AIRFRAME.motorTauS,
-    dragLin: [0.12, 0.12, 0.18],
-    dragQuad: [0.05, 0.05, 0.06],
+    km: kf * YAW_TORQUE_RATIO,
+    motorTau: a.motorTauS,
+    dragLin: [a.dragLinear[0], a.dragLinear[1], a.dragLinear[2]],
+    dragQuad: [a.dragQuadratic[0], a.dragQuadratic[1], a.dragQuadratic[2]],
   };
+}
+
+/** The default airframe (shared/airframe.ts, drones/frontier-ducted.json); hover rotor speed is 700 rad/s. */
+export function defaultDynParams(): DynParams {
+  return dynParamsFor(AIRFRAME);
 }
 
 export function zeroNoise(): NoiseParams {

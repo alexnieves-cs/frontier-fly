@@ -2,6 +2,10 @@ import { applyObsAblation } from './ablation';
 import {
   COVERAGE_SUCCESS,
   CRASH_SPEED,
+  DRONE_RADIUS,
+  LIDAR_MAX,
+  MAX_SPEED_V,
+  MAX_YAW_RATE,
   MAX_HARD_COLLISIONS,
   OBS_DIM,
   MAX_SPEED_H,
@@ -27,6 +31,8 @@ import { FrontierNav } from './frontierFeatures';
 import { EgoMaps, SeenMap } from './seenMap';
 import { DEFAULT_BATTERY, powerFor } from '../mission/autonomy/battery';
 import { voxelCount, voxelLayout } from '../shared/voxels';
+
+const NO_RAYS: readonly number[] = [];
 
 export function defaultEpisodeConfig(stage = 0, nRooms = 1): EpisodeConfig {
   return {
@@ -86,6 +92,12 @@ export class ExplorerEnv implements Env {
   private stall = 0;
   private maxSteps = 1000;
   private speedH = MAX_SPEED_H;
+  private speedV = MAX_SPEED_V;
+  private yawRateMax = MAX_YAW_RATE;
+  /** The drone's collision radius, lidar range and dead rays (EpisodeConfig.vehicle); the default airframe's without one. */
+  private radius = DRONE_RADIUS;
+  private lidarRange = LIDAR_MAX;
+  private deadRays: readonly number[] = NO_RAYS;
   private energyWh = 0;
   private readonly accel: [number, number, number] = [0, 0, 0];
   private stallLimit = STALL_STEPS;
@@ -133,7 +145,15 @@ export class ExplorerEnv implements Env {
     this.dyn = this.cfg.dynamics === 'quad' ? new QuadrotorDynamics() : new KinematicDynamics();
     this.dyn.reset(this.state, this.cfg.dyn);
     this.speedH = this.cfg.speedH ?? MAX_SPEED_H;
-    this.dyn.setSpeedLimit?.(this.speedH);
+    const v = this.cfg.vehicle;
+    this.speedV = v?.speedV ?? MAX_SPEED_V;
+    this.yawRateMax = v?.yawRate ?? MAX_YAW_RATE;
+    this.radius = v?.radiusM ?? DRONE_RADIUS;
+    this.lidarRange = v ? Math.min(LIDAR_MAX, v.lidarRangeM) : LIDAR_MAX;
+    this.deadRays = v?.deadLidarRays ?? NO_RAYS;
+    if (v) this.dyn.setSpeedLimit?.(this.speedH, this.speedV, this.yawRateMax);
+    else this.dyn.setSpeedLimit?.(this.speedH);
+    if (v && this.dyn instanceof QuadrotorDynamics) this.dyn.thrustScale.set(v.motorThrust);
     this.energyWh = 0;
     this.visited = new Uint8Array(voxelCount(voxelLayout(spec)));
     this.visitedCount = 0;
@@ -183,7 +203,7 @@ export class ExplorerEnv implements Env {
         info: this.info(false, false),
       };
     }
-    scaleAction(action, this.scaled, this.speedH);
+    scaleAction(action, this.scaled, this.speedH, this.speedV, this.yawRateMax);
     // The latency line keeps references, so it needs its own copy; without latency it returns the input.
     const delayed = this.noise.latency(this.latencyTicks > 0 ? new Float32Array(this.scaled) : this.scaled);
     this.held[0] = delayed[0] ?? 0;
@@ -215,7 +235,7 @@ export class ExplorerEnv implements Env {
       delta[0] = this.state.pos[0] - before[0];
       delta[1] = this.state.pos[1] - before[1];
       delta[2] = this.state.pos[2] - before[2];
-      const resolved = this.physics.resolve(before, delta);
+      const resolved = this.physics.resolve(before, delta, this.radius);
       this.state.pos[0] = resolved.pos[0];
       this.state.pos[1] = resolved.pos[1];
       this.state.pos[2] = resolved.pos[2];
@@ -345,7 +365,8 @@ export class ExplorerEnv implements Env {
     if (this.cfg.dynamics === 'quad') throw new Error('useDynamics needs the kinematic step (cfg.dynamics kinematic)');
     this.dyn = d;
     d.reset(this.state, this.cfg.dyn);
-    d.setSpeedLimit?.(this.speedH);
+    if (this.cfg.vehicle) d.setSpeedLimit?.(this.speedH, this.speedV, this.yawRateMax);
+    else d.setSpeedLimit?.(this.speedH);
     this.prevYaw = this.state.yaw;
     for (let i = 0; i < 3; i++) this.prevVel[i] = this.state.vel[i]!;
     return this.observe();
@@ -384,6 +405,8 @@ export class ExplorerEnv implements Env {
         nav: this.nav,
         maps: this.maps,
         stall: this.stall,
+        lidarRangeM: this.lidarRange,
+        deadRays: this.deadRays,
       },
       out,
     );
@@ -455,6 +478,8 @@ export class ExplorerEnv implements Env {
         nav: this.nav,
         maps: this.maps,
         stall: this.stall,
+        lidarRangeM: this.lidarRange,
+        deadRays: this.deadRays,
       },
       this.obs,
     );

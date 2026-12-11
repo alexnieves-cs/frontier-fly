@@ -16,6 +16,7 @@ import { blankMission, missionToHash, MISSION_SCHEMA_VERSION } from '../../src/m
 import { ACT_DIM, OBS_DIM, OBS_VERSION } from '../../src/shared/constants';
 import { BENCH_VERSION } from '../../src/bench/tasks';
 import { HARD_VERSION } from '../../src/bench/hard';
+import { DRONES, DRONE_SCHEMA_VERSION } from '../../src/drone';
 import { SHIPPED_CHECKPOINT_PATH, SHIPPED_POLICY_PATH } from '../../src/rl/checkpoint';
 import { tsSurface, type TsEntryPoint } from './typescript';
 import { REPORT_PATH, renderReport, schemaLines, type ReportSection } from './lib';
@@ -89,6 +90,12 @@ function formatLines(): string[] {
   ];
 }
 
+/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md). */
+function experimentalFormatLines(): string[] {
+  const json = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as unknown;
+  return ['format drone-file', `  schemaVersion ${DRONE_SCHEMA_VERSION}`, ...schemaLines(json('drones/drone.schema.json')).map((l) => `  ${l}`), `  built-in ${Object.keys(DRONES).join(', ')}`];
+}
+
 export function buildReport(): { text: string; errors: string[] } {
   const ts = tsSurface(ROOT, TS_ENTRY_POINTS);
   const py = pythonLines();
@@ -98,6 +105,7 @@ export function buildReport(): { text: string; errors: string[] } {
     { title: 'Python `frontierfly`', tier: 'stable', source: 'python/frontierfly/', lines: py.stable },
     { title: 'Python `frontierfly`', tier: 'experimental', source: 'python/frontierfly/', lines: py.experimental },
     { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/shared/constants.ts', lines: formatLines() },
+    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json', lines: experimentalFormatLines() },
   ];
   return { text: renderReport(sections), errors: ts.errors };
 }

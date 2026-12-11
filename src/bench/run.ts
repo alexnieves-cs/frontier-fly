@@ -17,6 +17,7 @@ import type { BenchContext, BenchPilot } from './pilot';
 import { planEpisodeSetup } from '../plans';
 import type { BenchRun, BenchTask } from './tasks';
 import * as fdlibm from '../shared/fdlibm';
+import { applyDrone, applyDroneNoise } from '../drone';
 
 export interface BenchEpisode {
   task: string;
@@ -52,6 +53,8 @@ export interface BenchEpisode {
   integrity?: IntegrityStats;
   /** Dynamic-hazard tasks only: people, doors and how close the drone came (bench/dynamic.ts). */
   dynamic?: DynamicStats;
+  /** The drone flown, when the run named one (BenchRun.drone); left out on the default airframe's runs. */
+  drone?: string;
 }
 
 /** How close to the take-off point a return task's flight has to end, m (horizontal). */
@@ -81,12 +84,33 @@ export function benchEpisodeSetup(task: BenchTask, run: BenchRun): { spec: Build
     const a = new RNG(seed, 'bench-wind').next() * Math.PI * 2;
     cfg.wind = [fdlibm.cos(a) * task.wind, fdlibm.sin(a) * task.wind];
   }
+  // A drone file replaces the airframe, its limits and sensors, and may override the task's wind and
+  // lighting (src/drone). Randomized dynamics are then drawn around the drone's airframe.
+  const drone = run.drone;
+  if (drone) applyDrone(cfg, drone, { speedH: task.speedH, seed, nRooms: spec.floors.reduce((n, f) => n + f.rooms.length, 0) });
+  const lighting = drone?.world?.lighting ?? task.lighting;
   if (task.dynamics === 'quad' && task.dr > 0) {
     const rng = new RNG(seed, 'bench-dr');
-    cfg.dyn = sampleDynParams(rng, defaultDynParams(), task.dr);
-    cfg.noise = sampleNoise(rng, task.dr, task.lighting !== 'day');
+    cfg.dyn = sampleDynParams(rng, drone ? cfg.dyn : defaultDynParams(), task.dr);
+    cfg.noise = sampleNoise(rng, task.dr, lighting !== 'day');
   }
+  if (drone) applyDroneNoise(cfg, drone);
   return { spec, envSeed, cfg };
+}
+
+/** What a pilot is told about a flight (BenchContext): the task's flags, and the drone when the run names one. */
+export function benchContext(task: BenchTask, run: BenchRun, cfg: EpisodeConfig & { maxSteps: number }): BenchContext {
+  const v = cfg.vehicle;
+  return {
+    speedH: cfg.speedH ?? task.speedH,
+    maxSteps: cfg.maxSteps,
+    dynamics: task.dynamics,
+    ...(task.home ? { home: true } : {}),
+    ...(task.person ? { person: true } : {}),
+    ...(task.stairs ? { stairs: true } : {}),
+    ...(task.dynamic ? { dynamic: true } : {}),
+    ...(run.drone && v ? { drone: { id: run.drone.id, radiusM: v.radiusM, lidarRangeM: v.lidarRangeM, speedV: v.speedV, yawRate: v.yawRate } } : {}),
+  };
 }
 
 /** The 40 x 40 m tiled building (four stage-3 plans, team/largeBuilding.ts) as a single-drone episode. */
@@ -127,7 +151,7 @@ export class BenchEpisodeRecorder {
     private readonly run: BenchRun,
   ) {
     const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
-    this.ctx = { speedH: task.speedH, maxSteps: cfg.maxSteps, dynamics: task.dynamics, ...(task.home ? { home: true } : {}), ...(task.person ? { person: true } : {}), ...(task.stairs ? { stairs: true } : {}), ...(task.dynamic ? { dynamic: true } : {}) };
+    this.ctx = benchContext(task, run, cfg);
     this.obs = env.reset(spec, envSeed, cfg);
     const p0 = env.snapshot().pos;
     this.start = [p0[0], p0[1], p0[2]];
@@ -210,6 +234,7 @@ export class BenchEpisodeRecorder {
       ...(returned === undefined ? {} : { returned }),
       ...(this.overwatch ? { watch: this.overwatch.stats(this.ctx.maxSteps) } : {}),
       ...(dynamic ? { dynamic } : {}),
+      ...(this.run.drone ? { drone: this.run.drone.id } : {}),
     };
   }
 

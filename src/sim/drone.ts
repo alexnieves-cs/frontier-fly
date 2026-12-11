@@ -29,12 +29,15 @@ export function cloneDroneState(s: DroneState): DroneState {
   };
 }
 
-/** Map a tanh action in [-1, 1] to body-frame setpoints. `speedH` is the horizontal speed a full action asks for, m/s. */
-export function scaleAction(action: ArrayLike<number>, out: Float32Array, speedH = MAX_SPEED_H): Float32Array {
+/**
+ * Map a tanh action in [-1, 1] to body-frame setpoints. `speedH`, `speedV` and `yawRate` are what a full
+ * action asks for (m/s, m/s, rad/s); a drone file sets them (src/drone), the defaults are the default airframe's.
+ */
+export function scaleAction(action: ArrayLike<number>, out: Float32Array, speedH = MAX_SPEED_H, speedV = MAX_SPEED_V, yawRate = MAX_YAW_RATE): Float32Array {
   const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
   out[0] = clamp(action[0] ?? 0, -1, 1) * speedH;
   out[1] = clamp(action[1] ?? 0, -1, 1) * speedH;
-  out[2] = clamp(action[2] ?? 0, -1, 1) * MAX_SPEED_V;
-  out[3] = clamp(action[3] ?? 0, -1, 1) * MAX_YAW_RATE;
+  out[2] = clamp(action[2] ?? 0, -1, 1) * speedV;
+  out[3] = clamp(action[3] ?? 0, -1, 1) * yawRate;
   return out;
 }

@@ -16,6 +16,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY tsconfig.json LICENSE ./
 COPY src ./src
+# The drone files: the default airframe's constants and the built-in drones (src/drone).
+COPY drones ./drones
 COPY scripts ./scripts
 COPY public/checkpoints/policy.bin ./public/checkpoints/policy.bin
 COPY public/plans ./public/plans

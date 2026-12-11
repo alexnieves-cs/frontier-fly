@@ -17,6 +17,7 @@ const MAX_SPEED_H = C.MAX_SPEED_H;
 const MAX_SPEED_V = C.MAX_SPEED_V;
 const MAX_YAW_RATE = C.MAX_YAW_RATE;
 const POLICY_DT = C.POLICY_DT;
+const DRONE_RADIUS = C.DRONE_RADIUS;
 
 /**
  * What a robot actually has: its own pose, its lidar, and the maps it built
@@ -98,6 +99,11 @@ export interface SensorPlannerOptions {
   momentum?: number;
   /** Margin the braking filter keeps, meters (default BRAKING_MARGIN). */
   brakingMargin?: number;
+  /**
+   * The drone's collision radius, m, when it is not the default airframe's (a drone file, src/drone). The
+   * lidar filters keep their margins from its surface instead of from a 0.15 m sphere.
+   */
+  radius?: number;
   /**
    * Hidden-gain estimate for frontier candidates (mapPredict.ts). When set,
    * a candidate's cost is its path cost minus gainWeight × its gain, so a
@@ -221,6 +227,8 @@ export class SensorPlanner {
   readonly horizon: number;
   readonly braking: BrakingModel | null;
   readonly brakingMargin: number;
+  /** Margin the kinematic lidar filter keeps, meters (SAFETY_MARGIN, plus the drone's extra radius). */
+  private readonly safetyMargin: number;
   private readonly mapFill: boolean;
   private readonly filled = new Float64Array(LIDAR_H);
   /** Steps in a row with lidar rays the map contradicts (no return where a mapped wall is near). */
@@ -295,7 +303,11 @@ export class SensorPlanner {
     this.edgeBonus = opts.edgeBonus ?? 0.3;
     this.horizon = opts.horizon ?? SAFETY_HORIZON;
     this.braking = opts.braking ?? null;
-    this.brakingMargin = opts.brakingMargin ?? BRAKING_MARGIN;
+    // A bigger (or smaller) drone keeps the same gap from its own surface: the filters measure from a
+    // DRONE_RADIUS sphere, so the difference goes on their margins. Left out, nothing is added.
+    const grow = opts.radius !== undefined ? opts.radius - DRONE_RADIUS : null;
+    this.brakingMargin = grow === null ? (opts.brakingMargin ?? BRAKING_MARGIN) : Math.max(0, (opts.brakingMargin ?? BRAKING_MARGIN) + grow);
+    this.safetyMargin = grow === null ? SAFETY_MARGIN : Math.max(0, SAFETY_MARGIN + grow);
     this.mapFill = opts.mapFill ?? false;
     this.momentum = opts.momentum ?? 0;
     this.gain = opts.gain ?? null;
@@ -914,7 +926,7 @@ export class SensorPlanner {
 
   /** A world-frame velocity command through this planner's safety filter (braking model on the quadrotor). */
   safeVelocity(f: SensorFrame, vx: number, vy: number): [number, number] {
-    return this.braking ? brakingFilter(vx, vy, f.yaw, f.lidar, f.vel, this.braking, this.brakingMargin) : filterVelocity(vx, vy, f.yaw, f.lidar, SAFETY_MARGIN, this.horizon);
+    return this.braking ? brakingFilter(vx, vy, f.yaw, f.lidar, f.vel, this.braking, this.brakingMargin) : filterVelocity(vx, vy, f.yaw, f.lidar, this.safetyMargin, this.horizon);
   }
 
   /** The take-off voxel's centre when the drone is on the take-off floor, else null. */
@@ -1092,7 +1104,7 @@ export class SensorPlanner {
     const lidar = this.mapFill && f.occupied ? this.fillFromMap(f, floor) : f.lidar;
     [vx, vy] = this.braking
       ? brakingFilter(vx, vy, f.yaw, lidar, f.vel, this.braking, this.brakingMargin)
-      : filterVelocity(vx, vy, f.yaw, lidar, SAFETY_MARGIN, this.horizon);
+      : filterVelocity(vx, vy, f.yaw, lidar, this.safetyMargin, this.horizon);
     this.lastSafetyCut = Math.hypot(sx - vx, sy - vy);
     // A cut by the safety filter is where the next ramp starts from.
     if (tr && (vx !== sx || vy !== sy)) this.shaper.hold(vx, vy);
@@ -1236,12 +1248,14 @@ export function sensorFrame(env: ExplorerEnv, obs: Float32Array): SensorFrame {
   };
 }
 
-/** World-frame command to the env's body-frame tanh action. */
+/** World-frame command to the env's body-frame tanh action; the speeds are what a full action asks for (a drone file's, src/drone). */
 export function commandToAction(
   cmd: { vx: number; vy: number; vz: number; yawRate: number },
   yaw: number,
   out = new Float32Array(4),
   speedH = MAX_SPEED_H,
+  speedV = MAX_SPEED_V,
+  yawRate = MAX_YAW_RATE,
 ): Float32Array {
   const cy = fdlibm.cos(yaw);
   const sy = fdlibm.sin(yaw);
@@ -1249,7 +1263,7 @@ export function commandToAction(
   const left = -sy * cmd.vx + cy * cmd.vy;
   out[0] = clamp(fwd / speedH, -1, 1);
   out[1] = clamp(left / speedH, -1, 1);
-  out[2] = clamp(cmd.vz / MAX_SPEED_V, -1, 1);
-  out[3] = clamp(cmd.yawRate / MAX_YAW_RATE, -1, 1);
+  out[2] = clamp(cmd.vz / speedV, -1, 1);
+  out[3] = clamp(cmd.yawRate / yawRate, -1, 1);
   return out;
 }

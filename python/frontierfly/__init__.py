@@ -13,9 +13,10 @@ one Node script; each env starts its own Node 22+ process.
 from gymnasium.envs.registration import register
 
 from ._bridge import BridgeError
+from .drone import load_drone
 from .env import FrontierFlyEnv
 
-__all__ = ["FrontierFlyEnv", "BridgeError", "TASKS", "make"]
+__all__ = ["FrontierFlyEnv", "BridgeError", "TASKS", "make", "load_drone"]
 __version__ = "1.5.0"
 
 #: FrontierBench tasks that work as training envs (``apartments`` flies fixed real plans: score it with ``bench``).

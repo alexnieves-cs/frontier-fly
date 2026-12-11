@@ -13,9 +13,13 @@ function clamp(v: number, lo: number, hi: number): number {
 export class KinematicDynamics implements Dynamics {
   private state: DroneState | null = null;
   private speedH = MAX_SPEED_H;
+  private speedV = MAX_SPEED_V;
+  private yawRateMax = MAX_YAW_RATE;
 
-  setSpeedLimit(speedH: number): void {
+  setSpeedLimit(speedH: number, speedV = MAX_SPEED_V, yawRate = MAX_YAW_RATE): void {
     this.speedH = speedH;
+    this.speedV = speedV;
+    this.yawRateMax = yawRate;
   }
 
   reset(s: DroneState, p: DynParams): void {
@@ -29,8 +33,8 @@ export class KinematicDynamics implements Dynamics {
     if (!s) throw new Error('KinematicDynamics.step before reset');
     const vx = clamp(cmd[0] ?? 0, -this.speedH, this.speedH);
     const vy = clamp(cmd[1] ?? 0, -this.speedH, this.speedH);
-    const vz = clamp(cmd[2] ?? 0, -MAX_SPEED_V, MAX_SPEED_V);
-    const yawRate = clamp(cmd[3] ?? 0, -MAX_YAW_RATE, MAX_YAW_RATE);
+    const vz = clamp(cmd[2] ?? 0, -this.speedV, this.speedV);
+    const yawRate = clamp(cmd[3] ?? 0, -this.yawRateMax, this.yawRateMax);
     const cy = fdlibm.cos(s.yaw);
     const sy = fdlibm.sin(s.yaw);
     const targetX = cy * vx - sy * vy;

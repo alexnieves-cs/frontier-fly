@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontier-fly.dev/schemas/drone/v1.json",
+  "title": "FrontierFlyDrone",
+  "description": "A drone frontier-fly can fly: airframe, battery, limits, sensors, standing faults and world overrides. SI units throughout. drones/frontier-ducted.json is the default every published score was flown with; docs/DRONES.md explains each field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "name", "airframe", "battery", "limits", "sensors"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path or URL of this schema, for editors. Ignored." },
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,47}$", "description": "Short lower-case name used on the command line and in result files." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "airframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["massKg", "inertiaKgM2", "armM", "propDiameterM", "collisionRadiusM", "motorTauS", "thrustToWeight", "dragLinear", "dragQuadratic", "dragAreaM2", "crashSpeedMps"],
+      "properties": {
+        "massKg": { "type": "number", "exclusiveMinimum": 0.005, "maximum": 25, "description": "All-up mass, kg." },
+        "inertiaKgM2": { "$ref": "#/$defs/positiveVec3", "description": "Body inertia about x, y, z, kg m^2." },
+        "armM": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Motor axis to frame centre, m (X frame)." },
+        "propDiameterM": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Propeller diameter, m. Prices hover power in the energy model." },
+        "ductWallM": { "type": "number", "minimum": 0, "maximum": 0.1, "description": "Duct wall or guard plus clearance around each prop, m. Documentation only." },
+        "collisionRadiusM": { "type": "number", "minimum": 0.02, "maximum": 0.45, "description": "Radius of the sphere every collision check uses, m. Under 0.45 so the drone fits a 1 m doorway." },
+        "motorTauS": { "type": "number", "minimum": 0.002, "maximum": 0.5, "description": "First-order motor lag, s." },
+        "thrustToWeight": { "type": "number", "minimum": 1.2, "maximum": 10, "description": "Full-throttle thrust over weight. The default's 2.469... is (1100 / 700)^2: rotors at 700 rad/s hover and top out at 1100." },
+        "dragLinear": { "$ref": "#/$defs/nonNegativeVec3", "description": "Linear body drag, N per m/s, body x, y, z." },
+        "dragQuadratic": { "$ref": "#/$defs/nonNegativeVec3", "description": "Quadratic body drag, N per (m/s)^2, body x, y, z." },
+        "dragAreaM2": { "type": "number", "minimum": 0, "maximum": 1, "description": "Parasite drag area (Cd x frontal area), m^2. Prices forward flight in the energy model." },
+        "crashSpeedMps": { "type": "number", "minimum": 0.1, "maximum": 5, "description": "A contact faster than this into a surface is a crash and ends the flight, m/s. 0.5 for the default's ducts." }
+      }
+    },
+    "battery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cells", "mAh", "nominalV", "capacityWh"],
+      "properties": {
+        "cells": { "type": "integer", "minimum": 1, "maximum": 14, "description": "LiPo cells in series. Documentation only." },
+        "mAh": { "type": "number", "exclusiveMinimum": 0, "maximum": 100000 },
+        "nominalV": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
+        "capacityWh": { "type": "number", "exclusiveMinimum": 0, "maximum": 2000, "description": "Rated energy, Wh. Should be close to mAh x nominalV / 1000." },
+        "usableFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of the rated energy a flight may use. Default 0.85." },
+        "avionicsW": { "type": "number", "minimum": 0, "maximum": 500, "description": "Constant power for the computer, sensors and radios, W. Default 8." }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxSpeedH", "maxSpeedV", "maxYawRate"],
+      "properties": {
+        "maxSpeedH": { "type": "number", "minimum": 0.2, "maximum": 20, "description": "Top horizontal speed, m/s. A task asks for its own speed (2 or 4 m/s); the drone flies the lower of the two." },
+        "maxSpeedV": { "type": "number", "minimum": 0.1, "maximum": 10, "description": "Vertical speed a full up or down action asks for, m/s." },
+        "maxYawRate": { "type": "number", "minimum": 0.1, "maximum": 12, "description": "Yaw rate a full yaw action asks for, rad/s." }
+      }
+    },
+    "sensors": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lidarRangeM"],
+      "properties": {
+        "lidarRangeM": { "type": "number", "minimum": 0.5, "maximum": 8, "description": "Range of the 32-ray lidar ring and its 8 tilted rays, m. A wall farther than this reads as no return. At most 8 m, the range the observation is scaled by." },
+        "noise": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Fixed sensor noise on every task. Leave out to keep each task's own (none, or randomized on the quadrotor tasks).",
+          "properties": {
+            "lidarSigmaM": { "type": "number", "minimum": 0, "maximum": 1, "description": "Lidar range noise, m (1 sigma)." },
+            "lidarDropout": { "type": "number", "minimum": 0, "maximum": 0.9, "description": "Chance a lidar ray returns nothing." },
+            "gyroSigma": { "type": "number", "minimum": 0, "maximum": 1, "description": "Gyro noise, rad/s (1 sigma)." },
+            "accelSigma": { "type": "number", "minimum": 0, "maximum": 5, "description": "Accelerometer noise, m/s^2 (1 sigma)." },
+            "baroSigmaM": { "type": "number", "minimum": 0, "maximum": 5, "description": "Barometer altitude noise, m (1 sigma)." },
+            "latencyTicks": { "type": "integer", "minimum": 0, "maximum": 10, "description": "Command latency, 50 ms policy steps." }
+          }
+        }
+      }
+    },
+    "faults": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Standing faults for the whole flight. Leave out for a healthy drone.",
+      "properties": {
+        "motorThrust": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number", "minimum": 0.3, "maximum": 1 },
+          "description": "Thrust authority of each motor, 0.3 to 1 (front-right, rear-right, rear-left, front-left). Quadrotor tasks only."
+        },
+        "deadLidarRays": {
+          "type": "array",
+          "maxItems": 31,
+          "items": { "type": "integer", "minimum": 0, "maximum": 31 },
+          "description": "Ring rays that never return, 0 = straight ahead, counting counter-clockwise in 11.25 degree steps."
+        }
+      }
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Overrides of the task's world. Leave out to fly each task as published.",
+      "properties": {
+        "windMps": { "type": "number", "minimum": 0, "maximum": 10, "description": "Steady horizontal wind, m/s, from a direction drawn from the flight's seed. Replaces the task's own." },
+        "lighting": { "type": "string", "enum": ["day", "dusk", "night-lit", "night-dark", "ir"], "description": "Replaces the task's lighting." }
+      }
+    }
+  },
+  "$defs": {
+    "positiveVec3": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 10 } },
+    "nonNegativeVec3": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number", "minimum": 0, "maximum": 100 } }
+  }
+}

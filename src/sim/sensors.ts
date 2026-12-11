@@ -90,6 +90,10 @@ export interface SenseContext {
   maps: EgoMaps;
   /** Steps since the last new visited voxel. */
   stall: number;
+  /** A drone file's lidar range, m: returns beyond it read as none (LIDAR_MAX). Default LIDAR_MAX. */
+  lidarRangeM?: number;
+  /** Horizontal ring rays that never return (a drone file's faults.deadLidarRays). */
+  deadRays?: readonly number[];
 }
 
 function voxelIndex(spec: BuildingSpec, x: number, y: number, z: number): number {
@@ -129,6 +133,8 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
   const smoke = hazards?.smoke ?? null;
   const smokeFloor = smoke ? Math.max(0, Math.min(spec.floors.length - 1, Math.floor(originZ / spec.floorHeight))) : 0;
   let lastSurface = -1;
+  const range = ctx.lidarRangeM ?? LIDAR_MAX;
+  const dead = ctx.deadRays;
   const castNorm = (dx: number, dy: number, dz: number): number => {
     const hit = world.cast(state.pos[0], state.pos[1], originZ, dx, dy, dz, LIDAR_MAX);
     let meters = hit ? hit.dist : LIDAR_MAX;
@@ -158,14 +164,19 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
     lastSurface = surface ?? -1;
     const glass = surface === SURFACE.GLASS;
     const noisy = noise.lidarMeters(meters, LIDAR_MAX, glass, night);
-    const clipped = noisy < 0 ? 0 : noisy > LIDAR_MAX ? LIDAR_MAX : noisy;
+    let clipped = noisy < 0 ? 0 : noisy > LIDAR_MAX ? LIDAR_MAX : noisy;
+    if (clipped > range) clipped = LIDAR_MAX;
     if (clipped >= LIDAR_MAX) lastSurface = -1;
     return clipped / LIDAR_MAX;
   };
 
   for (let i = 0; i < LIDAR_H; i++) {
     const ang = yaw + (i / LIDAR_H) * Math.PI * 2;
-    const v = castNorm(fdlibm.cos(ang), fdlibm.sin(ang), 0);
+    let v = castNorm(fdlibm.cos(ang), fdlibm.sin(ang), 0);
+    if (dead && dead.length && dead.includes(i)) {
+      v = 1;
+      lastSurface = -1;
+    }
     out[OBS.lidar + i] = v;
     ringMeters[i] = v * LIDAR_MAX;
     ringSurface[i] = lastSurface;
