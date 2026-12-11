@@ -1,6 +1,6 @@
 // Same seed, same flight, on every platform: re-fly a fixed sample of the committed scoreboard flights and a few
 // whole missions, and check they come out bit for bit as committed. CI runs this on Linux, macOS and Windows,
-// x64 and ARM, Node 22 and 24 (.github/workflows/ci.yml, job cross-platform). docs/DETERMINISM.md says what this
+// x64 and ARM, Node 22, 24 and 26 (.github/workflows/ci.yml, job cross-platform). docs/DETERMINISM.md says what this
 // proves and what it does not.
 //
 //   npm run determinism                 # check; exits 1 on any difference

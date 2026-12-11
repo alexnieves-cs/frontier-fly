@@ -30,7 +30,7 @@ export default tseslint.config(
   },
   {
     // Node scripts. Browser globals are allowed for code passed to page.evaluate.
-    files: ['scripts/media/**/*.mjs', 'scripts/docs/**/*.mjs', 'scripts/px4/**/*.mjs', 'scripts/py/**/*.mjs', 'scripts/cli/**/*.mjs', 'scripts/security/**/*.mjs', 'scripts/release/**/*.mjs', 'scripts/perf/**/*.mjs', 'scripts/health/**/*.mjs', 'scripts/bench/**/*.mjs', 'scripts/sdk/**/*.mjs', 'scripts/docs-site/**/*.mjs', 'scripts/tutorials/**/*.mjs', 'scripts/check-pages.mjs'],
+    files: ['scripts/media/**/*.mjs', 'scripts/docs/**/*.mjs', 'scripts/px4/**/*.mjs', 'scripts/py/**/*.mjs', 'scripts/cli/**/*.mjs', 'scripts/security/**/*.mjs', 'scripts/release/**/*.mjs', 'scripts/perf/**/*.mjs', 'scripts/health/**/*.mjs', 'scripts/triage/**/*.mjs', 'scripts/bench/**/*.mjs', 'scripts/sdk/**/*.mjs', 'scripts/docs-site/**/*.mjs', 'scripts/tutorials/**/*.mjs', 'scripts/check-pages.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {

@@ -2,7 +2,28 @@
 
 Thanks for taking a look. frontier-fly is a browser drone simulator for civilian search, inspection, and confirm-clear missions. Bug reports, benchmark results from other machines, new building or site generators, and policy improvements are all welcome.
 
-Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md), not public issues.
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md), not public issues. What the project supports, and how quickly to expect an answer, is in [docs/SUPPORT.md](docs/SUPPORT.md).
+
+## New here?
+
+[Your first contribution](docs/FIRST_CONTRIBUTION.md) walks the whole way from a clone to a merged pull request, with how long each step takes. Then pick a guide for what you want to add:
+
+| Add | Guide | Code needed |
+| --- | --- | --- |
+| A pilot (your planner or policy, on the scoreboard) | [ADD_A_PILOT.md](docs/ADD_A_PILOT.md) | One file, TypeScript or Python |
+| A world (your building, new conditions, or a new hazard in the generator) | [ADD_A_WORLD.md](docs/ADD_A_WORLD.md) | None, up to a new track |
+| A sensor (a new reading every pilot can use) | [ADD_A_SENSOR.md](docs/ADD_A_SENSOR.md) | Simulator, sandbox and Python |
+
+Issues labelled [`good first issue`](https://github.com/alexnieves-cs/frontier-fly/labels/good%20first%20issue) are small and described well enough to start on without asking; [`help wanted`](https://github.com/alexnieves-cs/frontier-fly/labels/help%20wanted) ones are bigger and open to anyone. Comment on an issue before you start so two people do not build the same thing. Where the project is going is in [ROADMAP.md](ROADMAP.md).
+
+### Labels
+
+A bot ([`.github/workflows/triage.yml`](.github/workflows/triage.yml), rules in [`.github/triage.json`](.github/triage.json)) does the routine labelling:
+
+- A new issue gets `needs-triage` until a maintainer labels, assigns or closes it, so the open `needs-triage` issues are the ones nobody has answered yet.
+- A pull request gets an `area: ...` label for each part of the repository it touches (site, simulator, bench, learning, python, integrations, docs, ci).
+- A first pull request gets `first contribution` and a short welcome. GitHub can hold CI on a newcomer's pull request until a maintainer approves the run, so running the checks below yourself saves a round trip.
+- `health-check` issues are opened and closed by the scheduled health checks ([docs/HEALTH.md](docs/HEALTH.md)).
 
 ## Scope
 

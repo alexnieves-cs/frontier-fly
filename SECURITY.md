@@ -8,6 +8,27 @@ Please report it privately through GitHub: on the repository's **Security** tab,
 
 You can expect a first reply within a week. Fixes land on `main`, which is what the live site serves.
 
+## Supported versions
+
+| Version | Security fixes |
+| --- | --- |
+| The newest release | Yes |
+| The last minor of the previous major version | High and critical severity only, for 90 days after the next major ships |
+| Older releases | No: upgrade |
+
+The full support promise (platforms, deprecation, response times) is [docs/SUPPORT.md](docs/SUPPORT.md).
+
+## What happens after you report
+
+1. **Acknowledge**, within a week: the report is read, and you hear whether it is in scope.
+2. **Reproduce and rate** the problem, privately in the advisory, with a severity on the CVSS scale. You can see
+   and comment on the draft advisory throughout.
+3. **Fix** it in a private branch of the advisory, with a test that fails before the fix. The aim for high and
+   critical problems is a fix within 30 days of reproducing it; lower ones go into the next regular release.
+4. **Release** a patch release of every supported version above, and redeploy the site.
+5. **Disclose**: publish the advisory with the affected and fixed versions, credit you unless you would rather
+   not be named, and request a CVE where one applies. Until then, please keep the details private.
+
 ## Supply chain
 
 What CI checks, and what every shipped artifact carries:

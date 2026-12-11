@@ -28,6 +28,9 @@ function inputs(n: number): number[] {
   return xs;
 }
 
+/** One unit in the last place of x (an upper bound), 0 for 0 and non-finite x. */
+const ulp = (x: number) => (x === 0 || !Number.isFinite(x) ? 0 : Math.abs(x) * 2 ** -52);
+
 const UNARY = ['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'tanh', 'exp', 'expm1', 'log', 'log1p', 'log10', 'atanh'] as const;
 
 describe('portable math (fdlibm port)', () => {
@@ -36,7 +39,6 @@ describe('portable math (fdlibm port)', () => {
   });
 
   it('is within one unit in the last place of Math, on any processor', () => {
-    const ulp = (x: number) => (x === 0 || !Number.isFinite(x) ? 0 : Math.abs(x) * 2 ** -52);
     for (const x of inputs(5000)) {
       for (const f of UNARY) {
         const a = x % (f === 'asin' || f === 'acos' || f === 'atanh' ? 1 : Infinity);
@@ -48,7 +50,12 @@ describe('portable math (fdlibm port)', () => {
   });
 
   // V8 compiles the same fdlibm source for Math; on x64 nothing fuses its arithmetic, so the port must match bit for
-  // bit. (On ARM, Linux and macOS builds fuse multiplies and adds, and Math is what differs.)
+  // bit. (On ARM, Linux and macOS builds fuse multiplies and adds, and Math is what differs.) Since V8 14 (Node 26)
+  // Math.pow is no longer fdlibm's: it rounds some results differently (pow(0.5, -0.5) is now Math.SQRT2, one ulp
+  // above fdlibm's), so there pow is held to within one ulp instead of bit for bit. The simulator calls fdlibm.pow, so flights do not move
+  // (the same-flight check runs under Node 26 too).
+  const v8Major = Number(process.versions.v8.split('.')[0]);
+  const v8PowIsFdlibm = v8Major < 14;
   it.runIf(process.arch === 'x64')('matches V8 Math bit for bit on x64', () => {
     const xs = inputs(60000);
     for (const f of UNARY) {
@@ -61,7 +68,9 @@ describe('portable math (fdlibm port)', () => {
       const [x, y] = [xs[i]!, xs[i + 1]!];
       if (!same(fdlibm.atan2(x, y), Math.atan2(x, y))) expect({ x, y, got: fdlibm.atan2(x, y) }).toEqual({ x, y, got: Math.atan2(x, y) });
       for (const [b, e] of [[x, y], [Math.abs(x) % 100, y % 20], [-Math.floor(Math.abs(x) % 50), Math.floor(y % 30)]] as const) {
-        if (!same(fdlibm.pow(b, e), Math.pow(b, e))) expect({ b, e, got: fdlibm.pow(b, e) }).toEqual({ b, e, got: Math.pow(b, e) });
+        const [got, want] = [fdlibm.pow(b, e), Math.pow(b, e)];
+        if (!v8PowIsFdlibm && Math.abs(got - want) <= ulp(want)) continue;
+        if (!same(got, want)) expect({ b, e, got: fdlibm.pow(b, e) }).toEqual({ b, e, got: Math.pow(b, e) });
       }
     }
   });
