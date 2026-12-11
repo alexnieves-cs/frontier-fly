@@ -7,7 +7,7 @@ import { expect, test, type BrowserContext, type Page } from '@playwright/test';
  * in its own job (the e2e-browsers matrix in .github/workflows/ci.yml).
  */
 
-const PAGES = ['index', 'how', 'atlas', 'race', 'team', 'duo', 'demo', 'mission', 'sim', 'film', 'outdoor', 'px4', 'swarm'] as const;
+const PAGES = ['index', 'how', 'atlas', 'race', 'team', 'duo', 'demo', 'mission', 'sim', 'film', 'outdoor', 'px4', 'swarm', 'build'] as const;
 
 /** Errors the page itself cannot help: a browser without audio output, say. Anything else fails the test. */
 const IGNORED_ERRORS = [/AudioContext/i, /ResizeObserver loop/i];

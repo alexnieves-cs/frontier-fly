@@ -6,11 +6,7 @@
  * docs/BUILDINGS.md describes each format.
  */
 import { computeFlightMap, isFullyReachable } from '../../gen/validate';
-import type { BuildingSpec, EpisodeConfig } from '../../shared/types';
-import { defaultEpisodeConfig, policyEpisodeLimits } from '../../sim/env';
-import { lightingPreset, type LightingPreset } from '../../sim/lighting';
 import { planToBuilding, type ConvertedPlan } from '../convert';
-import { PLAN_STAGE } from '../index';
 import type { PlanRecord } from '../types';
 import { planRecordIssues } from '../validate';
 import { dxfToSketch } from './dxf';
@@ -52,7 +48,7 @@ export interface ImportedBuilding {
 export const MAX_BUILDING_FILE_BYTES = 64 * 1024 * 1024;
 
 const ext = (name: string) => (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? '').toLowerCase();
-const text = (f: BuildingFile) => new TextDecoder('utf-8', { fatal: false }).decode(f.bytes).replace(/^﻿/, '');
+const text = (f: BuildingFile) => new TextDecoder('utf-8', { fatal: false }).decode(f.bytes).replace(/^\uFEFF/, '');
 
 /** A plan id from a file name: its base name, lower case, letters, digits and dashes. */
 export function idFromName(name: string): string {
@@ -71,7 +67,7 @@ export function detectFormat(file: BuildingFile): BuildingFormat | null {
   if (e === 'dxf') return 'dxf';
   if (e === 'geojson') return 'geojson';
   if (e === 'yaml' || e === 'yml' || e === 'pgm' || isPng(file.bytes) || isPgm(file.bytes)) return 'occupancy';
-  const head = new TextDecoder().decode(file.bytes.subarray(0, 4096)).replace(/^﻿/, '').trimStart();
+  const head = new TextDecoder().decode(file.bytes.subarray(0, 4096)).replace(/^\uFEFF/, '').trimStart();
   if (head.startsWith('{')) {
     if (/"type"\s*:\s*"(FeatureCollection|Feature)"/.test(head)) return 'geojson';
     if (/"areas"\s*:/.test(head) || /"walls"\s*:/.test(head)) return 'plan';
@@ -196,19 +192,3 @@ export function checkBuilding(plan: PlanRecord, opts: { furniture?: boolean } = 
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
-
-/** Lighting a flight in an imported building may use. */
-export type BuildingLighting = LightingPreset;
-
-/**
- * An episode in an imported building, set up as the real-plan flights are (stage-3 limits, kinematic
- * dynamics): the same shape as planEpisodeSetup. `seed` draws the lighting and sensor noise.
- */
-export function buildingEpisodeSetup(spec: BuildingSpec, seed: number, lighting: LightingPreset = 'day'): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number } } {
-  const nRooms = spec.floors.reduce((n, floor) => n + floor.rooms.length, 0);
-  const cfg = defaultEpisodeConfig(PLAN_STAGE, nRooms);
-  Object.assign(cfg, policyEpisodeLimits(PLAN_STAGE));
-  cfg.dynamics = 'kinematic';
-  cfg.lighting = lightingPreset(lighting, nRooms);
-  return { spec, envSeed: seed >>> 0, cfg: cfg as EpisodeConfig & { maxSteps: number } };
-}

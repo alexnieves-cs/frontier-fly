@@ -101,6 +101,7 @@ export default defineConfig({
         how: resolve(root, 'how.html'),
         swarm: resolve(root, 'swarm.html'),
         duo: resolve(root, 'duo.html'),
+        build: resolve(root, 'build.html'),
       },
     },
   },
