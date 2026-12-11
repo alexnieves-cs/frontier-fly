@@ -100,6 +100,47 @@ export async function runSweep(file: string, opts: SweepOptions = {}): Promise<S
   const resume = commandFor(file, opts.out);
   if (existsSync(out) && !statSync(out).isDirectory()) throw new ExperimentError(`${out} is a file, not a folder.`, 'Pass --out with a folder for the sweep.');
   mkdirSync(out, { recursive: true });
+  const release = lock(out);
+  try {
+    return await sweepIn(r, file, out, command, resume, opts, log);
+  } finally {
+    release();
+  }
+}
+
+/** A killed process nobody has reaped yet (Linux; containers often have no init to reap it). */
+function zombie(pid: number): boolean {
+  try {
+    return /^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+/** Take the output folder for this process: two sweeps writing one journal would fly flights twice. A lock left by a killed sweep is taken over. */
+function lock(out: string): () => void {
+  const path = join(out, 'sweep.lock');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      writeFileSync(path, String(process.pid), { flag: 'wx' });
+      return () => rmSync(path, { force: true });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      const pid = Number(readFileSync(path, 'utf8'));
+      let alive: boolean;
+      try {
+        alive = Number.isInteger(pid) && pid > 0 && pid !== process.pid && process.kill(pid, 0) && !zombie(pid);
+      } catch {
+        alive = false;
+      }
+      if (alive) throw new ExperimentError(`another sweep (process ${pid}) is writing to ${out}.`, 'Wait for it to finish, stop it, or pass --out with another folder.');
+      rmSync(path, { force: true });
+    }
+  }
+  throw new ExperimentError(`cannot lock ${out}.`, 'Remove sweep.lock there if no sweep is running.');
+}
+
+async function sweepIn(r: ResolvedExperiment, file: string, out: string, command: string, resume: string, opts: SweepOptions, log: (line: string) => void): Promise<SweepOutcome> {
   const statePath = join(out, STATE);
   const journal = join(out, JOURNAL);
   if (opts.fresh) rmSync(journal, { force: true });

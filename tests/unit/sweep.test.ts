@@ -169,6 +169,11 @@ describe('running a sweep', () => {
     }
     // Nothing left to fly: a third run only rewrites the report.
     expect(await runSweep(file, { out: join(dir, 'b'), log: quiet })).toMatchObject({ complete: true, flown: 0 });
+    // A second sweep cannot write to a folder a live one holds; a lock left by a killed one is taken over.
+    writeFileSync(join(dir, 'b', 'sweep.lock'), String(process.ppid));
+    await expect(runSweep(file, { out: join(dir, 'b'), log: quiet })).rejects.toThrow(/another sweep/);
+    writeFileSync(join(dir, 'b', 'sweep.lock'), '999999999');
+    expect(await runSweep(file, { out: join(dir, 'b'), log: quiet })).toMatchObject({ complete: true, flown: 0 });
     // A changed experiment refuses the old flights until told to start again.
     writeExperiment(dir, { ...JSON.parse(readFileSync(file, 'utf8')), seeds: { split: 'dev', limit: 1 } });
     await expect(runSweep(file, { out: join(dir, 'b'), log: quiet })).rejects.toThrow(/different experiment/);

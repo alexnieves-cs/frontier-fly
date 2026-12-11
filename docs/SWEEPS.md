@@ -111,7 +111,23 @@ The plan's test for this runner: a 1,000-flight sweep resumes after being killed
 report. [examples/sweeps/pilots-by-drone.json](../examples/sweeps/pilots-by-drone.json) is that sweep:
 five explorers x two airframes x the five Hard tasks x 20 dev seeds.
 
-RESULTS_PLACEHOLDER
+Run on a 4-core cloud container (2026-12-11, frontier-fly 1.5.0):
+
+1. Straight through: 1,000 flights in 305 s (3.3 flights a second).
+2. Again into a new folder, killed with SIGKILL (every process at once) at 665 flights. The journal's last
+   line was cut off mid-record; the resume dropped it and flew that flight again.
+3. Resumed with the same command: the remaining 335 flights, then the report.
+
+`report.html`, `summary.json` and `flights.csv` of the two folders were identical, byte for byte
+(report sha256 `39af5fce...`). A separate run stopped with Ctrl-C exited 130 with a partial report, and
+its resume matched an uninterrupted run too. The sweep's flights also equal `frontier-fly bench`'s, flight
+for flight, on both airframes (checked on the smoke sweep).
+
+What it found, on dev seeds: the view-first planner leads every other explorer on both airframes, and its
+lead grows on the heavy inspector (13.5 points over greedy information gain on the default airframe, 27.8 on
+the heavy one), because the heavy drone costs it 12.1 points and the others 22 to 30. The heavy drone
+crashes far more for everyone (25 to 60 of 100 flights against 0 to 30): the braking model is not tuned for
+heavy airframes ([DRONES.md](DRONES.md)).
 
 CI runs the same check on every pull request on the 40-flight smoke sweep (job `sweep`:
 `node scripts/sweep/check-resume.mjs examples/sweeps/smoke.json --kill-at 15`), and
@@ -121,6 +137,8 @@ CI runs the same check on every pull request on the 40-flight smoke sweep (job `
 
 - Flights run in worker threads on one machine. Sharding a sweep across machines is not built in; give
   each machine its own experiment (a pilot or a config each) and its own `--out`.
+- One sweep at a time per output folder: a second run on a folder a live sweep holds stops with a message
+  (`sweep.lock`; a lock left by a killed sweep is taken over).
 - Missions (`frontier-fly mission`) are not swept: a sweep flies FrontierBench tasks.
 - The built-in pilots and pilot files run as the bench runs them. A pilot file that imports other files is
   hashed by its own contents only; change a file it imports and use `--fresh`.
