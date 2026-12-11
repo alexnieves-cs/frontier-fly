@@ -11,6 +11,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - New workflow `cookbook` runs every recipe, both notebooks and every script in `python/examples` against the package built from the commit, in quick mode (`FRONTIERFLY_QUICK=1`: the same code, fewer steps), on each pull request that touches the Python package or the simulator it bundles, weekly, and on Dependabot's bumps of the pinned libraries in `python/cookbook/requirements.txt`. `python python/cookbook/run.py` does the same locally; `--full` runs them full length.
 - `frontierfly.FrontierFlyTeamEnv` gains `unwrapped` (the env itself), so PettingZoo's `parallel_api_test` and wrappers accept it; the cookbook runs that test.
 
+### API changes (cookbook)
+
+- Type annotations only, so `mypy --strict` passes with the numpy that Python 3.10 installs (2.2), where a bare `np.ndarray` is an error: `frontierfly.pilot.SensorFrame`, `frontierfly.pilot.Pilot` and `frontierfly.pilot.action_array` now say `NDArray[Any]` where they said `np.ndarray`. They accept and return the same arrays as before. This turns CI's python (3.10) job green again (it had been red since the pip-install change).
+
 ### pip install, no Node.js (2026-12-11)
 
 - `pip install frontierfly --extra-index-url https://alexnieves-cs.github.io/frontier-fly/pip/simple/` installs the Python package with nothing else first: the simulator is in the wheel and Node.js comes from PyPI as the new `nodejs-wheel-binaries` dependency (Linux, macOS and Windows, x86-64 and ARM; elsewhere the package still uses `node` on `PATH` or `FRONTIERFLY_NODE`). pages.yml builds the wheel from `main` on every deploy and publishes a PEP 503 index next to the site (`scripts/py/pip-index.mjs`, `npm run pip:index`). `python -m frontierfly.doctor` says which Node.js it runs on and where it came from.

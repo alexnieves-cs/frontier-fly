@@ -229,8 +229,8 @@ class FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]]):
         cells = int(head["floors"]) * int(head["vd"]) * int(head["vw"])
         grids = np.frombuffer(payload, dtype=np.uint8, offset=n)
 
-        def grid(slot: int) -> np.ndarray:
-            g: np.ndarray = grids[slot * cells : (slot + 1) * cells].copy()
+        def grid(slot: int) -> NDArray[Any]:
+            g: NDArray[Any] = grids[slot * cells : (slot + 1) * cells].copy()
             g.flags.writeable = False
             return g
 

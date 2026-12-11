@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Any, Callable, Literal, Optional, Sequence
 
 import numpy as np
+from numpy.typing import NDArray
 
 #: The version of this interface. A pilot written for version 1 keeps working through every 2.x release.
 PILOT_API_VERSION = 1
@@ -114,9 +115,9 @@ class SensorFrame:
     """
 
     #: Seen-free voxels: free space the lidar has swept.
-    seen: np.ndarray
+    seen: NDArray[Any]
     #: Voxels the drone's centre has flown through.
-    visited: np.ndarray
+    visited: NDArray[Any]
     vw: int
     vd: int
     floors: int
@@ -125,11 +126,11 @@ class SensorFrame:
     pos: tuple[float, float, float]
     yaw: float
     #: Horizontal lidar ranges, metres, ray i at yaw + i * 2 pi / len(lidar); LIDAR_MAX means no return.
-    lidar: np.ndarray
+    lidar: NDArray[Any]
     #: Distance to whatever is below, metres.
     alt: float
     #: Voxels a lidar return landed in (walls, furniture). None when the task does not provide it.
-    occupied: Optional[np.ndarray] = None
+    occupied: Optional[NDArray[Any]] = None
     #: Measured horizontal velocity, world frame, m/s. None when the task does not provide it.
     vel: Optional[tuple[float, float]] = None
     #: Overwatch tasks: the sighting this step, or None when the person is out of view. Absent (``has_person``
@@ -143,12 +144,12 @@ class SensorFrame:
     def __post_init__(self) -> None:
         self._shape = (int(self.floors), int(self.vd), int(self.vw))
 
-    def grid(self, name: Literal["seen", "visited", "occupied"]) -> np.ndarray:
+    def grid(self, name: Literal["seen", "visited", "occupied"]) -> NDArray[Any]:
         """One voxel grid as a ``floors x vd x vw`` view."""
         g = getattr(self, name)
         if g is None:
             raise ValueError(f"this frame has no {name} grid")
-        out: np.ndarray = g.reshape(self._shape)
+        out: NDArray[Any] = g.reshape(self._shape)
         return out
 
 
@@ -161,7 +162,7 @@ class Pilot:
     def reset(self, ctx: Context) -> None:
         """Called at the start of every flight."""
 
-    def act(self, obs: np.ndarray, frame: SensorFrame) -> Sequence[float]:
+    def act(self, obs: NDArray[Any], frame: SensorFrame) -> Sequence[float]:
         """Return forward, left, up and yaw rate, each in [-1, 1]."""
         raise NotImplementedError
 
@@ -220,7 +221,7 @@ def check_pilot(pilot: object) -> None:
         raise TypeError("a pilot needs a name (str)")
 
 
-def action_array(action: Sequence[float]) -> np.ndarray:
+def action_array(action: Sequence[float]) -> NDArray[Any]:
     """A pilot's action as the four float32 numbers the scorer applies, as a TypeScript pilot's Float32Array would hold them."""
     a = np.asarray(action, dtype=np.float32).reshape(-1)
     if a.shape[0] != 4:
