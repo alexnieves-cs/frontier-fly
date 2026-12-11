@@ -195,7 +195,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The docs site builds with two release versions beside main's, and with its Python API reference.
+      - run: node scripts/docs-site/fetch-versions.mjs --max 2
       - run: npm run build
+        env:
+          DOCS_STRICT: '1'
       # The headless CLI bundle checks its own machine (and flies one published flight bit for bit),
       # run from outside the checkout so it finds its data files beside the bundle, not in public/.
       - run: npm run build:cli

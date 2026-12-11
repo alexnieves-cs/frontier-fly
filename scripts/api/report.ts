@@ -20,17 +20,10 @@ import { DRONES, DRONE_SCHEMA_VERSION } from '../../src/drone';
 import { SHIPPED_CHECKPOINT_PATH, SHIPPED_POLICY_PATH } from '../../src/rl/checkpoint';
 import { FLIGHT_COLUMNS, FLIGHT_FORMAT_VERSION } from '../../src/formats/flights';
 import { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION } from '../../src/formats/mcap';
-import { tsSurface, type TsEntryPoint } from './typescript';
+import { tsSurface, TS_ENTRY_POINTS } from './typescript';
 import { REPORT_PATH, renderReport, schemaLines, type ReportSection } from './lib';
 
 const ROOT = join(import.meta.dirname, '..', '..');
-
-/** The public TypeScript entry points; package.json "exports" maps the specifiers to these files. */
-export const TS_ENTRY_POINTS: readonly TsEntryPoint[] = [
-  { specifier: 'frontier-fly', file: 'src/api/index.ts', tier: 'stable' },
-  { specifier: 'frontier-fly/experimental', file: 'src/api/experimental.ts', tier: 'experimental' },
-  { specifier: 'frontier-fly/viewer', file: 'src/api/viewer.ts', tier: 'experimental' },
-];
 
 /** Every kind of CLI error, so the report lists them all (a missing one is a type error here). */
 const ERROR_KINDS: Record<ErrorKind, true> = { usage: true, environment: true, failure: true, internal: true };

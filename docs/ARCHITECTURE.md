@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (364 files, 76,633 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (367 files, 76,949 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -280,7 +280,7 @@ flowchart LR
 | `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 47 | 7,656 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
+| `src/ui` | 50 | 7,972 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | 2,267 | `mission`, `rl`, `ui` | — | — |
 | `src/viewer` | 1 | 179 | `bench`, `shared`, `sim` | — | — |
 | `src/vision` | 9 | 1,879 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
@@ -314,6 +314,7 @@ Each page is its own Vite entry. The production build also loads `coi-servicewor
 | --- | --- | --- |
 | `atlas.html` | `src/ui/atlas/main.ts` | `ui` |
 | `demo.html` | `src/ui/demo/main.ts` | `ui` |
+| `docs.html` | `src/ui/docs/main.ts` | `ui` |
 | `duo.html` | `src/ui/duo/main.ts` | `ui` |
 | `film.html` | `src/film/main.ts` | `film` |
 | `how.html` | `src/ui/how/main.ts` | `ui` |

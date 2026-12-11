@@ -13,6 +13,13 @@ export interface TsEntryPoint {
   tier: 'stable' | 'experimental';
 }
 
+/** The public TypeScript entry points; package.json "exports" maps the specifiers to these files. */
+export const TS_ENTRY_POINTS: readonly TsEntryPoint[] = [
+  { specifier: 'frontier-fly', file: 'src/api/index.ts', tier: 'stable' },
+  { specifier: 'frontier-fly/experimental', file: 'src/api/experimental.ts', tier: 'experimental' },
+  { specifier: 'frontier-fly/viewer', file: 'src/api/viewer.ts', tier: 'experimental' },
+];
+
 export interface TsSection {
   entry: TsEntryPoint;
   /** Report lines: an entry at column 0, its members indented by two spaces. */
@@ -30,17 +37,21 @@ const FORMAT =
   ts.TypeFormatFlags.UseSingleQuotesForStringLiteralType |
   ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope;
 
-export function tsSurface(root: string, entries: readonly TsEntryPoint[]): TsSurface {
+function entryProgram(root: string, entries: readonly TsEntryPoint[]): ts.Program {
   const configPath = join(root, 'tsconfig.json');
   const config = ts.readConfigFile(configPath, ts.sys.readFile);
   if (config.error) throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'));
   const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, dirname(configPath));
   // Only the entry points and what they import; ambient types the pages need (vite/client) are not part of it.
   const options: ts.CompilerOptions = { ...parsed.options, types: [], noEmit: true };
-  const program = ts.createProgram(
+  return ts.createProgram(
     entries.map((e) => join(root, e.file)),
     options,
   );
+}
+
+export function tsSurface(root: string, entries: readonly TsEntryPoint[]): TsSurface {
+  const program = entryProgram(root, entries);
   const checker = program.getTypeChecker();
   const errors: string[] = [];
   const sections: TsSection[] = [];
@@ -269,6 +280,67 @@ function classMembers(checker: ts.TypeChecker, s: ts.Symbol, decl: ts.ClassDecla
     const md = m.declarations?.[0];
     if (md && isHidden(md)) continue;
     out.push(`  static ${memberLine(checker, m, decl)}`);
+  }
+  return out;
+}
+
+/** One export of an entry point as the docs site's API reference shows it (scripts/docs-site/apiReference.ts). */
+export interface TsReferenceItem {
+  name: string;
+  kind: 'function' | 'class' | 'interface' | 'type' | 'enum' | 'const' | 'let' | 'unknown';
+  /** The API report's lines for it: the declaration, then its members indented by two spaces. */
+  lines: string[];
+  /** Its doc comment, as written (Markdown). */
+  doc: string;
+  deprecated: string | null;
+  /** Where it is declared, relative to the repository root, and the 1-based line. */
+  file: string;
+  line: number;
+  /** Doc comments of its members, by member name. */
+  memberDocs: Record<string, string>;
+}
+
+/**
+ * Every export of each entry point with its doc comment and where it is declared: the API report's lines
+ * plus what a reader needs to use them. Shares the report's program and printing, so the two cannot disagree.
+ */
+export function tsReference(root: string, entries: readonly TsEntryPoint[]): { entry: TsEntryPoint; items: TsReferenceItem[] }[] {
+  const program = entryProgram(root, entries);
+  const checker = program.getTypeChecker();
+  const docOf = (s: ts.Symbol): string => ts.displayPartsToString(s.getDocumentationComment(checker)).trim();
+  const out: { entry: TsEntryPoint; items: TsReferenceItem[] }[] = [];
+  for (const entry of entries) {
+    const sf = program.getSourceFile(join(root, entry.file));
+    if (!sf) throw new Error(`${entry.file} is not in the program`);
+    const moduleSymbol = checker.getSymbolAtLocation(sf);
+    if (!moduleSymbol) throw new Error(`${entry.file} has no exports`);
+    const items: TsReferenceItem[] = [];
+    for (const exported of checker.getExportsOfModule(moduleSymbol).sort((a, b) => cmp(a.name, b.name))) {
+      const s = resolve(checker, exported);
+      const decl = s.declarations?.[0];
+      const lines = describe(checker, exported.name, s);
+      const kind = (lines[0]?.split(' ')[0] ?? 'unknown') as TsReferenceItem['kind'];
+      const memberDocs: Record<string, string> = Object.create(null) as Record<string, string>;
+      const members: ts.Symbol[] = [...(s.members?.values() ?? []), ...(s.exports?.values() ?? [])];
+      if (decl && s.flags & (ts.SymbolFlags.Variable | ts.SymbolFlags.TypeAlias)) members.push(...checker.getTypeAtLocation(decl).getProperties());
+      for (const m of members) {
+        const d = docOf(m);
+        if (d && !(m.name in memberDocs)) memberDocs[m.name] = d;
+      }
+      const tag = s.getJsDocTags(checker).find((t) => t.name === 'deprecated');
+      const position = decl ? decl.getSourceFile().getLineAndCharacterOfPosition(decl.getStart()) : { line: 0 };
+      items.push({
+        name: exported.name,
+        kind: ['function', 'class', 'interface', 'type', 'enum', 'const', 'let'].includes(kind) ? kind : 'unknown',
+        lines,
+        doc: docOf(s) || (decl ? docOf(exported) : ''),
+        deprecated: tag ? ts.displayPartsToString(tag.text).trim() || 'Deprecated.' : null,
+        file: decl ? relative(root, decl.getSourceFile().fileName).split(sep).join('/') : entry.file,
+        line: position.line + 1,
+        memberDocs,
+      });
+    }
+    out.push({ entry, items });
   }
   return out;
 }
