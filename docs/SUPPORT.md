@@ -75,7 +75,8 @@ Python 3.10 has passed its upstream end of life; it stays supported, and tested,
 | PX4 SITL | `v1.15.4` | every pull request, and weekly ([AUTOPILOTS.md](AUTOPILOTS.md)) |
 | ArduPilot SITL (ArduCopter) | `Copter-4.5.7` | the same |
 
-Other versions speak the same MAVLink and JSON interfaces and usually work; only these are checked.
+Other versions speak the same MAVLink and JSON interfaces and usually work; only these are checked. The ROS 2
+bridge is tested against ROS 2 Jazzy's rosbridge server on every pull request ([ROS2.md](ROS2.md)).
 
 ## Which releases get fixes
 

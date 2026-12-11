@@ -24,7 +24,6 @@ working for the whole major version.
 
 | Item | What it gives you | Done when |
 | --- | --- | --- |
-| ROS 2 bridge, in simulation | Lidar, odometry, transforms and camera out; velocity commands in | CI starts a ROS 2 container, drives the drone through the bridge and checks the topics |
 | Scenario packs | Named, versioned sets of scenarios (smoke, hazards, drift, faults) with pass ranges: an acceptance test for your own autonomy code | packs are versioned files with schemas, and no scoreboard number changes |
 | Container family | Images for the CLI, the ROS 2 bridge and notebooks, for Intel and ARM, and an updated dev container | each image builds and passes a smoke test in CI on both architectures |
 | Release 2.1.0 | The integrations release | the release is published |
@@ -43,7 +42,7 @@ signed artifacts with bills of materials, fuzzed inputs, speed budgets, errors w
 one-click releases, scheduled health checks, model and data cards; then the public API contract, the
 TypeScript SDK, drone files, the pilot interface for TypeScript and Python, building import, standard outputs
 (CSV, JSON Lines, JUnit, MCAP), the docs site, the sweep runner, the CI gate for other teams, PX4 and ArduPilot
-in the loop, the embeddable player, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
+in the loop, the embeddable player, the ROS 2 bridge in simulation, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
 
 ## Not planned
 
