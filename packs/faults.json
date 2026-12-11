@@ -1,0 +1,164 @@
+{
+  "$schema": "../src/packs/pack.schema.json",
+  "schemaVersion": 1,
+  "name": "faults",
+  "version": "1.0.0",
+  "title": "Faults: broken sensors and a weak motor",
+  "description": "Hardware that fails: lidar sectors and the flow sensor dying mid-flight, a sparse lidar, a motor at 70% thrust, a blind forward arc. Passing says the pilot degrades instead of crashing.",
+  "ranges": "Chosen 2026-12-11 on calibration seeds this pack never flies (each scenario's own block less 20,000, 20 flights per task), by one rule (docs/PACKS.md, packRanges): minScore = the nearest-frontier explorer's (yamauchi) mean score less two standard errors of a mean over this pack's flights, rounded down to a whole point; maxCrashRate = the view-first planner's (planner-view) crash share plus two standard errors of a share over this pack's flights, a clean calibration counted as one crash, rounded up to a whole point.",
+  "scenarios": [
+    {
+      "id": "sensors-fail",
+      "label": "Lidar and flow fail mid-flight; sparse lidar",
+      "why": "120 degrees of lidar and the flow sensor fail between 20 and 60 s; or only one lidar ray in four ever returns.",
+      "track": "sensor",
+      "tasks": [
+        "failing-quad",
+        "sparse-quad"
+      ],
+      "seeds": {
+        "base": 355001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.3,
+        "maxCrashRate": 0.35
+      }
+    },
+    {
+      "id": "flow-dead-dark",
+      "label": "Flow sensor dead, lights off, 40 s",
+      "why": "No optical flow at all, in the dark: the estimate leans on the lidar alone.",
+      "track": "sensor",
+      "tasks": [
+        "flowless-dark-quad"
+      ],
+      "seeds": {
+        "base": 356001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.44,
+        "maxCrashRate": 0.14
+      }
+    },
+    {
+      "id": "weak-motor",
+      "label": "Front-right motor at 70% thrust, quadrotor",
+      "why": "One motor has lost 30% of its thrust for the whole flight.",
+      "track": "hard",
+      "tasks": [
+        "quad-dark"
+      ],
+      "seeds": {
+        "base": 357001,
+        "count": 10
+      },
+      "set": {
+        "faults": {
+          "motorThrust": [
+            0.7,
+            1,
+            1,
+            1
+          ]
+        },
+        "world": {
+          "lighting": "day"
+        }
+      },
+      "pass": {
+        "minScore": 0.36,
+        "maxCrashRate": 0.46
+      }
+    },
+    {
+      "id": "blind-front",
+      "label": "Three forward lidar rays dead, 30 s",
+      "why": "The three rays straight ahead never return: the pilot must not mistake no return for open space.",
+      "track": "hard",
+      "tasks": [
+        "sprint"
+      ],
+      "seeds": {
+        "base": 358001,
+        "count": 10
+      },
+      "set": {
+        "faults": {
+          "deadLidarRays": [
+            0,
+            1,
+            31
+          ]
+        }
+      },
+      "pass": {
+        "minScore": 0.65,
+        "maxCrashRate": 0.14
+      }
+    }
+  ],
+  "reference": {
+    "planner-view": {
+      "frontierFly": "1.5.0",
+      "pass": true,
+      "scenarios": {
+        "sensors-fail": {
+          "score": 0.9046,
+          "crashRate": 0.15,
+          "flights": 20,
+          "pass": true
+        },
+        "flow-dead-dark": {
+          "score": 0.912,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        },
+        "weak-motor": {
+          "score": 0.8923,
+          "crashRate": 0.1,
+          "flights": 10,
+          "pass": true
+        },
+        "blind-front": {
+          "score": 0.7947,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        }
+      }
+    },
+    "yamauchi": {
+      "frontierFly": "1.5.0",
+      "pass": false,
+      "scenarios": {
+        "sensors-fail": {
+          "score": 0.4244,
+          "crashRate": 0.7,
+          "flights": 20,
+          "pass": false
+        },
+        "flow-dead-dark": {
+          "score": 0.6421,
+          "crashRate": 0.2,
+          "flights": 10,
+          "pass": false
+        },
+        "weak-motor": {
+          "score": 0.5269,
+          "crashRate": 0.3,
+          "flights": 10,
+          "pass": true
+        },
+        "blind-front": {
+          "score": 0.6998,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        }
+      }
+    }
+  }
+}

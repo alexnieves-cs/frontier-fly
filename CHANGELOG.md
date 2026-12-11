@@ -5,6 +5,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Scenario packs: acceptance tests for your autonomy code (2026-12-11)
+
+- `npm run pack -- <pack> --pilot <pilot>` flies a pilot (built-in, `pilot.ts` or `pilot.py`) through a scenario pack and says whether it passed: a table for the job summary, `verdict.json`, JUnit, and each scenario's sweep report. Exit 0 pass, 1 fail, 2 usage. Guide: [docs/PACKS.md](docs/PACKS.md).
+- Four packs ship, each version 1.0.0: **smoke** (20 flights, under a minute), **hazards** (people walking, doors shutting, 3 m/s wind, all at once in the 40 x 40 m building), **drift** (flying on the onboard estimate, getting home on it, a short-range ToF ring) and **faults** (lidar and flow failing mid-flight, a sparse lidar, a motor at 70% thrust, three dead forward rays).
+- Pass ranges come from one rule on calibration seeds the packs never fly: at least the nearest-frontier explorer's score less two standard errors, at most the view-first planner's crash share plus two. Every pack records what the view-first planner and the nearest-frontier explorer scored on its own seeds when it was published.
+- Packs are versioned: `packs/versions.json` holds the hash of every published version, and a changed pack that keeps its old version fails the tests (`npm run pack:lock -- --check`). Pack seeds (340001-359999) are reserved in the seed ledger and lie outside every scoreboard split; no scoreboard number changes.
+- CI job `packs`: the smoke pack passes the view-first planner and fails a random walk.
+
+### API changes (scenario packs)
+
+- New experimental file format: scenario packs ([`src/packs/pack.schema.json`](src/packs/pack.schema.json), `schemaVersion` 1), listed in the API report with every shipped pack's version.
+
 ### Embeddable player (2026-12-11)
 
 - A drone flight in any web page with two lines ([docs/EMBED.md](docs/EMBED.md)): `<script type="module" src="https://alexnieves-cs.github.io/frontier-fly/embed.js">` and `<frontier-fly-player>`. With no attributes it flies the planner's scoreboard flight on the `room` task live, in the reader's browser; `track`, `task`, `seed` and `pilot` pick any built-in pilot on any task of the v3 set or of the eight scoreboard tracks, and `src` replays an MCAP flight log (or the same log as JSON) that the host page serves.

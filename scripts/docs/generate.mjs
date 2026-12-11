@@ -1483,6 +1483,39 @@ function fill(template, values) {
   });
 }
 
+/** The shipped scenario packs as one table: each scenario's flights, pass range and reference scores. */
+function packsTable() {
+  const names = ['smoke', 'hazards', 'drift', 'faults'];
+  const rows = [];
+  for (const name of names) {
+    const p = readJson(`packs/${name}.json`);
+    const ref = (pilot, id) => {
+      const r = p.reference?.[pilot]?.scenarios?.[id];
+      return r ? `${pct(r.score)}, ${r.flights ? Math.round(r.crashRate * r.flights) : 0} crashed${r.pass === false ? ' (fails)' : ''}` : 'n/a';
+    };
+    p.scenarios.forEach((s, i) => {
+      const tasks = (s.tasks ?? []).length || 1;
+      rows.push([
+        i === 0 ? `**${p.name}@${p.version}**` : '',
+        `${s.label} (\`${s.id}\`)`,
+        String(tasks * s.seeds.count),
+        `>= ${pct(s.pass.minScore ?? 0)}`,
+        `<= ${pct(s.pass.maxCrashRate ?? 1)}`,
+        ref('planner-view', s.id),
+        ref('yamauchi', s.id),
+      ]);
+    });
+  }
+  const intro = names
+    .map((name) => {
+      const p = readJson(`packs/${name}.json`);
+      const flights = p.scenarios.reduce((a, s) => a + ((s.tasks ?? []).length || 1) * s.seeds.count, 0);
+      return `- **${p.name}** (${flights} flights): ${p.description}`;
+    })
+    .join('\n');
+  return `${intro}\n\n${table(['Pack', 'Scenario', 'Flights', 'Score', 'Crashed', 'View-first planner', 'Nearest frontier'], rows)}`;
+}
+
 function replaceBlock(text, name, body) {
   const start = `<!-- generated:${name}:start -->`;
   const end = `<!-- generated:${name}:end -->`;
@@ -1571,6 +1604,8 @@ multiFloor = replaceBlock(multiFloor, 'storeys', storeysTables(storeys));
 multiFloor = replaceBlock(multiFloor, 'storeys-control', storeysControlTable(storeys));
 multiFloor = replaceBlock(multiFloor, 'storeys-first', storeysFirstRunTable(storeys));
 outputs['docs/MULTI_FLOOR.md'] = multiFloor;
+// Scenario packs (docs/PACKS.md): one row per scenario, from the pack files themselves.
+outputs['docs/PACKS.md'] = replaceBlock(read('docs/PACKS.md'), 'packs', packsTable());
 // Model and data cards (docs/cards/), from docs/cards/manifest.json and the results JSON above.
 Object.assign(outputs, cardOutputs(ROOT));
 

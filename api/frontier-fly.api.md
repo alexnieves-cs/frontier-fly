@@ -1844,7 +1844,7 @@ format junit-report
 
 ## File formats (experimental)
 
-Defined in `drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json`.
+Defined in `drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json, src/packs/pack.schema.json`.
 
 ```text
 format drone-file
@@ -1966,6 +1966,57 @@ format sweep-experiment
   #/$defs/gate.minScore: number minimum 0 maximum 1
   #/$defs/gate.pilot: string minLength 1
   outputs report.html, summary.json, flights.csv, flights.jsonl, sweep.json
+format scenario-pack
+  schemaVersion 1
+  $id https://frontier-fly.dev/schemas/pack/v1.json
+  $: object closed
+  $.$schema: string
+  $.description: string maxLength 2000
+  $.name: string pattern "^[a-z0-9][a-z0-9-]{0,31}$" (required)
+  $.ranges: string maxLength 2000
+  $.reference{*}: $ref #/$defs/referenceRun
+  $.reference: object
+  $.scenarios: array minItems 1 maxItems 32 (required)
+  $.scenarios[]: $ref #/$defs/scenario
+  $.schemaVersion: integer const 1 (required)
+  $.title: string minLength 1 maxLength 120 (required)
+  $.version: string pattern "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" (required)
+  #/$defs/pass: object closed
+  #/$defs/pass.maxCrashRate: number minimum 0 maximum 1
+  #/$defs/pass.minScore: number minimum 0 maximum 1
+  #/$defs/referenceRun: object closed
+  #/$defs/referenceRun.frontierFly: string (required)
+  #/$defs/referenceRun.label: string
+  #/$defs/referenceRun.pass: boolean
+  #/$defs/referenceRun.scenarios{*}: object closed
+  #/$defs/referenceRun.scenarios{*}.crashRate: number (required)
+  #/$defs/referenceRun.scenarios{*}.flights: integer (required)
+  #/$defs/referenceRun.scenarios{*}.pass: boolean
+  #/$defs/referenceRun.scenarios{*}.score: number (required)
+  #/$defs/referenceRun.scenarios: object (required)
+  #/$defs/scenario: object closed
+  #/$defs/scenario.drone: string minLength 1
+  #/$defs/scenario.id: string pattern "^[a-z0-9][a-z0-9-]{0,31}$" (required)
+  #/$defs/scenario.label: string minLength 1 maxLength 120 (required)
+  #/$defs/scenario.pass: $ref #/$defs/pass (required)
+  #/$defs/scenario.seeds: object closed (required)
+  #/$defs/scenario.seeds.base: integer minimum 1 maximum 2000000000 (required)
+  #/$defs/scenario.seeds.count: integer minimum 1 maximum 100 (required)
+  #/$defs/scenario.set: object
+  #/$defs/scenario.tasks: array minItems 1
+  #/$defs/scenario.tasks[]: string minLength 1
+  #/$defs/scenario.track: string (required)
+  #/$defs/scenario.track enum "hard"
+  #/$defs/scenario.track enum "return"
+  #/$defs/scenario.track enum "drift"
+  #/$defs/scenario.track enum "sensor"
+  #/$defs/scenario.track enum "drift-hard"
+  #/$defs/scenario.track enum "overwatch"
+  #/$defs/scenario.track enum "integrity"
+  #/$defs/scenario.track enum "dynamic"
+  #/$defs/scenario.track enum "v3"
+  #/$defs/scenario.why: string maxLength 1000
+  built-in smoke@1.0.0, hazards@1.0.0, drift@1.0.0, faults@1.0.0
 ```
 
 ## GitHub Action (experimental)

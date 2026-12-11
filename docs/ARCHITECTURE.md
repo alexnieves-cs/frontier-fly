@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (398 files, 82,982 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (399 files, 83,281 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -92,6 +92,7 @@ flowchart LR
   landing["landing"]
   loc["loc"]
   mission["mission"]
+  packs["packs"]
   perception["perception"]
   plans["plans"]
   px4["px4"]
@@ -182,6 +183,8 @@ flowchart LR
   mission -->|12| targets
   mission -->|1| team
   mission -->|52| world_outdoor
+  packs -->|1| mission
+  packs -->|2| sweep
   perception -->|1| gen
   perception -->|10| shared
   perception -->|1| sim
@@ -298,6 +301,7 @@ flowchart LR
 | `src/landing` | 4 | 995 | `film`, `ui` | — | — |
 | `src/loc` | 11 | 3,053 | `shared` | — | — |
 | `src/mission` | 65 | 16,300 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
+| `src/packs` | 1 | 299 | `mission`, `sweep` | — | — |
 | `src/perception` | 8 | 869 | `gen`, `shared`, `sim`, `targets` | — | — |
 | `src/plans` | 13 | 3,012 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,440 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |

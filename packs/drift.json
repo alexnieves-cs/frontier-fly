@@ -1,0 +1,113 @@
+{
+  "$schema": "../src/packs/pack.schema.json",
+  "schemaVersion": 1,
+  "name": "drift",
+  "version": "1.0.0",
+  "title": "Drift: flying on its own pose",
+  "description": "No true position: the pilot flies on the onboard estimator (IMU, optical flow, range finder, lidar matched to its own map), and is scored on the truth. Passing says the pilot still explores, and still gets home, when where it thinks it is drifts from where it is.",
+  "ranges": "Chosen 2026-12-11 on calibration seeds this pack never flies (each scenario's own block less 20,000, 20 flights per task), by one rule (docs/PACKS.md, packRanges): minScore = the nearest-frontier explorer's (yamauchi) mean score less two standard errors of a mean over this pack's flights, rounded down to a whole point; maxCrashRate = the view-first planner's (planner-view) crash share plus two standard errors of a share over this pack's flights, a clean calibration counted as one crash, rounded up to a whole point.",
+  "scenarios": [
+    {
+      "id": "own-pose",
+      "label": "Rooms on its own pose, quadrotor",
+      "why": "Explores on the estimate, in daylight and in the dark with the flow sensor dropping most samples.",
+      "track": "drift",
+      "tasks": [
+        "drift-quad",
+        "drift-dark-quad"
+      ],
+      "seeds": {
+        "base": 350001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.63,
+        "maxCrashRate": 0.1
+      }
+    },
+    {
+      "id": "own-pose-home",
+      "label": "40 x 40 m and back on its own pose, 120 s",
+      "why": "Must end within reach of take-off by its own reckoning and by the truth, or the flight scores nothing.",
+      "track": "drift",
+      "tasks": [
+        "drift-large-quad"
+      ],
+      "seeds": {
+        "base": 351001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.16,
+        "maxCrashRate": 0.14
+      }
+    },
+    {
+      "id": "tof-ring",
+      "label": "Short-range ToF ring, lights off, 40 s",
+      "why": "A 4 m, 24-beam time-of-flight ring instead of the 8 m lidar: the estimate drifts much more.",
+      "track": "drift-hard",
+      "tasks": [
+        "tof-dark-quad"
+      ],
+      "seeds": {
+        "base": 352001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.38,
+        "maxCrashRate": 0.14
+      }
+    }
+  ],
+  "reference": {
+    "planner-view": {
+      "frontierFly": "1.5.0",
+      "pass": true,
+      "scenarios": {
+        "own-pose": {
+          "score": 0.9452,
+          "crashRate": 0,
+          "flights": 20,
+          "pass": true
+        },
+        "own-pose-home": {
+          "score": 0.6323,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        },
+        "tof-ring": {
+          "score": 0.7967,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        }
+      }
+    },
+    "yamauchi": {
+      "frontierFly": "1.5.0",
+      "pass": false,
+      "scenarios": {
+        "own-pose": {
+          "score": 0.7315,
+          "crashRate": 0.05,
+          "flights": 20,
+          "pass": true
+        },
+        "own-pose-home": {
+          "score": 0.2289,
+          "crashRate": 0.5,
+          "flights": 10,
+          "pass": false
+        },
+        "tof-ring": {
+          "score": 0.6955,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        }
+      }
+    }
+  }
+}

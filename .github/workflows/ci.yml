@@ -200,6 +200,32 @@ jobs:
       - name: Kill a sweep, resume it, compare
         run: node scripts/sweep/check-resume.mjs examples/sweeps/smoke.json --kill-at 15
 
+  # Scenario packs (docs/PACKS.md): the smoke pack passes the reference planner and fails a random walk, and
+  # every shipped pack still matches the version it was published as.
+  packs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Every shipped pack matches its published version
+        run: npm run pack:lock -- --check
+      - name: The reference planner passes the smoke pack
+        run: npm run pack -- smoke --pilot planner-view
+      - name: A random walk fails it
+        run: |
+          set +e
+          npm run pack -- smoke --pilot random-walk
+          code=$?
+          echo "exit code $code (1 = the pack failed, as it should)"
+          test "$code" = 1
+
   # The CI gate other teams use (action.yml, docs/GATE.md), run end to end on the sample team repository in
   # tests/fixtures/gate-team: a change that flies the same passes, a change that flies worse fails.
   gate:
