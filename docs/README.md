@@ -63,6 +63,7 @@ running, extending or shipping the code.
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [CLI.md](CLI.md) | The headless CLI and the Docker image |
 | [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
+| [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
 | [PX4.md](PX4.md) | Exported missions flown by PX4 in software-in-the-loop, and a team of up to four PX4 drones searching a building |
