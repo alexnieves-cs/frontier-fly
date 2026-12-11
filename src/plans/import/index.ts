@@ -53,10 +53,12 @@ const text = (f: BuildingFile) => new TextDecoder('utf-8', { fatal: false }).dec
 /** A plan id from a file name: its base name, lower case, letters, digits and dashes. */
 export function idFromName(name: string): string {
   const base = (name.split(/[\\/]/).pop() ?? '').replace(/\.[^.]*$/, '');
+  // Split on the dashes rather than trim them with a regex, which backtracks on long runs of them.
   const id = base
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+    .join('-')
     .slice(0, 60);
   return `mine-${id || 'building'}`;
 }
@@ -73,8 +75,9 @@ export function detectFormat(file: BuildingFile): BuildingFormat | null {
     if (/"areas"\s*:/.test(head) || /"walls"\s*:/.test(head)) return 'plan';
     return 'geojson';
   }
-  if (/^0\s*\r?\n\s*SECTION/.test(head)) return 'dxf';
-  if (/^\s*(image|resolution)\s*:/m.test(head)) return 'occupancy';
+  const lines = head.split('\n').map((l) => l.trim());
+  if (lines[0] === '0' && lines[1] === 'SECTION') return 'dxf';
+  if (lines.some((l) => /^(image|resolution)\s*:/.test(l))) return 'occupancy';
   return null;
 }
 

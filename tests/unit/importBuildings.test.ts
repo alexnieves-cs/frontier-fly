@@ -210,7 +210,19 @@ describe('formats and names', () => {
     expect(detectFormat(textFile('x.json', '{"type":"FeatureCollection","features":[]}'))).toBe('geojson');
     expect(detectFormat(textFile('x.json', '{"id":"a","areas":[],"walls":[]}'))).toBe('plan');
     expect(detectFormat(textFile('drawing', '0\nSECTION\n2\nENTITIES\n'))).toBe('dxf');
+    expect(detectFormat(textFile('drawing', ' 0\r\nSECTION\r\n'))).toBe('dxf');
+    expect(detectFormat(textFile('map', '# saved\nimage: map.pgm\nresolution: 0.05\n'))).toBe('occupancy');
+    expect(detectFormat(textFile('notes', 'hello'))).toBeNull();
     expect(idFromName('C:\\plans\\My Flat (v2).dxf')).toBe('mine-my-flat-v2');
+    expect(idFromName('--a--b--.json')).toBe('mine-a-b');
+    expect(idFromName('---.dxf')).toBe('mine-building');
+  });
+
+  it('reads hostile names and headers in linear time', () => {
+    const t0 = performance.now();
+    expect(idFromName(`${'-'.repeat(200_000)}x`)).toBe('mine-x');
+    expect(detectFormat(textFile('drawing', `0${'\n'.repeat(4000)}`))).toBeNull();
+    expect(performance.now() - t0).toBeLessThan(500);
   });
 
   it('a plan record imports as it is', async () => {
