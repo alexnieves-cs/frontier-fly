@@ -60,6 +60,7 @@ running, extending or shipping the code.
 | [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
 | [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
+| [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [CLI.md](CLI.md) | The headless CLI and the Docker image |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |

@@ -20,6 +20,7 @@ forward camera's footprint), except overwatch (``watchScore``) and integrity
     python -m frontierfly.bench --pilot planner --split dev --tasks room,hard
     python -m frontierfly.bench --track hard --pilot planner-view --split dev
     python -m frontierfly.bench --policy my_module:make_policy --split test --out result.json
+    python -m frontierfly.bench --entry bench/entries/example-python/pilot.py --split dev
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ import numpy as np
 
 from .env import FrontierFlyEnv
 from .drone import DroneSpec
+from .pilot import Pilot, action_array, context_from, load_pilot, protection_level_of
 
 Policy = Any
 
@@ -89,6 +91,9 @@ def evaluate(
       ``nbvp``, ``info-gain``, ``rapid-frontier``, ``boustrophedon``, and more),
       flown inside the simulator;
     * a callable ``policy(obs) -> action``;
+    * a :class:`frontierfly.pilot.Pilot` (pilot interface v1, the one leaderboard
+      entries use): ``reset(ctx)``, ``act(obs, frame)``, ``protection_level()``,
+      fed exactly what the TypeScript scorer feeds a ``pilot.py`` entry;
     * an object with ``act(obs, env) -> action`` and optionally ``reset(info, env)``,
       called at the start of each flight, and ``protection_level() -> float``,
       asked after each ``act`` on the integrity track (meters; ``math.inf`` for no
@@ -121,11 +126,12 @@ def evaluate(
         if unknown:
             raise ValueError(f"unknown task(s) {unknown}; known: {all_tasks}")
         builtin = isinstance(policy, str)
+        v1 = isinstance(policy, Pilot)
         if builtin and policy not in env.pilots:
             raise ValueError(f"unknown pilot {policy!r}; known: {env.pilots}")
         episodes: list[dict[str, Any]] = []
         t0 = time.time()
-        pl = getattr(policy, "protection_level", None) if not builtin else None
+        pl = getattr(policy, "protection_level", None) if not builtin and not v1 else None
         for task in chosen:
             n = _flights(env, task, split, track)
             if max_flights is not None:
@@ -133,11 +139,17 @@ def evaluate(
             mine = []
             for i in range(n):
                 obs, info = env.bench_reset(task, split, i, track)
-                if not builtin and hasattr(policy, "reset"):
+                if v1:
+                    policy.reset(context_from(info["context"]))
+                elif not builtin and hasattr(policy, "reset"):
                     policy.reset(info, env)
                 while True:
                     if builtin:
                         obs, _, term, trunc, step_info = env.step_pilot(policy)
+                    elif v1:
+                        action = action_array(policy.act(obs, env.pilot_frame()))
+                        level = protection_level_of(policy)
+                        obs, _, term, trunc, step_info = env.step(action, protection_level=None if np.isnan(level) else level)
                     else:
                         action = policy.act(obs, env) if hasattr(policy, "act") else policy(obs)
                         level = pl() if pl is not None else None
@@ -184,6 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     who = parser.add_mutually_exclusive_group()
     who.add_argument("--pilot", default=None, help="built-in pilot id (default: planner)")
     who.add_argument("--policy", default=None, help="module:attr of a policy callable, policy object or policy class")
+    who.add_argument("--entry", default=None, help="a leaderboard entry's pilot.py (make_pilot() returning a frontierfly.pilot.Pilot)")
     parser.add_argument("--track", default=None, choices=TRACKS, help="a FrontierBench Hard scoreboard track (default: the v3 tasks)")
     parser.add_argument("--split", default="dev", choices=["dev", "test"])
     parser.add_argument("--tasks", default="", help="comma-separated task ids (default: all of the track's or v3's)")
@@ -200,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             env.close()
         return 0
-    policy: Policy = _load(args.policy) if args.policy else (args.pilot or "planner")
+    policy: Policy = load_pilot(args.entry) if args.entry else _load(args.policy) if args.policy else (args.pilot or "planner")
     tasks = [t for t in args.tasks.split(",") if t] or None
     result = evaluate(policy, args.split, tasks, log=print, max_flights=args.max_flights, track=args.track, drone=args.drone)
     partial = " [partial run: not comparable to the leaderboard]" if result["partial"] else ""

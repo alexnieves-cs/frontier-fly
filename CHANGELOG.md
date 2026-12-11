@@ -5,6 +5,15 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Pilot plug-in interface v1 (2026-12-11)
+
+- One pilot interface in two languages, written down in [docs/PILOTS.md](docs/PILOTS.md): `reset(context)`, `act(observation, frame)` and an optional protection level, with the same context, the same frame fields and the same four-number action in TypeScript (`BenchPilot`) and Python (the new stable module `frontierfly.pilot`: `Pilot`, `Context`, `SensorFrame`, `load_pilot`).
+- Python pilots can enter the leaderboard. An entry folder holds `pilot.py` with a `make_pilot()` function instead of `pilot.ts`; `npm run bench:score -- --pilot .../pilot.py` scores it and `npm run bench:verify` re-scores it in CI. It runs in a sandbox like a TypeScript entry: a separate `python -I` process with an empty environment, driven by a worker thread over a binary stdin/stdout protocol that sends the voxel grids as changes, so floats cross bit for bit.
+- `bench/entries/example-python` is a complete Python entry: the waypoint baseline ported line by line. Its 240 test flights are bit for bit those of its TypeScript twin, and an entry that names a twin (`"twin": "baseline:waypoint"`) is checked flight by flight against the twin's committed result. CI re-scores it whenever the pilot plumbing changes; a twin is a check, so it is not listed on the leaderboard.
+- `python -m frontierfly.bench --entry <pilot.py>` and `evaluate(Pilot)` fly a v1 pilot through the Python package with the same context and frames (new experimental `FrontierFlyEnv.pilot_frame()`).
+- Sandboxed TypeScript pilots now receive the whole `BenchContext` (the `home`, `person`, `stairs` and `dynamic` flags and the `drone` were dropped before). No leaderboard task sets them, so every committed entry re-scores unchanged.
+- No simulator code or score changed.
+
 ### TypeScript SDK (2026-12-10)
 
 - The simulator, FrontierBench, the mission file format and a new flight viewer install into other projects as the `frontier-fly` package, from a tarball every release carries (`frontier-fly-sdk-<version>.tgz`, signed, with an SPDX bill of materials): `npm install <release URL>`, no registry account. The modules are ES2022 and import in Node 22+ and in browser bundlers; the declarations hold without `@types/node` or Vite's types and under `"moduleResolution": "node16"`. Guide: [docs/SDK.md](docs/SDK.md).

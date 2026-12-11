@@ -22,7 +22,10 @@ export function readResults(root, dir = 'bench/results') {
   if (existsSync(entries))
     for (const d of readdirSync(entries).sort()) {
       const p = join(entries, d, 'result.json');
-      if (existsSync(p)) out.push({ ...JSON.parse(readFileSync(p, 'utf8')), path: `bench/entries/${d}` });
+      if (!existsSync(p)) continue;
+      const r = JSON.parse(readFileSync(p, 'utf8'));
+      // A twin re-flies a baseline in another language (bench:verify checks they match); it is a check, not a new row.
+      if (r.twin === undefined) out.push({ ...r, path: `bench/entries/${d}` });
     }
   return out;
 }

@@ -141,9 +141,34 @@ A policy is a callable `policy(obs) -> action`, or an object with
 `act(obs, env)` and an optional `reset(info, env)`; `env.sensor_frame()` gives it
 what a bench pilot may see besides the observation (never the floor plan).
 [`examples/waypoint_pilot.py`](https://github.com/alexnieves-cs/frontier-fly/blob/main/python/examples/waypoint_pilot.py) ports the TypeScript
-`waypoint` baseline to Python and scores identically. To put a result on the
-leaderboard, follow [`docs/BENCHMARKS.md`](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/BENCHMARKS.md); entries are
-re-scored from their TypeScript pilot code in CI.
+`waypoint` baseline to Python and scores identically.
+
+### Leaderboard entries in Python
+
+A leaderboard entry can be written in Python against `frontierfly.pilot`, the same pilot interface the
+TypeScript entries use ([docs/PILOTS.md](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/PILOTS.md)):
+subclass `Pilot`, implement `reset(ctx)` and `act(obs, frame)`, and put a `make_pilot()` function in
+`bench/entries/<name>/pilot.py`. CI re-scores it from that file in a sandboxed Python process.
+
+```python
+from frontierfly.pilot import Pilot
+
+class MyPilot(Pilot):
+    name = "My pilot"
+
+    def act(self, obs, frame):          # frame: pose, lidar, seen/visited voxels; never the floor plan
+        return [0.5, 0.0, 0.0, 0.2]
+
+def make_pilot():
+    return MyPilot()
+```
+
+```bash
+python -m frontierfly.bench --entry bench/entries/<name>/pilot.py --split dev
+```
+
+[`bench/entries/example-python`](https://github.com/alexnieves-cs/frontier-fly/tree/main/bench/entries/example-python)
+is a complete entry; its test flights match its TypeScript twin's bit for bit.
 
 ### Your own drone
 
@@ -165,8 +190,8 @@ python -m frontierfly.bench --track hard --pilot planner-view --drone my-drone.j
 ## Stability
 
 What this package promises to keep working is listed in [docs/API.md](../docs/API.md): the env, `evaluate`,
-`frontierfly.obs` and the command-line options are stable; the pilot hooks on the env (`sensor_frame`,
-`pilot_action`, `step_pilot`, `bench_reset`) are experimental until the pilot plug-in interface lands.
+`frontierfly.obs`, the pilot interface `frontierfly.pilot` and the command-line options are stable; the pilot
+hooks on the env (`sensor_frame`, `pilot_frame`, `pilot_action`, `step_pilot`, `bench_reset`) are experimental.
 
 ## Tests
 

@@ -10,6 +10,7 @@ from gymnasium import spaces
 
 from ._bridge import Bridge
 from .drone import DroneSpec, load_drone
+from .pilot import PersonSighting, PoseHealth, SensorFrame
 
 _CUSTOM_KEYS = ("stage", "lighting", "dynamics", "speed", "dr")
 
@@ -185,6 +186,42 @@ class FrontierFlyEnv(gym.Env):
             **({"person": head["person"]} if "person" in head else {}),
             **({"health": head["health"]} if "health" in head else {}),
         }
+
+    def pilot_frame(self) -> SensorFrame:
+        """This step's sensor frame exactly as a bench pilot gets it (``frontierfly.pilot.SensorFrame``).
+
+        The same numbers the TypeScript scorer hands a ``pilot.py`` entry: lidar in float64, the
+        occupied grid where the task has one, and the overwatch sighting and pose health where it does.
+        """
+        head, payload = self._bridge.call("frame", exact=True)
+        n = head["lidarRays"] * 8
+        cells = int(head["floors"]) * int(head["vd"]) * int(head["vw"])
+        grids = np.frombuffer(payload, dtype=np.uint8, offset=n)
+
+        def grid(slot: int) -> np.ndarray:
+            g = grids[slot * cells : (slot + 1) * cells].copy()
+            g.flags.writeable = False
+            return g
+
+        person = head.get("person")
+        health = head.get("health")
+        return SensorFrame(
+            seen=grid(0),
+            visited=grid(1),
+            occupied=grid(2) if head["occupied"] else None,
+            vw=int(head["vw"]),
+            vd=int(head["vd"]),
+            floors=int(head["floors"]),
+            floor_height=float(head["floorHeight"]),
+            pos=tuple(float(v) for v in head["pos"]),  # type: ignore[arg-type]
+            yaw=float(head["yaw"]),
+            lidar=np.frombuffer(payload[:n], dtype="<f8").copy(),
+            alt=float(head["alt"]),
+            vel=tuple(float(v) for v in head["vel"]) if "vel" in head else None,  # type: ignore[arg-type]
+            person=PersonSighting(pos=tuple(float(v) for v in person["pos"]), range=float(person["range"]), bearing=float(person["bearing"])) if person else None,  # type: ignore[arg-type]
+            has_person="person" in head,
+            health=PoseHealth(ok=bool(health["ok"]), sigma_m=float(health["sigmaM"]), sigma_map_m=float(health["sigmaMapM"]), sigma_yaw_rad=float(health["sigmaYawRad"]), state=health["state"]) if health else None,
+        )
 
     def bench_reset(self, task: str, split: str, index: int, track: str | None = None):
         """Start flight ``index`` of a FrontierBench split; the last step's ``info['episode']`` is its score.
