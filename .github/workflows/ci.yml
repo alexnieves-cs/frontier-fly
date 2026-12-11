@@ -257,7 +257,7 @@ jobs:
           test "$SAME_DIFF" = 0
           test "$WORSE" = fail
           test "$WORSE_OUTCOME" = failure
-          node -e "process.exit(Number(process.argv[1]) < -0.02 ? 0 : 1)" "$WORSE_DIFF"
+          node -e "process.exit(Number(process.env.WORSE_DIFF) < -0.02 ? 0 : 1)"
 
   build:
     runs-on: ubuntu-latest
