@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (358 files, 75,408 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (360 files, 75,597 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -101,6 +101,7 @@ flowchart LR
   train["train"]
   ui["ui"]
   ui_mission["ui/mission"]
+  viewer["viewer"]
   vision["vision"]
   viz["viz"]
   workers["workers"]
@@ -115,6 +116,7 @@ flowchart LR
   api -->|2| rl
   api -->|4| shared
   api -->|5| sim
+  api -->|2| viewer
   app -->|1| ui
   bench -->|4| app
   bench -->|2| eval
@@ -222,6 +224,9 @@ flowchart LR
   ui -->|2| workers
   ui -->|4| world_outdoor
   ui -->|2| world_outdoor_viz
+  viewer -->|3| bench
+  viewer -->|2| shared
+  viewer -->|1| sim
   vision -->|7| mission
   vision -->|5| perception
   vision -->|11| shared
@@ -247,7 +252,7 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 2 | 188 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim` | — | — |
+| `src/api` | 3 | 198 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/bench` | 12 | 2,270 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
@@ -270,6 +275,7 @@ flowchart LR
 | `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
 | `src/ui` | 47 | 7,656 | `app`, `eval`, `gen`, `landing`, `mission`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | 2,267 | `mission`, `rl`, `ui` | — | — |
+| `src/viewer` | 1 | 179 | `bench`, `shared`, `sim` | — | — |
 | `src/vision` | 9 | 1,879 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
 | `src/viz` | 19 | 3,191 | `gen`, `shared`, `sim`, `world/outdoor` | Three.js | — |
 | `src/workers` | 5 | 889 | `gen`, `rl`, `shared`, `sim` | TF.js | `src/workers/env.worker.ts`, `src/workers/learner.worker.ts` |

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/api/index.ts",
     "./experimental": "./src/api/experimental.ts",
+    "./viewer": "./src/api/viewer.ts",
     "./package.json": "./package.json"
   },
   "description": "A search-and-rescue drone autopilot that searches buildings from the treeline to the last room on its own sensors, with its failure rates measured, entirely in the browser.",
@@ -77,6 +78,8 @@
     "build:py": "node scripts/py/build.mjs",
     "cli": "vite-node scripts/cli/bin.ts --",
     "build:cli": "node scripts/cli/build.mjs",
+    "build:sdk": "node scripts/sdk/build.mjs",
+    "test:sdk": "node scripts/sdk/build.mjs && node scripts/sdk/smoke.mjs",
     "test:py": "node scripts/py/build.mjs && python3 -m pytest python/tests -q",
     "hf:stage": "vite-node scripts/hf/stage.ts --",
     "bench:integrity": "vite-node scripts/bench/integrity-study.ts",

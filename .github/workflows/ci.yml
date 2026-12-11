@@ -161,6 +161,26 @@ jobs:
       - run: node "$GITHUB_WORKSPACE/dist-cli/frontier-fly.mjs" doctor
         working-directory: ${{ runner.temp }}
 
+  # The TypeScript SDK (docs/SDK.md): pack the tarball, install it into clean copies of examples/sdk/node and
+  # examples/sdk/web, type-check both against the installed types, run the Node example, build the web example
+  # with Vite and fly it in Chromium. Both flights must equal the committed scoreboard flight.
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:sdk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: frontier-fly-sdk
+          path: dist-sdk/frontier-fly-sdk-*
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 25

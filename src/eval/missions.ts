@@ -1,6 +1,5 @@
 // Mission benchmark: each scenario's settings on fresh world seeds, flown with each indoor explorer.
 // bench/missions.test.ts runs it in one process; scripts/study/mission-study.ts runs it in shards.
-import { readFileSync } from 'node:fs';
 import { policyFromFile } from '../mission/autonomy/policy';
 import { SHIPPED_CHECKPOINT_PATH } from '../rl/checkpoint';
 import { buildReport } from '../mission/autonomy/report';
@@ -184,7 +183,8 @@ export async function flyMission(
   const world = buildMissionWorld({ ...scenario.world, seed: job.seed });
   const mission = missionForWorld(world, scenario.mission);
   const source = makeSource(world);
-  if (job.indoor.startsWith('policy') && !shipped) shipped = policyFromFile(readFileSync(SHIPPED_CHECKPOINT_PATH));
+  // node:fs is loaded here, not at the top, so the browser bundles of frontier-fly/experimental never import it.
+  if (job.indoor.startsWith('policy') && !shipped) shipped = policyFromFile((await import('node:fs')).readFileSync(SHIPPED_CHECKPOINT_PATH));
   // A marginal opening asks the operator even under auto entry. The bench plays an operator who
   // approves every ask, and counts the asks.
   const options = {

@@ -212,6 +212,30 @@ jobs:
           name: asset-cli
           path: out/
 
+  build-sdk:
+    needs: cut
+    if: needs.cut.outputs.stage == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cut
+          path: ${{ runner.temp }}/cut
+      - run: if [ -s "$RUNNER_TEMP/cut/cut.patch" ]; then git apply "$RUNNER_TEMP/cut/cut.patch"; fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:sdk
+      - run: mkdir -p out && cp dist-sdk/frontier-fly-sdk-*.tgz dist-sdk/frontier-fly-sdk-*.spdx.json out/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-sdk
+          path: out/
+
   build-python:
     needs: cut
     if: needs.cut.outputs.stage == 'true'
@@ -265,7 +289,7 @@ jobs:
 
   # Signs every file and saves them with the notes as a draft release, then checks the draft is complete.
   stage:
-    needs: [cut, build-cli, build-python, build-report]
+    needs: [cut, build-cli, build-sdk, build-python, build-report]
     # A pull request from a fork gets a read-only token: it builds everything but stages nothing.
     if: >-
       needs.cut.outputs.stage == 'true' &&
@@ -308,6 +332,7 @@ jobs:
         with:
           subject-path: |
             assets/*.tar.gz
+            assets/*.tgz
             assets/*.whl
             assets/*.pdf
       - if: env.DRY != 'true'
@@ -320,6 +345,11 @@ jobs:
         with:
           subject-path: assets/frontierfly-${{ env.VERSION }}-py3-none-any.whl
           sbom-path: assets/frontierfly-${{ env.VERSION }}-python.cdx.json
+      - if: env.DRY != 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: assets/frontier-fly-sdk-${{ env.VERSION }}.tgz
+          sbom-path: assets/frontier-fly-sdk-${{ env.VERSION }}.spdx.json
       - name: Save the draft release
         id: draft
         run: |

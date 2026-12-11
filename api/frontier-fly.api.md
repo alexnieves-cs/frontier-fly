@@ -710,6 +710,51 @@ function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs?: boo
 function woodsSampleMission(seed: number): Mission
 ```
 
+## TypeScript `frontier-fly/viewer` (experimental)
+
+Defined in `src/api/viewer.ts`.
+
+```text
+interface Canvas2D
+  arc(x: number, y: number, r: number, start: number, end: number): void
+  beginPath(): void
+  fill(): void
+  fillRect(x: number, y: number, w: number, h: number): void
+  fillStyle: unknown
+  lineCap: unknown
+  lineJoin: unknown
+  lineTo(x: number, y: number): void
+  lineWidth: number
+  moveTo(x: number, y: number): void
+  stroke(): void
+  strokeStyle: unknown
+const DEFAULT_COLORS: ViewerColors
+interface DrawOptions
+  colors?: Partial<ViewerColors>
+  floor?: number
+  margin?: number
+  scale?: number
+interface FlightRecording
+  building: BuildingSpec
+  episode: BenchEpisode
+  every: number
+  trail: number[]
+interface RecordOptions
+  every?: number
+interface ViewerColors
+  background: string
+  door: string
+  drone: string
+  floor: string
+  shaft: string
+  trail: string
+  wall: string
+function drawFlight(ctx: Canvas2D, building: BuildingSpec, trail: readonly number[], options?: DrawOptions): void
+function drawingSize(building: BuildingSpec, options?: DrawOptions): { width: number; height: number; }
+function flightSvg(building: BuildingSpec, trail: readonly number[], options?: DrawOptions): string
+function recordFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: RecordOptions): FlightRecording
+```
+
 ## Command line `frontier-fly` (stable)
 
 Defined in `scripts/cli/frontier-fly.ts`.
