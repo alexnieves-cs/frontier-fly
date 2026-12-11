@@ -13,6 +13,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - The docs site shows a code block's language only and captions a `file=` block with its path.
 - [docs/BUILDINGS.md](docs/BUILDINGS.md) said a room with no way in is named in the check's problems; it is closed off and counted in `droppedRooms` instead, and the page now says so.
 
+### Files saved by 1.x keep loading (2026-12-11)
+
+- Every file frontier-fly 1.4.0 saved loads in this release unchanged and means the same thing: mission files and share links, exported `.plan`, `.waypoints` and MAVLink files, result JSON from the CLI and the Python package, mission reports, schema 1 swarm replays and checkpoints in every form, plus the browser's saved drafts and checkpoints. No file needed a migration.
+- Golden files made by 1.4.0 itself live in `tests/fixtures/v1.4.0/` (`scripts/upgrade/capture.ts` ran in a 1.4.0 checkout and recorded what 1.4.0 read back from each file; the CLI and Python outputs came from 1.4.0's own commands). `tests/unit/upgrade.test.ts` loads every one through the stable entry point and requires 1.4.0's reading exactly; `npm run upgrade:check` (CI's new `upgrade` job) re-runs 1.4.0's commands on today's code and requires the same output, field for field, then reads the old results with `convert`.
+- [docs/UPGRADING.md](docs/UPGRADING.md), the upgrade guide: what still loads and how it is checked, then every change since 1.4.0 that someone upgrading could notice (swarm replay schema 2, stricter checkpoint and share-link reading, exit code 3, pip install, the TypeScript entry points, the `beforeAct` observation, the airframe file, sandboxed pilots' full context, flights on ARM), each with a before and after. No flight, score or format changed.
+
 ### pip install, no Node.js (2026-12-11)
 
 - `pip install frontierfly --extra-index-url https://alexnieves-cs.github.io/frontier-fly/pip/simple/` installs the Python package with nothing else first: the simulator is in the wheel and Node.js comes from PyPI as the new `nodejs-wheel-binaries` dependency (Linux, macOS and Windows, x86-64 and ARM; elsewhere the package still uses `node` on `PATH` or `FRONTIERFLY_NODE`). pages.yml builds the wheel from `main` on every deploy and publishes a PEP 503 index next to the site (`scripts/py/pip-index.mjs`, `npm run pip:index`). `python -m frontierfly.doctor` says which Node.js it runs on and where it came from.

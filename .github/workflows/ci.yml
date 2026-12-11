@@ -153,6 +153,28 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: npm run api:compat -- --base "origin/$BASE_REF"
 
+  # Upgrade safety (docs/UPGRADING.md): re-run the commands that wrote the golden files of older releases
+  # (tests/fixtures/v*/manifest.json) on this commit and require the same outputs, field for field, then read the
+  # old result files with `convert`. tests/unit/upgrade.test.ts loads the rest of the golden files in `test`.
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build:py
+      - run: pip install ./python
+      - run: npm run upgrade:check
+
   # Standard outputs (docs/FORMATS.md) with the outside tools that check them: every committed result to CSV and
   # JSON Lines and back, JUnit reports validated by xmllint against src/formats/junit.xsd, and MCAP flight logs
   # checked by the official mcap CLI (pinned by checksum). The bundled CLI writes a sample log, which the mcap

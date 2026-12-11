@@ -52,7 +52,8 @@ it into each).
 
 The contract applies from **2.0.0**. Until then (the 1.x releases and the run-up to 2.0.0) the stable list is
 already enforced by CI, so nothing changes by accident, but announced breaking changes may still land in the
-2.0.0 release.
+2.0.0 release. Upgrading from 1.x needs no change to saved files: [UPGRADING.md](UPGRADING.md) lists every change
+since 1.4.0 with a before and after, and CI loads files saved by 1.4.0 on every change.
 
 ## What counts as breaking
 

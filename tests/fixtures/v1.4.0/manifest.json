@@ -1,0 +1,61 @@
+{
+  "release": "1.4.0",
+  "commit": "49468f140388ae62fc756565711fa11dd1352f88",
+  "about": "Files saved by frontier-fly 1.4.0, the last 1.x release before 2.0.0. tests/unit/upgrade.test.ts loads every one with today's code; `npm run upgrade:check` re-runs the commands below and compares. See docs/UPGRADING.md.",
+  "made": {
+    "library": "scripts/upgrade/capture.ts run in a 1.4.0 checkout: missions/, exports/, checkpoints/, replays/ and expected/ (what 1.4.0 read back from each file)",
+    "cli": "the commands below, run with 1.4.0's CLI (`npm run cli --`) and Python package (`python -m frontierfly.bench`)"
+  },
+  "commands": [
+    {
+      "files": ["results/mission-cabin-day.json", "results/mission-cabin-day.md", "results/mission-cabin-day-track.csv"],
+      "run": ["mission", "--scenario", "cabin-day", "--json", "{results/mission-cabin-day.json}", "--report", "{results/mission-cabin-day.md}", "--track", "{results/mission-cabin-day-track.csv}"],
+      "ignore": ["wallSec"]
+    },
+    {
+      "files": ["results/bench-hard-planner-view.json"],
+      "run": ["bench", "--track", "hard", "--pilot", "planner-view", "--split", "test", "--limit", "1", "--out", "{results/bench-hard-planner-view.json}"]
+    },
+    {
+      "files": ["results/bench-return-planner-view.json"],
+      "run": ["bench", "--track", "return", "--pilot", "planner-view", "--split", "test", "--limit", "1", "--tasks", "return-sprint", "--out", "{results/bench-return-planner-view.json}"]
+    },
+    {
+      "files": ["results/bench-drift-nbvp.json"],
+      "run": ["bench", "--track", "drift", "--pilot", "nbvp", "--split", "test", "--limit", "1", "--tasks", "drift-quad", "--out", "{results/bench-drift-nbvp.json}"]
+    },
+    {
+      "files": ["results/bench-overwatch-planner-view.json"],
+      "run": ["bench", "--track", "overwatch", "--pilot", "planner-view", "--split", "test", "--limit", "1", "--tasks", "watch-rooms", "--out", "{results/bench-overwatch-planner-view.json}"]
+    },
+    {
+      "files": ["results/bench-integrity-planner-view.json"],
+      "run": ["bench", "--track", "integrity", "--pilot", "planner-view", "--split", "test", "--limit", "1", "--tasks", "pl-quad", "--out", "{results/bench-integrity-planner-view.json}"]
+    },
+    {
+      "files": ["results/bench-dynamic-yamauchi.json"],
+      "run": ["bench", "--track", "dynamic", "--pilot", "yamauchi", "--split", "test", "--limit", "1", "--tasks", "people-sprint", "--out", "{results/bench-dynamic-yamauchi.json}"]
+    },
+    {
+      "files": ["results/bench-v3-guarded.json"],
+      "run": ["bench", "--pilot", "guarded", "--split", "dev", "--limit", "1", "--tasks", "room,hard", "--out", "{results/bench-v3-guarded.json}"]
+    },
+    {
+      "files": ["results/woods-px4.plan"],
+      "run": ["plan", "--out", "{results/woods-px4.plan}"]
+    },
+    {
+      "files": ["results/woods-ardupilot.plan"],
+      "run": ["plan", "--home", "ardupilot-sitl", "--firmware", "ardupilot", "--finish", "land", "--out", "{results/woods-ardupilot.plan}"]
+    },
+    {
+      "files": ["results/python-hard-planner-view.json"],
+      "python": ["-m", "frontierfly.bench", "--track", "hard", "--pilot", "planner-view", "--split", "test", "--tasks", "large", "--max-flights", "1", "--out", "{results/python-hard-planner-view.json}"]
+    }
+  ],
+  "shipped": {
+    "public/checkpoints/policy.bin": "4e44df81300781e7c00aeb6f310350456580a9b5426d6591454b349759a0c3fc",
+    "public/checkpoints/pretrained.bin": "5da32a80451ac997a1bfe61906e3e02813ae753561ded607d26d81e0ecc28f32",
+    "public/checkpoints/quad-student.bin": "702535a9c0a1bc37e6cb706d5d4203224cf30bd2ef61e7bec9afca75c4672fdb"
+  }
+}
