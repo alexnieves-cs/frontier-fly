@@ -23,6 +23,7 @@ import { bestPublished, scoreboard, scoreboardCompactMarkdown, scoreboardLeads, 
 import { visionSection } from './vision.mjs';
 import { floorsBudgetNote, hazardsSection } from './hazards.mjs';
 import { cardOutputs } from './cards.mjs';
+import { cookbookOutputs } from './cookbook.mjs';
 import { storeysControlTable, storeysFirstRunTable, storeysLimit, storeysNote, storeysTables } from './storeys.mjs';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '../..');
@@ -1608,6 +1609,7 @@ outputs['docs/MULTI_FLOOR.md'] = multiFloor;
 outputs['docs/PACKS.md'] = replaceBlock(read('docs/PACKS.md'), 'packs', packsTable());
 // Model and data cards (docs/cards/), from docs/cards/manifest.json and the results JSON above.
 Object.assign(outputs, cardOutputs(ROOT));
+Object.assign(outputs, cookbookOutputs(ROOT));
 
 let stale = false;
 for (const [path, text] of Object.entries(outputs)) {

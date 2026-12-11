@@ -95,6 +95,10 @@ trains a pilot with nothing but numpy (DAgger from the view-first planner on a 8
 8 held-out one-room buildings the student flies 32% of the room in 1,000 steps, random actions 14%, the planner 95%.
 It is a working start, not a strong pilot.
 
+The [cookbook](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/COOKBOOK.md) has short recipes for the
+libraries people train with: PPO with Stable-Baselines3 or plain PyTorch on the vector env, a CNN over the maps,
+curricula, PettingZoo teams, Minari datasets, ONNX export, your own drone and building. CI runs every one.
+
 ### Drone teams
 
 `frontierfly.make_team` puts several drones in one building, with the
