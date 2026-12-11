@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### A tested cookbook (2026-12-11)
+
+- New [docs/COOKBOOK.md](docs/COOKBOOK.md): ten short recipes and two notebooks in [python/cookbook](python/cookbook), one file each, for the libraries people train with: PPO with Stable-Baselines3 scored on FrontierBench, PPO in plain PyTorch on the batched vector env, a CNN over the egocentric maps imitating the planner (DAgger), a Stable-Baselines3 curriculum over stages and domain randomization, Gymnasium wrappers (a smaller observation, a `Dict` with the maps as an image, episode statistics), a PettingZoo drone team with a shared reward, a Minari offline-RL dataset of planner flights, ONNX export flown by ONNX Runtime, training across drone-file variants, and training and scoring in your own building from a ROS SLAM map. The page is generated from the files (`npm run docs`; `docs:check` fails when it is stale), so it shows exactly the code that runs.
+- New workflow `cookbook` runs every recipe, both notebooks and every script in `python/examples` against the package built from the commit, in quick mode (`FRONTIERFLY_QUICK=1`: the same code, fewer steps), on each pull request that touches the Python package or the simulator it bundles, weekly, and on Dependabot's bumps of the pinned libraries in `python/cookbook/requirements.txt`. `python python/cookbook/run.py` does the same locally; `--full` runs them full length.
+- `frontierfly.FrontierFlyTeamEnv` gains `unwrapped` (the env itself), so PettingZoo's `parallel_api_test` and wrappers accept it; the cookbook runs that test.
+
 ### pip install, no Node.js (2026-12-11)
 
 - `pip install frontierfly --extra-index-url https://alexnieves-cs.github.io/frontier-fly/pip/simple/` installs the Python package with nothing else first: the simulator is in the wheel and Node.js comes from PyPI as the new `nodejs-wheel-binaries` dependency (Linux, macOS and Windows, x86-64 and ARM; elsewhere the package still uses `node` on `PATH` or `FRONTIERFLY_NODE`). pages.yml builds the wheel from `main` on every deploy and publishes a PEP 503 index next to the site (`scripts/py/pip-index.mjs`, `npm run pip:index`). `python -m frontierfly.doctor` says which Node.js it runs on and where it came from.

@@ -35,6 +35,15 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # The cookbook's pinned training libraries (python/cookbook/requirements.txt): each bump runs every recipe
+  # in the cookbook workflow before it can merge.
+  - package-ecosystem: pip
+    directory: /python/cookbook
+    schedule:
+      interval: weekly
+    groups:
+      cookbook:
+        patterns: ['*']
   # The ROS 2 image for the bridge check (scripts/ros/Dockerfile): its base is pinned by digest.
   - package-ecosystem: docker
     directory: /scripts/ros

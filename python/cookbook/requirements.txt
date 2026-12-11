@@ -1,0 +1,17 @@
+# Everything the cookbook's recipes and notebooks import beyond frontierfly itself, pinned so a library's new
+# release cannot break a pull request unseen: Dependabot proposes the bumps weekly, and the cookbook workflow
+# runs every recipe on each one. Install PyTorch first from its CPU index (CI does) to skip the CUDA wheels:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r python/cookbook/requirements.txt
+torch==2.15.0
+stable-baselines3==2.9.2
+pettingzoo==1.28.0
+onnx==1.23.2
+onnxscript==0.7.2
+onnxruntime==1.32.0
+minari[create,hdf5]==0.6.0
+matplotlib==3.11.2
+# The notebooks run through nbclient on an ipykernel kernel.
+nbclient==0.11.0
+nbformat==5.11.1
+ipykernel==7.4.0
