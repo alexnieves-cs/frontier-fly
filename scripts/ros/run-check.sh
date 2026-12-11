@@ -39,7 +39,8 @@ for _ in $(seq 1 60); do
 done
 (echo >/dev/tcp/127.0.0.1/9090) 2>/dev/null || { echo "rosbridge did not start" >&2; exit 3; }
 
-npx vite-node "$here/../cli/bin.ts" ros --duration 600 "$@" >"$out/bridge.json" 2>"$out/bridge.log" &
+# The caller's arguments go first: a building file is positional and must come before any option.
+npx vite-node "$here/../cli/bin.ts" ros "$@" --duration 600 >"$out/bridge.json" 2>"$out/bridge.log" &
 bridge_pid=$!
 
 status=0
@@ -48,4 +49,10 @@ docker exec "$name" bash -c ". $setup && timeout 300 python3 /check/check_bridge
   >"$out/check-stdout.json" 2>"$out/check.log" || status=$?
 docker cp "$name:/tmp/check.json" "$out/check.json" >/dev/null 2>&1 || true
 grep -E '^(ok|FAIL)' "$out/check.log" || cat "$out/check.log"
+if ! kill -0 "$bridge_pid" 2>/dev/null; then
+  # The bridge quit before the check ended: show why, and fail even if the check somehow passed.
+  echo "frontier-fly ros exited early:" >&2
+  tail -20 "$out/bridge.log" >&2
+  [ "$status" -ne 0 ] || status=1
+fi
 exit "$status"
