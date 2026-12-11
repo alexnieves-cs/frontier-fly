@@ -69,6 +69,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
 | [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
 | [GATE.md](GATE.md) | The CI gate: a GitHub Action that flies your planner on every pull request, compares it flight by flight with the base commit, and fails the build when it got worse |
+| [PACKS.md](PACKS.md) | Scenario packs: versioned acceptance tests (smoke, hazards, drift, faults) with pass ranges, for checking your own autonomy code |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
 | [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |

@@ -1,0 +1,148 @@
+{
+  "$schema": "../src/packs/pack.schema.json",
+  "schemaVersion": 1,
+  "name": "hazards",
+  "version": "1.0.0",
+  "title": "Hazards: people, doors and wind",
+  "description": "The world does not hold still: people walk loops through the building, doors swing shut mid-flight, wind pushes the quadrotor. Passing says the pilot keeps exploring and keeps clear of what moves.",
+  "ranges": "Chosen 2026-12-11 on calibration seeds this pack never flies (each scenario's own block less 20,000, 20 flights per task), by one rule (docs/PACKS.md, packRanges): minScore = the nearest-frontier explorer's (yamauchi) mean score less two standard errors of a mean over this pack's flights, rounded down to a whole point; maxCrashRate = the view-first planner's (planner-view) crash share plus two standard errors of a share over this pack's flights, a clean calibration counted as one crash, rounded up to a whole point.",
+  "scenarios": [
+    {
+      "id": "people",
+      "label": "Four people walking, 40 s",
+      "why": "People walk through the rooms at 1.0 to 1.4 m/s; the lidar and camera see them, nothing tells the map they moved.",
+      "track": "dynamic",
+      "tasks": [
+        "people-sprint",
+        "people-quad"
+      ],
+      "seeds": {
+        "base": 345001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.55,
+        "maxCrashRate": 0.1
+      }
+    },
+    {
+      "id": "doors",
+      "label": "Doors shut mid-flight, quadrotor, 40 s",
+      "why": "Four interior doors swing shut 15 to 65% of the way into the flight, so a planned path can close.",
+      "track": "dynamic",
+      "tasks": [
+        "doors-quad"
+      ],
+      "seeds": {
+        "base": 346001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.42,
+        "maxCrashRate": 0.14
+      }
+    },
+    {
+      "id": "wind",
+      "label": "Quadrotor in a 3 m/s wind, 120 s",
+      "why": "A steady 3 m/s wind from a direction drawn per flight: the pilot must hold its line through doorways.",
+      "track": "hard",
+      "tasks": [
+        "quad-dark"
+      ],
+      "seeds": {
+        "base": 347001,
+        "count": 10
+      },
+      "set": {
+        "world": {
+          "windMps": 3,
+          "lighting": "day"
+        }
+      },
+      "pass": {
+        "minScore": 0.55,
+        "maxCrashRate": 0.14
+      }
+    },
+    {
+      "id": "busy-large",
+      "label": "40 x 40 m, 8 people, 8 doors, quadrotor, 120 s",
+      "why": "The largest building with everything moving at once.",
+      "track": "dynamic",
+      "tasks": [
+        "busy-large-quad"
+      ],
+      "seeds": {
+        "base": 348001,
+        "count": 10
+      },
+      "pass": {
+        "minScore": 0.25,
+        "maxCrashRate": 0.19
+      }
+    }
+  ],
+  "reference": {
+    "planner-view": {
+      "frontierFly": "1.5.0",
+      "pass": true,
+      "scenarios": {
+        "people": {
+          "score": 0.9233,
+          "crashRate": 0,
+          "flights": 20,
+          "pass": true
+        },
+        "doors": {
+          "score": 0.6133,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        },
+        "wind": {
+          "score": 0.9737,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        },
+        "busy-large": {
+          "score": 0.4432,
+          "crashRate": 0,
+          "flights": 10,
+          "pass": true
+        }
+      }
+    },
+    "yamauchi": {
+      "frontierFly": "1.5.0",
+      "pass": false,
+      "scenarios": {
+        "people": {
+          "score": 0.6115,
+          "crashRate": 0.05,
+          "flights": 20,
+          "pass": true
+        },
+        "doors": {
+          "score": 0.4367,
+          "crashRate": 0.1,
+          "flights": 10,
+          "pass": true
+        },
+        "wind": {
+          "score": 0.5517,
+          "crashRate": 0.2,
+          "flights": 10,
+          "pass": false
+        },
+        "busy-large": {
+          "score": 0.3735,
+          "crashRate": 0.2,
+          "flights": 10,
+          "pass": false
+        }
+      }
+    }
+  }
+}
