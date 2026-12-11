@@ -7,6 +7,10 @@ room, 1 and 2 add rooms, 3 has rooms, hallways and loops, 4 a second floor joine
 `dynamics="quad"`, `speed` and `dr` (domain randomization, 0 to 1) make each harder. The recipe trains in short
 chunks and moves to the next stage once the mean coverage of recent episodes passes a bar, keeping the same
 model: `model.set_env` swaps the environment under it.
+
+Full run (40 chunks of 20,000 steps): the agent passed the bar on stage 0 after 80,000 steps (51% coverage), then
+held between 10% and 30% on stage 1 for the remaining 720,000. Plain PPO on raw observations plateaus there; the bar,
+the stages and the chunk size are the knobs, and a stronger learner (or the CNN recipe's pretraining) the next step.
 """
 
 import os

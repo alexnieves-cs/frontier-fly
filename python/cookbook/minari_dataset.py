@@ -6,6 +6,8 @@ Minari is the Farama standard for offline datasets (the successor of D4RL): libr
 read it directly. `DataCollector` wraps the env and records every step it is given; the planner inside the
 simulator supplies the actions (`pilot_action`), so the dataset holds expert flights with their rewards, the
 terminal flags offline RL needs, and the coverage in each step's info.
+
+Full run: 50 episodes, 42,679 steps, in about 20 seconds; the planner flies 95.1% of every room.
 """
 
 import os

@@ -6,6 +6,9 @@ Needs: `pip install torch`
 message per process, about twice as fast as Gymnasium's async vector env. It resets the way Gymnasium's own vector
 envs do: the step after an episode ends returns the new episode's first observation, and that step's action is
 ignored. The rollout below masks those steps out of the loss.
+
+Full run (300 updates, 307,200 steps): the batch's coverage climbs from 4% to between
+35% and 63% of the room, noisily; the mean step reward from -0.01 to about 0.1.
 """
 
 import os

@@ -6,6 +6,8 @@ Needs: `pip install pettingzoo`
 checker and wrappers work on it. Each drone gets its own reward for its own map; for a team that splits the
 building, reward what the team gained instead: `infos[agent]["team_new"]` is the team's new coverage this step.
 The loop below is where a multi-agent learner (MAPPO, IPPO, ...) plugs in; random actions stand in for it here.
+
+Full run: three random drones cover 26% of the room; three built-in planners 95%, no more than one planner alone.
 """
 
 import os

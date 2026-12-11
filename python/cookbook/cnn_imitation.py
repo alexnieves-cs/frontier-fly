@@ -1,12 +1,15 @@
-"""A CNN that imitates the planner (PyTorch, DAgger).
+"""A CNN that imitates the planner (PyTorch).
 
 Needs: `pip install torch`
 
 The observation ends in four 16 x 16 egocentric maps (visited and frontier cells, at 0.5 m and 2 m). `frontierfly.obs`
 names every slice, so a network can read the maps as an image and the first 64 values (lidar, motion, the
-frontier block) as a vector. The labels come from the view-first planner running inside the simulator:
-`envs.pilot_actions()` asks it what it would do in every env of the batch at once. Round 0 lets the planner fly;
-later rounds let the student fly and keep asking (DAgger), so the data covers the student's own mistakes.
+frontier block) as a vector. The labels come from the view-first planner running inside the simulator: it flies a
+batch of training buildings and `envs.pilot_actions()` returns what it does in every env at once.
+
+Full run (19,200 planner steps, 24 epochs, about 30 seconds on 4 cores): 50.5% of the room over the 20 dev flights,
+against about 14% for random actions and 95% for the planner. Letting the student fly and relabelling its own
+states (DAgger) did worse with this network in our runs, 11% to 20%: worth trying on your task, not a sure gain.
 """
 
 import os
@@ -21,7 +24,7 @@ from frontierfly import obs as O
 from frontierfly.bench import evaluate
 
 QUICK = os.environ.get("FRONTIERFLY_QUICK") == "1"
-ROUNDS, STEPS, EPOCHS = (2, 50, 1) if QUICK else (8, 600, 6)
+BATCHES, STEPS, EPOCHS = (2, 50, 1) if QUICK else (6, 400, 24)
 torch.manual_seed(0)
 
 
@@ -40,30 +43,29 @@ class MapPolicy(nn.Module):
         return self.head(torch.cat([self.cnn(maps), obs[:, : O.LOCAL_VISITED.start]], dim=1))
 
 
-net = MapPolicy()
-opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+# The planner flies; every step of every env is one (observation, action) pair.
 envs = gym.make_vec("FrontierFly-room-v0", num_envs=8)
 xs, ys = [], []
-for rnd in range(ROUNDS):
-    obs, _ = envs.reset(seed=1000 + rnd * 8)  # training buildings; evaluate() flies other seeds
+for batch in range(BATCHES):
+    obs, _ = envs.reset(seed=1000 + batch * 8)  # training buildings; evaluate() flies other seeds
     for _ in range(STEPS):
         labels = envs.pilot_actions("planner-view")
         keep = np.abs(labels).sum(1) > 0  # an env that just ended gets zeros: no label there
         xs.append(obs[keep]), ys.append(labels[keep])
-        if rnd == 0:
-            obs, *_ = envs.step(labels)  # the expert flies
-        else:
-            with torch.no_grad():
-                obs, *_ = envs.step(net(torch.as_tensor(obs)).numpy())  # the student flies
-    x, y = torch.as_tensor(np.concatenate(xs)), torch.as_tensor(np.concatenate(ys))
-    for _ in range(EPOCHS):
-        for idx in torch.randperm(len(x)).split(256):
-            loss = ((net(x[idx]) - y[idx]) ** 2).mean()
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-    print(f"round {rnd}: {len(x):,} labelled steps, loss {loss.item():.4f}")
+        obs, *_ = envs.step(labels)
 envs.close()
+
+x, y = torch.as_tensor(np.concatenate(xs)), torch.as_tensor(np.concatenate(ys))
+net = MapPolicy()
+opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+for epoch in range(EPOCHS):
+    for idx in torch.randperm(len(x)).split(256):
+        loss = ((net(x[idx]) - y[idx]) ** 2).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    if epoch % 4 == 0 or epoch == EPOCHS - 1:
+        print(f"epoch {epoch}: {len(x):,} planner steps, loss {loss.item():.4f}")
 
 
 def policy(obs):
@@ -71,5 +73,5 @@ def policy(obs):
         return net(torch.as_tensor(obs)[None])[0].numpy()
 
 
-result = evaluate(policy, "dev", tasks=["room"], name="cnn-dagger", max_flights=1 if QUICK else None)
+result = evaluate(policy, "dev", tasks=["room"], name="cnn-bc", max_flights=1 if QUICK else None)
 print(f"CNN student: {result['score']:.1%} of the room on the dev split")

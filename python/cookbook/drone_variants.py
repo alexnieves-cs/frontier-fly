@@ -7,6 +7,9 @@ vector env, team or `evaluate` takes a built-in id (`env.drones`), a drone file'
 dict, so variants are a few lines of dict edits (docs/DRONES.md explains every field). The recipe makes four
 variants of the shipped micro quad and collects planner flights on each, the way a training loop would sample
 one per batch; the simulator rejects a bad edit and names the field.
+
+Full run (1,000 steps, quad dynamics, stage 1): the planner covers 41.7% with the stock micro quad, 42.7% 30% heavier,
+46.3% with a 6 m range ring instead of 4 m, and 47.2% allowed 2 m/s instead of 1.5.
 """
 
 import copy
