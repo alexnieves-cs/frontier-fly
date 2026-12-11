@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontier-fly.dev/schemas/pack/v1.json",
+  "title": "FrontierFlyScenarioPack",
+  "description": "A scenario pack: a named, versioned acceptance test for someone else's autonomy code. Each scenario flies the pilot on a fixed seed block of one track and passes when the pilot's score and crash share fall inside the scenario's pass range. npm run pack -- <pack> --pilot <pilot> runs it; docs/PACKS.md explains each field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "version", "title", "scenarios"],
+  "properties": {
+    "$schema": { "type": "string", "description": "Path or URL of this schema, for editors. Ignored." },
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$", "description": "Short lower-case name: npm run pack -- <name> finds packs/<name>.json." },
+    "version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$", "description": "The pack's own version (major.minor.patch). Any change to what flies or to a pass range is a new version; results name the version they were flown against." },
+    "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "description": { "type": "string", "maxLength": 2000, "description": "What passing the pack says about a pilot." },
+    "ranges": { "type": "string", "maxLength": 2000, "description": "How the pass ranges were chosen, in words." },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/scenario" }
+    },
+    "reference": {
+      "type": "object",
+      "description": "Reference pilots flown once on the pack's own seeds when this version was published: what a pilot can expect, never used to set a range. Keys are pilot ids.",
+      "additionalProperties": { "$ref": "#/$defs/referenceRun" }
+    }
+  },
+  "$defs": {
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "track", "seeds", "pass"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$", "description": "Short lower-case name, unique in the pack." },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "why": { "type": "string", "maxLength": 1000, "description": "What the scenario checks, for someone reading a failed result." },
+        "track": {
+          "type": "string",
+          "enum": ["hard", "return", "drift", "sensor", "drift-hard", "overwatch", "integrity", "dynamic", "v3"],
+          "description": "The track whose tasks and scoring the scenario uses (docs/LEADERBOARD.md)."
+        },
+        "tasks": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Only these tasks of the track. Default: all of them." },
+        "seeds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["base", "count"],
+          "description": "The scenario's own seed block: task i of the track flies base + 100 i onwards, count flights.",
+          "properties": {
+            "base": { "type": "integer", "minimum": 1, "maximum": 2000000000 },
+            "count": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        },
+        "drone": { "type": "string", "minLength": 1, "description": "A built-in drone id or a drone file relative to the pack. Left out: the default airframe." },
+        "set": { "type": "object", "description": "Fields to change in that drone, as a partial drone file (for example {\"faults\": {\"motorThrust\": [0.7, 1, 1, 1]}})." },
+        "pass": { "$ref": "#/$defs/pass" }
+      }
+    },
+    "pass": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The pass range. Every limit given must hold.",
+      "properties": {
+        "minScore": { "type": "number", "minimum": 0, "maximum": 1, "description": "Lowest score (mean over tasks of each task's mean flight score, 0 to 1) that passes." },
+        "maxCrashRate": { "type": "number", "minimum": 0, "maximum": 1, "description": "Largest share of crashed flights that passes." }
+      }
+    },
+    "referenceRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frontierFly", "scenarios"],
+      "properties": {
+        "label": { "type": "string" },
+        "frontierFly": { "type": "string", "description": "frontier-fly version that flew it." },
+        "pass": { "type": "boolean" },
+        "scenarios": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["score", "crashRate", "flights"],
+            "properties": {
+              "score": { "type": "number" },
+              "crashRate": { "type": "number" },
+              "flights": { "type": "integer" },
+              "pass": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    }
+  }
+}
