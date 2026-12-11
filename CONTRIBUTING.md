@@ -65,6 +65,8 @@ A new or retrained model, a re-run study and a changed dataset all change a card
 
 The films (`npm run media:film`) take about six hours on one machine. Re-rendering the cabin film also refreshes the homepage hero's poster frame and recorded loop in `public/hero/` (`npm run media:hero` redoes just that from `docs/media/film-hero.mp4`). The `media` workflow re-renders the films, clips and screenshots on GitHub's runners instead, splitting each film over several of them, and pushes the result to a `media/<run id>` branch to review and merge in a pull request: `gh workflow run media` (inputs pick the films, clips and runner count).
 
+A new Markdown page in `docs/` is a page of the docs site on the next build, with no other step; list it in [docs/README.md](docs/README.md) to place it in the sidebar ([how the site is built](docs/README.md#the-docs-site)). `tests/unit/docsSite.test.ts` fails on a link to a page, heading or image that does not exist.
+
 Never edit the generated tables by hand. Edit `scripts/docs/*.template.md` for prose. Report numbers you measured, including the ones that miss a target.
 
 ## Code layout

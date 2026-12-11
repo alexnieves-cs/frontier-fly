@@ -1507,7 +1507,7 @@ format junit-report
 
 ## File formats (experimental)
 
-Defined in `drones/drone.schema.json, src/formats/mcap.ts`.
+Defined in `drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json`.
 
 ```text
 format drone-file
@@ -1579,4 +1579,45 @@ format flight-log (MCAP)
   channel /scene foxglove.SceneUpdate json
   channel /log foxglove.Log json
   channel /state frontierfly.FlightState json
+format sweep-experiment
+  schemaVersion 1
+  $id https://frontier-fly.dev/schemas/experiment/v1.json
+  $: object closed
+  $.$schema: string
+  $.configs: array minItems 1 maxItems 64
+  $.configs[]: $ref #/$defs/config
+  $.description: string maxLength 2000
+  $.name: string pattern "^[a-z0-9][a-z0-9-]{0,63}$" (required)
+  $.pilots: array minItems 1 maxItems 64 (required)
+  $.pilots[]: string minLength 1
+  $.schemaVersion: integer const 1 (required)
+  $.seeds: object closed (required)
+  $.seeds.base: integer minimum 1 maximum 2000000000
+  $.seeds.count: integer minimum 1 maximum 100
+  $.seeds.limit: integer minimum 1 maximum 100
+  $.seeds.plans: string
+  $.seeds.plans enum "dev"
+  $.seeds.plans enum "eval"
+  $.seeds.split: string
+  $.seeds.split enum "dev"
+  $.seeds.split enum "test"
+  $.tasks: array minItems 1
+  $.tasks[]: string minLength 1
+  $.title: string minLength 1 maxLength 120
+  $.track: string
+  $.track enum "hard"
+  $.track enum "return"
+  $.track enum "drift"
+  $.track enum "sensor"
+  $.track enum "drift-hard"
+  $.track enum "overwatch"
+  $.track enum "integrity"
+  $.track enum "dynamic"
+  $.track enum "v3"
+  #/$defs/config: object closed
+  #/$defs/config.drone: string minLength 1
+  #/$defs/config.label: string minLength 1 maxLength 80
+  #/$defs/config.name: string pattern "^[a-z0-9][a-z0-9-]{0,47}$" (required)
+  #/$defs/config.set: object
+  outputs report.html, summary.json, flights.csv, flights.jsonl, sweep.json
 ```
