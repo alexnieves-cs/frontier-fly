@@ -1,0 +1,160 @@
+{
+  "bench": 3,
+  "name": "Shipped policy (DAgger + PPO) under the lidar guard",
+  "source": "baseline:guarded",
+  "split": "dev",
+  "partial": true,
+  "frontierFly": "dev",
+  "taskDefs": [
+    {
+      "id": "room",
+      "label": "One room",
+      "stage": 0,
+      "dynamics": "kinematic",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 0
+    },
+    {
+      "id": "hard",
+      "label": "Rooms, hallways, loops",
+      "stage": 3,
+      "dynamics": "kinematic",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 0
+    },
+    {
+      "id": "dark",
+      "label": "Rooms, hallways, loops, lights off",
+      "stage": 3,
+      "dynamics": "kinematic",
+      "lighting": "night-dark",
+      "speedH": 2,
+      "dr": 0
+    },
+    {
+      "id": "fast",
+      "label": "Rooms, hallways, loops at 4 m/s",
+      "stage": 3,
+      "dynamics": "kinematic",
+      "lighting": "day",
+      "speedH": 4,
+      "dr": 0
+    },
+    {
+      "id": "floors",
+      "label": "Several floors joined by shafts",
+      "stage": 4,
+      "dynamics": "kinematic",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 0
+    },
+    {
+      "id": "quad",
+      "label": "Quadrotor with randomized dynamics and noise",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1
+    },
+    {
+      "id": "apartments",
+      "label": "Real apartment plans",
+      "stage": 3,
+      "dynamics": "kinematic",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 0,
+      "plans": true
+    }
+  ],
+  "score": 0.8130668934240363,
+  "footprintScore": 1,
+  "safeShare": 1,
+  "crashShare": 0,
+  "tasks": {
+    "room": {
+      "episodes": 1,
+      "coverage": 0.9513888888888888,
+      "coverageCi": [
+        0.9513888888888888,
+        0.9513888888888888
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 1,
+      "crashedFlights": 0,
+      "energyWh": 1.3716574649898565,
+      "halfS": 15.1,
+      "footprint": 1,
+      "footprintCi": [
+        1,
+        1
+      ],
+      "area": {
+        "flown": 0.6708349999999998,
+        "footprint": 0.98299
+      },
+      "footprintHalfS": 1.4399262757746802
+    },
+    "hard": {
+      "episodes": 1,
+      "coverage": 0.6747448979591837,
+      "coverageCi": [
+        0.6747448979591837,
+        0.6747448979591837
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 1,
+      "crashedFlights": 0,
+      "energyWh": 4.316515357353171,
+      "halfS": 85.85,
+      "footprint": 1,
+      "footprintCi": [
+        1,
+        1
+      ],
+      "area": {
+        "flown": 0.36682999999999993,
+        "footprint": 0.7672250000000002
+      },
+      "footprintHalfS": 20.42702251876564
+    }
+  },
+  "episodes": [
+    {
+      "task": "room",
+      "seed": 81001,
+      "coverage": 0.9513888888888888,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 1.3716574649898565,
+      "halfS": 15.1,
+      "steps": 760,
+      "footprint": 1,
+      "area": {
+        "flown": 0.6708349999999998,
+        "footprint": 0.98299
+      },
+      "footprintHalfS": 1.4399262757746802
+    },
+    {
+      "task": "hard",
+      "seed": 81101,
+      "coverage": 0.6747448979591837,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 4.316515357353171,
+      "halfS": 85.85,
+      "steps": 2400,
+      "footprint": 1,
+      "area": {
+        "flown": 0.36682999999999993,
+        "footprint": 0.7672250000000002
+      },
+      "footprintHalfS": 20.42702251876564
+    }
+  ]
+}

@@ -62,6 +62,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [BENCHMARKS.md](BENCHMARKS.md) | Coverage, missions and throughput on the project's own protocol, and how each is measured |
 | [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
 | [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
+| [UPGRADING.md](UPGRADING.md) | Upgrading from 1.x: every file 1.4.0 saved still loads (checked in CI against golden files), and every change since, with a before and after |
 | [EMBED.md](EMBED.md) | Embed a flight in any web page with two lines: a live FrontierBench flight or a recorded flight log, steered from script by a small message API |
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
