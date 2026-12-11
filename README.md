@@ -92,6 +92,8 @@ Also: [GitHub Codespaces](https://codespaces.new/alexnieves-cs/frontier-fly?quic
 npm ci && npm run dev   # Node 22, then open http://127.0.0.1:3000
 ```
 
+New here with a job to do? Five [tutorials](docs/tutorials/README.md), each tested in CI: [evaluate your planner in 10 minutes](docs/tutorials/evaluate-your-planner.md), [train a policy](docs/tutorials/train-a-policy.md), [import your building](docs/tutorials/import-your-building.md), [gate your CI](docs/tutorials/gate-your-ci.md) and [embed a mission](docs/tutorials/embed-a-mission.md).
+
 Deciding whether it fits your work? Read [intended use and limits](docs/INTENDED_USE.md), the [FAQ](docs/FAQ.md), a [sourced comparison with other drone simulators](docs/COMPARISON.md) and the [one-page brief for teams](docs/TEAM_BRIEF.md).
 
 The [project guide](docs/GUIDE.md) covers the pages, every benchmark table, the studies, and how to train the policy, and the [docs index](docs/README.md) lists every write-up; the [docs site](https://alexnieves-cs.github.io/frontier-fly/docs.html) has them all with search, a version switch and an API reference for TypeScript and Python generated from the code. [ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code, and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to send changes. Code is [MIT](LICENSE). Every asset is CC0, MIT, Apache-2.0 or CC BY 4.0 and listed in [CREDITS.md](CREDITS.md); every shipped model and dataset has a [card](docs/cards/README.md), and the open-source packages it ships are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

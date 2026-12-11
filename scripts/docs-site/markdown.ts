@@ -162,10 +162,15 @@ export function renderMarkdown(source: string, opts: RenderOptions): Rendered {
       if (src === null) return `<a href="${escapeHtml(opts.link(href).href)}">${escapeHtml(text || href)}</a>`;
       return `<img src="${escapeHtml(src)}" alt="${escapeHtml(text)}"${title ? ` title="${escapeHtml(title)}"` : ''} loading="lazy">`;
     },
-    code({ text, lang }) {
+    code({ text, lang: info }) {
+      // The info string is the language, then words for tools: `file=<path>` names the file the block is
+      // (shown as a caption), and the tutorial runner's words (scripts/tutorials/lib.mjs) are not shown.
+      const [lang = '', ...words] = (info ?? '').trim().split(/\s+/);
       if (lang === 'mermaid' && opts.mermaid) return opts.mermaid(text);
       const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
-      return `<pre class="doc-code"><code${cls}>${escapeHtml(text)}</code></pre>\n`;
+      const file = words.find((w) => w.startsWith('file='))?.slice(5);
+      const pre = `<pre class="doc-code"><code${cls}>${escapeHtml(text)}</code></pre>`;
+      return file ? `<figure class="doc-file"><figcaption>${escapeHtml(file)}</figcaption>${pre}</figure>\n` : `${pre}\n`;
     },
     html({ text }) {
       return cleanHtml(text, opts);

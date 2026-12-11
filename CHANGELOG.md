@@ -5,6 +5,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Five task tutorials, tested in CI (2026-12-11)
+
+- New [docs/tutorials/](docs/tutorials/README.md): **Evaluate your planner in 10 minutes** (pip install, write a planner as a pilot, score it next to the view-first planner and compare flight by flight), **Train a policy** (numpy-only DAgger on the vector env, wrapped as a pilot and scored against random actions and its expert), **Import your building** (a hand-drawn GeoJSON flat, what a missing door does, three pilots through it, a robot's occupancy map, an env on it), **Gate your CI** (a planner repository whose gate passes a refactor and fails a slower cruise, then the workflow) and **Embed a mission** (a mission recorded as MCAP and a live flight on your own page). Linked from the README, the docs index and the docs site's sidebar.
+- `npm run tutorials` runs them as a reader would: each in a fresh folder, every shell block in page order in one shell, every `file=` block written where the page says, and each command's output checked against the output block under it (words must match; numbers may move). Pages that use the project site get it from the commit under test: a pip index of the wheel built from `python/`, the built site for `embed.js`, and `public/` for the sample buildings. `--site dist` serves the built site; `--list`, `--keep` and `--verbose` help write one. Runner: `scripts/tutorials/`.
+- CI job `tutorials` builds the site and runs all five on every pull request (about four minutes), so a tutorial that stops working fails the build.
+- The docs site shows a code block's language only and captions a `file=` block with its path.
+- [docs/BUILDINGS.md](docs/BUILDINGS.md) said a room with no way in is named in the check's problems; it is closed off and counted in `droppedRooms` instead, and the page now says so.
+
 ### pip install, no Node.js (2026-12-11)
 
 - `pip install frontierfly --extra-index-url https://alexnieves-cs.github.io/frontier-fly/pip/simple/` installs the Python package with nothing else first: the simulator is in the wheel and Node.js comes from PyPI as the new `nodejs-wheel-binaries` dependency (Linux, macOS and Windows, x86-64 and ARM; elsewhere the package still uses `node` on `PATH` or `FRONTIERFLY_NODE`). pages.yml builds the wheel from `main` on every deploy and publishes a PEP 503 index next to the site (`scripts/py/pip-index.mjs`, `npm run pip:index`). `python -m frontierfly.doctor` says which Node.js it runs on and where it came from.

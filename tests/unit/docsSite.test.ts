@@ -71,7 +71,7 @@ describe('docs site', () => {
 
   it('lists every page docs/README.md lists, in its groups and order', () => {
     const groups = site.versions[0]!.sidebar.map((g) => g.title);
-    expect(groups.slice(0, 4)).toEqual(['Overview', 'Start here', 'Deep dives', 'Reference']);
+    expect(groups.slice(0, 5)).toEqual(['Overview', 'Start here', 'Tutorials', 'Deep dives', 'Reference']);
     expect(groups).toContain('API reference');
     const start = site.versions[0]!.sidebar.find((g) => g.title === 'Start here')!.items.map((i) => i.slug);
     expect(start.slice(0, 3)).toEqual(['guide', 'leaderboard', 'report']);
