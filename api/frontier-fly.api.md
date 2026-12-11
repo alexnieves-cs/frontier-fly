@@ -904,7 +904,11 @@ Defined in `python/frontierfly/`.
 ```text
 module frontierfly
   export BridgeError
+  export Context
   export FrontierFlyEnv
+  export PILOT_API_VERSION
+  export Pilot
+  export SensorFrame
   export TASKS
   export load_drone
   export make
@@ -929,6 +933,7 @@ def frontierfly.bench.main(argv: list[str] | None = None) -> int
 cli frontierfly.bench
   --pilot
   --policy
+  --entry
   --track (choices=TRACKS)
   --split (choices=['dev', 'test'])
   --tasks
@@ -963,6 +968,23 @@ const frontierfly.obs.LOCAL_FRONTIER = slice(64 + MAP_CELLS, 64 + 2 * MAP_CELLS)
 const frontierfly.obs.COARSE_VISITED = slice(64 + 2 * MAP_CELLS, 64 + 3 * MAP_CELLS)
 const frontierfly.obs.COARSE_FRONTIER = slice(64 + 3 * MAP_CELLS, 64 + 4 * MAP_CELLS)
 def frontierfly.obs.maps(observation: NDArray[np.float32]) -> NDArray[np.float32]
+const frontierfly.pilot.PILOT_API_VERSION = 1
+const frontierfly.pilot.TRACK_STATES = ('tracking', 'degraded', 'lost')
+class frontierfly.pilot.DroneInfo
+class frontierfly.pilot.Context
+class frontierfly.pilot.PersonSighting
+class frontierfly.pilot.PoseHealth
+class frontierfly.pilot.SensorFrame
+  def grid(name: Literal['seen', 'visited', 'occupied']) -> np.ndarray
+class frontierfly.pilot.Pilot
+  def reset(ctx: Context) -> None
+  def act(obs: np.ndarray, frame: SensorFrame) -> Sequence[float]
+  def protection_level() -> float
+def frontierfly.pilot.context_from(c: dict[str, Any]) -> Context
+def frontierfly.pilot.load_pilot(path: str | Path) -> Pilot
+def frontierfly.pilot.check_pilot(pilot: object) -> None
+def frontierfly.pilot.action_array(action: Sequence[float]) -> np.ndarray
+def frontierfly.pilot.protection_level_of(pilot: object) -> float
 const frontierfly.doctor.MIN_PYTHON = (3, 10)
 const frontierfly.doctor.EXIT_ENVIRONMENT = 3
 def frontierfly.doctor.main(argv: list[str] | None = None) -> int
@@ -984,6 +1006,7 @@ class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
   def step_pilot(pilot: str = 'planner') -> StepResult
   def pilot_action(pilot: str = 'planner') -> NDArray[np.float32]
   def sensor_frame() -> dict[str, Any]
+  def pilot_frame() -> SensorFrame
   def bench_reset(task: str, split: str, index: int, track: str | None = None) -> tuple[Obs, dict[str, Any]]
 class frontierfly.vector.FrontierFlyVectorEnv(gym.vector.VectorEnv)
   def __init__(num_envs: int = 8, task: str | None = 'hard', *, workers: int | None = None, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None

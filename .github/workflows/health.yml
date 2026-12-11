@@ -106,6 +106,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Python entries (pilot.py) run under a real Python with what a pilot may import.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install 'numpy>=1.24' 'gymnasium>=1.0'
       - run: npm ci
       - run: npm run bench:verify
       - run: npm run bench:team -- --verify

@@ -7,7 +7,7 @@ import { createServer } from 'vite';
 import { ViteNodeRunner } from 'vite-node/client';
 import { ViteNodeServer } from 'vite-node/server';
 
-const { port, file, ctrl: ctrlBuf, meta: metaBuf, obs: obsBuf, lidar: lidarBuf, grids: gridBuf, action: actionBuf, layout } = workerData;
+const { port, file, ctrl: ctrlBuf, meta: metaBuf, obs: obsBuf, lidar: lidarBuf, grids: gridBuf, action: actionBuf, text: textBuf, layout } = workerData;
 const ctrl = new Int32Array(ctrlBuf);
 const meta = new Float64Array(metaBuf);
 const action = new Float32Array(actionBuf);
@@ -50,7 +50,26 @@ for (;;) {
   if (cmd === CMD.quit || !pilot) break;
   try {
     if (cmd === CMD.reset) {
-      pilot.reset({ speedH: meta[M.speedH], maxSteps: meta[M.maxSteps], dynamics: meta[M.dynamics] ? 'quad' : 'kinematic' });
+      pilot.reset({
+        speedH: meta[M.speedH],
+        maxSteps: meta[M.maxSteps],
+        dynamics: meta[M.dynamics] ? 'quad' : 'kinematic',
+        ...(meta[M.home] ? { home: true } : {}),
+        ...(meta[M.personTask] ? { person: true } : {}),
+        ...(meta[M.stairs] ? { stairs: true } : {}),
+        ...(meta[M.dynamicTask] ? { dynamic: true } : {}),
+        ...(meta[M.hasDrone]
+          ? {
+              drone: {
+                id: new TextDecoder().decode(new Uint8Array(textBuf, 0, meta[M.droneIdLen]).slice()),
+                radiusM: meta[M.droneRadius],
+                lidarRangeM: meta[M.droneLidar],
+                speedV: meta[M.droneSpeedV],
+                yawRate: meta[M.droneYawRate],
+              },
+            }
+          : {}),
+      });
     } else if (cmd === CMD.act) {
       const cells = meta[M.cells];
       const frame = {

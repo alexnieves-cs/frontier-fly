@@ -50,6 +50,19 @@ describe('bench pilot sandbox', () => {
     }
   }, 60_000);
 
+  it('passes the whole context in, the drone included', async () => {
+    const pilot = await sandboxedPilot('tests/fixtures/pilots/context.ts');
+    try {
+      pilot.reset({ speedH: 1, maxSteps: 10, dynamics: 'quad', home: true, dynamic: true, drone: { id: 'tiny', radiusM: 0.1, lidarRangeM: 4, speedV: 1, yawRate: 2 } });
+      expect(Array.from(pilot.act(new Float32Array(2), frame()))).toEqual([9, 4, 4, 6]);
+      // Flags that are off arrive absent, as runBenchEpisode leaves them.
+      pilot.reset({ speedH: 1, maxSteps: 10, dynamics: 'kinematic', person: true, stairs: true });
+      expect(Array.from(pilot.act(new Float32Array(2), frame()))).toEqual([6, -1, -1, 5]);
+    } finally {
+      await pilot.close();
+    }
+  }, 60_000);
+
   it('fails the run when the pilot throws', async () => {
     const pilot = await sandboxedPilot('tests/fixtures/pilots/throws.ts');
     pilot.reset({ speedH: 1, maxSteps: 10, dynamics: 'kinematic' });
