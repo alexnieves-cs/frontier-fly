@@ -5,6 +5,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { escapeHtml } from './markdown';
 import { tsReference, TS_ENTRY_POINTS, type TsReferenceItem } from '../api/typescript';
 
 /** A generated page: its slug, its sidebar label, and Markdown whose relative links resolve from `path`. */
@@ -21,9 +22,14 @@ const TIER_NOTE = {
   experimental: 'Experimental: may change in a minor release; the change is listed in the changelog.',
 };
 
-/** A table cell: one line, pipes escaped. */
+/** A Markdown table cell on one line. A pipe ends a cell unless escaped, and any backslashes before it are doubled so they stay literal. */
 function cell(text: string): string {
-  return text.replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|');
+  return text.replace(/\s*\n\s*/g, ' ').replace(/(\\*)\|/g, (_, slashes: string) => `${slashes}${slashes}\\|`);
+}
+
+/** Code in a table cell, as HTML so no Markdown escaping applies to it. */
+function codeCell(text: string): string {
+  return `<code>${escapeHtml(text.replace(/\s*\n\s*/g, ' ')).replace(/\|/g, '&#124;')}</code>`;
 }
 
 /** A doc comment as Markdown: `{@link X}` becomes `X` in code. */
@@ -50,7 +56,7 @@ function tsItem(item: TsReferenceItem): string {
     for (const line of members) {
       const name = memberName(line);
       const doc = name && Object.hasOwn(item.memberDocs, name) ? item.memberDocs[name] : undefined;
-      out.push(`| \`${cell(line.trim().replace(/ \/\/ @deprecated$/, ''))}\` | ${line.includes('// @deprecated') ? '**Deprecated.** ' : ''}${doc ? cell(tsDoc(doc)) : ''} |`);
+      out.push(`| ${codeCell(line.trim().replace(/ \/\/ @deprecated$/, ''))} | ${line.includes('// @deprecated') ? '**Deprecated.** ' : ''}${doc ? cell(tsDoc(doc)) : ''} |`);
     }
     out.push('');
   }
@@ -161,7 +167,7 @@ function pyItem(mod: PyModule, item: PyItem): string {
   const fields = item.members.filter((m) => m.kind === 'field');
   if (fields.length) {
     out.push('| Field | Description |', '| --- | --- |');
-    for (const f of fields) out.push(`| \`${cell(f.signature)}\` | ${cell(docstringMarkdown(f.doc))} |`);
+    for (const f of fields) out.push(`| ${codeCell(f.signature)} | ${cell(docstringMarkdown(f.doc))} |`);
     out.push('');
   }
   for (const m of item.members.filter((x) => x.kind === 'method')) {
