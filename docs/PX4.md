@@ -93,7 +93,7 @@ CI=1 scripts/px4/run-browser-check.sh test-results/px4/plans/woods-4242-rtl.plan
 npx vite-node scripts/px4/report.ts -- --sih test-results/px4/sih --bridge test-results/px4/bridge --browser test-results/px4/browser --write
 ```
 
-`PX4_SIM_SPEED_FACTOR` sets how much faster than real time the headless checks run. CI and the table above use 2.
+`PX4_SIM_SPEED_FACTOR` sets how much faster than real time the headless checks run. The table above was flown at 2. CI runs PX4's own simulator at 2 and the bridge at 1: at 2 the bridge and PX4 share a CI runner tightly enough that PX4's simulated battery sometimes goes quiet for 5 s of sim time, which PX4 reports as "Battery unhealthy" and a failsafe. A vehicle that never arms is relaunched on a fresh PX4 (see [HEALTH.md](HEALTH.md#px4-launch-retries)).
 
 ## A team of PX4 drones
 

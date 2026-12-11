@@ -83,11 +83,15 @@ jobs:
       matrix:
         include:
           # At 4x on a CI runner, PX4 sometimes raised a failsafe that the flight did not
-          # cause (once a stale battery simulator, once right after takeoff); 2x has not.
+          # cause (once a stale battery simulator, once right after takeoff); 2x has not on SIH.
+          # The bridge runs frontier-fly's physics beside PX4 on the same runner, and at 2x
+          # PX4's battery simulator (hp_default work queue, 100 Hz) went more than 5 s of sim time
+          # without publishing, which PX4 reports as "Battery unhealthy" and a failsafe
+          # (December 2026, mid-flight). Real time gives both processes the headroom; about 15 min.
           - sim: sih
             speed: 2
           - sim: bridge
-            speed: 2
+            speed: 1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
