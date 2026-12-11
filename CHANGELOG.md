@@ -24,6 +24,7 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 ### API changes (pip install)
 
 - Type annotations only, so `mypy --strict` passes; each accepts and returns what it did before: `frontierfly.make` (`**kwargs: Any`), `frontierfly.obs.maps` (an observation array in, the maps array out), `frontierfly.pilot.context_from` (`dict[str, Any]`), and `frontierfly.env.FrontierFlyEnv`, which now subclasses `gym.Env[Obs, NDArray[np.float32]]`.
+- The same on Python 3.10, whose newest numpy (2.2) rejects a bare `np.ndarray` under `mypy --strict`: `frontierfly.pilot.SensorFrame` (`grid` and the grid and lidar fields), `frontierfly.pilot.Pilot` (`act`'s observation) and `frontierfly.pilot.action_array` now name their arrays' dtypes (`NDArray[np.uint8]`, `NDArray[np.float64]`, `NDArray[np.float32]`); the arrays are the same as before.
 
 ### Scenario packs: acceptance tests for your autonomy code (2026-12-11)
 
