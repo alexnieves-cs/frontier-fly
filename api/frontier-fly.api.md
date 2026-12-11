@@ -970,6 +970,7 @@ const frontierfly.obs.COARSE_FRONTIER = slice(64 + 3 * MAP_CELLS, 64 + 4 * MAP_C
 def frontierfly.obs.maps(observation)
 const frontierfly.pilot.PILOT_API_VERSION = 1
 const frontierfly.pilot.TRACK_STATES = ('tracking', 'degraded', 'lost')
+class frontierfly.pilot.DroneInfo
 class frontierfly.pilot.Context
 class frontierfly.pilot.PersonSighting
 class frontierfly.pilot.PoseHealth
@@ -979,6 +980,7 @@ class frontierfly.pilot.Pilot
   def reset(ctx: Context) -> None
   def act(obs: np.ndarray, frame: SensorFrame) -> Sequence[float]
   def protection_level() -> float
+def frontierfly.pilot.context_from(c: dict) -> Context
 def frontierfly.pilot.load_pilot(path: str | Path) -> Pilot
 def frontierfly.pilot.check_pilot(pilot: object) -> None
 def frontierfly.pilot.action_array(action: Sequence[float]) -> np.ndarray
