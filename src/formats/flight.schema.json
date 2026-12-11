@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontier-fly.dev/schemas/flight/v1.json",
+  "title": "FrontierBenchFlight",
+  "description": "One flight as a row of `frontier-fly bench --jsonl/--csv` or `frontier-fly convert`: the pilot, track and split it came from, then the flight's own fields as a result file's episode holds them. In CSV, nested fields are dotted column names (camera.footprint), an empty cell is an absent field and `null` a null one. docs/FORMATS.md.",
+  "allOf": [
+    {
+      "$ref": "https://frontier-fly.dev/schemas/bench-result/v1.json#/$defs/episode"
+    }
+  ],
+  "type": "object",
+  "properties": {
+    "pilot": {
+      "type": "string",
+      "description": "The result's `source`, such as baseline:planner-view."
+    },
+    "track": {
+      "type": "string",
+      "description": "A scoreboard track (hard, return, drift, sensor, drift-hard, overwatch, integrity, dynamic), v3 or v2 for the legacy tasks, or team."
+    },
+    "split": {
+      "type": "string",
+      "description": "Seed split the flight came from."
+    }
+  },
+  "required": [
+    "pilot",
+    "track",
+    "split",
+    "task",
+    "seed"
+  ]
+}

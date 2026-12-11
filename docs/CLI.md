@@ -71,6 +71,7 @@ flies home, and prints the after-action report (outcome, coverage, false clears,
 | `--json` | | Report, phases, entries, collisions, battery and log as JSON |
 | `--report` | | The report as Markdown |
 | `--track` | | The flown track as CSV: `t,x,y,z,phase`, meters in the sim frame (x east, y north) |
+| `--mcap` | | The flight log as MCAP, to open in Foxglove: the track, phases, log and buildings ([FORMATS.md](FORMATS.md#flight-logs-as-mcap)) |
 | `--log` | | Print the mission log |
 
 A marginal opening asks the operator to approve entry. Headless, the CLI approves, as the mission bench
@@ -97,9 +98,30 @@ frontier-fly bench --track drift --pilot nbvp --split test --out nbvp-drift.json
 | `--tasks` | all | Comma list of the track's tasks (`frontier-fly list` names them) |
 | `--limit` | | First n flights of each task: a smoke run, marked `partial` and not comparable to the leaderboard |
 | `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
-| `--out` | | The result JSON, in the leaderboard's shape |
+| `--out` | | The result JSON, in the leaderboard's shape ([bench-result.schema.json](../src/formats/bench-result.schema.json)) |
+| `--csv` | | One row per flight as CSV ([FORMATS.md](FORMATS.md#flights-as-csv-and-json-lines)) |
+| `--jsonl` | | One line per flight as JSON Lines |
+| `--junit` | | A JUnit XML test report for CI: a test case per flight, failed on a crash or a missed return ([FORMATS.md](FORMATS.md#test-reports-as-junit-xml)) |
+| `--fail-below` | | In the JUnit report, also fail a flight scoring under this share (0 to 1) |
+| `--mcap` | | A folder: each flight's log as MCAP (pose, lidar, building, log), to open in Foxglove |
 
 A Hard-track flight takes 1 to 3 s; a full test split (120 to 150 flights) takes a few minutes on one core.
+
+### `convert`: results to CSV, JSON Lines or JUnit
+
+Reads result JSON files (`bench --out`, anything in `bench/results/`, from any release) and writes their flights
+as one table or one test report. With no output named, CSV goes to stdout. See [FORMATS.md](FORMATS.md).
+
+```bash
+frontier-fly convert --in bench/results/hard/planner-view.json,bench/results/hard/nbvp.json --csv hard.csv
+frontier-fly convert --in run.json --junit report.xml --fail-below 0.6
+```
+
+| Option | Default | |
+| --- | --- | --- |
+| `--in` | | Result files, comma-separated (required) |
+| `--csv`, `--jsonl`, `--junit` | CSV on stdout | Where to write each format |
+| `--fail-below` | | As for `bench` |
 
 ### `plan`: export a QGroundControl plan
 

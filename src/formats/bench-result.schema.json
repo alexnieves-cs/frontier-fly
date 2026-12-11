@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frontier-fly.dev/schemas/bench-result/v1.json",
+  "title": "FrontierBenchResult",
+  "description": "A FrontierBench result file: what `frontier-fly bench --out`, `npm run bench:hard` and `npm run bench:score` write and bench/results/ holds. One of `hard` (scoreboard tracks), `bench` (the legacy tasks) or `teamBench` names the benchmark and its version. docs/FORMATS.md explains each part.",
+  "type": "object",
+  "properties": {
+    "hard": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "FrontierBench Hard version (HARD_VERSION): a scoreboard track result."
+    },
+    "track": {
+      "type": "string",
+      "description": "Scoreboard track; absent means `hard`."
+    },
+    "bench": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Legacy FrontierBench version (BENCH_VERSION)."
+    },
+    "teamBench": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Drone-team bench version."
+    },
+    "name": {
+      "type": "string",
+      "description": "The pilot's display name."
+    },
+    "source": {
+      "type": "string",
+      "description": "Who flew it: `baseline:<id>`, `entry:<id>` or a study's own tag."
+    },
+    "split": {
+      "type": "string",
+      "description": "Seed split: `dev`, `test`, or a study's own."
+    },
+    "commit": {
+      "type": "string",
+      "description": "Short commit the flights were flown at."
+    },
+    "frontierFly": {
+      "type": "string",
+      "description": "frontier-fly version, on results the CLI wrote."
+    },
+    "baseline": {
+      "type": "boolean"
+    },
+    "partial": {
+      "type": "boolean",
+      "description": "A --limit smoke run: not comparable to the leaderboard."
+    },
+    "drone": {
+      "type": "string",
+      "description": "The drone flown, when the run named one."
+    },
+    "taskDefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "description": "The task table the flights were flown on."
+    },
+    "score": {
+      "type": "number",
+      "description": "Mean flown coverage over the tasks."
+    },
+    "footprintScore": {
+      "type": "number"
+    },
+    "cameraScore": {
+      "type": "number",
+      "description": "Scoreboard tracks: mean camera footprint (what the scoreboard ranks by, except overwatch and integrity)."
+    },
+    "watchScore": {
+      "type": "number"
+    },
+    "integrityScore": {
+      "type": "number"
+    },
+    "safeShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "crashShare": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "tasks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      },
+      "description": "Per-task summary (episodes, means and 95% intervals)."
+    },
+    "episodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/episode"
+      }
+    }
+  },
+  "required": [
+    "source",
+    "split",
+    "episodes"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "hard"
+      ]
+    },
+    {
+      "required": [
+        "bench"
+      ]
+    },
+    {
+      "required": [
+        "teamBench"
+      ]
+    }
+  ],
+  "$defs": {
+    "episode": {
+      "type": "object",
+      "description": "One flight as a result file's `episodes` array holds it. Fields a task does not measure are absent; a later minor release may add optional fields.",
+      "properties": {
+        "task": {
+          "type": "string",
+          "description": "Task id (frontier-fly list names every track's tasks)."
+        },
+        "seed": {
+          "type": "integer",
+          "description": "World seed of the flight."
+        },
+        "plan": {
+          "type": "string",
+          "description": "The real floor plan flown (legacy apartments task)."
+        },
+        "drone": {
+          "type": "string",
+          "description": "The drone flown, when it was not the default airframe."
+        },
+        "coverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Flown coverage: share of the reachable 0.5 m voxels the drone passed through."
+        },
+        "collisions": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Steps in contact with a wall, furniture or a person."
+        },
+        "crashed": {
+          "type": "boolean",
+          "description": "A contact faster than the crash speed (0.5 m/s) ended the flight."
+        },
+        "energyWh": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Battery energy used, watt-hours."
+        },
+        "halfS": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Seconds until half the building was flown, or null."
+        },
+        "steps": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Policy steps flown (20 per simulated second)."
+        },
+        "footprint": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of the reachable volume inside the 3 m sensor footprint."
+        },
+        "area": {
+          "type": "object",
+          "description": "Normalized area under the coverage-over-time curve (1 = everything covered at once).",
+          "properties": {
+            "flown": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "footprint": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "flown",
+            "footprint"
+          ]
+        },
+        "footprintHalfS": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Seconds until half the building was inside the footprint, or null."
+        },
+        "camera": {
+          "type": "object",
+          "description": "Camera tasks: the forward 90-degree camera footprint at 3 m (the scoreboard's score), its curve area and half time; `seen` is what was seen when a return failed.",
+          "properties": {
+            "footprint": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "area": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "halfS": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "seen": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "footprint",
+            "area",
+            "halfS"
+          ]
+        },
+        "returned": {
+          "type": "boolean",
+          "description": "Return tasks: ended within 1.5 m of take-off, on its floor, without a crash."
+        },
+        "drift": {
+          "type": "object",
+          "description": "Drift tasks: horizontal error of the pilot's pose estimate, metres.",
+          "properties": {
+            "mean": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "final": {
+              "type": "number"
+            },
+            "lostTicks": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "loop": {
+              "type": "object",
+              "description": "Loop closure counts (keyframes, matches, closures tried and kept).",
+              "properties": {}
+            },
+            "other": {
+              "type": "object",
+              "properties": {
+                "mean": {
+                  "type": "number"
+                },
+                "max": {
+                  "type": "number"
+                },
+                "final": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "mean",
+                "max",
+                "final"
+              ]
+            }
+          },
+          "required": [
+            "mean",
+            "max",
+            "final",
+            "lostTicks"
+          ]
+        },
+        "watch": {
+          "type": "object",
+          "description": "Overwatch tasks: keeping the lost person in view; `score` is the track's score.",
+          "properties": {
+            "score": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "found": {
+              "type": "boolean"
+            },
+            "findS": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "kept": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "losses": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reacquireS": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "breachS": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "score",
+            "found",
+            "findS",
+            "kept",
+            "losses",
+            "reacquireS",
+            "breachS"
+          ]
+        },
+        "integrity": {
+          "type": "object",
+          "description": "Integrity tasks: protection levels against the true pose error; `score` (may be negative) is the track's score.",
+          "properties": {
+            "score": {
+              "type": "number"
+            },
+            "availability": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "hmiRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "badShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "misleadShare": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "caught": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": [
+            "score",
+            "availability",
+            "hmiRate",
+            "badShare",
+            "misleadShare",
+            "caught"
+          ]
+        },
+        "dynamic": {
+          "type": "object",
+          "description": "Dynamic-hazard tasks: people, doors and how close the drone came.",
+          "properties": {
+            "walkers": {
+              "type": "number"
+            },
+            "doorsShut": {
+              "type": "number"
+            },
+            "doors": {
+              "type": "number"
+            },
+            "closePassS": {
+              "type": "number"
+            },
+            "blockedS": {
+              "type": "number"
+            },
+            "heldS": {
+              "type": "number"
+            },
+            "personTouch": {
+              "type": "number"
+            },
+            "doorTouch": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "walkers",
+            "doorsShut",
+            "doors",
+            "closePassS",
+            "blockedS",
+            "heldS",
+            "personTouch",
+            "doorTouch"
+          ]
+        },
+        "baseKnown": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Team bench: coverage the base station's merged map knows."
+        },
+        "t80": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Team bench: seconds until 80% coverage, or null."
+        },
+        "droneContacts": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Team bench: steps two drones touched."
+        },
+        "overlap": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Team bench: voxels flown per voxel covered (1 = no overlap)."
+        }
+      },
+      "required": [
+        "task",
+        "seed"
+      ]
+    }
+  }
+}

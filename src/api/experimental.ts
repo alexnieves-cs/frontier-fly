@@ -81,3 +81,10 @@ export { buildingFromJson, buildingToJson } from '../shared/serialize';
 export type { BuildingSpec, GenParams } from '../shared/types';
 export { parsePlanSet, planBuilding, planToBuilding } from '../plans';
 export type { ConvertedPlan, PlanRecord, PlanSet } from '../plans';
+
+// Flight logs as MCAP for Foxglove (docs/FORMATS.md): a bench flight recorded step by step, a mission, the
+// building as boxes, and the writer and reader behind them.
+export { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION, readFlightLog, writeFlightLog, yawPitchRollQuat } from '../formats/mcap';
+export type { FlightLog, FlightLogBox, FlightLogEntry, FlightLogFrame, FlightLogMessage } from '../formats/mcap';
+export { LIDAR_SCAN, buildingBoxes, missionFlightLog, recordBenchFlight } from '../formats/flightLogs';
+export type { RecordedFlight } from '../formats/flightLogs';

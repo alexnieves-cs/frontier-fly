@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The JUnit XML that frontier-fly writes (the junit option of `frontier-fly bench` and `frontier-fly convert`,
+  src/formats/junit.ts, docs/FORMATS.md).
+
+  It is the common subset that GitHub Actions test reporters, GitLab, Jenkins, Azure Pipelines, CircleCI and
+  Buildkite all read: <testsuites> holding one <testsuite> per pilot, track and task, each holding one
+  <testcase> per flight. A failed flight carries one <failure>; its `type` lists the reasons, space-separated
+  (crash, no-return, below-threshold). CI validates every generated report against this file with xmllint.
+-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:simpleType name="seconds">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="failureReasons">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="(crash|no-return|below-threshold)( (crash|no-return|below-threshold))*"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="testsuites">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element ref="testsuite" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="name" type="xs:string" use="required"/>
+      <xs:attribute name="tests" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="failures" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="errors" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="skipped" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="time" type="seconds" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="testsuite">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="properties">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="property" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="name" type="xs:string" use="required"/>
+                  <xs:attribute name="value" type="xs:string" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element ref="testcase" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="name" type="xs:string" use="required"/>
+      <xs:attribute name="tests" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="failures" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="errors" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="skipped" type="xs:nonNegativeInteger" use="required"/>
+      <xs:attribute name="time" type="seconds" use="required"/>
+    </xs:complexType>
+  </xs:element>
+
+  <xs:element name="testcase">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="failure" minOccurs="0">
+          <xs:complexType>
+            <xs:attribute name="type" type="failureReasons" use="required"/>
+            <xs:attribute name="message" type="xs:string" use="required"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="system-out" type="xs:string" minOccurs="0"/>
+      </xs:sequence>
+      <xs:attribute name="name" type="xs:string" use="required"/>
+      <xs:attribute name="classname" type="xs:string" use="required"/>
+      <xs:attribute name="time" type="seconds" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
