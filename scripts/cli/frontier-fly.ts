@@ -4,6 +4,8 @@
 //   npm run cli -- mission --scenario cabin-day
 //   npm run cli -- bench --pilot guarded --split dev --tasks room,hard
 //   npm run cli -- bench --track hard --pilot planner-view --limit 3
+//   npm run cli -- bench --track hard --pilot planner-view --drone drones/micro-whoop.json
+//   npm run cli -- drone --check my-drone.json
 //   npm run cli -- plan --seed 4242 --out woods.plan
 //   docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission --scenario backpack-night
 //
@@ -33,6 +35,7 @@ import { parseCheckpoint, SHIPPED_POLICY_URL } from '../../src/rl/checkpoint';
 import { actingWeights, InferPolicy } from '../../src/rl/infer';
 import { RNG } from '../../src/shared/rng';
 import { createEnv } from '../../src/sim/env';
+import { DEFAULT_DRONE, DRONES, describeDrone, validateDrone, type DroneConfig } from '../../src/drone';
 import { summarize } from '../bench/lib';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
 import { doctorText, PLAN_SET_FILE, runDoctor } from './doctor';
@@ -60,14 +63,18 @@ Commands
             --split <split>   dev or test (default dev)
             --tasks <a,b>     only these tasks (frontier-fly list names them)
             --limit <n>       only the first n flights of each task (a smoke run, not a score)
+            --drone <drone>   fly this drone: a built-in id (${Object.keys(DRONES).join(', ')}) or a drone file;
+                              anything but the default is not a leaderboard score
             --out <file>      write the result JSON (same shape as npm run bench:score)
+  drone     List the built-in drones, or check a drone file and print what it flies like.
+            --check <drone>   a built-in id or a drone file (schema drones/drone.schema.json, guide docs/DRONES.md)
   plan      Export the woods coverage sweep as a QGroundControl .plan (PX4 or ArduPilot).
             --seed <n>        woods seed (default 4242)
             --home <id>       ${Object.keys(GEO_ORIGINS).join(', ')} (default px4-sitl)
             --firmware <id>   px4 or ardupilot (default: from --home)
             --finish <how>    rtl or land (default rtl)
             --out <file>      write the plan here (default: print it)
-  list      Scenarios, mission pilots, bench pilots and tasks.
+  list      Scenarios, mission pilots, bench pilots, tasks and built-in drones.
   doctor    Check this machine can run every command: Node, WebAssembly, data files, physics, and one
             published flight flown again and compared. Exits 3 if a check fails.
             --json            print the checks as JSON
@@ -238,6 +245,9 @@ async function bench(args: ParsedArgs): Promise<number> {
   if (limit !== undefined && limit < 1) throw new UsageError('--limit must be at least 1');
   const pilotId = args.string('pilot') ?? 'planner';
   const pilot = benchPilot(args, pilotId);
+  const droneArg = args.string('drone');
+  const drone = droneArg === undefined ? undefined : loadDrone(droneArg);
+  if (drone) progress(`Drone: ${describeDrone(drone)}${drone.id === DEFAULT_DRONE.id ? '' : ' [not the default airframe: not comparable to the leaderboard]'}`);
   let plans: PlanSet | null = null;
   const env = await createEnv();
   const t0 = performance.now();
@@ -246,7 +256,7 @@ async function bench(args: ParsedArgs): Promise<number> {
     taskList.forEach((task, ti) => {
       if (only.length && !only.includes(task.id)) return;
       if (task.plans) plans ??= parseAsset(args, PLAN_SET_FILE, (b) => parsePlanSet(JSON.parse(b.toString('utf8'))));
-      const runs = (track ? trackRuns(track, split as 'dev' | 'test', ti) : benchRuns(split as BenchSplit, ti, task.plans ? plans! : undefined)).slice(0, limit);
+      const runs = (track ? trackRuns(track, split as 'dev' | 'test', ti) : benchRuns(split as BenchSplit, ti, task.plans ? plans! : undefined)).slice(0, limit).map((r) => (drone ? { ...r, drone } : r));
       const mine = runs.map((run) => runBenchEpisode(env, task, run, pilot));
       episodes.push(...mine);
       const mean = (f: (e: BenchEpisode) => number) => mine.reduce((a, e) => a + f(e), 0) / mine.length;
@@ -256,19 +266,59 @@ async function bench(args: ParsedArgs): Promise<number> {
   } finally {
     env.dispose();
   }
-  const partial = limit !== undefined ? ' [partial run: not comparable to the leaderboard]' : '';
+  const partial = limit !== undefined ? ' [partial run: not comparable to the leaderboard]' : drone && drone.id !== DEFAULT_DRONE.id ? ` [drone ${drone.id}: not comparable to the leaderboard]` : '';
+  const droneField = drone ? { drone: drone.id } : {};
   const crashes = `${episodes.filter((e) => e.crashed).length}/${episodes.length} crashed`;
   if (track) {
     const tasks = taskList.filter((t) => !only.length || only.includes(t.id));
-    const result = { hard: HARD_VERSION, ...(track !== 'hard' ? { track } : {}), name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, frontierFly: VERSION, taskDefs: tasks, ...summarize(episodes, tasks), episodes };
+    const result = { hard: HARD_VERSION, ...(track !== 'hard' ? { track } : {}), name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, ...droneField, frontierFly: VERSION, taskDefs: tasks, ...summarize(episodes, tasks), episodes };
     const s = trackScore(track, result);
     out(`${pilot.name}: ${track} track ${s.label} ${(s.value * 100).toFixed(1)}%, ${crashes}${partial}`);
     writeResult(args, result);
     return 0;
   }
-  const result = { bench: BENCH_VERSION, name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, frontierFly: VERSION, taskDefs: BENCH_TASKS, ...summarize(episodes), episodes };
+  const result = { bench: BENCH_VERSION, name: pilot.name, source: `baseline:${pilotId}`, split, partial: limit !== undefined, ...droneField, frontierFly: VERSION, taskDefs: BENCH_TASKS, ...summarize(episodes), episodes };
   out(`${pilot.name}: score ${(result.score * 100).toFixed(1)}%, ${(result.safeShare * 100).toFixed(0)}% of flights touched nothing (${episodes.filter((e) => e.collisions <= SAFE_COLLISIONS).length}/${episodes.length})${partial}`);
   writeResult(args, result);
+  return 0;
+}
+
+const DRONE_HINT = 'Fix the fields named above (drones/drone.schema.json has every field and its range; docs/DRONES.md explains them), then run frontier-fly drone --check <file> to check it.';
+
+/** A built-in drone by id, or a drone file; a usage error naming every problem otherwise. */
+function loadDrone(arg: string): DroneConfig {
+  const builtIn = Object.hasOwn(DRONES, arg) ? DRONES[arg] : undefined;
+  if (builtIn) return builtIn;
+  if (!existsSync(arg)) throw new UsageError(`no built-in drone or drone file "${arg}"; built-in: ${Object.keys(DRONES).join(', ')}`);
+  let data: unknown;
+  try {
+    data = JSON.parse(readFileSync(arg, 'utf8'));
+  } catch (e) {
+    throw new CliError('usage', `${arg} is not a JSON drone file: ${(e as Error).message}.`, DRONE_HINT);
+  }
+  const v = validateDrone(data);
+  if (!v.ok) throw new CliError('usage', `${arg} is not a valid drone file:\n${v.issues.map((i) => `  ${i.path || '(file)'}: ${i.message}`).join('\n')}`, DRONE_HINT);
+  return v.drone;
+}
+
+function drone(args: ParsedArgs): number {
+  const which = args.string('check');
+  if (which === undefined) {
+    out('Built-in drones (frontier-fly bench --drone <id>, or a drone file of your own)');
+    for (const d of Object.values(DRONES)) out(`  ${describeDrone(d)}${d.id === DEFAULT_DRONE.id ? ' [default]' : ''}`);
+    return 0;
+  }
+  const d = loadDrone(which);
+  const a = d.airframe;
+  out(`${which} is a valid drone file.`);
+  out(describeDrone(d));
+  out(`  mass ${a.massKg} kg, thrust-to-weight ${a.thrustToWeight.toFixed(2)}, crash above ${a.crashSpeedMps} m/s`);
+  out(`  top speed ${d.limits.maxSpeedH} m/s horizontal, ${d.limits.maxSpeedV} m/s vertical, ${d.limits.maxYawRate.toFixed(2)} rad/s yaw`);
+  out(`  pack ${d.battery.cells}S ${d.battery.mAh} mAh, ${d.battery.capacityWh} Wh`);
+  const f = d.faults;
+  const faults = [f?.motorThrust && f.motorThrust.some((t) => t < 1) ? `motor thrust ${f.motorThrust.join('/')}` : '', f?.deadLidarRays?.length ? `${f.deadLidarRays.length} dead lidar rays` : ''].filter(Boolean);
+  if (faults.length) out(`  faults: ${faults.join(', ')}`);
+  if (d.world?.windMps !== undefined || d.world?.lighting) out(`  world overrides: ${[d.world.windMps !== undefined ? `wind ${d.world.windMps} m/s` : '', d.world.lighting ? `lighting ${d.world.lighting}` : ''].filter(Boolean).join(', ')}`);
   return 0;
 }
 
@@ -311,6 +361,8 @@ function list(): number {
   for (const track of HARD_TRACKS) out(`  ${track.padEnd(18)} ${trackTasks(track).map((t) => t.id).join(', ')}`);
   out(`\nFrontierBench v${BENCH_VERSION} tasks, the legacy board (frontier-fly bench --tasks <a,b>)`);
   for (const t of BENCH_TASKS) out(`  ${t.id.padEnd(18)} ${t.label}`);
+  out('\nDrones (frontier-fly bench --drone <id or file>)');
+  for (const d of Object.values(DRONES)) out(`  ${d.id.padEnd(18)} ${d.name}${d.id === DEFAULT_DRONE.id ? ' (default)' : ''}`);
   return 0;
 }
 
@@ -323,8 +375,9 @@ async function doctor(args: ParsedArgs): Promise<number> {
 const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag', 'json-errors': 'flag' };
 const COMMANDS: Record<string, { options: Record<string, OptionKind>; run: (args: ParsedArgs) => number | Promise<number> }> = {
   mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', log: 'flag' }, run: mission },
-  bench: { options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', out: 'value' }, run: bench },
+  bench: { options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', drone: 'value', out: 'value' }, run: bench },
   plan: { options: { seed: 'int', home: 'value', firmware: 'value', finish: 'value', out: 'value' }, run: plan },
+  drone: { options: { check: 'value' }, run: drone },
   list: { options: {}, run: list },
   doctor: { options: { json: 'flag' }, run: doctor },
 };

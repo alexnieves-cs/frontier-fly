@@ -12,6 +12,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - `npm run build:sdk` builds the package (scripts/sdk/build.mjs; it fails if a public module imports a Node built-in or uses Vite-only syntax). `npm run test:sdk` installs the tarball into clean copies of [examples/sdk/node](examples/sdk/node) and [examples/sdk/web](examples/sdk/web), type-checks both, runs the Node script, builds the web page with Vite and flies it in Chromium; both flights must equal the committed scoreboard flight field for field. CI's new `sdk` job runs it on every pull request and uploads the tarball; release staging attaches it.
 - src/eval/missions.ts loads `node:fs` where it reads the checkpoint instead of at the top of the file, so browser bundles never import it. No flight or score changed.
 
+### Bring your own drone (2026-12-10)
+
+- A drone file ([drones/drone.schema.json](drones/drone.schema.json), guide [docs/DRONES.md](docs/DRONES.md)) describes the airframe, battery, speed limits, sensors, standing faults and world overrides a flight uses. Three ship: `frontier-ducted` (the default every score was flown with), and two examples, `micro-whoop` (45 g, 4 m range ring) and `heavy-inspector` (1.4 kg, 0.24 m radius).
+- The default airframe's constants now live in `drones/frontier-ducted.json`: `shared/airframe.ts`, the rigid-body parameters (`sim/dynamics/dr.ts`) and the energy model read it. Every value is what the code used before, bit for bit; a unit test flies flights with and without the default file and requires equal episodes, and the scoreboard and determinism checks are untouched.
+- `frontier-fly bench --drone <id or file>` flies any track on a drone, and `frontier-fly drone [--check <file>]` lists the built-in drones or checks a file, naming every bad field (exit 2). Python: `FrontierFlyEnv(..., drone=...)`, `evaluate(..., drone=...)`, `python -m frontierfly.bench --drone`, and `frontierfly.load_drone`. TypeScript: `BenchRun.drone`, and `parseDrone`, `validateDrone`, `DRONES`, `applyDrone` and friends in `frontier-fly/experimental`. `npm run drone:compare` flies the same flights on several drones.
+- A drone sets the collision sphere, speed limits, crash speed, lidar range, dead lidar rays, fixed noise and energy on every task, and the quadrotor physics and per-motor thrust on the quadrotor tasks. The built-in planners keep their lidar margins from the drone's own surface (`BenchContext.drone`, `SensorPlannerOptions.radius`). Flights on any drone but the default record its id and are not leaderboard scores.
+- The drone file format is experimental (a new experimental section of the API report); the Python bridge protocol moves to 3.
+
+### API changes (bring your own drone)
+
+- `frontierfly.env.FrontierFlyEnv` and `frontierfly.bench.evaluate` take an optional `drone` keyword; nothing else about them changed. `BenchContext` gains the optional `drone`, and the CLI's `bench` the optional `--drone` and a new `drone` command.
+
 ### A refreshed draft release keeps its tag (2026-12-10)
 
 - When the `release-pr` workflow refreshed a draft release it edited the draft without naming its tag, and GitHub replaced the tag with a placeholder (`untagged-...`); publishing that draft would have made a tag of that name. The edit now names the tag, a draft that already lost its tag is found by its title and repaired, and the staging job fails if the draft does not carry the tag `vX.Y.Z`.

@@ -12,6 +12,7 @@
  */
 import type { PlanRecord, PlanSet } from '../plans';
 import type { LightingPreset } from '../sim/lighting';
+import type { DroneConfig } from '../drone';
 import type { DriftProfile, SensorFaults } from './drift';
 import type { DynamicParams } from './dynamic';
 
@@ -95,6 +96,11 @@ export const BENCH_PLAN_SEEDS: Record<BenchSplit, number> = { dev: 84001, test: 
 export interface BenchRun {
   seed: number;
   plan?: { set: PlanSet; record: PlanRecord };
+  /**
+   * Fly this drone (drones/*.json, src/drone) instead of the default airframe. A flight on any drone but
+   * the default is not a leaderboard score: the episode records the drone's id.
+   */
+  drone?: DroneConfig;
 }
 
 /** The flights of a task on a split. A real-plan task needs the plan set. */

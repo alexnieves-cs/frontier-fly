@@ -96,6 +96,7 @@ frontier-fly bench --track drift --pilot nbvp --split test --out nbvp-drift.json
 | `--split` | `dev` | `dev` (20 flights a task) or `test` (30; on v3 also the 60 eval plans on `apartments`) |
 | `--tasks` | all | Comma list of the track's tasks (`frontier-fly list` names them) |
 | `--limit` | | First n flights of each task: a smoke run, marked `partial` and not comparable to the leaderboard |
+| `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
 | `--out` | | The result JSON, in the leaderboard's shape |
 
 A Hard-track flight takes 1 to 3 s; a full test split (120 to 150 flights) takes a few minutes on one core.
@@ -106,9 +107,22 @@ The woods coverage sweep the mission planner page exports, as a QGroundControl `
 see [QGC_EXPORT.md](QGC_EXPORT.md). `--seed` (4242), `--home` (`px4-sitl` or `ardupilot-sitl`), `--firmware`,
 `--finish` (`rtl` or `land`), `--out`.
 
+### `drone`: list or check drones
+
+With no option, the built-in drones. With `--check <id or file>`, checks a drone file against
+[drones/drone.schema.json](../drones/drone.schema.json) and a few physical rules, and prints what it flies like;
+an invalid file exits 2 with every bad field named. See [DRONES.md](DRONES.md).
+
+```bash
+frontier-fly drone --check my-drone.json
+frontier-fly bench --track hard --pilot planner-view --drone my-drone.json --limit 5
+```
+
+In Docker, mount the folder that holds the file: `-v "$PWD:/work"` and pass `--drone my-drone.json`.
+
 ### `list`
 
-Scenarios, mission pilots, bench pilots, and the tasks of every track.
+Scenarios, mission pilots, bench pilots, the tasks of every track, and the built-in drones.
 
 ### `doctor`: check this machine
 

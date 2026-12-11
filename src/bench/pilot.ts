@@ -33,6 +33,12 @@ export interface BenchContext {
    * told only that things move, not what or where.
    */
   dynamic?: boolean;
+  /**
+   * The drone flown, when it is not the default airframe (a drone file, src/drone): its collision radius
+   * and lidar range, m, and what a full vertical (m/s) and yaw (rad/s) action asks for. `speedH` is
+   * already the drone's. Left out on the default airframe (0.15 m, 8 m, 1 m/s, pi/2 rad/s).
+   */
+  drone?: { id: string; radiusM: number; lidarRangeM: number; speedV: number; yawRate: number };
 }
 
 export interface BenchPilot {

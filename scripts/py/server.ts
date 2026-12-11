@@ -10,13 +10,16 @@
 //
 // Commands
 //   hello                                      versions, sizes, the FrontierBench tasks, seeds and scoreboard tracks
-//   reset  {seed, task? | stage, lighting, dynamics, speedH, dr, maxSteps?}   training episode
-//   bench_reset {task, split, index, track?}   flight `index` of a FrontierBench split (or a scoreboard track's), scored
+//   reset  {seed, task? | stage, lighting, dynamics, speedH, dr, maxSteps?, drone?}   training episode
+//   bench_reset {task, split, index, track?, drone?}   flight `index` of a FrontierBench split (or a scoreboard track's), scored
 //   step   {pilot?, protectionLevel?} + 4 float32 action   one policy step (20 Hz); `pilot` lets a baseline act
 //   act    {pilot}                             the baseline's action for the current observation
 //   frame                                      the bench sensor frame (pose, lidar, seen/visited grids)
 //   summarize {episodes, track?}               the leaderboard summary of scored episodes
 //   close
+//
+// `drone` is a built-in drone id or a drone file's JSON (drones/drone.schema.json, src/drone); left out, the
+// default airframe flies.
 //
 // A scoreboard track's flight runs the loop runBenchEpisode runs (src/bench/run.ts): on drift tasks the
 // pilot's frame comes from the pose estimator, which takes one sensor update per step whether or not
@@ -28,7 +31,8 @@ import type { BenchContext, BenchPilot } from '../../src/bench/pilot';
 import { DriftFrames } from '../../src/bench/drift';
 import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from '../../src/bench/hard';
 import { IntegrityMeter } from '../../src/bench/integrity';
-import { BenchEpisodeRecorder, benchEpisodeSetup, type BenchEpisode } from '../../src/bench/run';
+import { BenchEpisodeRecorder, benchContext, benchEpisodeSetup, type BenchEpisode } from '../../src/bench/run';
+import { DRONES, parseDrone, type DroneConfig } from '../../src/drone';
 import { BENCH_SEEDS, BENCH_TASKS, BENCH_VERSION, benchRuns, type BenchSplit, type BenchTask } from '../../src/bench/tasks';
 import { parsePlanSet, type PlanSet } from '../../src/plans';
 import { parseCheckpoint, SHIPPED_POLICY_URL } from '../../src/rl/checkpoint';
@@ -42,7 +46,7 @@ import { sensorFrame, type SensorFrame } from '../../src/sim/sensorPlanner';
 import { summarize } from '../bench/lib';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
-const PROTOCOL = 2;
+const PROTOCOL = 3;
 
 const assetsArg = process.argv.indexOf('--assets');
 const ASSETS = assetsArg >= 0 ? process.argv[assetsArg + 1]! : 'public';
@@ -107,6 +111,18 @@ function num(h: Header, key: string, fallback: number): number {
   if (v === undefined || v === null) return fallback;
   if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`${key} must be a finite number`);
   return v;
+}
+
+/** The drone a reset names: a built-in id, or a drone file's parsed JSON (src/drone). None for the default airframe. */
+function droneFrom(h: Header): DroneConfig | undefined {
+  const d = h.drone;
+  if (d === undefined || d === null) return undefined;
+  if (typeof d === 'string') {
+    const builtIn = Object.hasOwn(DRONES, d) ? DRONES[d] : undefined;
+    if (!builtIn) throw new Error(`unknown drone "${d}"; built-in: ${Object.keys(DRONES).join(', ')} (or pass a drone file's path)`);
+    return builtIn;
+  }
+  return parseDrone(d, 'drone');
 }
 
 /** A custom task from reset() options, or a named FrontierBench task. */
@@ -211,6 +227,7 @@ class Session {
             seeds: BENCH_SEEDS,
             lighting: LIGHTING_PRESETS,
             pilots: [...Object.keys(BASELINES), 'policy', 'guarded'],
+            drones: Object.keys(DRONES),
           },
         ];
       case 'reset': {
@@ -218,14 +235,16 @@ class Session {
         if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be an integer in [0, 2^32)');
         const task = taskFrom(h);
         if (task.plans) throw new Error('the apartments task flies fixed plans: use bench_reset');
-        const { spec, envSeed, cfg } = benchEpisodeSetup(task, { seed });
+        const drone = droneFrom(h);
+        const run = drone ? { seed, drone } : { seed };
+        const { spec, envSeed, cfg } = benchEpisodeSetup(task, run);
         if (h.maxSteps !== undefined && h.maxSteps !== null) cfg.maxSteps = num(h, 'maxSteps', cfg.maxSteps);
         this.bench = null;
         this.drift = null;
         this.meter = null;
         const obs = this.env.reset(spec, envSeed, cfg);
-        this.startEpisode(obs, { speedH: task.speedH, maxSteps: cfg.maxSteps, dynamics: task.dynamics });
-        return [{ info: { task: task.id, seed, ...this.episodeInfo() } }, f32(obs)];
+        this.startEpisode(obs, benchContext(task, run, cfg));
+        return [{ info: { task: task.id, seed, ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() } }, f32(obs)];
       }
       case 'bench_reset': {
         const track = findTrack(h.track);
@@ -235,12 +254,13 @@ class Session {
         const runs = track ? trackRuns(track, split, ti) : benchRuns(split, ti, task.plans ? plans() : undefined);
         const i = num(h, 'index', 0);
         if (!Number.isInteger(i) || i < 0 || i >= runs.length) throw new Error(`index must be in [0, ${runs.length})`);
-        const run = runs[i]!;
+        const drone = droneFrom(h);
+        const run = drone ? { ...runs[i]!, drone } : runs[i]!;
         this.bench = new BenchEpisodeRecorder(this.env, task, run);
         this.drift = task.drift ? new DriftFrames(this.env, run.seed, task.lighting !== 'day', task.faults ?? null, task.driftProfile) : null;
         this.meter = task.integrity && this.drift ? new IntegrityMeter() : null;
         this.startEpisode(this.bench.obs, this.bench.ctx);
-        const info = { task: task.id, ...(track ? { track } : {}), split, index: i, flights: runs.length, seed: run.seed, ...(run.plan ? { plan: run.plan.record.id } : {}), ...this.episodeInfo() };
+        const info = { task: task.id, ...(track ? { track } : {}), split, index: i, flights: runs.length, seed: run.seed, ...(run.plan ? { plan: run.plan.record.id } : {}), ...(drone ? { drone: drone.id } : {}), ...this.episodeInfo() };
         return [{ info }, f32(this.bench.obs)];
       }
       case 'step': {

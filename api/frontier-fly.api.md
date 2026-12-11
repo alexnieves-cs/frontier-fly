@@ -20,6 +20,7 @@ type AltitudeRef = 'relative' | 'terrain'
 const BENCH_SEEDS: Record<BenchSplit, { base: number; count: number; }>
 const BENCH_VERSION: 3
 interface BenchContext
+  drone?: { id: string; radiusM: number; lidarRangeM: number; speedV: number; yawRate: number; }
   dynamic?: boolean
   dynamics: 'kinematic' | 'quad'
   home?: boolean
@@ -367,6 +368,7 @@ interface BenchEpisode
   coverage: number
   crashed: boolean
   drift?: DriftStats
+  drone?: string
   dynamic?: DynamicStats
   energyWh: number
   footprint: number
@@ -390,6 +392,7 @@ class BenchEpisodeRecorder
   record(s: StepResult): boolean
   readonly scene: DynamicScene | null
 interface BenchRun
+  drone?: DroneConfig
   plan?: { set: PlanSet; record: PlanRecord; }
   seed: number
 interface BenchTask
@@ -433,12 +436,78 @@ interface ConvertedPlan
   roomTypes: string[]
   spec: BuildingSpec
   walkableCells: number
+const DEFAULT_DRONE: DroneConfig
+const DRONES: Readonly<Record<string, DroneConfig>>
+const DRONE_SCHEMA_VERSION: 1
 interface DriftProfile
   estimator?: Partial<EstimatorOptions>
   lidarRange?: number
   loop?: Partial<LoopClosureOptions>
   loopShadow?: boolean
   noise?: Partial<LocNoise>
+interface DroneAirframe
+  armM: number
+  collisionRadiusM: number
+  crashSpeedMps: number
+  dragAreaM2: number
+  dragLinear: [number, number, number]
+  dragQuadratic: [number, number, number]
+  ductWallM?: number
+  inertiaKgM2: [number, number, number]
+  massKg: number
+  motorTauS: number
+  propDiameterM: number
+  thrustToWeight: number
+interface DroneBattery
+  avionicsW?: number
+  capacityWh: number
+  cells: number
+  mAh: number
+  nominalV: number
+  usableFraction?: number
+interface DroneConfig
+  airframe: DroneAirframe
+  battery: DroneBattery
+  description?: string
+  faults?: DroneFaults
+  id: string
+  limits: DroneLimits
+  name: string
+  schemaVersion: 1
+  sensors: DroneSensors
+  world?: DroneWorld
+interface DroneFaults
+  deadLidarRays?: number[]
+  motorThrust?: [number, number, number, number]
+class DroneFileError extends Error
+  constructor(issues: DroneIssue[], source?: string)
+  readonly issues: DroneIssue[]
+  readonly source: string
+interface DroneIssue
+  message: string
+  path: string
+interface DroneLimits
+  maxSpeedH: number
+  maxSpeedV: number
+  maxYawRate: number
+interface DroneNoise
+  accelSigma?: number
+  baroSigmaM?: number
+  gyroSigma?: number
+  latencyTicks?: number
+  lidarDropout?: number
+  lidarSigmaM?: number
+interface DroneSensors
+  lidarRangeM: number
+  noise?: DroneNoise
+interface DroneTaskContext
+  nRooms: number
+  seed: number
+  speedH: number
+type DroneValidation = { ok: true; drone: DroneConfig; issues: []; } | { ok: false; issues: DroneIssue[]; }
+interface DroneWorld
+  lighting?: LightingPreset
+  windMps?: number
 interface DynamicParams
   doors: number
   walkers: number
@@ -595,6 +664,15 @@ interface SensorFaults
   flowDead?: boolean
   lidarKeep?: number
   lidarSector?: number
+interface VehicleConfig
+  deadLidarRays: readonly number[]
+  lidarRangeM: number
+  motorThrust: readonly [number, number, number, number]
+  radiusM: number
+  speedV: number
+  yawRate: number
+function applyDrone(cfg: EpisodeConfig, d: DroneConfig, task: DroneTaskContext): EpisodeConfig
+function applyDroneNoise(cfg: EpisodeConfig, d: DroneConfig): EpisodeConfig
 function benchEpisodeSetup(task: BenchTask, run: BenchRun): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function benchRuns(split: BenchSplit, taskIndex: number, plans?: PlanSet): BenchRun[]
 function buildMissionWorld(options: MissionWorldOptions): MissionWorld
@@ -604,10 +682,16 @@ function buildingToJson(spec: BuildingSpec): BuildingJson
 function createEnv(): Promise<ExplorerEnv>
 function createMissionRunner(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<MissionRunner>
 function createPerceptionSource(world: MissionWorld, opts?: PerceptionOptions): LiveDetectionSource
+function describeDrone(d: DroneConfig): string
+function droneDynParams(d: DroneConfig): DynParams
+function droneEnergyModel(d: DroneConfig, base: BatteryConfig): BatteryConfig
+const droneSchema: JsonSchema
+function droneVehicle(d: DroneConfig): VehicleConfig
 function generateBuilding(p: GenParams): BuildingSpec
 function loadScenario(id: string): LoadedScenario
 function missionForWorld(world: MissionWorld, options: MissionForWorldOptions): Mission
 function missionModeOptions(mode: MissionMode, policy: RunnerOptions['policy']): RunnerOptions
+function parseDrone(input: string | unknown, source?: string): DroneConfig
 function parsePlanSet(raw: unknown): PlanSet
 function planBuilding(plan: PlanRecord): ConvertedPlan | null
 function planToBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): ConvertedPlan | null
@@ -621,6 +705,7 @@ function runMission(mission: Mission, world: MissionWorld, source: LiveDetection
 function statelessPilot(name: string, act: (obs: Float32Array) => Float32Array): BenchPilot
 function trackRuns(track: HardTrack, split: 'dev' | 'test' | { base: number; count: number; }, taskIndex: number): BenchRun[]
 function trackTasks(track: HardTrack): readonly BenchTask[]
+function validateDrone(data: unknown): DroneValidation
 function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs?: boolean): BenchPilot
 function woodsSampleMission(seed: number): Mission
 ```
@@ -681,6 +766,7 @@ global frontier-fly
   --json-errors
   --version
 command bench
+  --drone <value>
   --limit <n>
   --out <value>
   --pilot <value>
@@ -753,6 +839,8 @@ command bench
   --track sensor
 command doctor
   --json
+command drone
+  --check <value>
 command list
 command mission
   --json <value>
@@ -818,6 +906,7 @@ module frontierfly
   export BridgeError
   export FrontierFlyEnv
   export TASKS
+  export load_drone
   export make
 const frontierfly.TASKS = ('room', 'hard', 'dark', 'fast', 'floors', 'quad')
 def frontierfly.make(task: str | None = 'hard', **kwargs) -> FrontierFlyEnv
@@ -829,13 +918,13 @@ env-id FrontierFly-fast-v0
 env-id FrontierFly-floors-v0
 env-id FrontierFly-quad-v0
 class frontierfly.env.FrontierFlyEnv(gym.Env)
-  def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None) -> None
+  def __init__(task: str | None = 'hard', *, stage: int | None = None, lighting: str | None = None, dynamics: str | None = None, speed: float | None = None, dr: float | None = None, max_steps: int | None = None, drone: DroneSpec | None = None) -> None
   def reset(*, seed: int | None = None, options: dict[str, Any] | None = None)
   def step(action, *, protection_level: float | None = None)
   def close() -> None
 const frontierfly.bench.TRACKS = ('hard', 'return', 'drift', 'sensor', 'drift-hard', 'overwatch', 'integrity', 'dynamic')
 def frontierfly.bench.track_score(result: dict[str, Any]) -> tuple[str, float]
-def frontierfly.bench.evaluate(policy: Policy, split: str = 'dev', tasks: list[str] | None = None, *, name: str | None = None, log: Callable[[str], None] | None = None, max_flights: int | None = None, track: str | None = None) -> dict[str, Any]
+def frontierfly.bench.evaluate(policy: Policy, split: str = 'dev', tasks: list[str] | None = None, *, name: str | None = None, log: Callable[[str], None] | None = None, max_flights: int | None = None, track: str | None = None, drone: DroneSpec | None = None) -> dict[str, Any]
 def frontierfly.bench.main(argv: list[str] | None = None) -> int
 cli frontierfly.bench
   --pilot
@@ -843,6 +932,7 @@ cli frontierfly.bench
   --track (choices=TRACKS)
   --split (choices=['dev', 'test'])
   --tasks
+  --drone
   --max-flights (type=int)
   --out
   --list-tracks (action='store_true')
@@ -1041,4 +1131,71 @@ format checkpoint
 format bench-results
   BENCH_VERSION 3
   HARD_VERSION 1
+```
+
+## File formats (experimental)
+
+Defined in `drones/drone.schema.json`.
+
+```text
+format drone-file
+  schemaVersion 1
+  $id https://frontier-fly.dev/schemas/drone/v1.json
+  $: object closed
+  $.$schema: string
+  $.airframe: object closed (required)
+  $.airframe.armM: number exclusiveMinimum 0 maximum 1 (required)
+  $.airframe.collisionRadiusM: number minimum 0.02 maximum 0.45 (required)
+  $.airframe.crashSpeedMps: number minimum 0.1 maximum 5 (required)
+  $.airframe.dragAreaM2: number minimum 0 maximum 1 (required)
+  $.airframe.dragLinear: $ref #/$defs/nonNegativeVec3 (required)
+  $.airframe.dragQuadratic: $ref #/$defs/nonNegativeVec3 (required)
+  $.airframe.ductWallM: number minimum 0 maximum 0.1
+  $.airframe.inertiaKgM2: $ref #/$defs/positiveVec3 (required)
+  $.airframe.massKg: number exclusiveMinimum 0.005 maximum 25 (required)
+  $.airframe.motorTauS: number minimum 0.002 maximum 0.5 (required)
+  $.airframe.propDiameterM: number exclusiveMinimum 0 maximum 1 (required)
+  $.airframe.thrustToWeight: number minimum 1.2 maximum 10 (required)
+  $.battery: object closed (required)
+  $.battery.avionicsW: number minimum 0 maximum 500
+  $.battery.capacityWh: number exclusiveMinimum 0 maximum 2000 (required)
+  $.battery.cells: integer minimum 1 maximum 14 (required)
+  $.battery.mAh: number exclusiveMinimum 0 maximum 100000 (required)
+  $.battery.nominalV: number exclusiveMinimum 0 maximum 60 (required)
+  $.battery.usableFraction: number exclusiveMinimum 0 maximum 1
+  $.description: string maxLength 1000
+  $.faults: object closed
+  $.faults.deadLidarRays: array maxItems 31
+  $.faults.deadLidarRays[]: integer minimum 0 maximum 31
+  $.faults.motorThrust: array minItems 4 maxItems 4
+  $.faults.motorThrust[]: number minimum 0.3 maximum 1
+  $.id: string pattern "^[a-z0-9][a-z0-9-]{0,47}$" (required)
+  $.limits: object closed (required)
+  $.limits.maxSpeedH: number minimum 0.2 maximum 20 (required)
+  $.limits.maxSpeedV: number minimum 0.1 maximum 10 (required)
+  $.limits.maxYawRate: number minimum 0.1 maximum 12 (required)
+  $.name: string minLength 1 maxLength 80 (required)
+  $.schemaVersion: integer const 1 (required)
+  $.sensors: object closed (required)
+  $.sensors.lidarRangeM: number minimum 0.5 maximum 8 (required)
+  $.sensors.noise: object closed
+  $.sensors.noise.accelSigma: number minimum 0 maximum 5
+  $.sensors.noise.baroSigmaM: number minimum 0 maximum 5
+  $.sensors.noise.gyroSigma: number minimum 0 maximum 1
+  $.sensors.noise.latencyTicks: integer minimum 0 maximum 10
+  $.sensors.noise.lidarDropout: number minimum 0 maximum 0.9
+  $.sensors.noise.lidarSigmaM: number minimum 0 maximum 1
+  $.world: object closed
+  $.world.lighting: string
+  $.world.lighting enum "day"
+  $.world.lighting enum "dusk"
+  $.world.lighting enum "night-lit"
+  $.world.lighting enum "night-dark"
+  $.world.lighting enum "ir"
+  $.world.windMps: number minimum 0 maximum 10
+  #/$defs/nonNegativeVec3: array minItems 3 maxItems 3
+  #/$defs/nonNegativeVec3[]: number minimum 0 maximum 100
+  #/$defs/positiveVec3: array minItems 3 maxItems 3
+  #/$defs/positiveVec3[]: number exclusiveMinimum 0 maximum 10
+  built-in frontier-ducted, micro-whoop, heavy-inspector
 ```

@@ -78,8 +78,8 @@ export class QuadrotorDynamics implements Dynamics {
   /** Specific force of the last step in the body frame, m/s² (what an accelerometer measures). */
   readonly specificForce: [number, number, number] = [0, 0, 0];
 
-  setSpeedLimit(speedH: number): void {
-    this.ctrl.setLimits(speedH, MAX_SPEED_V, MAX_YAW_RATE);
+  setSpeedLimit(speedH: number, speedV = MAX_SPEED_V, yawRate = MAX_YAW_RATE): void {
+    this.ctrl.setLimits(speedH, speedV, yawRate);
   }
 
   /** The flight controller, so a vehicle can set its limits and gains. */

@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (359 files, 75,129 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (360 files, 75,597 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -82,6 +82,7 @@ flowchart LR
   app["app"]
   bench["bench"]
   crazyflie["crazyflie"]
+  drone["drone"]
   eval["eval"]
   film["film"]
   gen["gen"]
@@ -106,18 +107,18 @@ flowchart LR
   workers["workers"]
   world_outdoor["world/outdoor"]
   world_outdoor_viz["world/outdoor/viz"]
-  api -->|4| app
+  api -->|6| app
   api -->|15| bench
   api -->|2| eval
   api -->|1| gen
   api -->|1| loc
   api -->|20| mission
   api -->|2| rl
-  api -->|3| shared
+  api -->|4| shared
   api -->|5| sim
   api -->|2| viewer
   app -->|1| ui
-  bench -->|2| app
+  bench -->|4| app
   bench -->|2| eval
   bench -->|3| gen
   bench -->|8| loc
@@ -128,6 +129,9 @@ flowchart LR
   bench -->|4| team
   crazyflie -->|6| shared
   crazyflie -->|2| sim
+  drone -->|2| mission
+  drone -->|4| shared
+  drone -->|2| sim
   eval -->|5| gen
   eval -->|4| loc
   eval -->|51| mission
@@ -248,10 +252,11 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 3 | 166 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
+| `src/api` | 3 | 198 | `app`, `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
-| `src/bench` | 12 | 2,223 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
+| `src/bench` | 12 | 2,270 | `app`, `eval`, `gen`, `loc`, `perception`, `shared`, `sim`, `targets`, `team` | — | — |
 | `src/crazyflie` | 4 | 755 | `shared`, `sim` | — | — |
+| `src/drone` | 1 | 279 | `mission`, `shared`, `sim` | — | — |
 | `src/eval` | 18 | 3,012 | `gen`, `loc`, `mission`, `rl`, `shared`, `sim`, `targets`, `train`, `vision`, `world/outdoor` | — | — |
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
 | `src/gen` | 8 | 1,661 | `shared` | — | — |
@@ -262,8 +267,8 @@ flowchart LR
 | `src/plans` | 6 | 1,053 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,440 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | 3,807 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
-| `src/shared` | 9 | 2,090 | `mission` | — | — |
-| `src/sim` | 39 | 8,533 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
+| `src/shared` | 9 | 2,123 | `mission` | — | — |
+| `src/sim` | 39 | 8,610 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | 1,932 | `shared`, `team`, `ui`, `viz` | Three.js | — |
 | `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |

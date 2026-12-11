@@ -186,8 +186,8 @@ export interface NoiseParams {
 export interface Dynamics {
   reset(s: DroneState, p: DynParams): void;
   step(cmd: Float32Array, dt: number): DroneState;
-  /** Horizontal speed setpoint cap, m/s (default MAX_SPEED_H). */
-  setSpeedLimit?(speedH: number): void;
+  /** Speed setpoint caps: horizontal m/s (default MAX_SPEED_H), vertical m/s (MAX_SPEED_V), yaw rad/s (MAX_YAW_RATE). */
+  setSpeedLimit?(speedH: number, speedV?: number, yawRate?: number): void;
 }
 
 export type SensorMode = 'rgb' | 'ir' | 'depth';
@@ -221,6 +221,27 @@ export interface EpisodeConfig {
    * (2 m/s), which every shipped checkpoint was trained at.
    */
   speedH?: number;
+  /**
+   * A drone file's vehicle (src/drone applyDrone): collision radius, lidar range, vertical and yaw speed,
+   * motor health and dead lidar rays. Left out, the env flies the default airframe's.
+   */
+  vehicle?: VehicleConfig;
+}
+
+/** The parts of a drone file (drones/drone.schema.json) the env applies beyond DynParams, noise and energy. */
+export interface VehicleConfig {
+  /** Collision sphere radius, m. */
+  radiusM: number;
+  /** Lidar returns beyond this read as no return, m (at most LIDAR_MAX). */
+  lidarRangeM: number;
+  /** Vertical speed a full action asks for, m/s. */
+  speedV: number;
+  /** Yaw rate a full action asks for, rad/s. */
+  yawRate: number;
+  /** Per-motor thrust authority, 0..1 (quadrotor only). */
+  motorThrust: readonly [number, number, number, number];
+  /** Horizontal ring rays that never return (0 = ahead). */
+  deadLidarRays: readonly number[];
 }
 
 export interface Env {

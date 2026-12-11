@@ -61,10 +61,10 @@ export const DEFAULT_BATTERY: BatteryConfig = {
   rotorDiameterM: AIRFRAME.propDiameterM,
   figureOfMerit: 0.6,
   electricalEfficiency: 0.75,
-  avionicsW: 8,
+  avionicsW: AIRFRAME.pack.avionicsW,
   cdaM2: AIRFRAME.cdaM2,
   capacityWh: AIRFRAME.pack.capacityWh,
-  usableFraction: 0.85,
+  usableFraction: AIRFRAME.pack.usableFraction,
   // The outdoor speed limit (OUTDOOR_LIMITS.speedH): return legs never fly faster, so energy per meter is priced there.
   cruiseMps: 5.5,
   climbMps: 2,
