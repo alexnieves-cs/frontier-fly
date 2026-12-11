@@ -5,6 +5,18 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Sweep runner (2026-12-11)
+
+- `npm run sweep -- <experiment.json>` runs an experiment ([docs/SWEEPS.md](docs/SWEEPS.md)): one file names the track, the seeds, the pilots (built-in ids or `pilot.ts`/`pilot.py` files) and the configs (built-in drones, drone files, or a drone with some fields changed), and every pilot flies every config on every task and seed, one flight per core at a time.
+- Every flight goes to a journal the moment it lands, so a stopped sweep (Ctrl-C, SIGKILL, a cancelled CI job) resumes where it stopped. A resume checks a hash of the experiment, its drone and pilot files and the version, and never mixes in flights of a changed setup.
+- The report is one self-contained HTML file: a pilots x configs score grid with 95% bootstrap intervals and crashes, paired comparisons against the baseline pilot and config, per-task means, every flight as a dot, the crashed flights, and how to reproduce it. It depends only on the experiment and its flights, so a sweep killed and resumed writes the same bytes as one run straight through. Alongside: `summary.json`, `flights.csv` (the standard flight table with a `config` column) and the JSON Lines journal.
+- The 1,000-flight example (`examples/sweeps/pilots-by-drone.json`: five explorers on two airframes) was killed with SIGKILL at 665 flights (mid-write) and resumed, and its report, summary and flight table matched an uninterrupted run byte for byte. A sweep stopped with Ctrl-C exits 130 with a partial report and resumes the same way. CI's new `sweep` job repeats the kill-and-resume check on the 40-flight smoke sweep on every pull request. A sweep's flights equal `frontier-fly bench`'s flight for flight.
+- No simulator code or score changed.
+
+### API changes (sweep runner)
+
+- New experimental file format: the sweep experiment file ([src/sweep/experiment.schema.json](src/sweep/experiment.schema.json)), listed in the API report. `scripts/bench/lib.ts` exports `blockRuns`.
+
 ### Standard outputs (2026-12-11)
 
 - Results in formats other tools already read ([docs/FORMATS.md](docs/FORMATS.md)): every flight as a CSV row or a JSON Lines record (`frontier-fly bench --csv/--jsonl`), a JUnit XML test report with a test case per flight for CI systems (`--junit`, failed on a crash, a missed return or, with `--fail-below`, a low score), and flight logs as MCAP that open in Foxglove with the building, the drone, its lidar and the log (`bench --mcap <dir>`, `mission --mcap <file>`).

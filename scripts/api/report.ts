@@ -17,6 +17,7 @@ import { ACT_DIM, OBS_DIM, OBS_VERSION } from '../../src/shared/constants';
 import { BENCH_VERSION } from '../../src/bench/tasks';
 import { HARD_VERSION } from '../../src/bench/hard';
 import { DRONES, DRONE_SCHEMA_VERSION } from '../../src/drone';
+import { EXPERIMENT_SCHEMA_VERSION, SWEEP_OUTPUTS } from '../../src/sweep/experiment';
 import { SHIPPED_CHECKPOINT_PATH, SHIPPED_POLICY_PATH } from '../../src/rl/checkpoint';
 import { FLIGHT_COLUMNS, FLIGHT_FORMAT_VERSION } from '../../src/formats/flights';
 import { FLIGHT_LOG_CHANNELS, FLIGHT_LOG_VERSION } from '../../src/formats/mcap';
@@ -127,7 +128,7 @@ function junitLines(): string[] {
   return lines;
 }
 
-/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md) and MCAP flight logs. */
+/** Formats that may still change in a minor release: the drone file (src/drone, docs/DRONES.md), MCAP flight logs and sweep experiment files (docs/SWEEPS.md). */
 function experimentalFormatLines(): string[] {
   const json = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as unknown;
   return [
@@ -138,6 +139,10 @@ function experimentalFormatLines(): string[] {
     'format flight-log (MCAP)',
     `  version ${FLIGHT_LOG_VERSION}`,
     ...Object.entries(FLIGHT_LOG_CHANNELS).map(([topic, schema]) => `  channel ${topic} ${schema} json`),
+    'format sweep-experiment',
+    `  schemaVersion ${EXPERIMENT_SCHEMA_VERSION}`,
+    ...schemaLines(json('src/sweep/experiment.schema.json')).map((l) => `  ${l}`),
+    `  outputs ${SWEEP_OUTPUTS.join(', ')}`,
   ];
 }
 
@@ -150,7 +155,7 @@ export function buildReport(): { text: string; errors: string[] } {
     { title: 'Python `frontierfly`', tier: 'stable', source: 'python/frontierfly/', lines: py.stable },
     { title: 'Python `frontierfly`', tier: 'experimental', source: 'python/frontierfly/', lines: py.experimental },
     { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/formats/, src/shared/constants.ts', lines: formatLines() },
-    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json, src/formats/mcap.ts', lines: experimentalFormatLines() },
+    { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json', lines: experimentalFormatLines() },
   ];
   return { text: renderReport(sections), errors: ts.errors };
 }

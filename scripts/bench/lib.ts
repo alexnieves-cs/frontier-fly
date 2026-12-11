@@ -141,7 +141,7 @@ export interface SeedBlock {
   plans: 'dev' | 'eval';
 }
 
-function blockRuns(block: SeedBlock, ti: number): BenchRun[] {
+export function blockRuns(block: SeedBlock, ti: number): BenchRun[] {
   const task = BENCH_TASKS[ti]!;
   if (!task.plans) return Array.from({ length: block.count }, (_, i) => ({ seed: block.base + ti * 100 + i }));
   const set = loadPlanSet();
