@@ -30,12 +30,22 @@ The latest run of every check. Every row is one plan flown on a fresh autopilot,
 | PX4 on PX4's own simulator (SIH) | Woods seed 11, return to launch | pass | 9/9 | 1.51 / 0.69 | 0.31 | 2.16 | 1.70 | 142 (61) | – | – |
 | PX4 on PX4's own simulator (SIH) | Woods seed 4242, return to launch | pass | 12/12 | 1.56 / 1.07 | 0.47 | 2.26 | 2.21 | 144 (61) | – | – |
 | PX4 on PX4's own simulator (SIH) | Woods seed 5150, return to launch | pass | 12/12 | 1.38 / 0.87 | 0.37 | 2.14 | 1.12 | 145 (60) | – | – |
-| PX4 on frontier-fly physics, headless | Practice site, land at the pad | pass | 25/25 | 0.78 / 0.58 | 0.13 | 1.45 | 0.01 | 324 (286) | 0.23 / 0.37 | – |
-| PX4 on frontier-fly physics, headless | Woods seed 11, video on, land at the pad | pass | 10/10 | 0.92 / 0.61 | 0.29 | 3.12 | 0.01 | 102 (61) | 0.27 / 0.35 | 5.7 |
-| PX4 on frontier-fly physics, headless | Woods seed 11, return to launch | pass | 9/9 | 1.42 / 0.62 | 0.29 | 3.18 | 0.02 | 123 (61) | 0.13 / 0.21 | 5.7 |
-| PX4 on frontier-fly physics, headless | Woods seed 4242, return to launch | pass | 12/12 | 1.37 / 0.64 | 0.47 | 3.35 | 0.01 | 129 (61) | 0.28 / 0.40 | 3.7 |
-| PX4 on frontier-fly physics, headless | Woods seed 5150, return to launch | pass | 12/12 | 1.29 / 0.57 | 0.29 | 3.15 | 0.02 | 125 (60) | 0.10 / 0.14 | 5.9 |
+| PX4 on frontier-fly physics, headless | Practice site, land at the pad | pass | 25/25 | 0.79 / 0.58 | 0.13 | 1.45 | 0.01 | 323 (286) | 0.21 / 0.33 | – |
+| PX4 on frontier-fly physics, headless | Woods seed 11, video on, land at the pad | pass | 10/10 | 0.92 / 0.59 | 0.29 | 3.12 | 0.02 | 102 (61) | 0.25 / 0.33 | 5.7 |
+| PX4 on frontier-fly physics, headless | Woods seed 11, return to launch | pass | 9/9 | 1.41 / 0.63 | 0.29 | 3.13 | 0.01 | 124 (61) | 0.15 / 0.20 | 5.7 |
+| PX4 on frontier-fly physics, headless | Woods seed 4242, return to launch | pass | 12/12 | 1.37 / 0.63 | 0.47 | 3.33 | 0.01 | 129 (61) | 0.13 / 0.17 | 3.7 |
+| PX4 on frontier-fly physics, headless | Woods seed 5150, return to launch | pass | 12/12 | 1.31 / 0.57 | 0.30 | 3.14 | 0.02 | 125 (60) | 0.28 / 0.39 | 5.9 |
 | PX4 on the frontier-fly page in Chromium | Woods seed 4242, return to launch | pass | 12/12 | 1.38 / 0.63 | 0.47 | 3.33 | 0.01 | 129 (61) | – | – |
+| ArduPilot on ArduPilot's own simulator | Practice site, land at the pad | pass | 25/25 | 1.24 / 0.29 | 0.01 | 1.20 | 0.02 | 321 (286) | – | – |
+| ArduPilot on ArduPilot's own simulator | Woods seed 11, video on, land at the pad | pass | 10/10 | 0.84 / 0.35 | 0.19 | 2.39 | 0.02 | 103 (61) | – | – |
+| ArduPilot on ArduPilot's own simulator | Woods seed 11, return to launch | pass | 9/9 | 0.86 / 0.37 | 0.19 | 2.40 | 0.03 | 114 (61) | – | – |
+| ArduPilot on ArduPilot's own simulator | Woods seed 4242, return to launch | pass | 12/12 | 0.79 / 0.35 | 0.18 | 2.57 | 0.04 | 121 (61) | – | – |
+| ArduPilot on ArduPilot's own simulator | Woods seed 5150, return to launch | pass | 12/12 | 0.64 / 0.32 | 0.11 | 2.68 | 0.04 | 121 (60) | – | – |
+| ArduPilot on frontier-fly physics, headless | Practice site, land at the pad | pass | 25/25 | 1.28 / 0.29 | 0.01 | 1.18 | 0.01 | 322 (286) | 0.16 / 0.27 | – |
+| ArduPilot on frontier-fly physics, headless | Woods seed 11, video on, land at the pad | pass | 10/10 | 0.95 / 0.28 | 0.18 | 2.74 | 0.02 | 105 (61) | 0.20 / 0.39 | 5.7 |
+| ArduPilot on frontier-fly physics, headless | Woods seed 11, return to launch | pass | 9/9 | 0.94 / 0.22 | 0.17 | 2.73 | 0.03 | 115 (61) | 0.21 / 0.37 | 5.6 |
+| ArduPilot on frontier-fly physics, headless | Woods seed 4242, return to launch | pass | 12/12 | 0.75 / 0.19 | 0.18 | 2.90 | 0.02 | 122 (61) | 0.21 / 0.36 | 3.7 |
+| ArduPilot on frontier-fly physics, headless | Woods seed 5150, return to launch | pass | 12/12 | 0.64 / 0.18 | 0.11 | 2.89 | 0.02 | 122 (60) | 0.23 / 0.36 | 5.4 |
 <!-- autopilot-results:end -->
 
 How to read the table:
