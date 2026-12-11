@@ -1532,15 +1532,15 @@ class frontierfly.pilot.Context
 class frontierfly.pilot.PersonSighting
 class frontierfly.pilot.PoseHealth
 class frontierfly.pilot.SensorFrame
-  def grid(name: Literal['seen', 'visited', 'occupied']) -> NDArray[Any]
+  def grid(name: Literal['seen', 'visited', 'occupied']) -> NDArray[np.uint8]
 class frontierfly.pilot.Pilot
   def reset(ctx: Context) -> None
-  def act(obs: NDArray[Any], frame: SensorFrame) -> Sequence[float]
+  def act(obs: NDArray[np.float32], frame: SensorFrame) -> Sequence[float]
   def protection_level() -> float
 def frontierfly.pilot.context_from(c: dict[str, Any]) -> Context
 def frontierfly.pilot.load_pilot(path: str | Path) -> Pilot
 def frontierfly.pilot.check_pilot(pilot: object) -> None
-def frontierfly.pilot.action_array(action: Sequence[float]) -> NDArray[Any]
+def frontierfly.pilot.action_array(action: Sequence[float]) -> NDArray[np.float32]
 def frontierfly.pilot.protection_level_of(pilot: object) -> float
 const frontierfly.doctor.MIN_PYTHON = (3, 10)
 const frontierfly.doctor.EXIT_ENVIRONMENT = 3

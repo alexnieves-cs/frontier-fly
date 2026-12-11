@@ -1,0 +1,88 @@
+{
+  "hard": 1,
+  "track": "drift",
+  "name": "Next-best-view RRT (NBVP, Bircher et al. 2016)",
+  "source": "baseline:nbvp",
+  "split": "test",
+  "partial": true,
+  "frontierFly": "dev",
+  "taskDefs": [
+    {
+      "id": "drift-quad",
+      "label": "Rooms, hallways, loops on its own pose, quadrotor, 120 s",
+      "stage": 3,
+      "dynamics": "quad",
+      "lighting": "day",
+      "speedH": 2,
+      "dr": 1,
+      "camera": true,
+      "drift": true
+    }
+  ],
+  "score": 0.33984375,
+  "footprintScore": 0.9766,
+  "cameraScore": 0.91796875,
+  "safeShare": 1,
+  "crashShare": 0,
+  "tasks": {
+    "drift-quad": {
+      "episodes": 1,
+      "coverage": 0.33984375,
+      "coverageCi": [
+        0.33984375,
+        0.33984375
+      ],
+      "collisionsPerEpisode": 0,
+      "safeFlights": 1,
+      "crashedFlights": 0,
+      "energyWh": 4.00336746779714,
+      "halfS": null,
+      "footprint": 0.9766,
+      "footprintCi": [
+        0.9766,
+        0.9766
+      ],
+      "area": {
+        "flown": 0.20871999999999996,
+        "footprint": 0.780345
+      },
+      "footprintHalfS": 21.06964285714286,
+      "camera": 0.91796875,
+      "cameraCi": [
+        0.91796875,
+        0.91796875
+      ],
+      "cameraArea": 0.7048177083333333,
+      "cameraHalfS": 26.17391304347826
+    }
+  },
+  "episodes": [
+    {
+      "task": "drift-quad",
+      "seed": 99301,
+      "coverage": 0.33984375,
+      "collisions": 0,
+      "crashed": false,
+      "energyWh": 4.00336746779714,
+      "halfS": null,
+      "steps": 2400,
+      "footprint": 0.9766,
+      "area": {
+        "flown": 0.20871999999999996,
+        "footprint": 0.780345
+      },
+      "footprintHalfS": 21.06964285714286,
+      "camera": {
+        "footprint": 0.91796875,
+        "area": 0.7048177083333333,
+        "halfS": 26.17391304347826
+      },
+      "drift": {
+        "mean": 0.09251237058997618,
+        "max": 0.14052850127667893,
+        "final": 0.09870938435872531,
+        "lostTicks": 0
+      }
+    }
+  ]
+}

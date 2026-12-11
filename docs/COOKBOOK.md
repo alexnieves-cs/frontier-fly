@@ -5,7 +5,7 @@
 Short, task-focused recipes for training and evaluating with frontier-fly from Python, one file each, using the
 libraries people already train with: Stable-Baselines3, PyTorch, Gymnasium, PettingZoo, Minari and ONNX. Each recipe
 is the complete file: copy it, run it, change it. For a guided walk from install to a scored pilot, start with the
-tutorials in the [docs index](README.md) instead; for the env itself, the [Python package](../python/README.md).
+[tutorials](tutorials/README.md) instead; for the env itself, the [Python package](../python/README.md).
 
 **Tested.** CI runs every recipe and notebook on this page, and every script in [python/examples](https://github.com/alexnieves-cs/frontier-fly/blob/main/python/examples),
 on each pull request that touches the Python package or the simulator it bundles, on every bump of the recipes'
@@ -26,7 +26,7 @@ python python/cookbook/run.py                                         # all of t
 | --- | --- | --- |
 | [PPO with Stable-Baselines3, scored on FrontierBench](#ppo-with-stable-baselines3-scored-on-frontierbench) | `stable-baselines3` | [sb3_ppo.py](../python/cookbook/sb3_ppo.py) |
 | [PPO in plain PyTorch on the batched vector env](#ppo-in-plain-pytorch-on-the-batched-vector-env) | `torch` | [torch_ppo.py](../python/cookbook/torch_ppo.py) |
-| [A CNN that imitates the planner (PyTorch, DAgger)](#a-cnn-that-imitates-the-planner-pytorch-dagger) | `torch` | [cnn_imitation.py](../python/cookbook/cnn_imitation.py) |
+| [A CNN that imitates the planner (PyTorch)](#a-cnn-that-imitates-the-planner-pytorch) | `torch` | [cnn_imitation.py](../python/cookbook/cnn_imitation.py) |
 | [A curriculum with Stable-Baselines3](#a-curriculum-with-stable-baselines3) | `stable-baselines3` | [sb3_curriculum.py](../python/cookbook/sb3_curriculum.py) |
 | [Gymnasium wrappers: a smaller observation, maps as an image, episode stats](#gymnasium-wrappers-a-smaller-observation-maps-as-an-image-episode-stats) | nothing beyond `frontierfly` (Gymnasium comes with it) | [gymnasium_wrappers.py](../python/cookbook/gymnasium_wrappers.py) |
 | [A drone team with PettingZoo and a shared reward](#a-drone-team-with-pettingzoo-and-a-shared-reward) | `pettingzoo` | [pettingzoo_team.py](../python/cookbook/pettingzoo_team.py) |
@@ -44,6 +44,9 @@ Recipe: [python/cookbook/sb3_ppo.py](../python/cookbook/sb3_ppo.py). Needs: `pip
 Stable-Baselines3 wants its own vector env, so `DummyVecEnv` wraps four single envs (one simulator process
 each; `SubprocVecEnv` buys nothing, the simulators already run in their own processes). Training, saving, loading and scoring are plain SB3; `frontierfly.bench.evaluate` takes any
 `policy(obs) -> action` callable and flies the benchmark's fixed buildings.
+
+Full run (300,000 steps): 54.9% of the room over the 20 dev flights, against about
+14% for random actions and 95% for the view-first planner.
 
 ```python
 import os
@@ -86,6 +89,9 @@ Recipe: [python/cookbook/torch_ppo.py](../python/cookbook/torch_ppo.py). Needs: 
 message per process, about twice as fast as Gymnasium's async vector env. It resets the way Gymnasium's own vector
 envs do: the step after an episode ends returns the new episode's first observation, and that step's action is
 ignored. The rollout below masks those steps out of the loss.
+
+Full run (300 updates, 307,200 steps): the batch's coverage climbs from 4% to between
+35% and 63% of the room, noisily; the mean step reward from -0.01 to about 0.1.
 
 ```python
 import os
@@ -166,15 +172,18 @@ envs.close()
 torch.save({"actor": actor.state_dict(), "log_std": log_std}, "ppo_actor.pt")
 ```
 
-## A CNN that imitates the planner (PyTorch, DAgger)
+## A CNN that imitates the planner (PyTorch)
 
 Recipe: [python/cookbook/cnn_imitation.py](../python/cookbook/cnn_imitation.py). Needs: `pip install torch`
 
 The observation ends in four 16 x 16 egocentric maps (visited and frontier cells, at 0.5 m and 2 m). `frontierfly.obs`
 names every slice, so a network can read the maps as an image and the first 64 values (lidar, motion, the
-frontier block) as a vector. The labels come from the view-first planner running inside the simulator:
-`envs.pilot_actions()` asks it what it would do in every env of the batch at once. Round 0 lets the planner fly;
-later rounds let the student fly and keep asking (DAgger), so the data covers the student's own mistakes.
+frontier block) as a vector. The labels come from the view-first planner running inside the simulator: it flies a
+batch of training buildings and `envs.pilot_actions()` returns what it does in every env at once.
+
+Full run (19,200 planner steps, 24 epochs, about 30 seconds on 4 cores): 50.5% of the room over the 20 dev flights,
+against about 14% for random actions and 95% for the planner. Letting the student fly and relabelling its own
+states (DAgger) did worse with this network in our runs, 11% to 20%: worth trying on your task, not a sure gain.
 
 ```python
 import os
@@ -189,7 +198,7 @@ from frontierfly import obs as O
 from frontierfly.bench import evaluate
 
 QUICK = os.environ.get("FRONTIERFLY_QUICK") == "1"
-ROUNDS, STEPS, EPOCHS = (2, 50, 1) if QUICK else (8, 600, 6)
+BATCHES, STEPS, EPOCHS = (2, 50, 1) if QUICK else (6, 400, 24)
 torch.manual_seed(0)
 
 
@@ -208,30 +217,29 @@ class MapPolicy(nn.Module):
         return self.head(torch.cat([self.cnn(maps), obs[:, : O.LOCAL_VISITED.start]], dim=1))
 
 
-net = MapPolicy()
-opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+# The planner flies; every step of every env is one (observation, action) pair.
 envs = gym.make_vec("FrontierFly-room-v0", num_envs=8)
 xs, ys = [], []
-for rnd in range(ROUNDS):
-    obs, _ = envs.reset(seed=1000 + rnd * 8)  # training buildings; evaluate() flies other seeds
+for batch in range(BATCHES):
+    obs, _ = envs.reset(seed=1000 + batch * 8)  # training buildings; evaluate() flies other seeds
     for _ in range(STEPS):
         labels = envs.pilot_actions("planner-view")
         keep = np.abs(labels).sum(1) > 0  # an env that just ended gets zeros: no label there
         xs.append(obs[keep]), ys.append(labels[keep])
-        if rnd == 0:
-            obs, *_ = envs.step(labels)  # the expert flies
-        else:
-            with torch.no_grad():
-                obs, *_ = envs.step(net(torch.as_tensor(obs)).numpy())  # the student flies
-    x, y = torch.as_tensor(np.concatenate(xs)), torch.as_tensor(np.concatenate(ys))
-    for _ in range(EPOCHS):
-        for idx in torch.randperm(len(x)).split(256):
-            loss = ((net(x[idx]) - y[idx]) ** 2).mean()
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-    print(f"round {rnd}: {len(x):,} labelled steps, loss {loss.item():.4f}")
+        obs, *_ = envs.step(labels)
 envs.close()
+
+x, y = torch.as_tensor(np.concatenate(xs)), torch.as_tensor(np.concatenate(ys))
+net = MapPolicy()
+opt = torch.optim.Adam(net.parameters(), lr=1e-3)
+for epoch in range(EPOCHS):
+    for idx in torch.randperm(len(x)).split(256):
+        loss = ((net(x[idx]) - y[idx]) ** 2).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+    if epoch % 4 == 0 or epoch == EPOCHS - 1:
+        print(f"epoch {epoch}: {len(x):,} planner steps, loss {loss.item():.4f}")
 
 
 def policy(obs):
@@ -239,7 +247,7 @@ def policy(obs):
         return net(torch.as_tensor(obs)[None])[0].numpy()
 
 
-result = evaluate(policy, "dev", tasks=["room"], name="cnn-dagger", max_flights=1 if QUICK else None)
+result = evaluate(policy, "dev", tasks=["room"], name="cnn-bc", max_flights=1 if QUICK else None)
 print(f"CNN student: {result['score']:.1%} of the room on the dev split")
 ```
 
@@ -252,6 +260,10 @@ room, 1 and 2 add rooms, 3 has rooms, hallways and loops, 4 a second floor joine
 `dynamics="quad"`, `speed` and `dr` (domain randomization, 0 to 1) make each harder. The recipe trains in short
 chunks and moves to the next stage once the mean coverage of recent episodes passes a bar, keeping the same
 model: `model.set_env` swaps the environment under it.
+
+Full run (40 chunks of 20,000 steps): the agent passed the bar on stage 0 after 80,000 steps (51% coverage), then
+held between 10% and 30% on stage 1 for the remaining 720,000. Plain PPO on raw observations plateaus there; the bar,
+the stages and the chunk size are the knobs, and a stronger learner (or the CNN recipe's pretraining) the next step.
 
 ```python
 import os
@@ -372,6 +384,8 @@ checker and wrappers work on it. Each drone gets its own reward for its own map;
 building, reward what the team gained instead: `infos[agent]["team_new"]` is the team's new coverage this step.
 The loop below is where a multi-agent learner (MAPPO, IPPO, ...) plugs in; random actions stand in for it here.
 
+Full run: three random drones cover 26% of the room; three built-in planners 95%, no more than one planner alone.
+
 ```python
 import os
 
@@ -412,6 +426,8 @@ Minari is the Farama standard for offline datasets (the successor of D4RL): libr
 read it directly. `DataCollector` wraps the env and records every step it is given; the planner inside the
 simulator supplies the actions (`pilot_action`), so the dataset holds expert flights with their rewards, the
 terminal flags offline RL needs, and the coverage in each step's info.
+
+Full run: 50 episodes, 42,679 steps, in about 20 seconds; the planner flies 95.1% of every room.
 
 ```python
 import os
@@ -469,6 +485,9 @@ can fly it: here ONNX Runtime, as the policy `frontierfly.bench.evaluate` scores
 network to the planner for a few seconds so there is something to export, then checks that ONNX Runtime and
 PyTorch agree on the same observations.
 
+Full run (400 steps of 8 envs, 500 gradient steps, under a minute): a 551 KiB file that matches PyTorch to 4e-7 and
+flies 49.9% of the room on the dev split, from a network trained for seconds.
+
 ```python
 import os
 
@@ -505,7 +524,7 @@ for _ in range(50 if QUICK else 500):
 # Export with a dynamic batch dimension, so one file serves one observation or a batch.
 net.eval()
 torch.onnx.export(net, (x[:1],), "policy.onnx", input_names=["obs"], output_names=["action"],
-                  dynamic_axes={"obs": {0: "batch"}, "action": {0: "batch"}},
+                  dynamic_shapes=({0: torch.export.Dim("batch")},),
                   external_data=False, verbose=False)  # one self-contained file
 
 session = ort.InferenceSession("policy.onnx", providers=["CPUExecutionProvider"])
@@ -533,6 +552,9 @@ vector env, team or `evaluate` takes a built-in id (`env.drones`), a drone file'
 dict, so variants are a few lines of dict edits (docs/DRONES.md explains every field). The recipe makes four
 variants of the shipped micro quad and collects planner flights on each, the way a training loop would sample
 one per batch; the simulator rejects a bad edit and names the field.
+
+Full run (1,000 steps, quad dynamics, stage 1): the planner covers 41.7% with the stock micro quad, 42.7% 30% heavier,
+46.3% with a 6 m range ring instead of 4 m, and 47.2% allowed 2 m/s instead of 1.5.
 
 ```python
 import copy
@@ -587,6 +609,9 @@ Recipe: [python/cookbook/slam_map_building.py](../python/cookbook/slam_map_build
 writes (so slam_toolbox, Cartographer and GMapping maps work as they are); docs/BUILDINGS.md has the rules. The
 recipe uses the sample office's occupancy map, checks it, collects planner demonstrations in it for fine-tuning,
 and scores a policy in it with the same flight rules as the benchmark's real apartments.
+
+Full run: 4,000 planner steps saved; over 5 scored quadrotor flights random actions cover 1.8% of the office and the
+view-first planner 34.4%.
 
 ```python
 import os

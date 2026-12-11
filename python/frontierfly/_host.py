@@ -63,7 +63,7 @@ class _Frames:
         self.m: dict[str, int] = layout["meta"]
         self.meta_len = int(layout["metaLen"])
         self.states: list[str] = layout["healthStates"]
-        self.grids: list[NDArray[Any] | None] = [None, None, None]
+        self.grids: list[NDArray[np.uint8] | None] = [None, None, None]
 
     def reset(self) -> None:
         self.grids = [None, None, None]
@@ -82,7 +82,7 @@ class _Frames:
             drone=self._drone(meta, body) if meta[m["hasDrone"]] else None,
         )
 
-    def _drone(self, meta: NDArray[Any], body: bytes) -> DroneInfo:
+    def _drone(self, meta: NDArray[np.float64], body: bytes) -> DroneInfo:
         m = self.m
         n = int(meta[m["droneIdLen"]])
         at = 8 * self.meta_len
@@ -94,7 +94,7 @@ class _Frames:
             yaw_rate=float(meta[m["droneYawRate"]]),
         )
 
-    def step(self, body: bytes) -> tuple[NDArray[Any], SensorFrame]:
+    def step(self, body: bytes) -> tuple[NDArray[np.float32], SensorFrame]:
         m = self.m
         meta = np.frombuffer(body, dtype="<f8", count=self.meta_len)
         at = 8 * self.meta_len

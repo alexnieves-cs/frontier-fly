@@ -96,7 +96,7 @@ export function cookbookMarkdown(root) {
     'Short, task-focused recipes for training and evaluating with frontier-fly from Python, one file each, using the',
     'libraries people already train with: Stable-Baselines3, PyTorch, Gymnasium, PettingZoo, Minari and ONNX. Each recipe',
     'is the complete file: copy it, run it, change it. For a guided walk from install to a scored pilot, start with the',
-    'tutorials in the [docs index](README.md) instead; for the env itself, the [Python package](../python/README.md).',
+    '[tutorials](tutorials/README.md) instead; for the env itself, the [Python package](../python/README.md).',
     '',
     `**Tested.** CI runs every recipe and notebook on this page, and every script in [python/examples](${GH}/python/examples),`,
     "on each pull request that touches the Python package or the simulator it bundles, on every bump of the recipes'",

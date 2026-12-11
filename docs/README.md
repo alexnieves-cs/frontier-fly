@@ -25,6 +25,20 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [TEAM_BRIEF.md](TEAM_BRIEF.md) | One page to hand to a team: what it is, what it has shown, and a 30-minute evaluation |
 | [cards/](cards/README.md) | A model card for every shipped model and a data card for every dataset: what it is, how it was trained, its numbers and its limits. Third-party software is in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 
+## Tutorials
+
+One task each, from an empty folder to a result, with every command on the page. CI runs all five on every pull
+request, so they keep working ([tutorials/](tutorials/README.md)).
+
+| Tutorial | What you do |
+| --- | --- |
+| [Evaluate your planner in 10 minutes](tutorials/evaluate-your-planner.md) | pip install, write a planner as a pilot, score it next to the view-first planner, compare flight by flight |
+| [Train a policy](tutorials/train-a-policy.md) | Train a network by imitation with numpy alone, wrap it as a pilot, score it against controls |
+| [Import your building](tutorials/import-your-building.md) | Draw a flat in GeoJSON or bring a robot's map, check it, fly pilots through it, train on it |
+| [Gate your CI](tutorials/gate-your-ci.md) | Fail the pull requests that make your planner fly worse, locally and in GitHub Actions |
+| [Embed a mission](tutorials/embed-a-mission.md) | Put a recorded mission and a live flight on your own web page |
+| [All tutorials, and how they are tested](tutorials/README.md) | What each needs and how long it takes, and how CI runs every command on every page |
+
 ## Deep dives
 
 **How the pilots decide**
@@ -62,6 +76,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [BENCHMARKS.md](BENCHMARKS.md) | Coverage, missions and throughput on the project's own protocol, and how each is measured |
 | [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
 | [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
+| [UPGRADING.md](UPGRADING.md) | Upgrading from 1.x: every file 1.4.0 saved still loads (checked in CI against golden files), and every change since, with a before and after |
 | [EMBED.md](EMBED.md) | Embed a flight in any web page with two lines: a live FrontierBench flight or a recorded flight log, steered from script by a small message API |
 | [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
