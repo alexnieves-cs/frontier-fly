@@ -63,7 +63,10 @@ visibility to public; check that it is linked to this repository. (Done for this
 ## Python package on PyPI
 
 The wheel is pure Python plus the bundled simulator (`npm run build:py`), so one `py3-none-any` wheel
-covers every platform; it needs Node 22+ on `PATH` at run time.
+covers every platform; Node.js comes from its `nodejs-wheel-binaries` dependency (node on `PATH` where that has no
+wheel). Until PyPI is set up, pages.yml serves the wheel built from `main` as a pip index on the site
+(`scripts/py/pip-index.mjs`, `<site>/pip/simple/`), and pypi.yml's install jobs install from that index on Linux,
+macOS, Windows and a container with no Node.js.
 
 `frontierfly` is not on PyPI yet: until the trusted publisher below exists, install it from a checkout
 (see [python/README.md](../python/README.md#install)). The workflow builds and tests the wheel either way, and

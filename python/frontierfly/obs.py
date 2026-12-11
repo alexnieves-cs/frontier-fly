@@ -7,6 +7,11 @@
 The test suite checks these against the simulator's own table.
 """
 
+from __future__ import annotations
+
+import numpy as np
+from numpy.typing import NDArray
+
 OBS_VERSION = 2
 OBS_DIM = 1088
 MAP_SIZE = 16
@@ -71,6 +76,6 @@ COARSE_VISITED = slice(64 + 2 * MAP_CELLS, 64 + 3 * MAP_CELLS)  #: egocentric 16
 COARSE_FRONTIER = slice(64 + 3 * MAP_CELLS, 64 + 4 * MAP_CELLS)
 
 
-def maps(observation):
+def maps(observation: NDArray[np.float32]) -> NDArray[np.float32]:
     """The four egocentric maps as a (4, 16, 16) array, indexed [channel, iz, ix]."""
     return observation[64:OBS_DIM].reshape(4, MAP_SIZE, MAP_SIZE)

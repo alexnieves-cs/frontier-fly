@@ -5,6 +5,20 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### pip install, no Node.js (2026-12-11)
+
+- `pip install frontierfly --extra-index-url https://alexnieves-cs.github.io/frontier-fly/pip/simple/` installs the Python package with nothing else first: the simulator is in the wheel and Node.js comes from PyPI as the new `nodejs-wheel-binaries` dependency (Linux, macOS and Windows, x86-64 and ARM; elsewhere the package still uses `node` on `PATH` or `FRONTIERFLY_NODE`). pages.yml builds the wheel from `main` on every deploy and publishes a PEP 503 index next to the site (`scripts/py/pip-index.mjs`, `npm run pip:index`). `python -m frontierfly.doctor` says which Node.js it runs on and where it came from.
+- pypi.yml's new install jobs serve that index and install from it with one pip command on Linux x64 and ARM, macOS and Windows, and in a bare `python:3.12-slim` container with no Node.js; each runs the doctor (which flies a published flight and requires it bit for bit), trains the new example and, outside the container, runs the package's tests on the installed wheel.
+- New experimental `frontierfly.FrontierFlyVectorEnv` (`gym.make_vec("FrontierFly-hard-v0", num_envs=16)`, `frontierfly.make_vec`): the batch lives in one Node process per core and each process steps its share in one message, so 16 envs step about 5,300 times a second on 4 cores against about 1,600 under Gymnasium's `AsyncVectorEnv`. Env `i` flies the single env's building `seed + i` exactly (tested), with next-step autoreset; `pilot_actions` and `step_pilot` give the whole batch's built-in pilot actions in one round trip.
+- New experimental `frontierfly.FrontierFlyTeamEnv` (`frontierfly.make_team("hard", drones=3)`): several drones in one building with the PettingZoo parallel API, launched one at a time from the entry, each with its own observation and reward, and the team's union coverage, per-step team gain and drone contacts reported. A one-drone team flies exactly the single env (tested).
+- The package ships `py.typed` and passes `mypy --strict` (CI's python job checks it); `FrontierFlyEnv`'s `reset`, `step`, `step_pilot`, `bench_reset` and `frontierfly.obs.maps` now carry return types.
+- New example [python/examples/train_imitation.py](python/examples/train_imitation.py): numpy-only DAgger from the view-first planner on a vector env, about 15 seconds; on held-out one-room buildings the student flies 32% in 1,000 steps against 14% for random actions and 95% for the planner.
+- The Python bridge protocol moves to 5 (batch and team commands; every single-env command is unchanged). No flight or score changed: the bench parity tests and the doctor's reference flight are bit-identical, on Node 22 and on the Node 24 that pip installs.
+
+### API changes (pip install)
+
+- Type annotations only, so `mypy --strict` passes; each accepts and returns what it did before: `frontierfly.make` (`**kwargs: Any`), `frontierfly.obs.maps` (an observation array in, the maps array out), `frontierfly.pilot.context_from` (`dict[str, Any]`), and `frontierfly.env.FrontierFlyEnv`, which now subclasses `gym.Env[Obs, NDArray[np.float32]]`.
+
 ### Scenario packs: acceptance tests for your autonomy code (2026-12-11)
 
 - `npm run pack -- <pack> --pilot <pilot>` flies a pilot (built-in, `pilot.ts` or `pilot.py`) through a scenario pack and says whether it passed: a table for the job summary, `verdict.json`, JUnit, and each scenario's sweep report. Exit 0 pass, 1 fail, 2 usage. Guide: [docs/PACKS.md](docs/PACKS.md).

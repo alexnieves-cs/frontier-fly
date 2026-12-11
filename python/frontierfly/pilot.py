@@ -31,7 +31,7 @@ import math
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Literal, Optional, Sequence
+from typing import Any, Callable, Literal, Optional, Sequence
 
 import numpy as np
 
@@ -148,7 +148,8 @@ class SensorFrame:
         g = getattr(self, name)
         if g is None:
             raise ValueError(f"this frame has no {name} grid")
-        return g.reshape(self._shape)
+        out: np.ndarray = g.reshape(self._shape)
+        return out
 
 
 class Pilot:
@@ -173,7 +174,7 @@ class Pilot:
 PilotFactory = Callable[[], Pilot]
 
 
-def context_from(c: dict) -> Context:
+def context_from(c: dict[str, Any]) -> Context:
     """A :class:`Context` from the scorer's JSON (``BenchContext``: camelCase keys)."""
     d = c.get("drone")
     drone = DroneInfo(id=str(d["id"]), radius_m=float(d["radiusM"]), lidar_range_m=float(d["lidarRangeM"]), speed_v=float(d["speedV"]), yaw_rate=float(d["yawRate"])) if d else None
@@ -205,7 +206,7 @@ def load_pilot(path: str | Path) -> Pilot:
     make = getattr(module, "make_pilot", None)
     if not callable(make):
         raise TypeError(f"{file.name} must define make_pilot() returning a frontierfly.pilot.Pilot")
-    pilot = make()
+    pilot: Pilot = make()
     check_pilot(pilot)
     return pilot
 

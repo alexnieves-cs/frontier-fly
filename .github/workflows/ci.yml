@@ -81,8 +81,10 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: npm ci
       - run: npm run build:py
-      - run: pip install './python[test]'
+      - run: pip install './python[test,typecheck]'
       - run: python -m pytest python/tests -q
+      # The package ships py.typed: its own annotations must hold under mypy --strict.
+      - run: python -m mypy --config-file python/pyproject.toml python/frontierfly
       # The installed package checks its own machine, from outside the checkout, as a user would.
       - run: python -m frontierfly.doctor
         working-directory: ${{ runner.temp }}

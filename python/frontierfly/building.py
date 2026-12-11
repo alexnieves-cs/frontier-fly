@@ -17,13 +17,13 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
 
 from ._bridge import Bridge
 
 __all__ = ["check", "fly", "load_files"]
 
-_PathLike = str | os.PathLike
+_PathLike = Union[str, "os.PathLike[str]"]
 
 
 def load_files(source: Any) -> list[tuple[str, bytes]]:
