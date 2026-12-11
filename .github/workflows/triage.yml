@@ -1,0 +1,48 @@
+name: triage
+
+# Labels for new issues and pull requests, from .github/triage.json (scripts/triage/triage.mjs):
+#   issues                needs-triage on a new issue from outside; it comes off when a maintainer labels,
+#                         assigns or closes it
+#   pull_request_target   an area label for each part of the repository a pull request touches, and a welcome
+#                         for a first-time contributor's first pull request
+#   push / Run workflow   create and update the labels the config lists
+#
+# pull_request_target runs with a token that can write labels even for a pull request from a fork. That is safe
+# here only because nothing from the pull request runs: the checkout is the base branch (the default for this
+# event), and the script reads the pull request's file list through the API. Never add a checkout of the
+# pull request's head, an npm install or a build to this workflow.
+on:
+  issues:
+    types: [opened, reopened, labeled, assigned, closed]
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  push:
+    branches: [main]
+    paths: [.github/triage.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: triage-${{ github.event.issue.number || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: node scripts/triage/triage.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

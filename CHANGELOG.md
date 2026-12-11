@@ -5,6 +5,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Support promise and contributor on-ramp (2026-12-11)
+
+- [docs/SUPPORT.md](docs/SUPPORT.md): what frontier-fly runs on and how CI tests each one (seven browser targets, Node.js 22, 24 and 26, Python 3.10 to 3.15, six operating-system and processor pairs, both Docker architectures, the PX4 and ArduPilot versions), which releases get fixes (the newest; high and critical security fixes for the previous major for 90 days after a new one), how platforms are deprecated, and response times (security: a first reply within a week; everything else: aim for two weeks). `tests/unit/supportTable.test.ts` reads the workflows and fails when the page and CI disagree. SECURITY.md gains the supported-versions table and the five steps after a report.
+- CI now tests what the page promises: the unit tests also run on Node 26 (the current long-term-support release), the same-flight check runs under Node 26 on all six platforms (18 machines; flights identical), and the Python package is tested on 3.14 and 3.15 as well as 3.10 and 3.13.
+- A contributor on-ramp: [your first contribution](docs/FIRST_CONTRIBUTION.md) (clone to merged pull request, walked through in a clean container with each step timed), guides to [add a pilot](docs/ADD_A_PILOT.md), [a world](docs/ADD_A_WORLD.md) and [a sensor](docs/ADD_A_SENSOR.md), a public [ROADMAP.md](ROADMAP.md), and a "New here?" section in CONTRIBUTING.md.
+- Triage automation (`.github/workflows/triage.yml`, rules in `.github/triage.json`): new issues from outside get `needs-triage` until a maintainer labels, assigns or closes them; pull requests get an area label for each part of the repository they touch; a first-time contributor's first pull request gets a welcome. It runs no pull request code. Labelled starter issues (`good first issue`) are open on GitHub.
+
 ### Embeddable player (2026-12-11)
 
 - A drone flight in any web page with two lines ([docs/EMBED.md](docs/EMBED.md)): `<script type="module" src="https://alexnieves-cs.github.io/frontier-fly/embed.js">` and `<frontier-fly-player>`. With no attributes it flies the planner's scoreboard flight on the `room` task live, in the reader's browser; `track`, `task`, `seed` and `pilot` pick any built-in pilot on any task of the v3 set or of the eight scoreboard tracks, and `src` replays an MCAP flight log (or the same log as JSON) that the host page serves.

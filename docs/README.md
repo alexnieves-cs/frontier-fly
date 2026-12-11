@@ -79,6 +79,18 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [RELEASING.md](RELEASING.md) | How the site, the image, the Python package and releases ship |
 | [HEALTH.md](HEALTH.md) | Scheduled health checks (live site, newest browsers, links, scoreboard, dependencies, image, PX4) that open an issue when one fails and close it when it recovers |
 
+## Contribute
+
+| Page | What it covers |
+| --- | --- |
+| [FIRST_CONTRIBUTION.md](FIRST_CONTRIBUTION.md) | From a clone to a merged pull request: setup, the checks CI runs, how long each takes, and what review looks for |
+| [ADD_A_PILOT.md](ADD_A_PILOT.md) | Put your own planner or policy on the scoreboard, in TypeScript or Python |
+| [ADD_A_WORLD.md](ADD_A_WORLD.md) | Fly your own building, change the conditions, or add a new kind of world to the generator |
+| [ADD_A_SENSOR.md](ADD_A_SENSOR.md) | Give every pilot a new reading, from the simulator through the sandbox to Python |
+| [SUPPORT.md](SUPPORT.md) | What it runs on (browsers, Node.js, Python, platforms), which releases get fixes, deprecation, and response times |
+| [../ROADMAP.md](../ROADMAP.md) | What comes next, what is not planned, and where help is wanted |
+| [../CONTRIBUTING.md](../CONTRIBUTING.md) | The project's rules for changes, and every check in detail |
+
 ### Data in this folder
 
 The `*.json` files here are the measured results the pages above are generated from. `npm run docs` rebuilds

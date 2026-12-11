@@ -53,7 +53,7 @@ Yes. The CLI and the Docker image score a pilot without a browser and exit non-z
 
 **Are the results reproducible?**
 Exactly. The same pilot, task and seed give the same flight, bit for bit, on Linux, macOS and Windows, x64 and ARM,
-under Node 22 and 24, and CI checks it on every change ([DETERMINISM.md](DETERMINISM.md)).
+under Node 22, 24 and 26, and CI checks it on every change ([DETERMINISM.md](DETERMINISM.md)).
 
 **Which numbers should I trust?**
 Test-split numbers with their 95% intervals. Every number in the docs is regenerated from a committed result file on

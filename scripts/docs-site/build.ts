@@ -29,6 +29,7 @@ const ROOT_PAGES: Record<string, string> = {
   'CHANGELOG.md': 'changelog',
   'CONTRIBUTING.md': 'contributing',
   'SECURITY.md': 'security',
+  'ROADMAP.md': 'roadmap',
   'CREDITS.md': 'credits',
   'python/README.md': 'python',
   'api/frontier-fly.api.md': 'api-report',
