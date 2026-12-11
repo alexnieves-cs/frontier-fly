@@ -153,6 +153,11 @@ class FrontierFlyTeamEnv:
     def render(self) -> None:
         return None
 
+    @property
+    def unwrapped(self) -> "FrontierFlyTeamEnv":
+        """The env itself (PettingZoo's wrappers and its ``parallel_api_test`` look for it)."""
+        return self
+
     def close(self) -> None:
         self._bridge.close()
 

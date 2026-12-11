@@ -1582,6 +1582,7 @@ class frontierfly.team.FrontierFlyTeamEnv
   def reset(seed: int | None = None, options: dict[str, Any] | None = None) -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, dict[str, Any]]]
   def step(actions: dict[AgentID, Any]) -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
   def render() -> None
+  def unwrapped() -> 'FrontierFlyTeamEnv'
   def close() -> None
   def state() -> dict[str, Any]
   def step_pilot(pilot: str | dict[AgentID, str | None] = 'planner-view') -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]

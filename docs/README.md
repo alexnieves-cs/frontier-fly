@@ -89,6 +89,7 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | [PACKS.md](PACKS.md) | Scenario packs: versioned acceptance tests (smoke, hazards, drift, faults) with pass ranges, for checking your own autonomy code |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
+| [COOKBOOK.md](COOKBOOK.md) | Short recipes for training with Stable-Baselines3, PyTorch, PettingZoo, Minari and ONNX, plus notebooks; CI runs every one |
 | [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |
 | [PX4.md](PX4.md) | PX4 in detail: the MAVLink bridge, PX4 flying the page in the browser, and a team of up to four PX4 drones searching a building |
 | [QGC_EXPORT.md](QGC_EXPORT.md) | Exporting a planned mission to QGroundControl |

@@ -1,0 +1,60 @@
+name: cookbook
+
+# Every cookbook recipe and notebook (python/cookbook, docs/COOKBOOK.md) and every example in python/examples,
+# run end to end against the package built from this commit, so none of them can rot unseen. Each runs in quick
+# mode (FRONTIERFLY_QUICK=1: the same code with fewer steps), in a fresh directory, with the pinned libraries
+# of python/cookbook/requirements.txt. Runs on pull requests that touch the Python package or what it bundles
+# (the simulator under src/, the server in scripts/py, drone files, sample buildings), on Dependabot's bumps of
+# those pins, and weekly, so a change on the outside (a new Node.js, a pip resolver) shows up too.
+on:
+  pull_request:
+    paths:
+      - 'python/**'
+      - 'scripts/py/**'
+      - 'src/**'
+      - 'drones/**'
+      - 'public/buildings/**'
+      - 'public/checkpoints/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/cookbook.yml'
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run every recipe full length (about an hour), not quick'
+        type: boolean
+        default: false
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cookbook-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recipes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: python/cookbook/requirements.txt
+      - run: npm ci
+      - run: npm run build:py
+      # As a reader would install it (not editable), then the recipes' libraries; PyTorch from its CPU index.
+      - run: pip install ./python
+      - run: pip install "torch==$(sed -n 's/^torch==//p' python/cookbook/requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r python/cookbook/requirements.txt
+      - name: Run every recipe, notebook and example
+        run: python python/cookbook/run.py ${{ inputs.full && '--full' || '' }}

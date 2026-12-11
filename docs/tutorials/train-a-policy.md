@@ -251,7 +251,10 @@ bounces off walls, flies 72% of these rooms. One room rewards anything that keep
 
 - **Use a real framework.** The env is a standard Gymnasium env and the vector env a standard vector env, so
   PPO from Stable-Baselines3 or CleanRL, or a PyTorch network trained the way `train.py` trains this one, plug
-  straight in. [python/examples/train_imitation.py](../../python/examples/train_imitation.py) is this
+  straight in. The cookbook has each as a tested recipe: [PPO with Stable-Baselines3](../COOKBOOK.md#ppo-with-stable-baselines3-scored-on-frontierbench),
+  [PPO in plain PyTorch](../COOKBOOK.md#ppo-in-plain-pytorch-on-the-batched-vector-env) and
+  [a CNN that imitates the planner](../COOKBOOK.md#a-cnn-that-imitates-the-planner-pytorch).
+  [python/examples/train_imitation.py](../../python/examples/train_imitation.py) is this
   tutorial's script with a held-out evaluation built in.
 - **Train on harder tasks.** `frontierfly.make_vec("hard", 16)`, or any task of a scoreboard track; the
   [Python README](../../python/README.md) lists the env ids and settings.

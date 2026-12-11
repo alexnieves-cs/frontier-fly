@@ -26,12 +26,6 @@ loading) are in; what is left is the release itself.
 | Container family | Images for the CLI, the ROS 2 bridge and notebooks, for Intel and ARM, and an updated dev container | each image builds and passes a smoke test in CI on both architectures |
 | Release 2.1.0 | The integrations release | the release is published |
 
-## Then: teaching
-
-| Item | What it gives you | Done when |
-| --- | --- | --- |
-| Tested cookbook | Runnable examples and notebooks for common training libraries | every example runs in CI on each change to the Python package |
-
 ## Done recently
 
 The 1.5.0 release and the work since: a browser and device matrix, the same flight on six platforms,
@@ -40,7 +34,7 @@ one-click releases, scheduled health checks, model and data cards; then the publ
 TypeScript SDK, drone files, the pilot interface for TypeScript and Python, building import, standard outputs
 (CSV, JSON Lines, JUnit, MCAP), the docs site, the sweep runner, the CI gate for other teams, PX4 and ArduPilot
 in the loop, the embeddable player, the ROS 2 bridge in simulation, scenario packs, `pip install` with no
-Node.js, upgrade checks for files saved by 1.x, five task tutorials run in CI, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
+Node.js, upgrade checks for files saved by 1.x, five task tutorials and a cookbook run in CI, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
 
 ## Not planned
 
