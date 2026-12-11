@@ -89,7 +89,9 @@ export function base64(bytes: Uint8Array): string {
 
 /** Decode standard base64 (padding optional). Throws on any other character. */
 export function fromBase64(text: string): Uint8Array {
-  const clean = text.replace(/=+$/, '');
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '=') end--; // a loop, not /=+$/: linear on any input
+  const clean = text.slice(0, end);
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let bits = 0;
   let acc = 0;

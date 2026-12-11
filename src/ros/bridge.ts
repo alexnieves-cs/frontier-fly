@@ -162,7 +162,7 @@ export class RosSimBridge {
   ) {
     if (options.pilot && !options.pilotContext) throw new Error('RosSimBridge: a pilot needs its pilotContext');
     this.frames = { ...DEFAULT_FRAMES, ...options.frames };
-    const ns = (options.namespace ?? '').replace(/\/+$/, '');
+    const ns = trimEnd(options.namespace ?? '', '/');
     if (ns && !/^\/[A-Za-z][A-Za-z0-9_/]*$/.test(ns)) throw new Error(`RosSimBridge: namespace ${JSON.stringify(ns)} is not a ROS name (like /drone1)`);
     const global = new Set(['clock', 'tf', 'tfStatic']);
     this.topics = Object.fromEntries(Object.entries(ROS_TOPICS).map(([k, v]) => [k, global.has(k) ? v : `${ns}${v}`])) as Record<keyof typeof ROS_TOPICS, string>;
@@ -390,4 +390,11 @@ export class RosSimBridge {
     }
     return status;
   }
+}
+
+/** `text` without the trailing run of `ch` (a loop, not a regex: linear on any input). */
+function trimEnd(text: string, ch: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === ch) end--;
+  return text.slice(0, end);
 }
