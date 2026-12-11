@@ -206,6 +206,8 @@ class Session {
       floors: spec.floors.length,
       rooms: spec.floors.reduce((n, f) => n + f.rooms.length, 0),
       reachableVoxels: spec.reachableVoxels,
+      // What a bench pilot's reset() is told (BenchContext; frontierfly.pilot.Context).
+      context: { ...this.ctx! },
     };
   }
 
@@ -325,6 +327,35 @@ class Session {
         return [{}, f32(this.pilotAction(h.pilot))];
       case 'frame': {
         const f = this.frame();
+        // exact: the frame as a bench pilot gets it (frontierfly.pilot.SensorFrame): lidar in float64, the
+        // occupied grid, and which optional fields the task provides. Without it, the older sensor_frame() layout.
+        if (h.exact) {
+          const lidar64 = Float64Array.from(f.lidar);
+          const grids = [f.seen, f.visited, ...(f.occupied ? [f.occupied] : [])];
+          const out = new Uint8Array(lidar64.byteLength + grids.reduce((a, g) => a + g.byteLength, 0));
+          out.set(new Uint8Array(lidar64.buffer), 0);
+          let at = lidar64.byteLength;
+          for (const g of grids) {
+            out.set(g, at);
+            at += g.byteLength;
+          }
+          const head = {
+            vw: f.vw,
+            vd: f.vd,
+            floors: f.floors,
+            floorHeight: f.floorHeight,
+            pos: Array.from(f.pos),
+            yaw: f.yaw,
+            alt: f.alt,
+            lidarRays: lidar64.length,
+            occupied: f.occupied !== undefined,
+            ...(f.vel ? { vel: Array.from(f.vel) } : {}),
+            ...(f.person !== undefined ? { person: f.person } : {}),
+            // JSON has no Infinity: the sigmas go as strings when they are not finite.
+            ...(f.health ? { health: { ok: f.health.ok, state: f.health.state, sigmaM: String(f.health.sigmaM), sigmaMapM: String(f.health.sigmaMapM), sigmaYawRad: String(f.health.sigmaYawRad) } } : {}),
+          };
+          return [head, out];
+        }
         const lidar = Float32Array.from(f.lidar);
         const head = {
           vw: f.vw,

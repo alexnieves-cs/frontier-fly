@@ -1,5 +1,8 @@
-// A sandbox for submitted FrontierBench pilots. The pilot's module is loaded and run in a worker
-// thread (pilot-worker.mjs) with an empty environment; the scorer and the env stay in this thread.
+// A sandbox for submitted FrontierBench pilots. A TypeScript pilot's module is loaded and run in a worker
+// thread (pilot-worker.mjs) with an empty environment; the scorer and the env stay in this thread. A Python
+// pilot (pilot.py) runs in a child process with an empty environment, which a worker thread drives
+// (pilot-worker-py.mjs, python/frontierfly/_host.py). Both see the same context, observation and frame
+// (docs/PILOTS.md).
 //
 // What it stops: a pilot reading the building it flies, the env's state or the scorer's objects,
 // or changing the scorer's code, because none of those live in the worker's heap. The pilot gets a
@@ -16,7 +19,10 @@ import { resolve } from 'node:path';
 import type { BenchContext, BenchPilot } from '../../src/bench/pilot';
 import type { SensorFrame } from '../../src/sim/sensorPlanner';
 
-const META = { speedH: 0, maxSteps: 1, dynamics: 2, cells: 3, hasOccupied: 4, vw: 5, vd: 6, floors: 7, floorHeight: 8, pos: 9, yaw: 12, lidarLen: 13, alt: 14, hasVel: 15, vel: 16, obsLen: 18, hasPerson: 19, person: 20, personRange: 23, personBearing: 24, hasHealth: 25, healthOk: 26, sigmaM: 27, sigmaMapM: 28, sigmaYaw: 29, healthState: 30 } as const;
+const META = { speedH: 0, maxSteps: 1, dynamics: 2, cells: 3, hasOccupied: 4, vw: 5, vd: 6, floors: 7, floorHeight: 8, pos: 9, yaw: 12, lidarLen: 13, alt: 14, hasVel: 15, vel: 16, obsLen: 18, hasPerson: 19, person: 20, personRange: 23, personBearing: 24, hasHealth: 25, healthOk: 26, sigmaM: 27, sigmaMapM: 28, sigmaYaw: 29, healthState: 30, home: 31, personTask: 32, stairs: 33, dynamicTask: 34, hasDrone: 35, droneRadius: 36, droneLidar: 37, droneSpeedV: 38, droneYawRate: 39, droneIdLen: 40 } as const;
+const META_LEN = 48;
+/** Bytes for the drone's id (UTF-8), the one piece of text in a step record. */
+const TEXT_CAP = 512;
 const HEALTH_STATES = ['tracking', 'degraded', 'lost'] as const;
 const CMD = { reset: 1, act: 2, quit: 3 } as const;
 const OBS_CAP = 1 << 14;
@@ -26,6 +32,14 @@ const GRID_CAP = 1 << 21;
 const LOAD_MS = 120_000;
 const STEP_MS = 30_000;
 
+/**
+ * The Python a pilot.py runs under: FRONTIER_FLY_PYTHON when set (a venv's python, say), else python3
+ * (python on Windows). It needs numpy and frontierfly's dependencies; the package itself comes from python/.
+ */
+export function pythonCommand(): string {
+  return process.env.FRONTIER_FLY_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+}
+
 export interface SandboxedPilot extends BenchPilot {
   /** Stop the worker. The pilot cannot be used afterwards. */
   close(): Promise<void>;
@@ -34,7 +48,9 @@ export interface SandboxedPilot extends BenchPilot {
 export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {}): Promise<SandboxedPilot> {
   const stepMs = opts.stepMs ?? STEP_MS;
   const ctrlBuf = new SharedArrayBuffer(4 * Int32Array.BYTES_PER_ELEMENT);
-  const metaBuf = new SharedArrayBuffer(32 * Float64Array.BYTES_PER_ELEMENT);
+  const metaBuf = new SharedArrayBuffer(META_LEN * Float64Array.BYTES_PER_ELEMENT);
+  const textBuf = new SharedArrayBuffer(TEXT_CAP);
+  const text = new Uint8Array(textBuf);
   const obsBuf = new SharedArrayBuffer(OBS_CAP * Float32Array.BYTES_PER_ELEMENT);
   const lidarBuf = new SharedArrayBuffer(LIDAR_CAP * Float64Array.BYTES_PER_ELEMENT);
   const gridBuf = new SharedArrayBuffer(3 * GRID_CAP);
@@ -47,8 +63,23 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
   const grids = new Uint8Array(gridBuf);
   const action = new Float32Array(actionBuf);
   const { port1, port2 } = new MessageChannel();
-  const worker = new Worker(fileURLToPath(new URL('./pilot-worker.mjs', import.meta.url)), {
-    workerData: { port: port2, file: resolve(file), ctrl: ctrlBuf, meta: metaBuf, obs: obsBuf, lidar: lidarBuf, grids: gridBuf, action: actionBuf, layout: { meta: META, cmd: CMD, gridCap: GRID_CAP, healthStates: HEALTH_STATES } },
+  // A Python pilot (pilot.py) runs in a child process the worker drives (pilot-worker-py.mjs); a TypeScript one in the worker itself.
+  const python = file.endsWith('.py');
+  const workerFile = python ? './pilot-worker-py.mjs' : './pilot-worker.mjs';
+  const worker = new Worker(fileURLToPath(new URL(workerFile, import.meta.url)), {
+    workerData: {
+      port: port2,
+      file: resolve(file),
+      ctrl: ctrlBuf,
+      meta: metaBuf,
+      obs: obsBuf,
+      lidar: lidarBuf,
+      grids: gridBuf,
+      action: actionBuf,
+      text: textBuf,
+      layout: { meta: META, metaLen: META_LEN, cmd: CMD, gridCap: GRID_CAP, healthStates: HEALTH_STATES },
+      ...(python ? { python: pythonCommand(), pythonPath: resolve(fileURLToPath(new URL('../../python', import.meta.url))) } : {}),
+    },
     transferList: [port2],
     // No secrets, tokens or CI variables reach the pilot.
     env: { PATH: process.env.PATH ?? '', NODE_ENV: process.env.NODE_ENV ?? 'production' },
@@ -57,9 +88,9 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
   let dead: Error | null = null;
   worker.on('error', (e) => (dead = e instanceof Error ? e : new Error(String(e))));
 
-  const first = await new Promise<{ ready?: boolean; name?: string; error?: string }>((done) => {
+  const first = await new Promise<{ ready?: boolean; name?: string; error?: string; pid?: number }>((done) => {
     const timer = setTimeout(() => done({ error: `the pilot did not load within ${LOAD_MS / 1000} s` }), LOAD_MS);
-    const settle = (m: { ready?: boolean; name?: string; error?: string }) => {
+    const settle = (m: { ready?: boolean; name?: string; error?: string; pid?: number }) => {
       clearTimeout(timer);
       done(m);
     };
@@ -67,6 +98,16 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     worker.once('error', (e) => settle({ error: String(e) }));
     worker.once('exit', (code) => settle({ error: `the pilot's worker exited with code ${code} while loading` }));
   });
+  // A Python pilot's process: stopping the worker does not stop it, so a hang or a close kills it too.
+  const childPid = first.pid;
+  const killChild = (): void => {
+    if (childPid === undefined) return;
+    try {
+      process.kill(childPid, 'SIGKILL');
+    } catch {
+      /* already gone */
+    }
+  };
   if (!first.ready) {
     await worker.terminate();
     throw new Error(`${file}: ${first.error ?? 'the pilot failed to load'}`);
@@ -82,6 +123,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     Atomics.add(ctrl, 0, 1);
     Atomics.notify(ctrl, 0);
     if (Atomics.wait(ctrl, 1, before, stepMs) === 'timed-out') {
+      killChild();
       void worker.terminate();
       dead = new Error(`${file}: the pilot took longer than ${stepMs / 1000} s on one step`);
       throw dead;
@@ -105,6 +147,21 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
       meta[META.speedH] = ctx.speedH;
       meta[META.maxSteps] = ctx.maxSteps;
       meta[META.dynamics] = ctx.dynamics === 'quad' ? 1 : 0;
+      meta[META.home] = ctx.home ? 1 : 0;
+      meta[META.personTask] = ctx.person ? 1 : 0;
+      meta[META.stairs] = ctx.stairs ? 1 : 0;
+      meta[META.dynamicTask] = ctx.dynamic ? 1 : 0;
+      meta[META.hasDrone] = ctx.drone ? 1 : 0;
+      if (ctx.drone) {
+        meta[META.droneRadius] = ctx.drone.radiusM;
+        meta[META.droneLidar] = ctx.drone.lidarRangeM;
+        meta[META.droneSpeedV] = ctx.drone.speedV;
+        meta[META.droneYawRate] = ctx.drone.yawRate;
+        const id = new TextEncoder().encode(ctx.drone.id);
+        if (id.length > TEXT_CAP) throw new Error('drone id too long for the pilot sandbox');
+        text.set(id);
+        meta[META.droneIdLen] = id.length;
+      }
       call(CMD.reset);
     },
     act(obs: Float32Array, frame: SensorFrame): Float32Array {
@@ -162,6 +219,8 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
         Atomics.notify(ctrl, 0);
       }
       await worker.terminate();
+      // The child exits by itself on quit; this only stops one that did not.
+      setTimeout(killChild, 2000).unref();
     },
   };
 }

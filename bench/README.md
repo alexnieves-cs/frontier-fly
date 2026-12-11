@@ -5,7 +5,7 @@ real apartments. The standings, the task list and the rules are on the [leaderbo
 
 | Folder | What |
 | --- | --- |
-| [entries/](entries) | Submitted pilots, one folder each. [entries/example](entries/example) is a worked entry to copy |
+| [entries/](entries) | Submitted pilots, one folder each, in TypeScript (`pilot.ts`) or Python (`pilot.py`). [entries/example](entries/example) and [entries/example-python](entries/example-python) are worked entries to copy; the pilot contract is [docs/PILOTS.md](../docs/PILOTS.md) |
 | [results/](results) | Scores for the built-in baselines (`npm run bench:board`). `team/` holds the team track, `v2/` the previous version of the benchmark |
 
 To enter, copy `entries/example`, tune on the dev split and score the test split once. The steps are under

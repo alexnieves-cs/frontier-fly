@@ -30,8 +30,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Python pilots (pilot.py) run in the bench sandbox under a real Python: tests/unit/benchSandboxPython.test.ts.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install 'numpy>=1.24' 'gymnasium>=1.0'
       - run: npm ci
       - run: npm test
+        env:
+          FRONTIER_FLY_REQUIRE_PYTHON: '1'
 
   # The same unit tests, instrumented (wall-clock budgets off); the summary goes on the run page.
   # Fails below the floor in vitest.config.ts (coverage.thresholds).
@@ -290,12 +297,22 @@ jobs:
           bad=$(git diff --name-only --diff-filter=d "$base" HEAD -- bench/entries | cut -d/ -f1-3 | sort -u | { grep -vE '^bench/entries/[A-Za-z0-9_-]+$' || true; })
           if [ -n "$bad" ]; then echo "Entry folders may only use letters, digits, - and _: $bad"; exit 1; fi
           dirs=$(git diff --name-only "$base" HEAD -- bench/entries | cut -d/ -f1-3 | sort -u | { grep -E '^bench/entries/[A-Za-z0-9_-]+$' || true; } | while read -r d; do if [ -d "$d" ]; then echo "$d"; fi; done | tr '\n' ' ')
+          # A change to the pilot plumbing (the sandbox, the Python host, the pilot contract) re-scores the Python
+          # example entry too, which must still fly its TypeScript twin's flights (docs/PILOTS.md).
+          if [ -n "$(git diff --name-only "$base" HEAD -- scripts/bench python/frontierfly src/bench/pilot.ts)" ] && ! echo " $dirs " | grep -q ' bench/entries/example-python '; then dirs="$dirs bench/entries/example-python"; fi
           echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
       - if: steps.changed.outputs.dirs != ''
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
+      - if: steps.changed.outputs.dirs != ''
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      # What a pilot.py may import: numpy and the frontierfly package (from python/, with its dependencies).
+      - if: steps.changed.outputs.dirs != ''
+        run: pip install 'numpy>=1.24' 'gymnasium>=1.0'
       - if: steps.changed.outputs.dirs != ''
         run: npm ci
       - if: steps.changed.outputs.dirs != ''
