@@ -2,7 +2,8 @@
 
 The whole way from a clone to a merged pull request. Every command here was run, in this order, in a fresh clone
 on a clean Linux container on 2026-12-11; the times are from that run, on four CPU cores. Yours will differ, but
-not by much.
+not by much. That run found one gap, now step 2's `npx playwright install chromium`: without it
+`npm run check:pages` stops at once with "Executable doesn't exist".
 
 If something on this page does not work for you, that is a bug in this page: open an issue.
 
@@ -29,6 +30,7 @@ for the Python package and Python pilots. No GPU, no Docker, no accounts.
 git clone https://github.com/<you>/frontier-fly.git     # about a minute: the repository holds its results and media
 cd frontier-fly
 npm ci                                                   # under a minute
+npx playwright install chromium                          # once: the headless browser npm run check:pages uses
 git switch -c my-change
 ```
 
@@ -59,10 +61,10 @@ unhappy about.
 | --- | --- | --- |
 | `npm run lint` | ESLint, including the headless rule | 11 s |
 | `npm run typecheck` | TypeScript, strict | 12 s |
-| `npm test` | Every unit test, the fuzzers and the docs links | TEST_TIME |
-| `npm run build` | The site and the docs site | BUILD_TIME |
-| `npm run check:pages` | Every built page loads, with its security policy and no errors (after `build`) | PAGES_TIME |
-| `npm run api:check` | The public API report matches the code | API_TIME |
+| `npm test` | Every unit test, the fuzzers and the docs links | 6 min |
+| `npm run build` | The site and the docs site | 15 s |
+| `npm run check:pages` | Every built page loads, with its security policy and no errors (after `build`) | 65 s |
+| `npm run api:check` | The public API report matches the code | 4 s |
 
 While you work, run only what you touched: `npx vitest run tests/unit/<file>.test.ts`. If `api:check` fails, you
 changed the public API: run `npm run api:report` and commit the new `api/frontier-fly.api.md`
@@ -72,7 +74,7 @@ the Python package, the speed budgets and the same-flight check on six platforms
 need them locally.
 
 A pilot change also needs its score: `npm run bench:score -- --pilot <file> --split dev`
-(BENCH_TIME for the example pilot on one task's 20 dev buildings).
+(11 s for the example pilot on one task's 20 dev buildings).
 
 ## 5. Open the pull request
 
