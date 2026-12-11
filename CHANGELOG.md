@@ -18,6 +18,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 - New experimental surface: the GitHub Action's inputs and outputs and the reusable workflow, now listed in the API report; the sweep experiment file gains the optional `gate` block. `runSweep` takes `pilots` (fly only some of the experiment's pilots) and `replaceStale`; `src/sweep/report.ts` exports `stratified`.
 
+### Docs site (2026-12-11)
+
+- Every page in `docs/` is now also a page of the website, at [docs.html](https://alexnieves-cs.github.io/frontier-fly/docs.html), in the site's own look and with the shared nav (**More > Docs**). The README, changelog, contributing guide, the Python package's README and the API report are pages too. A new Markdown file in `docs/` becomes a page on the next build with no other step; the sidebar follows the groups of [docs/README.md](docs/README.md).
+- An API reference generated from the code: one page for each TypeScript entry point (`frontier-fly`, `frontier-fly/experimental`, `frontier-fly/viewer`) with every export's signature, members, doc comment and source line, through the same compiler walk as `api/frontier-fly.api.md`, and one for the Python package `frontierfly` from its docstrings.
+- Search across every heading of every page, in the browser from an index built with the site (press `/`), and a version switch between `main` and the newest release of each of the last five minor versions (`scripts/docs-site/fetch-versions.mjs`), which keeps the page you are on when the other version has it.
+- Built by `npm run build` (`scripts/docs-site/`); CI builds it with two releases and fails if the Python reference cannot be made. `tests/unit/docsSite.test.ts` fails on any link to a page, heading or image that does not exist and on an export the reference leaves out; `tests/e2e/docs.spec.ts` covers search, the sidebar, the version list, axe and the phone layout. The site footer's report link now opens the report on the site.
+
 ### Sweep runner (2026-12-11)
 
 - `npm run sweep -- <experiment.json>` runs an experiment ([docs/SWEEPS.md](docs/SWEEPS.md)): one file names the track, the seeds, the pilots (built-in ids or `pilot.ts`/`pilot.py` files) and the configs (built-in drones, drone files, or a drone with some fields changed), and every pilot flies every config on every task and seed, one flight per core at a time.
