@@ -1,6 +1,6 @@
 # Security
 
-frontier-fly is a static site: everything runs in the visitor's browser, and there is no server, account, or stored data. The parts that could still matter are the pages themselves (for example, a crafted share link that runs script) and the CI workflows that score benchmark entries from pull requests.
+frontier-fly is a static site: everything runs in the visitor's browser, and there is no server, account, or stored data. The parts that could still matter are the pages themselves (for example, a crafted share link that runs script) and the CI workflows that score benchmark entries and [blind test](docs/BLIND_TEST.md) pilots from pull requests. What a blind test pilot can and cannot reach, and what an escape from its container would expose, is in [How well hidden the buildings are](docs/BLIND_TEST.md#how-well-hidden-the-buildings-are).
 
 ## Reporting a problem
 

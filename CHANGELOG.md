@@ -5,6 +5,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The blind test (2026-12-22)
+
+- New [blind test](docs/BLIND_TEST.md): the crash test in buildings that are drawn after the pilots' code is fixed, so nobody can have tuned to them, us included. Add a folder with a TypeScript, JavaScript or Python pilot to `blind/entries` to enter. Each flight's pilot runs in a container of its own with no network, and never sees the building, the key or its result. The guide says plainly how well hidden the buildings are and what could still leak.
+- New page `results.html`, **Results** in the menu bar in place of Scoreboard, which it links to: each round's pilots with their verdict, crashes with a 95% interval, conditions, and every flight. `lab.html?report=...` opens a published report.
+- `npm run blind`: `try` an entry as a round would fly it, `check` it, and `verify` a published round by flying it again.
+- A crash-test report can carry `seeds.key`, 64 hexadecimal digits that change every building and random draw. A report without one is what it always was, and so are its flights.
+- Fixed: a sandboxed pilot that exits while loading or between two steps is reported with its reason, at once. It could be reported as `code 0`, or only after the step's time limit.
+
 ### The crash test, used from outside (2026-12-22)
 
 We ran the crash test as an outside team would, with a Python pilot, a drone file and a floor plan of our own.

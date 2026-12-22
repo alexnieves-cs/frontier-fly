@@ -880,7 +880,7 @@ interface LabReport
   scenes: LabScene[]
   schemaVersion: typeof LAB_REPORT_VERSION
   seconds: number
-  seeds: { base: number; count: number; }
+  seeds: { base: number; count: number; key?: string; }
   subject: LabSubject
   test: string
   verdict: LabVerdict
@@ -895,6 +895,7 @@ interface LabReportInput
   drone: DroneConfig
   flown: readonly FlownFlight[]
   frontierFly: string
+  key?: string
   reference?: { subject: LabSubject; flights: readonly LabFlight[]; }
   replays?: number
   seconds: number
@@ -906,6 +907,7 @@ interface LabScene
   w: number
 interface LabSetup
   drone: DroneConfig
+  key?: string
   plan?: PlanRecord
   seconds: number
 interface LabSubject

@@ -148,6 +148,11 @@ What it does not stop: a pilot can still read files and open network connections
 so a pilot could be written around answers worked out offline. A maintainer reads every entry's code before it is
 merged, and an entry built that way is refused.
 
+## The blind test
+
+The same pilot file can enter the [blind test](BLIND_TEST.md), which flies it in a container of its own, in buildings
+drawn after its code is fixed.
+
 ## Wire format (Python)
 
 The scorer and a Python pilot talk over the child's stdin and stdout. Everything the pilot prints goes to stderr.

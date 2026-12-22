@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (427 files) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (431 files) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -82,6 +82,7 @@ flowchart LR
   app["app"]
   autopilot["autopilot"]
   bench["bench"]
+  blind["blind"]
   crazyflie["crazyflie"]
   drone["drone"]
   embed["embed"]
@@ -143,6 +144,8 @@ flowchart LR
   bench -->|29| sim
   bench -->|4| targets
   bench -->|4| team
+  blind -->|3| lab
+  blind -->|1| shared
   crazyflie -->|6| shared
   crazyflie -->|2| sim
   drone -->|2| mission
@@ -183,7 +186,7 @@ flowchart LR
   lab -->|1| gen
   lab -->|1| mission
   lab -->|4| plans
-  lab -->|7| shared
+  lab -->|8| shared
   lab -->|2| sim
   landing -->|2| film
   landing -->|1| lab
@@ -259,10 +262,11 @@ flowchart LR
   ui_mission -->|3| ui
   ui -->|11| app
   ui -->|1| bench
+  ui -->|1| blind
   ui -->|5| embed
   ui -->|4| eval
   ui -->|3| gen
-  ui -->|4| lab
+  ui -->|6| lab
   ui -->|1| landing
   ui -->|12| mission
   ui -->|6| plans
@@ -308,6 +312,7 @@ flowchart LR
 | `src/` | 1 | `ui` | — | — |
 | `src/autopilot` | 2 | `mission`, `px4` | — | — |
 | `src/bench` | 13 | `app`, `eval`, `gen`, `loc`, `perception`, `plans`, `shared`, `sim`, `targets`, `team` | — | — |
+| `src/blind` | 1 | `lab`, `shared` | — | — |
 | `src/crazyflie` | 4 | `shared`, `sim` | — | — |
 | `src/drone` | 1 | `mission`, `shared`, `sim` | — | — |
 | `src/embed` | 7 | `bench`, `formats`, `sim` | — | `src/embed/live.worker.ts` |
@@ -326,14 +331,14 @@ flowchart LR
 | `src/px4` | 11 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
 | `src/ros` | 5 | `bench`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
-| `src/shared` | 9 | `mission` | — | — |
+| `src/shared` | 10 | `mission` | — | — |
 | `src/sim` | 39 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | `shared`, `team`, `ui`, `viz` | Three.js | — |
 | `src/sweep` | 3 | `bench`, `formats`, `mission`, `shared` | — | — |
 | `src/targets` | 10 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 10 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 62 | `app`, `bench`, `embed`, `eval`, `gen`, `lab`, `landing`, `mission`, `plans`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/lab/fly.worker.ts`, `src/ui/race/race.worker.ts` |
+| `src/ui` | 64 | `app`, `bench`, `blind`, `embed`, `eval`, `gen`, `lab`, `landing`, `mission`, `plans`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/lab/fly.worker.ts`, `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | `mission`, `rl`, `ui` | — | — |
 | `src/viewer` | 1 | `bench`, `shared`, `sim` | — | — |
 | `src/vision` | 9 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
@@ -379,6 +384,7 @@ Each page is its own Vite entry. The production build also loads `coi-servicewor
 | `outdoor.html` | `src/world/outdoor/viz/page.ts` | `world/outdoor/viz` |
 | `px4.html` | `src/px4/page.ts` | `px4` |
 | `race.html` | `src/ui/race/main.ts` | `ui` |
+| `results.html` | `src/ui/results/main.ts` | `ui` |
 | `sim.html` | `src/main.ts` | `app` |
 | `swarm.html` | `src/swarm/main.ts` | `swarm` |
 | `team.html` | `src/ui/team/main.ts` | `ui` |

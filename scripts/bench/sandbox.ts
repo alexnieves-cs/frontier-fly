@@ -129,7 +129,8 @@ export async function sandboxedPilot(file: string, opts: SandboxOptions = {}): P
     };
     port1.once('message', settle);
     worker.once('error', (e) => settle({ error: String(e) }));
-    worker.once('exit', (code) => settle({ error: `the pilot's worker exited with code ${code} while loading` }));
+    // The worker's last message says why it stopped, and can still be waiting here when the exit is announced.
+    worker.once('exit', (code) => settle(receiveMessageOnPort(port1)?.message ?? { error: `the pilot's worker exited with code ${code} while loading` }));
   });
   // A Python pilot's process: stopping the worker does not stop it, so a hang or a close kills it too.
   const childPid = first.pid;
