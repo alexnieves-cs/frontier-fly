@@ -34,7 +34,7 @@ function dot(f: LabFlight | undefined, id: string, n: number, canPlay: boolean):
   const words = f.crashed ? `crashed at ${f.seconds.toFixed(0)} s${f.crash ? `, hit ${f.crash.hit}` : ''}` : f.returned ? 'came back' : r === 'shut' ? 'a door shut on the only way back' : `ended ${f.homeM.toFixed(0)} m from take-off`;
   const text = `Flight ${n}, ${esc((CONDITION_LABELS[id] ?? id).toLowerCase())}: ${esc(words)}`;
   return canPlay
-    ? `<button type="button" class="lab-dot" data-r="${r}" data-flight="${esc(id)}:${f.seed}" title="${text}" aria-label="${text}. Watch it"></button>`
+    ? `<button type="button" class="lab-dot" data-r="${r}" data-flight="${esc(id)}:${esc(f.seed)}" title="${text}" aria-label="${text}. Watch it"></button>`
     : `<span class="lab-dot" data-r="${r}" role="img" title="${text}" aria-label="${text}"></span>`;
 }
 
@@ -97,7 +97,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
 
   const causes = v.causes.map((c) => {
     const example = r.flights.find((f) => causeOf(f) === c.cause && has.has(`${f.condition}:${f.seed}`)) ?? r.flights.find((f) => causeOf(f) === c.cause)!;
-    const watch = plays(example.condition, example.seed) ? `<button type="button" class="lab-watch" data-flight="${esc(example.condition)}:${example.seed}">Watch one</button>` : '';
+    const watch = plays(example.condition, example.seed) ? `<button type="button" class="lab-watch" data-flight="${esc(example.condition)}:${esc(example.seed)}">Watch one</button>` : '';
     return `<li><div class="lab-cause-n"><b>${c.flights}</b><small>${c.outcome === 'crashed' ? (c.flights === 1 ? 'crash' : 'crashes') : c.flights === 1 ? 'flight' : 'flights'}</small></div><div>
       <h4>${esc(c.title)}</h4>
       <p>${c.hits.length ? `Hit: ${c.hits.map((h) => `${esc(h.hit)} (${h.n})`).join(', ')}. ` : ''}In: ${c.conditions.map((id) => esc((CONDITION_LABELS[id] ?? id).toLowerCase())).join(', ')}.</p>
