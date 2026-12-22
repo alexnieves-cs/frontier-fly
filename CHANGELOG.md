@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### A shorter README, homepage and docs index (2026-12-22)
+
+- The README is about the crash test: what it is, how to run it, how far to trust it. The results table, the scoreboard, the newer studies and what turned out to be hard moved to the new [docs/RESULTS.md](docs/RESULTS.md). Its section links still work.
+- The homepage ends sooner. The scoreboard and the recorded bench flights are folded until you ask for them or follow the Scoreboard link; the coverage bars are gone from it (the numbers are in [docs/GUIDE.md](docs/GUIDE.md#benchmarks)). The tour's first step now points at the mission replay.
+- The docs index starts with what you need to test your own autopilot, and research comes after the reference pages.
+
 ### The site leads with the crash test (2026-12-22)
 
 - The homepage, README, link previews and descriptions now say what frontier-fly is for: a crash test for indoor drone autopilots. The homepage opens on an example report, says what to bring and what is flown, and moves the search-and-rescue mission and the scoreboard below it. No page or link moved.

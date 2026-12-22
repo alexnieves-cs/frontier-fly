@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('the homepage scrolls to its results and footer once the hero film has loaded its styles', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#app[data-ready="1"]')).toBeVisible();
-  // The scoreboard comes first; the live film waits until the hero is on screen.
+  // The crash test comes first; the live film waits until the hero is on screen.
   await page.evaluate(() => document.querySelector('.hero')!.scrollIntoView({ block: 'center' }));
   // The hero imports the film page's stylesheet, which used to lock html and body to the window.
   await expect(page.locator('#hero-film canvas')).toBeAttached({ timeout: 120_000 });
@@ -12,11 +12,25 @@ test('the homepage scrolls to its results and footer once the hero film has load
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeGreaterThan(900);
   // Scroll with the page's own API: on software GL the hero film keeps the frame clock too busy for
   // Playwright's "element is stable" check, which is about animation frames, not the layout.
-  await page.evaluate(() => document.getElementById('results-title')!.scrollIntoView({ block: 'center' }));
-  await expect(page.locator('#results-title')).toBeInViewport();
+  await page.evaluate(() => document.getElementById('board-title')!.scrollIntoView({ block: 'center' }));
+  await expect(page.locator('#board-title')).toBeInViewport();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.locator('.site-footer')).toBeInViewport();
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
+test('the scoreboard is folded until someone asks, and the menu link opens it', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('#app[data-ready="1"]')).toBeVisible();
+  await expect(page.locator('#board-fold')).not.toHaveAttribute('open');
+  await expect(page.locator('#bench-replay canvas')).toHaveCount(0);
+  await page.goto('/atlas.html');
+  await page.locator('.site-nav a[href="./index.html#scoreboard"]').click();
+  await expect(page.locator('#board-fold')).toHaveAttribute('open');
+  await expect(page.locator('#board-title')).toBeInViewport();
+  // The recorded flights load when they come near the screen.
+  await page.evaluate(() => document.querySelector('#bench-replay')!.scrollIntoView({ block: 'center' }));
+  await expect(page.locator('#bench-replay canvas').first()).toBeAttached();
 });
 
 test('the homepage hero shows the recorded flight at once, then hands over to the live replay', async ({ page }) => {
@@ -25,7 +39,7 @@ test('the homepage hero shows the recorded flight at once, then hands over to th
   await expect.poll(() => page.evaluate(() => (document.querySelector('.hero-still') as HTMLImageElement | null)?.naturalWidth ?? 0), { timeout: 5_000 }).toBeGreaterThan(0);
   await expect.poll(() => page.evaluate(() => document.querySelector<HTMLVideoElement>('.hero-loop')?.currentTime ?? 0), { timeout: 15_000 }).toBeGreaterThan(0);
   await expect(page.locator('#poster-status')).toContainText('Recorded flight');
-  // The live replay starts once the hero, under the scoreboard, is on screen; it builds behind the loop and fades in over it.
+  // The live replay starts once the hero, under the crash test, is on screen; it builds behind the loop and fades in over it.
   await page.evaluate(() => document.querySelector('.hero')!.scrollIntoView({ block: 'center' }));
   await expect(page.locator('#hero-poster')).toHaveClass(/hidden/, { timeout: 150_000 });
   await expect(page.locator('#poster-status')).toContainText('Live');

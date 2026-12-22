@@ -20,9 +20,9 @@ const STEPS: readonly TourStep[] = [
   {
     id: 'home-results',
     page: 'home',
-    anchor: 'results',
+    anchor: 'hero',
     title: 'It all runs in this tab',
-    body: 'The sim runs in your browser, no server. Bars: share of unseen buildings searched.',
+    body: 'The sim runs in your browser, no server. This is a mission it flew on its own.',
     next: 'Next: the full mission',
   },
   {
