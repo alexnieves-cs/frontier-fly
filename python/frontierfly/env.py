@@ -24,6 +24,38 @@ def _snake(info: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _decode_frame(head: dict[str, Any], payload: bytes) -> SensorFrame:
+    """A pilot's sensor frame from its wire message (scripts/py/frame.ts)."""
+    n = head["lidarRays"] * 8
+    cells = int(head["floors"]) * int(head["vd"]) * int(head["vw"])
+    grids = np.frombuffer(payload, dtype=np.uint8, offset=n)
+
+    def grid(slot: int) -> NDArray[np.uint8]:
+        g: NDArray[np.uint8] = grids[slot * cells : (slot + 1) * cells].copy()
+        g.flags.writeable = False
+        return g
+
+    person = head.get("person")
+    health = head.get("health")
+    return SensorFrame(
+        seen=grid(0),
+        visited=grid(1),
+        occupied=grid(2) if head["occupied"] else None,
+        vw=int(head["vw"]),
+        vd=int(head["vd"]),
+        floors=int(head["floors"]),
+        floor_height=float(head["floorHeight"]),
+        pos=tuple(float(v) for v in head["pos"]),  # type: ignore[arg-type]
+        yaw=float(head["yaw"]),
+        lidar=np.frombuffer(payload[:n], dtype="<f8").copy(),
+        alt=float(head["alt"]),
+        vel=tuple(float(v) for v in head["vel"]) if "vel" in head else None,  # type: ignore[arg-type]
+        person=PersonSighting(pos=tuple(float(v) for v in person["pos"]), range=float(person["range"]), bearing=float(person["bearing"])) if person else None,  # type: ignore[arg-type]
+        has_person="person" in head,
+        health=PoseHealth(ok=bool(health["ok"]), sigma_m=float(health["sigmaM"]), sigma_map_m=float(health["sigmaMapM"]), sigma_yaw_rad=float(health["sigmaYawRad"]), state=health["state"]) if health else None,
+    )
+
+
 #: One observation: 1088 float32 values (``src/sim/OBS_LAYOUT.md``).
 Obs = NDArray[np.float32]
 #: What ``step`` returns: observation, reward, terminated, truncated, info.
@@ -225,34 +257,7 @@ class FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]]):
         occupied grid where the task has one, and the overwatch sighting and pose health where it does.
         """
         head, payload = self._bridge.call("frame", exact=True)
-        n = head["lidarRays"] * 8
-        cells = int(head["floors"]) * int(head["vd"]) * int(head["vw"])
-        grids = np.frombuffer(payload, dtype=np.uint8, offset=n)
-
-        def grid(slot: int) -> NDArray[np.uint8]:
-            g: NDArray[np.uint8] = grids[slot * cells : (slot + 1) * cells].copy()
-            g.flags.writeable = False
-            return g
-
-        person = head.get("person")
-        health = head.get("health")
-        return SensorFrame(
-            seen=grid(0),
-            visited=grid(1),
-            occupied=grid(2) if head["occupied"] else None,
-            vw=int(head["vw"]),
-            vd=int(head["vd"]),
-            floors=int(head["floors"]),
-            floor_height=float(head["floorHeight"]),
-            pos=tuple(float(v) for v in head["pos"]),  # type: ignore[arg-type]
-            yaw=float(head["yaw"]),
-            lidar=np.frombuffer(payload[:n], dtype="<f8").copy(),
-            alt=float(head["alt"]),
-            vel=tuple(float(v) for v in head["vel"]) if "vel" in head else None,  # type: ignore[arg-type]
-            person=PersonSighting(pos=tuple(float(v) for v in person["pos"]), range=float(person["range"]), bearing=float(person["bearing"])) if person else None,  # type: ignore[arg-type]
-            has_person="person" in head,
-            health=PoseHealth(ok=bool(health["ok"]), sigma_m=float(health["sigmaM"]), sigma_map_m=float(health["sigmaMapM"]), sigma_yaw_rad=float(health["sigmaYawRad"]), state=health["state"]) if health else None,
-        )
+        return _decode_frame(head, payload)
 
     def building_reset(self, seed: int = 1) -> tuple[Obs, dict[str, Any]]:
         """Start a scored flight in the imported building (``building=...``): the apartments task's rules.

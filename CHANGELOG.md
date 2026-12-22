@@ -5,6 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test from Python (2026-12-22)
+
+- New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` and `load_report` for the report file. `python -m frontierfly.lab --pilot pilot.py` does the same from a shell, with an exit code from the verdict. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.
+
 ### The crash test: engine (2026-12-22)
 
 - New `src/lab` (in `frontier-fly/experimental`): the standard crash test, `crash-test@1`. Ten conditions (calm, lights off, a draught, people walking, doors closing, its own drifting position, a lidar sector failing, a dead flow sensor, a weak motor, and several at once) flown on the same buildings with the same seeds, so a calm twin shows what each condition changed. `flyLabFlight` flies one with any pilot, drone file and building, and says what a crash hit and the likely cause with the measurement behind it; `judge` turns the flights into one of four verdicts; `buildLabReport` and `parseLabReport` write and check the report file. FrontierBench's tracks and scores are untouched.

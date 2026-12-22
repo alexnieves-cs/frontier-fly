@@ -91,7 +91,7 @@ def _node_binary() -> str:
 class Bridge:
     """A Node process running frontier-fly simulators (one, unless a vector env spawns more)."""
 
-    def __init__(self) -> None:
+    def __init__(self, *args: str) -> None:
         server = _server_dir() / "server.mjs"
         if not server.exists():
             raise BridgeError(
@@ -99,7 +99,7 @@ class Bridge:
             )
         self._stderr: deque[str] = deque(maxlen=40)
         self._proc = subprocess.Popen(
-            [_node_binary(), str(server), "--assets", str(server.parent / "assets")],
+            [_node_binary(), str(server), "--assets", str(server.parent / "assets"), *args],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

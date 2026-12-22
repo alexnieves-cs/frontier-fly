@@ -265,12 +265,50 @@ result = building.fly("plan.dxf", "planner-view", flights=5, drone="micro-whoop"
 env = frontierfly.make(None, building="plan.geojson")
 ```
 
+## Crash test
+
+`frontierfly.lab` puts your pilot, your drone and your building through the crash test: ten conditions (calm, lights
+off, a draught, people walking, doors closing, its own drifting position, a lidar sector failing, a dead flow sensor,
+a weak motor, several at once) on the same buildings and seeds. The report says whether the pilot is ready, what
+breaks it, why, and what to fix first.
+
+```python
+from frontierfly import lab
+from frontierfly.pilot import Pilot
+
+class MyPilot(Pilot):
+    name = "my planner"
+
+    def act(self, obs, frame):          # frame: pose, lidar, the voxels seen so far
+        return [0.3, 0, 0, 0.2]         # forward, left, up, yaw rate, each in [-1, 1]
+
+report = lab.crash_test(MyPilot, drone="my-drone.json", building="office.dxf", log=print)
+print(report)                           # the verdict and the table behind it
+report.verdict                          # "not-ready", "limits", "passed" or "unproven" (too few flights)
+report.save("report.json")              # lab.load_report("report.json") opens it again
+```
+
+Leave out `drone` for the default airframe and `building` for a new generated building per seed. `depth` is `"quick"`
+(30 flights), `"standard"` (100) or `"thorough"` (300); a pass needs at least 60. `compare="planner-view"` flies a
+built-in pilot on the same flights, which tells a hard building from a weak pilot. Pass the class, not an object, and
+the flights run in parallel. The engine, the flights and the verdict rules are the ones the rest of frontier-fly
+uses: the tests fly a Python pilot and its built-in TypeScript twin and require the same report.
+
+From a shell or a CI job, with a `pilot.py` that defines `make_pilot()` (exit code 1 when it is not ready, 2 when the
+test could not run):
+
+```bash
+python -m frontierfly.lab --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
+```
+
+Every flight is simulated. The verdict is about this test, not a safety certificate.
+
 ## Stability
 
 What this package promises to keep working is listed in [docs/API.md](../docs/API.md): the env, `evaluate`,
 `frontierfly.obs`, the pilot interface `frontierfly.pilot` and the command-line options are stable; the pilot
 hooks on the env (`sensor_frame`, `pilot_frame`, `pilot_action`, `step_pilot`, `bench_reset`) are experimental, and so are
-the vector env (`frontierfly.vector`) and the team API (`frontierfly.team`), which are new.
+the vector env (`frontierfly.vector`), the team API (`frontierfly.team`) and the crash test (`frontierfly.lab`), which are new.
 
 ## Tests
 
