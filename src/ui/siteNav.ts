@@ -13,7 +13,7 @@ export const AUTHOR = {
   site: 'https://alexnieves.me',
 } as const;
 
-export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
+export type SitePage = 'home' | 'lab' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
 
 /**
  * Named for what a visitor does there. The bar shows four items (Home, Watch, Try it, Scoreboard) and a More menu:
@@ -22,6 +22,7 @@ export type SitePage = 'home' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo
  */
 const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: string; group?: 'try' | 'more'; gap?: boolean }> = [
   { id: 'home', href: './index.html', label: 'Home', title: 'What frontier-fly is, and its results' },
+  { id: 'lab', href: './lab.html', label: 'Crash test', title: 'Test a pilot, a drone and a building, and get a report of where it fails' },
   { id: 'film', href: './film.html', label: 'Watch', title: 'A full mission, replayed in 3D' },
   { id: 'race', href: './race.html', label: 'Race', title: 'Four pilots search the same building live', group: 'try' },
   { id: 'demo', href: './demo.html', label: 'Missions', title: 'Run a woods-to-building rescue mission', group: 'try' },
@@ -70,6 +71,7 @@ export function siteNavLinks(current: SitePage): string {
   const page = (id: SitePage) => link(PAGES.find((p) => p.id === id)!);
   return [
     page('home'),
+    page('lab'),
     page('film'),
     group('try', 'Try it'),
     // On narrow screens the "Try it" pages are listed inline, so a rule keeps Scoreboard from reading as one of them.

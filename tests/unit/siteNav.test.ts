@@ -12,12 +12,12 @@ describe('site nav', () => {
     expect(html).toMatch(/href="\.\/race\.html"[^>]*aria-current="page"/);
   });
 
-  it('shows four items and a More menu on the bar: Home, Watch, Try it, Scoreboard', () => {
+  it('shows five items and a More menu on the bar: Home, Crash test, Watch, Try it, Scoreboard', () => {
     const html = siteNavLinks('home');
     // Top-level items: links and menu toggles outside the two menus.
     const top = html.replace(/<span class="site-group-menu"[\s\S]*?<\/span><\/span>/g, '');
     const labels = [...top.matchAll(/<(?:a [^>]*|button [^>]*)>([^<]+)<\/(?:a|button)>/g)].map((m) => m[1]);
-    expect(labels).toEqual(['Home', 'Watch', 'Try it', 'Scoreboard', 'More']);
+    expect(labels).toEqual(['Home', 'Crash test', 'Watch', 'Try it', 'Scoreboard', 'More']);
     expect(html).toMatch(/aria-controls="site-more-\d+"[^>]*>More</);
     for (const name of ['How it works', 'Safety', 'Docs', 'About', 'GitHub']) expect(html).toContain(`>${name}</a>`);
   });

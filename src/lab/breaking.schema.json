@@ -72,19 +72,20 @@
     "level": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["level", "flights", "crashed", "lost", "seen", "crashSeeds", "causes"],
+      "required": ["level", "flights", "crashed", "lost", "shutIn", "seen", "crashSeeds", "causes"],
       "properties": {
         "level": { "type": "number", "minimum": 0 },
         "flights": { "type": "integer", "minimum": 1, "maximum": 999 },
         "crashed": { "type": "integer", "minimum": 0 },
         "lost": { "type": "integer", "minimum": 0 },
+        "shutIn": { "type": "integer", "minimum": 0 },
         "seen": { "type": "number", "minimum": 0, "maximum": 1 },
         "positionErrorM": { "type": "number", "minimum": 0 },
         "crashSeeds": { "type": "array", "maxItems": 999, "items": { "type": "integer", "minimum": 0 } },
         "causes": {
           "type": "object",
           "additionalProperties": false,
-          "properties": { "blind": { "type": "integer", "minimum": 1 }, "lost": { "type": "integer", "minimum": 1 }, "person": { "type": "integer", "minimum": 1 }, "door": { "type": "integer", "minimum": 1 }, "vertical": { "type": "integer", "minimum": 1 }, "pushed": { "type": "integer", "minimum": 1 }, "late-brake": { "type": "integer", "minimum": 1 }, "steered-in": { "type": "integer", "minimum": 1 } }
+          "properties": { "unseen": { "type": "integer", "minimum": 1 }, "blind": { "type": "integer", "minimum": 1 }, "lost": { "type": "integer", "minimum": 1 }, "person": { "type": "integer", "minimum": 1 }, "door": { "type": "integer", "minimum": 1 }, "vertical": { "type": "integer", "minimum": 1 }, "pushed": { "type": "integer", "minimum": 1 }, "late-brake": { "type": "integer", "minimum": 1 }, "steered-in": { "type": "integer", "minimum": 1 } }
         }
       }
     }

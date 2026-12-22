@@ -1,5 +1,6 @@
 import { SURFACE } from '../shared/constants';
 import { RNG } from '../shared/rng';
+import type { RangeFalloff } from '../shared/types';
 import type { LocFrame, V3 } from './types';
 import * as fdlibm from '../shared/fdlibm';
 
@@ -28,10 +29,16 @@ export interface LocNoise {
   flowScale: number;
   /** Probability the flow sensor reports nothing this tick. */
   flowDropout: number;
+  /** Per-flight velocity offset of the flow sensor on each body axis, uniform in ±this, m/s. None when absent. */
+  flowBias?: number;
   /** Lidar range noise: sigma = abs + rel * range, m. */
   lidarSigma: number;
   lidarSigmaRel: number;
   lidarDropout: number;
+  /** Extra dropout with range (a short-range time-of-flight sensor losing its target). Off when absent. */
+  lidarFalloff?: RangeFalloff;
+  /** Sweeps are this many ticks old when the estimator gets them. 0 when absent. */
+  scanLagTicks?: number;
   /** Extra dropout on glass (matches sim/dynamics/noise.ts). */
   glassDropout: number;
   /** Range-finder noise, m. */
@@ -99,6 +106,9 @@ export class LocSensors {
   private gyroBias = 0;
   private readonly accelBias: [number, number] = [0, 0];
   private readonly flowScale: [number, number] = [1, 1];
+  private readonly flowBias: [number, number] = [0, 0];
+  /** The last few poses, for a sweep that arrives late. */
+  private readonly late: { pos: V3; yaw: number }[] = [];
   private ticks = 0;
   private baroDrift = 0;
   private readonly cosTable: Float64Array;
@@ -117,6 +127,10 @@ export class LocSensors {
     this.accelBias[1] = this.rng.range(-1, 1) * noise.accelBias;
     this.flowScale[0] = 1 + this.rng.gaussian() * noise.flowScale;
     this.flowScale[1] = 1 + this.rng.gaussian() * noise.flowScale;
+    if (noise.flowBias) {
+      this.flowBias[0] = this.rng.range(-1, 1) * noise.flowBias;
+      this.flowBias[1] = this.rng.range(-1, 1) * noise.flowBias;
+    }
     this.cosTable = new Float64Array(noise.beams);
     this.sinTable = new Float64Array(noise.beams);
     for (let i = 0; i < noise.beams; i++) {
@@ -151,23 +165,34 @@ export class LocSensors {
     if (!rng.bool(n.flowDropout)) {
       const sig = n.flowSigma + n.flowSigmaRel * Math.hypot(vbx, vby);
       flow = {
-        vel: [vbx * this.flowScale[0] + sig * rng.gaussian(), vby * this.flowScale[1] + sig * rng.gaussian()],
+        vel: [vbx * this.flowScale[0] + this.flowBias[0] + sig * rng.gaussian(), vby * this.flowScale[1] + this.flowBias[1] + sig * rng.gaussian()],
         quality: n.flowDropout > 0.3 ? 0.4 : 1,
       };
     }
 
+    const lag = n.scanLagTicks ?? 0;
+    let from: { pos: V3; yaw: number } = t;
+    if (lag > 0) {
+      this.late.push({ pos: [t.pos[0], t.pos[1], t.pos[2]], yaw: t.yaw });
+      if (this.late.length > lag + 1) this.late.shift();
+      from = this.late[0]!;
+    }
     let scan: LocFrame['scan'] = null;
     if (this.ticks % Math.max(1, n.scanEvery) === 0) {
       const ranges = new Float64Array(n.beams);
       const max = this.maxRange;
+      const cs = lag > 0 ? fdlibm.cos(from.yaw) : c;
+      const sn = lag > 0 ? fdlibm.sin(from.yaw) : s;
+      const fall = n.lidarFalloff;
       for (let i = 0; i < n.beams; i++) {
-        const dx = c * this.cosTable[i]! - s * this.sinTable[i]!;
-        const dy = s * this.cosTable[i]! + c * this.sinTable[i]!;
-        const hit = this.world.cast(t.pos[0], t.pos[1], t.pos[2], dx, dy, 0, max);
+        const dx = cs * this.cosTable[i]! - sn * this.sinTable[i]!;
+        const dy = sn * this.cosTable[i]! + cs * this.sinTable[i]!;
+        const hit = this.world.cast(from.pos[0], from.pos[1], from.pos[2], dx, dy, 0, max);
         let r = max;
         if (hit) {
-          const p = n.lidarDropout + (hit.surface === SURFACE.GLASS ? n.glassDropout : 0);
-          if (!rng.bool(p)) r = hit.dist + (n.lidarSigma + n.lidarSigmaRel * hit.dist) * rng.gaussian();
+          const far = fall && hit.dist > fall.fromM ? (hit.dist - fall.fromM) * fall.perM : 0;
+          const p = n.lidarDropout + (hit.surface === SURFACE.GLASS ? n.glassDropout : 0) + far;
+          if (!rng.bool(p > 1 ? 1 : p)) r = hit.dist + (n.lidarSigma + n.lidarSigmaRel * hit.dist) * rng.gaussian();
         }
         ranges[i] = r < 0 ? 0 : r > max ? max : r;
       }

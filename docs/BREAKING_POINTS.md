@@ -1,6 +1,6 @@
 # Breaking points: how much a pilot takes before it crashes
 
-The crash test flies each condition at one strength. Breaking points turn each condition up until the pilot starts
+The [crash test](CRASH_TEST.md) flies each condition at one strength. Breaking points turn each condition up until the pilot starts
 to crash, and report where that is and how sure we are.
 
 ```bash
@@ -39,8 +39,8 @@ hold to the weakest level shown to break. The standard column is where the crash
 helps a pilot. Fewer than 29 flights per level can never show that a level holds, even with no crash.
 
 A pilot can also avoid crashing by no longer doing its job. The report says when more than 20% of flights do not come
-back, or less than half the building is seen. Closing doors are the exception: a shut door can leave no way
-home, so not coming back is not held against the pilot there.
+back, or less than half the building is seen. A flight that a door shut in, with no way home, counts against nothing,
+as in the [crash test](CRASH_TEST.md).
 
 ## What each scale means
 

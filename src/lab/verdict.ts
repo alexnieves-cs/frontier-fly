@@ -3,7 +3,7 @@
  * one of four answers. Pure arithmetic on the flights, so a report's verdict can always be worked out again from
  * the flights it lists. docs/CRASH_TEST.md states the same rules in words.
  */
-import { CAUSES, type CauseId, type HitKind } from './diagnose';
+import { CAUSES, MISSES, type CauseId, type HitKind, type MissId } from './diagnose';
 import { CONDITIONS, type Condition, type ConditionGroup } from './conditions';
 import type { LabFlight } from './flight';
 
@@ -27,6 +27,8 @@ export interface ConditionResult {
   crashed: number;
   /** Flights that did not crash but did not end back at take-off. */
   lost: number;
+  /** Flights a door shut in with no way home. Nobody could have come back, so they count against nothing. */
+  shutIn: number;
   touched: number;
   seen: number;
   grade: Grade;
@@ -37,10 +39,12 @@ export interface ConditionResult {
 }
 
 export interface CauseCount {
-  cause: CauseId;
+  cause: CauseId | Exclude<MissId, 'shut-in'>;
+  /** Whether these flights crashed or did not come back. */
+  outcome: 'crashed' | 'lost';
   title: string;
   fix: string;
-  crashes: number;
+  flights: number;
   conditions: string[];
   /** What it hit in these crashes, most common first. */
   hits: { hit: HitKind; n: number }[];
@@ -54,6 +58,7 @@ export interface LabVerdict {
   flights: number;
   crashed: number;
   lost: number;
+  shutIn: number;
   crashRate: number;
   /** 95% interval of the crash rate. With no crash, the upper end is the one-sided bound. */
   crashInterval: [number, number];
@@ -86,6 +91,9 @@ export function crashInterval(k: number, n: number): [number, number] {
   return [Math.max(0, mid - half), Math.min(1, mid + half)];
 }
 
+const isShutIn = (f: LabFlight): boolean => f.missed?.why === 'shut-in';
+const isLost = (f: LabFlight): boolean => !f.crashed && !f.returned && !isShutIn(f);
+
 function gradeOf(n: number, crashed: number, lost: number): Grade {
   if (crashed / n > CRASH_SHARE + 1e-9 || lost / n > LOST_SHARE + 1e-9) return 'fail';
   return crashed + lost > 0 ? 'warn' : 'pass';
@@ -95,6 +103,12 @@ const times = (k: number, n: number): string => `${k} of ${n}`;
 const list = (xs: readonly string[]): string => (xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 const lower = (s: string): string => s[0]!.toLowerCase() + s.slice(1);
 
+/** The cause a flight that went wrong is put down to, or null when it went well or nobody could have done better. */
+export function causeOf(f: LabFlight): CauseCount['cause'] | null {
+  if (f.crash) return f.crash.cause;
+  return f.missed && f.missed.why !== 'shut-in' ? f.missed.why : null;
+}
+
 /** Judge a pilot's flights. Conditions with no flights are left out. */
 export function judge(flights: readonly LabFlight[], conditions: readonly Condition[] = CONDITIONS): LabVerdict {
   const calm = new Map(flights.filter((f) => f.condition === 'calm').map((f) => [f.seed, f]));
@@ -103,10 +117,10 @@ export function judge(flights: readonly LabFlight[], conditions: readonly Condit
     const own = flights.filter((f) => f.condition === c.id);
     if (!own.length) continue;
     const crashed = own.filter((f) => f.crashed).length;
-    const lost = own.filter((f) => !f.crashed && !f.returned).length;
+    const lost = own.filter(isLost).length;
     const grade = gradeOf(own.length, crashed, lost);
     rows.push({
-      id: c.id, label: c.label, group: c.group, what: c.what, flights: own.length, crashed, lost,
+      id: c.id, label: c.label, group: c.group, what: c.what, flights: own.length, crashed, lost, shutIn: own.filter(isShutIn).length,
       touched: own.filter((f) => f.touched && !f.crashed).length,
       seen: own.reduce((a, f) => a + f.seen, 0) / own.length, grade,
       onlyHere: c.id === 'calm' ? 0 : own.filter((f) => f.crashed && calm.get(f.seed)?.crashed === false).length,
@@ -114,21 +128,25 @@ export function judge(flights: readonly LabFlight[], conditions: readonly Condit
     });
   }
 
-  const byCause = new Map<CauseId, LabFlight[]>();
-  for (const f of flights) if (f.crash) byCause.set(f.crash.cause, [...(byCause.get(f.crash.cause) ?? []), f]);
+  const byCause = new Map<CauseCount['cause'], LabFlight[]>();
+  for (const f of flights) {
+    const cause = causeOf(f);
+    if (cause) byCause.set(cause, [...(byCause.get(cause) ?? []), f]);
+  }
   const causes: CauseCount[] = [...byCause].map(([cause, own]) => {
     const hits = new Map<HitKind, number>();
-    for (const f of own) hits.set(f.crash!.hit, (hits.get(f.crash!.hit) ?? 0) + 1);
+    for (const f of own) if (f.crash) hits.set(f.crash.hit, (hits.get(f.crash.hit) ?? 0) + 1);
     return {
-      cause, ...CAUSES[cause], crashes: own.length,
+      cause, outcome: own[0]!.crashed ? 'crashed' as const : 'lost' as const, ...(cause in CAUSES ? CAUSES[cause as CauseId] : MISSES[cause as keyof typeof MISSES]), flights: own.length,
       conditions: conditions.filter((c) => own.some((f) => f.condition === c.id)).map((c) => c.id),
       hits: [...hits].map(([hit, n]) => ({ hit, n })).sort((a, b) => b.n - a.n || a.hit.localeCompare(b.hit)),
     };
-  }).sort((a, b) => b.crashes - a.crashes || a.cause.localeCompare(b.cause));
+  }).sort((a, b) => Number(b.outcome === 'crashed') - Number(a.outcome === 'crashed') || b.flights - a.flights || a.cause.localeCompare(b.cause));
 
   const n = flights.length;
   const crashed = flights.filter((f) => f.crashed).length;
-  const lost = flights.filter((f) => !f.crashed && !f.returned).length;
+  const lost = flights.filter(isLost).length;
+  const shut = flights.filter(isShutIn).length;
   const calmRow = rows.find((r) => r.id === 'calm');
   const everyday = rows.filter((r) => r.group === 'everyday');
   const badDays = everyday.filter((r) => r.grade === 'fail');
@@ -154,11 +172,11 @@ export function judge(flights: readonly LabFlight[], conditions: readonly Condit
     summary = rows.length < conditions.length ? `Nothing went wrong in ${n} flights, but only ${rows.length} of the ${conditions.length} conditions were flown.` : `Nothing went wrong in ${n} flights. A pass needs at least ${PASS_FLIGHTS}.`;
   } else {
     verdict = 'passed';
-    summary = `It came back from all ${n} flights without a crash, in all ${rows.length} conditions.`;
+    summary = `It came back from ${shut ? 'every flight it could' : `all ${n} flights`} without a crash, in all ${rows.length} conditions.`;
   }
 
   return {
-    verdict, title: VERDICT_TITLES[verdict], summary, flights: n, crashed, lost,
+    verdict, title: VERDICT_TITLES[verdict], summary, flights: n, crashed, lost, shutIn: shut,
     crashRate: n ? crashed / n : 0, crashInterval: crashInterval(crashed, n),
     seen: n ? flights.reduce((a, f) => a + f.seen, 0) / n : 0,
     conditions: rows, causes, limits: weak.map((r) => r.limit!),

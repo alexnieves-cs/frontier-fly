@@ -14,6 +14,8 @@ const OMEGA_MAX = 30;
  * Induced-drag force (N per m/s) at hover rotor speed.
  * Applied as 0.02 * (Σ|ω| / Σ|ω|_hover) so the gain stays small; a raw
  * 0.02 * Σ|ω| with ω in rad/s would be tens of newtons and could not track 1 m/s.
+ * The default only: DynParams.inducedDrag replaces it, because this force does not shrink with
+ * the airframe and a 41 g quad measures less than this in total (docs/FIDELITY.md).
  */
 const INDUCED = 0.02;
 
@@ -52,6 +54,7 @@ export class QuadrotorDynamics implements Dynamics {
   private dQy = 0.05;
   private dQz = 0.06;
   private wHover = 700;
+  private induced = INDUCED;
   private readonly px = new Float64Array(4);
   private readonly py = new Float64Array(4);
   private readonly spin = new Float64Array([1, -1, 1, -1]);
@@ -103,6 +106,7 @@ export class QuadrotorDynamics implements Dynamics {
     this.dQx = p.dragQuad[0];
     this.dQy = p.dragQuad[1];
     this.dQz = p.dragQuad[2];
+    this.induced = p.inducedDrag ?? INDUCED;
     const a = arm * Math.SQRT1_2;
     this.px[0] = a;
     this.py[0] = -a;
@@ -235,7 +239,7 @@ export class QuadrotorDynamics implements Dynamics {
     const q = s.quat;
     rotateWorldToBody(q, s.vel, this.bodyVel);
     const wRef = 4 * this.wHover;
-    const ind = wRef > 0 ? INDUCED * (wSum / wRef) : 0;
+    const ind = wRef > 0 ? this.induced * (wSum / wRef) : 0;
     this.bodyForce[0] = -ind * this.bodyVel[0];
     this.bodyForce[1] = -ind * this.bodyVel[1];
     this.bodyForce[2] = thrust;

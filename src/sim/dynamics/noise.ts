@@ -13,6 +13,8 @@ export class SensorNoise {
   private latBuf: unknown[] | null = null;
   private latI = 0;
   private latN = 0;
+  /** Per ray, its last few readings (lidarLagTicks). */
+  private readonly rayBuf = new Map<number, number[]>();
 
   constructor(params: NoiseParams, rng: RNG) {
     this.params = params;
@@ -31,6 +33,7 @@ export class SensorNoise {
     this.latBuf = null;
     this.latI = 0;
     this.latN = 0;
+    this.rayBuf.clear();
   }
 
   gyro(truth: [number, number, number], dt: number): [number, number, number] {
@@ -51,16 +54,29 @@ export class SensorNoise {
 
   /**
    * Range in meters. Dropout probability is
-   * lidarDropout + 0.35 on glass + 0.05 when nightFactor > 0.6.
+   * lidarDropout + 0.35 on glass + 0.05 when nightFactor > 0.6, plus lidarFalloff beyond its range.
    * A dropout returns `maxRange` (a miss). Sigma is applied in meters.
    */
   lidarMeters(meters: number, maxRange: number, glass: boolean, nightFactor: number): number {
+    const fall = this.params.lidarFalloff;
+    const far = fall && meters > fall.fromM ? (meters - fall.fromM) * fall.perM : 0;
     const p =
+      far +
       this.params.lidarDropout + (glass ? 0.35 : 0) + (nightFactor > 0.6 ? 0.05 : 0);
-    if (p > 0 && this.rng.bool(p)) return maxRange;
+    if (p > 0 && this.rng.bool(p > 1 ? 1 : p)) return maxRange;
     const sig = this.params.lidarSigma;
     if (sig > 0) return meters + sig * this.rng.gaussian();
     return meters;
+  }
+
+  /** Ray `id`'s reading from lidarLagTicks calls ago (its first one until there is one that old). */
+  lagRay(id: number, value: number): number {
+    const n = (this.params.lidarLagTicks ?? 0) | 0;
+    if (n <= 0) return value;
+    let buf = this.rayBuf.get(id);
+    if (!buf) this.rayBuf.set(id, (buf = []));
+    buf.push(value);
+    return buf.length > n ? buf.shift()! : buf[0]!;
   }
 
   /** One uniform draw in [0, 1) from the sensor stream (smoke returns, sim/sensors.ts). */

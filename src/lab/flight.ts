@@ -5,14 +5,14 @@
  */
 import type { BenchPilot } from '../bench/pilot';
 import { faultDraw } from '../bench/drift';
-import { runBenchEpisode } from '../bench/run';
 import type { DroneConfig } from '../drone';
 import type { PlanRecord } from '../plans/types';
+import { HOME_RADIUS, runBenchEpisode } from '../bench/run';
 import { DRONE_RADIUS, LIDAR_H, LIDAR_MAX, OBS, POLICY_DT } from '../shared/constants';
 import type { ExplorerEnv } from '../sim/env';
 import { conditionRun, conditionTask, type Condition } from './conditions';
 import { labScene, type LabScene } from './scene';
-import { diagnoseCrash, type Diagnosis, type Moment } from './diagnose';
+import { diagnoseCrash, shutIn, type Diagnosis, type Miss, type Moment } from './diagnose';
 
 /** Steps between the samples of a replay (5 a second). */
 export const TRACE_EVERY = 4;
@@ -56,6 +56,8 @@ export interface LabFlight {
   /** Horizontal distance from take-off at the end, m. */
   homeM: number;
   crash?: Diagnosis;
+  /** Why it did not come back, when it did not crash. */
+  missed?: Miss;
 }
 
 export interface LabSetup {
@@ -148,9 +150,22 @@ export function flyLabFlight(env: ExplorerEnv, c: Condition, seed: number, pilot
   if (episode.crashed && env.world && env.building) {
     flight.crash = diagnoseCrash({
       moments, end: [end[0], end[1], end[2]], world: env.world, spec: env.building, radius: run.drone?.airframe.collisionRadiusM ?? DRONE_RADIUS,
+      maxSpeed: conditionTask(c, 1).speedH ?? 2,
       walkers: scene ? (scene as SceneState).walkers.map((k) => [k.feet[0]!, k.feet[1]!]) : [],
       doors: scene ? (scene as SceneState).doors.filter((d) => d.shut) : [],
     });
+  }
+  if (!episode.crashed && !flight.returned && env.building) {
+    const closed = scene ? (scene as SceneState).doors.filter((d) => d.shut) : [];
+    const est = moments[moments.length - 1]?.est;
+    const off = est ? Math.hypot(est[0] - end[0], est[1] - end[1]) : 0;
+    const back = Math.max(0, p.length - 4 * Math.round(10 / (TRACE_EVERY * POLICY_DT)) - 4);
+    const before = Math.hypot(p[back]! / 100 - start[0]!, p[back + 1]! / 100 - start[1]!);
+    flight.missed = shutIn(env.building, end, closed)
+      ? { why: 'shut-in', evidence: 'A door shut on the only way back to take-off.' }
+      : off >= HOME_RADIUS
+        ? { why: 'wrong-place', evidence: `It believed it was ${off.toFixed(1)} m from where it really was when time ran out.` }
+        : { why: 'still-out', evidence: `It was ${homeM.toFixed(1)} m from take-off when time ran out, and ${before.toFixed(1)} m ten seconds earlier.` };
   }
   const shut = scene ? (scene as SceneState).doors.filter((d) => doors.has(d.id)) : [];
   const walkers = scene ? (scene as SceneState).walkers.length : 0;

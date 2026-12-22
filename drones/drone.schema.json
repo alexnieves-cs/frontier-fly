@@ -27,6 +27,8 @@
         "thrustToWeight": { "type": "number", "minimum": 1.2, "maximum": 10, "description": "Full-throttle thrust over weight. The default's 2.469... is (1100 / 700)^2: rotors at 700 rad/s hover and top out at 1100." },
         "dragLinear": { "$ref": "#/$defs/nonNegativeVec3", "description": "Linear body drag, N per m/s, body x, y, z." },
         "dragQuadratic": { "$ref": "#/$defs/nonNegativeVec3", "description": "Quadratic body drag, N per (m/s)^2, body x, y, z." },
+        "inducedDrag": { "type": "number", "minimum": 0, "maximum": 2, "description": "Rotor drag at hover, N per m/s sideways. Left out, 0.02, the fixed value every published score was flown with; set it for a light drone." },
+        "tunedController": { "type": "boolean", "description": "Tune the flight controller to this drone, as an autopilot is before it flies: rate gains scaled to its inertia, and a tenth of full thrust kept for staying level. Left out, it flies with the default drone's tuning." },
         "dragAreaM2": { "type": "number", "minimum": 0, "maximum": 1, "description": "Parasite drag area (Cd x frontal area), m^2. Prices forward flight in the energy model." },
         "crashSpeedMps": { "type": "number", "minimum": 0.1, "maximum": 5, "description": "A contact faster than this into a surface is a crash and ends the flight, m/s. 0.5 for the default's ducts." }
       }
@@ -41,7 +43,8 @@
         "nominalV": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
         "capacityWh": { "type": "number", "exclusiveMinimum": 0, "maximum": 2000, "description": "Rated energy, Wh. Should be close to mAh x nominalV / 1000." },
         "usableFraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of the rated energy a flight may use. Default 0.85." },
-        "avionicsW": { "type": "number", "minimum": 0, "maximum": 500, "description": "Constant power for the computer, sensors and radios, W. Default 8." }
+        "avionicsW": { "type": "number", "minimum": 0, "maximum": 500, "description": "Constant power for the computer, sensors and radios, W. Default 8." },
+        "thrustLossAtEmpty": { "type": "number", "minimum": 0, "maximum": 0.7, "description": "Share of full thrust gone when the usable battery is spent, falling in step with the energy used (quadrotor tasks). Default 0: the published scores have no sag." }
       }
     },
     "limits": {
@@ -70,7 +73,18 @@
             "gyroSigma": { "type": "number", "minimum": 0, "maximum": 1, "description": "Gyro noise, rad/s (1 sigma)." },
             "accelSigma": { "type": "number", "minimum": 0, "maximum": 5, "description": "Accelerometer noise, m/s^2 (1 sigma)." },
             "baroSigmaM": { "type": "number", "minimum": 0, "maximum": 5, "description": "Barometer altitude noise, m (1 sigma)." },
-            "latencyTicks": { "type": "integer", "minimum": 0, "maximum": 10, "description": "Command latency, 50 ms policy steps." }
+            "latencyTicks": { "type": "integer", "minimum": 0, "maximum": 10, "description": "Command latency, 50 ms policy steps." },
+            "lidarFalloff": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fromM", "perM"],
+              "description": "Extra chance that a lidar ray returns nothing, growing by perM for every metre beyond fromM.",
+              "properties": {
+                "fromM": { "type": "number", "minimum": 0, "maximum": 8 },
+                "perM": { "type": "number", "minimum": 0, "maximum": 10 }
+              }
+            },
+            "lidarLagTicks": { "type": "integer", "minimum": 0, "maximum": 10, "description": "How late lidar readings arrive, 50 ms policy steps." }
           }
         }
       }

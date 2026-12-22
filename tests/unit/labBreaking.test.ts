@@ -16,7 +16,7 @@ const flight = (u: BreakingUnit, crashed: boolean, over: Partial<LabFlight> = {}
   ...(crashed ? { crash: { at: [1, 1, 1] as [number, number, number], hit: 'wall' as const, speed: 1, cause: 'pushed' as const, evidence: 'x' } } : {}), ...over,
 });
 const row = (level: number, crashed: number, flights = 60, over: Partial<LevelResult> = {}): LevelResult => ({
-  level, flights, crashed, lost: 0, seen: 0.9, crashSeeds: Array.from({ length: crashed }, (_, j) => MEASURE_SEED + j), causes: {}, ...over,
+  level, flights, crashed, lost: 0, shutIn: 0, seen: 0.9, crashSeeds: Array.from({ length: crashed }, (_, j) => MEASURE_SEED + j), causes: {}, ...over,
 });
 
 /** Search with a made-up pilot instead of the simulator. */
@@ -128,6 +128,15 @@ describe('the search', () => {
     expect(units).toHaveLength(3 * 6);
   });
 
+  it('holds nothing against a pilot that a door shut in', () => {
+    const doors = dialById('doors')!;
+    const log = search([doors], () => false);
+    for (const [k, f] of log) if (k.startsWith('doors@8:')) log.set(k, { ...f, returned: false, missed: { why: 'shut-in', evidence: 'x' } });
+    const p = breakingPoint(doors, log)!;
+    expect(p.levels.at(-1)).toMatchObject({ level: 8, crashed: 0, lost: 0, shutIn: 60 });
+    expect(p).toMatchObject({ status: 'no-limit', stopsWorking: null });
+  });
+
   it('refuses nonsense options', () => {
     for (const o of [{ flights: 0 }, { flights: 1.5 }, { flights: 5000 }, { scout: 1 }, { levels: 1 }]) expect(() => nextFlights(DIALS, breakingLog([]), o)).toThrow(/whole number/);
   });
@@ -177,8 +186,6 @@ describe('the limit', () => {
   it('notices a pilot that is safe because it stops working', () => {
     expect(limitFrom(draught, [row(0, 0), row(6, 0, 60, { lost: 20 }), row(12, 0, 60, { lost: 50 })])).toMatchObject({ status: 'no-limit', stopsWorking: 6 });
     expect(limitFrom(draught, [row(0, 0), row(12, 0, 60, { seen: 0.2 })]).summary).toContain('20% of the building');
-    // A drone shut in by a door had no way home.
-    expect(limitFrom(dialById('doors')!, [row(0, 0), row(8, 0, 60, { lost: 30 })]).stopsWorking).toBeNull();
   });
 });
 

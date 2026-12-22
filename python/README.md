@@ -247,7 +247,7 @@ is a complete entry; its test flights match its TypeScript twin's bit for bit.
 
 ### Your own drone
 
-Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`),
+Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`, `crazyflie-21`),
 the path of a drone file, or the file as a dict. Its size, limits, sensors, faults and
 quadrotor physics replace the default airframe's; flights on any drone but the default
 record its id and are comparisons, not leaderboard scores. The fields are explained in

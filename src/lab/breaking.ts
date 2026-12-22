@@ -54,8 +54,6 @@ export interface Dial {
   ladder: readonly number[];
   /** The flight the ladder's first level is, where another dial already flies it, so it is flown once. */
   zero?: DialSetting;
-  /** A shut door can leave no way home, so on this dial not coming back does not count as failing the job. */
-  mayTrap?: true;
   /** Finishes "Holds to ...". */
   say: (level: number) => string;
 }
@@ -68,7 +66,7 @@ export const DIALS: readonly Dial[] = [
   { id: 'dark', label: 'Lights off', quantity: 'Lidar returns lost in the dark', unit: '%', standard: 5, step: 5, ladder: [0, 5, 15, 25, 35, 45, 55, 65, 75, 85, 95], zero: { dial: 'calm', level: 0 }, say: (v) => `${num(v, 0)}% of lidar returns lost in the dark` },
   { id: 'draught', label: 'Draught', quantity: 'Steady wind', unit: 'm/s', standard: 1.5, step: 0.25, ladder: [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12], zero: { dial: 'calm', level: 0 }, say: (v) => `a ${num(v)} m/s draught` },
   { id: 'people', label: 'People walking', quantity: 'People walking', unit: 'people', standard: 3, step: 1, ladder: [0, 1, 2, 3, 5, 7, 9, 12, 16], zero: { dial: 'calm', level: 0 }, say: people },
-  { id: 'doors', label: 'Doors closing', quantity: 'Doors that may close', unit: 'doors', standard: 3, step: 1, ladder: [0, 1, 2, 3, 5, 8], zero: { dial: 'calm', level: 0 }, mayTrap: true, say: (v) => `up to ${num(v)} ${Number(v.toFixed(1)) === 1 ? 'door' : 'doors'} closing` },
+  { id: 'doors', label: 'Doors closing', quantity: 'Doors that may close', unit: 'doors', standard: 3, step: 1, ladder: [0, 1, 2, 3, 5, 8], zero: { dial: 'calm', level: 0 }, say: (v) => `up to ${num(v)} ${Number(v.toFixed(1)) === 1 ? 'door' : 'doors'} closing` },
   { id: 'own-position', label: 'Own position', quantity: 'Position sensor error', unit: 'x', standard: 1, step: 0.25, ladder: [0, 1, 2, 3, 4, 5, 6, 8, 10], zero: { dial: 'calm', level: 0 }, say: (v) => `${num(v)} times the usual position-sensor error` },
   { id: 'lidar-fault', label: 'Lidar sector fails', quantity: 'Blind lidar sector', unit: 'deg', standard: 90, step: 5, ladder: [0, 30, 60, 90, 120, 150, 180, 240, 300, 360], zero: { dial: 'own-position', level: 1 }, say: (v) => `a ${num(v, 0)} degree blind lidar sector` },
   { id: 'flow-fault', label: 'Flow sensor fails', quantity: 'Flying on after optical flow is lost', unit: 's', standard: 90, step: 5, ladder: [0, 15, 30, 45, 60, 75, 90, 105, 120], zero: { dial: 'own-position', level: 1 }, say: (v) => `${num(v, 0)} s of flying without optical flow` },
@@ -258,8 +256,10 @@ export interface LevelResult {
   level: number;
   flights: number;
   crashed: number;
-  /** Did not crash and did not come back. */
+  /** Did not crash and did not come back, though it could have. */
   lost: number;
+  /** A door shut on the only way home. Counted against nothing, as in the verdict. */
+  shutIn: number;
   /** Mean share of the building seen. */
   seen: number;
   /** Median over flights of the largest error of the drone's own position, m, when it flew on it. */
@@ -357,7 +357,7 @@ export function limitFrom(dial: Dial, levels: readonly LevelResult[]): Limit {
     estimate = a + ((b - a) * (BREAK_SHARE - shares[over - 1]!)) / (shares[over]! - shares[over - 1]!);
   }
   if (estimate !== null) estimate = Number(Math.min(breaksBy ?? Infinity, Math.max(holdsTo ?? 0, estimate)).toFixed(3));
-  const idle = rows.find((r) => (!dial.mayTrap && r.lost / r.flights > LOST_SHARE) || (r.seen < MIN_SEEN && r.crashed / r.flights <= BREAK_SHARE));
+  const idle = rows.find((r) => r.lost / r.flights > LOST_SHARE || (r.seen < MIN_SEEN && r.crashed / r.flights <= BREAK_SHARE));
   const stopsWorking = idle ? idle.level : null;
 
   let status: BreakingStatus;
@@ -387,7 +387,7 @@ function summarize(dial: Dial, rows: readonly LevelResult[], l: Omit<Limit, 'sum
   }
   if (l.stopsWorking !== null && l.status !== 'already') {
     const r = at(l.stopsWorking);
-    const why = !dial.mayTrap && r.lost / r.flights > LOST_SHARE ? `${r.lost} of ${r.flights} flights did not come back` : `it saw only ${Math.round(100 * r.seen)}% of the building`;
+    const why = r.lost / r.flights > LOST_SHARE ? `${r.lost} of ${r.flights} flights did not come back` : `it saw only ${Math.round(100 * r.seen)}% of the building`;
     out.push(l.stopsWorking === 0 ? `Even without this condition ${why}.` : `It stopped doing the job at ${dial.say(l.stopsWorking)}: ${why}.`);
   }
   return out.join(' ');
@@ -413,12 +413,15 @@ export function breakingPoint(dial: Dial, log: BreakingLog, options: BreakingOpt
   return pointFrom(dial, levels);
 }
 
+const shutIn = (f: LabFlight): boolean => f.missed?.why === 'shut-in';
+
 function levelResult(level: number, flights: readonly LabFlight[]): LevelResult {
   const errors = flights.flatMap((f) => (f.positionErrorM === undefined ? [] : [f.positionErrorM]));
   const causes: LevelResult['causes'] = {};
   for (const f of flights) if (f.crash) causes[f.crash.cause] = (causes[f.crash.cause] ?? 0) + 1;
   return {
-    level, flights: flights.length, crashed: flights.filter((f) => f.crashed).length, lost: flights.filter((f) => !f.crashed && !f.returned).length,
+    level, flights: flights.length, crashed: flights.filter((f) => f.crashed).length, lost: flights.filter((f) => !f.crashed && !f.returned && !shutIn(f)).length,
+    shutIn: flights.filter(shutIn).length,
     seen: Number((flights.reduce((a, f) => a + f.seen, 0) / flights.length).toFixed(4)),
     ...(errors.length === flights.length ? { positionErrorM: Number(median(errors).toFixed(2)) } : {}),
     crashSeeds: flights.filter((f) => f.crashed).map((f) => f.seed).sort((a, b) => a - b), causes,
@@ -485,7 +488,7 @@ export function readBreakingReport(data: unknown): BreakingReport {
       const max = dialById(p.id)!.ladder.at(-1)!;
       p.levels.forEach((l, k) => {
         if (l.level > max + 1e-6 || (k > 0 && l.level <= p.levels[k - 1]!.level)) issues.push(`${p.id}: level ${l.level} is out of range or out of order.`);
-        if (l.crashed + l.lost > l.flights) issues.push(`${p.id}: more flights failed than flew at level ${l.level}.`);
+        if (l.crashed + l.lost + l.shutIn > l.flights) issues.push(`${p.id}: more flights failed than flew at level ${l.level}.`);
         if (new Set(l.crashSeeds).size !== l.crashed) issues.push(`${p.id}: the crashes at level ${l.level} do not match their seeds.`);
         if (Object.values(l.causes).reduce((a, n) => a + n, 0) > l.crashed) issues.push(`${p.id}: more causes than crashes at level ${l.level}.`);
       });

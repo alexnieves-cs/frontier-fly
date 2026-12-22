@@ -57,7 +57,7 @@ class FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]]):
         dr: domain-randomization scale for the quadrotor (mass, thrust, drag, lag, noise).
         max_steps: override the episode length in steps.
         drone: fly this drone instead of the default airframe: a built-in id
-            (``micro-whoop``, ``heavy-inspector``), a drone file's path, or its JSON
+            (``micro-whoop``, ``heavy-inspector``, ``crazyflie-21``), a drone file's path, or its JSON
             as a dict (``frontierfly.drone``, ``docs/DRONES.md``). Its speed limits,
             size, sensors and physics replace the default's; a full action then asks
             for the drone's speeds.
