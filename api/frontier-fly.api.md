@@ -2330,6 +2330,7 @@ action alexnieves-cs/frontier-fly/crash-test (composite)
   input drone
   input depth default standard
   input compare
+  input requirements
   input require default limits
   input jobs
   input working-directory default ${{ github.workspace }}

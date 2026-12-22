@@ -132,8 +132,11 @@ try {
 // From here on the worker only answers the scorer, one command at a time.
 let seq = 0;
 while (name !== null) {
-  const w = Atomics.waitAsync(ctrl, 0, seq);
-  if (w.async) await w.value;
+  // A late notify can end a wait with no new command, so look again until the count has moved.
+  while (Atomics.load(ctrl, 0) === seq) {
+    const w = Atomics.waitAsync(ctrl, 0, seq);
+    if (w.async) await w.value;
+  }
   seq = Atomics.load(ctrl, 0);
   const cmd = Atomics.load(ctrl, 3);
   if (cmd === CMD.quit) break;

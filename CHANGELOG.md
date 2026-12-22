@@ -5,6 +5,15 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test, used from outside (2026-12-22)
+
+We ran the crash test as an outside team would, with a Python pilot, a drone file and a floor plan of our own.
+
+- **Fixed: a pilot file could be flown on its previous answer.** On a busy machine the scorer sometimes stopped waiting before the pilot had answered, and used the action from the step before. In one 30-flight crash test with four flights at once, 12 flights came out different the second time. It affected every pilot file (`.py` anywhere, `.ts` and `.js` in `bench`, `fly` and `ros`), never a built-in pilot, a browser flight or a published score of ours. Fly a report about a Python pilot again if you kept one.
+- A `pilot.py` that this machine cannot start says so once, with what to install, and exits 3. It used to print one traceback per core and blame the pilot.
+- The GitHub Action takes `requirements`, a `requirements.txt` for the packages a `pilot.py` imports. CI runs the Action on a sample team's repository (`tests/fixtures/crash-team`).
+- The site deploy is no longer cancelled by the next merge, so a run of merges cannot keep the live site out of date.
+
 ### The crash test: page, command line and GitHub Action (2026-12-22)
 
 - New page `lab.html`, **Crash test**: choose or bring a pilot (TypeScript or JavaScript, or written on the page), a drone file and a floor plan, fly 30, 100 or 300 simulated flights in the browser, and get a report of where and why the pilot fails, with replays beside the calm twin and a verdict. Save it as one HTML file, share it as a link, open someone else's, and fly it again to check it. Nothing a person brings is uploaded.

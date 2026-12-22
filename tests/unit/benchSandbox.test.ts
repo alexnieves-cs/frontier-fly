@@ -1,5 +1,6 @@
+import { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
-import { sandboxedPilot } from '../../scripts/bench/sandbox';
+import { sandboxedPilot, waitForChange } from '../../scripts/bench/sandbox';
 import type { SensorFrame } from '../../src/sim/sensorPlanner';
 
 const frame = (): SensorFrame => ({
@@ -14,6 +15,28 @@ const frame = (): SensorFrame => ({
   lidar: new Float64Array([4, 0.125, 4]),
   alt: 1.5,
   vel: [0.5, 0],
+});
+
+describe('waiting for the pilot to answer', () => {
+  it('sleeps through a notify that comes without an answer', async () => {
+    const ctrl = new Int32Array(new SharedArrayBuffer(8));
+    // Notifies until it has woken a waiter three times, and only then counts an answer.
+    const w = new Worker(
+      `const { workerData: c } = require('node:worker_threads');
+       for (let woken = 0; woken < 3; ) woken += Atomics.notify(c, 0);
+       Atomics.store(c, 1, 42);
+       Atomics.add(c, 0, 1);
+       Atomics.notify(c, 0);`,
+      { eval: true, workerData: ctrl },
+    );
+    expect(waitForChange(ctrl, 0, 0, 10_000)).toBe(true);
+    expect(ctrl[1]).toBe(42);
+    await w.terminate();
+  });
+
+  it('gives up after its time', () => {
+    expect(waitForChange(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)).toBe(false);
+  });
 });
 
 describe('bench pilot sandbox', () => {

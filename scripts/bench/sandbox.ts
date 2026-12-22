@@ -63,6 +63,21 @@ export interface SandboxedPilot extends BenchPilot {
   close(): Promise<void>;
 }
 
+/**
+ * Block until `ctrl[index]` is no longer `before`; false when `ms` pass first. One Atomics.wait is not enough:
+ * the pilot's thread counts its answer first and notifies after, so a notify that comes late lands on the
+ * wait for the next answer and ends it early. The scorer would then read the previous step's action.
+ */
+export function waitForChange(ctrl: Int32Array, index: number, before: number, ms: number): boolean {
+  const end = performance.now() + ms;
+  while (Atomics.load(ctrl, index) === before) {
+    const left = end - performance.now();
+    if (left <= 0) return false;
+    Atomics.wait(ctrl, index, before, left);
+  }
+  return true;
+}
+
 export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {}): Promise<SandboxedPilot> {
   const stepMs = opts.stepMs ?? STEP_MS;
   const ctrlBuf = new SharedArrayBuffer(4 * Int32Array.BYTES_PER_ELEMENT);
@@ -141,7 +156,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     Atomics.store(ctrl, 3, cmd);
     Atomics.add(ctrl, 0, 1);
     Atomics.notify(ctrl, 0);
-    if (Atomics.wait(ctrl, 1, before, stepMs) === 'timed-out') {
+    if (!waitForChange(ctrl, 1, before, stepMs)) {
       killChild();
       void worker.terminate();
       dead = new PilotError(`${file}: the pilot took longer than ${stepMs / 1000} s on one step`);
