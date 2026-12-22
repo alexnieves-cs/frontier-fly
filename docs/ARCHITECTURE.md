@@ -222,6 +222,7 @@ flowchart LR
   rl -->|8| sim
   rl -->|1| workers
   ros -->|1| bench
+  ros -->|1| eval
   ros -->|2| formats
   ros -->|1| perception
   ros -->|7| shared
@@ -328,7 +329,7 @@ flowchart LR
 | `src/plans` | 13 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
-| `src/ros` | 5 | `bench`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
+| `src/ros` | 5 | `bench`, `eval`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
 | `src/shared` | 9 | `mission` | — | — |
 | `src/sim` | 39 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | `shared`, `team`, `ui`, `viz` | Three.js | — |

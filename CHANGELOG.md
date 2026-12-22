@@ -6,6 +6,7 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 ## Unreleased
 
 - The homepage, the crash-test page and the guide point to the crash test for PX4, ArduPilot and ROS 2.
+- `frontier-fly ros` reports how much of the building the drone has seen (`footprint` in the status, *saw* in the terminal) beside how much air it flew through. An explorer that had been through most of a building was shown as 13%.
 
 ### The crash test for PX4, ArduPilot and ROS 2 (2026-12-22)
 
