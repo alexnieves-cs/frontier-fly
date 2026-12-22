@@ -8,6 +8,7 @@ import { faultDraw } from '../bench/drift';
 import type { DroneConfig } from '../drone';
 import type { PlanRecord } from '../plans/types';
 import { HOME_RADIUS, runBenchEpisode } from '../bench/run';
+import { withSeedKey } from '../shared/rng';
 import { DRONE_RADIUS, LIDAR_H, LIDAR_MAX, OBS, POLICY_DT } from '../shared/constants';
 import type { ExplorerEnv } from '../sim/env';
 import { conditionRun, conditionTask, type Condition } from './conditions';
@@ -66,6 +67,8 @@ export interface LabSetup {
   plan?: PlanRecord;
   /** Seconds a flight gets (conditions.ts flightSeconds). */
   seconds: number;
+  /** Draws the flight from this key as well as its seed (shared/rng.ts withSeedKey): the blind test's buildings. */
+  key?: string;
 }
 
 const cm = (v: number): number => Math.round(v * 100) || 0; // || 0: no negative zero, which JSON cannot hold
@@ -80,6 +83,10 @@ interface SceneState {
 const LAST_STEPS = 40;
 
 export function flyLabFlight(env: ExplorerEnv, c: Condition, seed: number, pilot: BenchPilot, setup: LabSetup): { flight: LabFlight; trace: Trace; scene: LabScene } {
+  return withSeedKey(setup.key ?? null, () => fly(env, c, seed, pilot, setup));
+}
+
+function fly(env: ExplorerEnv, c: Condition, seed: number, pilot: BenchPilot, setup: LabSetup): { flight: LabFlight; trace: Trace; scene: LabScene } {
   const task = conditionTask(c, setup.seconds);
   const run = conditionRun(c, setup.drone, seed, setup.plan);
   const moments: Moment[] = [];
@@ -104,7 +111,8 @@ export function flyLabFlight(env: ExplorerEnv, c: Condition, seed: number, pilot
   // same dead rays as its sensor frame.
   const watched: BenchPilot = {
     name: pilot.name,
-    reset: (ctx) => pilot.reset(ctx),
+    // The key is the simulator's alone: a pilot that draws random numbers draws them from plain seeds.
+    reset: (ctx) => withSeedKey(null, () => pilot.reset(ctx)),
     act(obs, frame) {
       const s = env.snapshot();
       let given = obs;
@@ -115,7 +123,7 @@ export function flyLabFlight(env: ExplorerEnv, c: Condition, seed: number, pilot
       const est: [number, number, number] | null = task.drift ? [frame.pos[0], frame.pos[1], frame.pos[2]] : null;
       const lidar = Float64Array.from(frame.lidar);
       if (steps % TRACE_EVERY === 0) sample(est);
-      const out = pilot.act(given, frame);
+      const out = withSeedKey(null, () => pilot.act(given, frame));
       if (!out || out.length < 4) throw new Error(`act() must return four numbers (forward, left, up, yaw rate); it returned ${out ? `${out.length}` : String(out)}.`);
       const a = [Number(out[0]), Number(out[1]), Number(out[2]), Number(out[3])] as const;
       if (!a.every(Number.isFinite)) throw new Error(`act() returned a value that is not a number at ${(steps * POLICY_DT).toFixed(1)} s: [${a.join(', ')}].`);

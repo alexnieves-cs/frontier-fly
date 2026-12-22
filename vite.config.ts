@@ -120,6 +120,7 @@ export default defineConfig({
       input: {
         main: resolve(root, 'index.html'),
         lab: resolve(root, 'lab.html'),
+        results: resolve(root, 'results.html'),
         sim: resolve(root, 'sim.html'),
         mission: resolve(root, 'mission.html'),
         outdoor: resolve(root, 'outdoor.html'),

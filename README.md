@@ -33,6 +33,8 @@ npm run crash-test -- office.geojson --pilot my-pilot.py --drone my-drone.json
 
 The [page](https://alexnieves-cs.github.io/frontier-fly/lab.html) does the same in your browser with nothing uploaded, and a [GitHub Action](docs/CRASH_TEST.md#run-it) does it on every pull request. **Every flight is simulated.** A pass is a reason to go on to careful real tests, never a safety certificate; [FIDELITY.md](docs/FIDELITY.md) compares the simulator with public logs of real flights.
 
+A pilot can be tuned to a test it knows. The [blind test](docs/BLIND_TEST.md) flies pilots, yours too if you enter it, in buildings drawn after their code is fixed: [results](https://alexnieves-cs.github.io/frontier-fly/results.html).
+
 ## Run it
 
 | Way | What you get | Needs |

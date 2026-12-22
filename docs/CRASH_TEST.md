@@ -161,6 +161,7 @@ It never holds your pilot's code.
 This is `crash-test@1`. Flight *j* of each condition flies seed 360001 + *j*, for every pilot, so two reports can be
 compared. The severities and time budget were chosen on seeds 365001 and up and never on the test's own seeds. Do
 the same with your pilot: tune it on other buildings, because a pilot tuned on the test's seeds tells you nothing.
+The [blind test](BLIND_TEST.md) takes the choice away: it flies pilots in buildings drawn after their code is fixed.
 Any change to a condition, a seed or a rule is a new version.
 
 The report file's schema is

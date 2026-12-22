@@ -24,6 +24,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - New `npm run crash-test:autopilot -- px4|ardupilot|ros2` (from a checkout): a team's own SITL build and tuning, or its ROS 2 node over rosbridge, flies the crash test's ten conditions on the same buildings and seeds as every other pilot, and gets the same report. Any drone file and floor plan. Simulation only. Guide: [docs/CRASH_TEST_AUTOPILOTS.md](docs/CRASH_TEST_AUTOPILOTS.md).
 - Fixed: PX4 flight checks sometimes failed with "Battery unhealthy" and a failsafe 5 s after arming. PX4 1.15 has a race that can drop its simulated sensors' timers when it arms; our scripts now avoid it (`scripts/px4/startup.sh`, [docs/PX4.md](docs/PX4.md)).
 
+### The blind test (2026-12-22)
+
+- New [blind test](docs/BLIND_TEST.md): the crash test in buildings that are drawn after the pilots' code is fixed, so nobody can have tuned to them, us included. Add a folder with a TypeScript, JavaScript or Python pilot to `blind/entries` to enter. Each flight's pilot runs in a container of its own with no network, and never sees the building, the key or its result. The guide says plainly how well hidden the buildings are and what could still leak.
+- New page `results.html`, **Results** in the menu bar in place of Scoreboard, which it links to: each round's pilots with their verdict, crashes with a 95% interval, conditions, and every flight. `lab.html?report=...` opens a published report.
+- `npm run blind`: `try` an entry as a round would fly it, `check` it, and `verify` a published round by flying it again.
+- A crash-test report can carry `seeds.key`, 64 hexadecimal digits that change every building and random draw. A report without one is what it always was, and so are its flights.
+- Fixed: a sandboxed pilot that exits while loading or between two steps is reported with its reason, at once. It could be reported as `code 0`, or only after the step's time limit.
+
 ### Brought buildings at their true widths (2026-12-22)
 
 - A floor plan you bring keeps its corridors and rooms at their real clear width, to the nearest metre. Before, a 2 m corridor could be flown 1 m wide, which made pilots look worse than they are: in our sample clinic the view-first planner went from 27 of 30 flights that did not come back to 3. Flights in your own building can differ from earlier versions; results in generated buildings, the shipped apartments and the scoreboard do not change.
