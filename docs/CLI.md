@@ -1,7 +1,7 @@
 # Headless CLI and Docker image
 
-`frontier-fly` runs the simulator without a browser: the whole woods-to-building search mission, the
-FrontierBench scorer, and the QGroundControl plan export. It is the same TypeScript the live site runs,
+`frontier-fly` runs without a browser: the [crash test](CRASH_TEST.md), the FrontierBench scorer, the built-in
+autopilot's search mission, and the QGroundControl plan export. It is the same TypeScript the live site runs,
 bundled into one Node script, so a seed flies the same flight in a tab, in a terminal and in a container.
 
 ## Run it
@@ -9,8 +9,8 @@ bundled into one Node script, so a seed flies the same flight in a tab, in a ter
 With Docker, nothing else to install (linux/amd64 and linux/arm64):
 
 ```bash
-docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission --scenario cabin-day
 docker run --rm ghcr.io/alexnieves-cs/frontier-fly list
+docker run --rm ghcr.io/alexnieves-cs/frontier-fly mission --scenario cabin-day
 # Files land in /work; mount a folder there to keep them.
 docker run --rm -v "$PWD:/work" --user "$(id -u):$(id -g)" ghcr.io/alexnieves-cs/frontier-fly \
   bench --pilot guarded --split test --out guarded.json
@@ -20,6 +20,7 @@ From a checkout, with Node 22:
 
 ```bash
 npm ci
+npm run cli -- crash-test --pilot my-pilot.ts
 npm run cli -- mission --scenario backpack-night --pilot sensorQuad
 npm run build:cli && node dist-cli/frontier-fly.mjs --help   # the bundle the image ships
 docker build -t frontier-fly .                               # the image itself
@@ -57,6 +58,31 @@ For scripts, `--json-errors` (or `FRONTIER_FLY_ERRORS=json`) prints the error as
 `kind` is `usage`, `environment`, `failure` or `internal`; `code` is added when Node gave one (`EACCES`, ...).
 
 ## Commands
+
+### `crash-test`: find where a pilot fails
+
+`frontier-fly crash-test [building file]` flies a pilot through the [crash test](CRASH_TEST.md)'s ten conditions and writes
+`report.html`, `report.json` and `summary.md`. The building is any file `import` reads; without one, every flight gets
+its own generated building. It exits 0 when the verdict meets `--require`, 1 when it does not, and 2 when nothing could
+be flown.
+
+| Option | Default | |
+| --- | --- | --- |
+| `--pilot` | | Your `pilot.ts`, `.js` or `.py`, or a built-in id |
+| `--drone` | `frontier-ducted` | A built-in id or a [drone file](DRONES.md) |
+| `--depth` | `standard` | `quick` (30 flights), `standard` (100) or `thorough` (300) |
+| `--compare` | | Fly this pilot on the same flights too, and show both |
+| `--breaking` | | Also turn these conditions up until it crashes: `all`, or some of the ids `--help` lists ([BREAKING_POINTS.md](BREAKING_POINTS.md)) |
+| `--breaking-flights` | `100` | Flights at each strength, 30 to 899 |
+| `--out` | `crash-test-report` | Folder for the report |
+| `--require` | `limits` | What exits 0: `limits` (anything but not ready), `passed` or `none` |
+| `--replays` | `24` | Failed flights to keep replays of |
+| `--jobs` | one per core | Flights at once |
+| `--check` | | Fly a saved report's flights again and say whether they match |
+
+```bash
+frontier-fly crash-test office.dxf --pilot my-pilot.py --drone my-drone.json
+```
 
 ### `mission`: fly the search-and-rescue mission
 

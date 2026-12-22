@@ -13,6 +13,12 @@ a safety certificate. From this release the [API contract](docs/API.md) applies 
 1.4.0 needs changing ([UPGRADING.md](docs/UPGRADING.md)). No published score moved. 1.5.0 was staged but never
 published as a GitHub release, so this one also brings everything listed under it below.
 
+### The comparison page is about the crash test (2026-12-22)
+
+- [docs/COMPARISON.md](docs/COMPARISON.md) now sets the crash test beside what a team would otherwise use: PX4 failure injection, ArduPilot autotest, Aerialist, Surrealist, PGFuzz, or its own Gazebo scripts. It says when each is the better choice and how to use them together, with a source for every claim. The table of general simulators is still there.
+- The command-line guide documents `crash-test`, which it had left out.
+- The contributor guide, roadmap, FAQ, Python package, drone and building guides, model card and `CITATION.cff` describe the project as a crash test, not mainly as a search-and-rescue autopilot.
+
 ### One Demos menu (2026-12-22)
 
 - The menu bar is Home, Crash test, Results, Docs, GitHub and one **Demos** menu, which holds every page that shows the built-in autopilot. It replaces Try it and More. No address changed; About is in the footer.

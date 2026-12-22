@@ -20,7 +20,8 @@ No. The site renders with WebGL2, which any recent laptop or phone browser has, 
 Docker image and the Python package run on the CPU.
 
 **What is the fastest way to see if it is useful to me?**
-Open the [live site](https://alexnieves-cs.github.io/frontier-fly/), then score a pilot from a terminal:
+Run a quick [crash test](https://alexnieves-cs.github.io/frontier-fly/lab.html) in your browser; it takes about a
+minute. To score a pilot on the benchmark from a terminal:
 `docker run --rm ghcr.io/alexnieves-cs/frontier-fly bench --track hard --pilot planner-view --split dev`.
 The [team brief](TEAM_BRIEF.md) has a 30-minute evaluation plan.
 
@@ -96,11 +97,16 @@ surveillance of real people are closed ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 With [CITATION.cff](../CITATION.cff), DOI [10.5281/zenodo.23717793](https://doi.org/10.5281/zenodo.23717793). Name the
 release and the seed split you used.
 
+**Why not write my own tests in Gazebo, or use PX4's failure injection?**
+Do, when your question is about the autopilot's failsafes or needs your own scenario. The crash test is for the flight
+through the building: ten fixed conditions, a verdict, causes and replays, with nothing to install.
+[COMPARISON.md](COMPARISON.md) sets it beside the alternatives, with sources, and says when to pick each.
+
 **How does it compare with Gazebo, AirSim or Isaac Sim?**
-It is narrower: indoor search, measured, with nothing to install. Those tools are broader and more photorealistic,
-and some are much faster on a GPU. [COMPARISON.md](COMPARISON.md) has a sourced table and when to pick each.
+Those are simulators to build on: broader, some more photorealistic, some much faster on a GPU. This is a finished
+test. The same page [lists them](COMPARISON.md#if-you-need-a-simulator-to-build-on).
 
 **Who maintains it, and where do I get help?**
 One maintainer, [Alex Nieves](https://github.com/alexnieves-cs). Ask on the
 [issue tracker](https://github.com/alexnieves-cs/frontier-fly/issues); report security problems privately as
-[SECURITY.md](../SECURITY.md) describes. There is no support promise yet.
+[SECURITY.md](../SECURITY.md) describes. [SUPPORT.md](SUPPORT.md) says what to expect.

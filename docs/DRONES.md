@@ -34,6 +34,7 @@ frontier-fly drone                             # the built-in drones
 **Command line.** `--drone` takes a built-in id or a file:
 
 ```bash
+frontier-fly crash-test --pilot my-pilot.ts --drone my-drone.json
 frontier-fly bench --track hard --pilot planner-view --drone micro-whoop --limit 5
 frontier-fly bench --track return --pilot planner-view --drone my-drone.json --out mine.json
 ```

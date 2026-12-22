@@ -55,7 +55,7 @@ Five short [tutorials](docs/tutorials/README.md), each tested in CI: [evaluate y
 - **Civilian and defensive use only.** The built-in drone searches, inspects and confirms clear. It never pursues anyone.
 - **Repeatable.** A seed gives the same flight on [every platform](docs/DETERMINISM.md), so anyone can check a report.
 
-Deciding whether it fits your work? Read [intended use and limits](docs/INTENDED_USE.md), the [FAQ](docs/FAQ.md), a [comparison with other drone simulators](docs/COMPARISON.md) and the [one-page brief for teams](docs/TEAM_BRIEF.md).
+Deciding whether it fits your work? Read [intended use and limits](docs/INTENDED_USE.md), the [FAQ](docs/FAQ.md), [how the crash test compares with the alternatives](docs/COMPARISON.md) and the [one-page brief for teams](docs/TEAM_BRIEF.md).
 
 ## FrontierBench scoreboard
 

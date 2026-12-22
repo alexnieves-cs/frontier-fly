@@ -1,5 +1,5 @@
-// frontier-fly, headless: fly the search-and-rescue mission, score FrontierBench, or export a
-// QGroundControl plan from a terminal, a CI job or a container. No browser, no GPU.
+// frontier-fly, headless: crash-test a pilot, score FrontierBench, fly the built-in autopilot's
+// search mission, or export a QGroundControl plan from a terminal, a CI job or a container. No browser, no GPU.
 //
 //   npm run cli -- crash-test --pilot my-pilot.ts
 //   npm run cli -- mission --scenario cabin-day

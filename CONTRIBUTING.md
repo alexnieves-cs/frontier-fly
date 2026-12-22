@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking a look. frontier-fly is a browser drone simulator for civilian search, inspection, and confirm-clear missions. Bug reports, benchmark results from other machines, new building or site generators, and policy improvements are all welcome.
+Thanks for taking a look. frontier-fly is a [crash test](docs/CRASH_TEST.md) for indoor drone autopilots, in simulation and for civilian use, with a benchmark and a built-in search autopilot behind it. Bug reports, crash-test reports that look wrong, benchmark results from other machines, new building or site generators, and policy improvements are all welcome.
 
 Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md). Security problems go through [SECURITY.md](SECURITY.md), not public issues. What the project supports, and how quickly to expect an answer, is in [docs/SUPPORT.md](docs/SUPPORT.md).
 
