@@ -29,6 +29,7 @@ export function loadConfig(): TriageConfig;
 export function patternRegex(pattern: string): RegExp;
 export function areasFor(files: string[], config: TriageConfig): string[];
 export function issueActions(event: IssueEvent, config: TriageConfig, senderCanTriage?: boolean): { add: string[]; remove: string[] };
+export const SWEEP_HOURS: number;
 export function pullActions(event: PullEvent, files: string[], config: TriageConfig): { add: string[]; comment: string | null };
 export function welcome(login: string): string;
 export function labelSync(

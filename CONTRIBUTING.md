@@ -21,7 +21,7 @@ Issues labelled [`good first issue`](https://github.com/alexnieves-cs/frontier-f
 A bot ([`.github/workflows/triage.yml`](.github/workflows/triage.yml), rules in [`.github/triage.json`](.github/triage.json)) does the routine labelling:
 
 - A new issue gets `needs-triage` until a maintainer labels, assigns or closes it, so the open `needs-triage` issues are the ones nobody has answered yet.
-- A pull request gets an `area: ...` label for each part of the repository it touches (site, simulator, bench, learning, python, integrations, docs, ci).
+- Within half an hour, a pull request gets an `area: ...` label for each part of the repository it touches (site, simulator, bench, learning, python, integrations, docs, ci).
 - A first pull request gets `first contribution` and a short welcome. GitHub can hold CI on a newcomer's pull request until a maintainer approves the run, so running the checks below yourself saves a round trip.
 - `health-check` issues are opened and closed by the scheduled health checks ([docs/HEALTH.md](docs/HEALTH.md)).
 

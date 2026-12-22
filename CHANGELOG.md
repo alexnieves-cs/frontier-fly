@@ -5,6 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Triage labels pull requests again (2026-12-22)
+
+- The triage workflow's pull request job used `pull_request_target`, which GitHub has blocked in public repositories by default since 2026-12-02: every run since then ended in `startup_failure` and no pull request got its area labels or first-contribution welcome. Pull requests are now swept every 30 minutes from `main` instead (open pull requests updated in the last six hours), which needs no repository setting, works for pull requests from forks, and still never runs a pull request's code. Issue triage was not affected.
+
 ### Breaking points (2026-12-22)
 
 - New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md). Not wired into the site yet.
