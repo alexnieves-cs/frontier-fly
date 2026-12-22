@@ -102,7 +102,7 @@ of which condition is being flown.
 
 | Topic | Type | |
 | --- | --- | --- |
-| `/scan` | `sensor_msgs/LaserScan` | The lidar, 20 Hz of flight time, frame `laser` |
+| `/scan` | `sensor_msgs/LaserScan` | The lidar, 20 Hz of flight time, frame `laser`: 32 beams all the way round, unless you ask for more |
 | `/odom` | `nav_msgs/Odometry` | The drone's own position estimate. It drifts when the condition says so |
 | `/tf`, `/tf_static` | `tf2_msgs/TFMessage` | `odom` → `base_link` → `laser` |
 | `/clock` | `rosgraph_msgs/Clock` | Flight time: set `use_sim_time` |
@@ -130,6 +130,11 @@ npm run crash-test:autopilot -- ros2 --lockstep
   origin every time. It shows what stands at the drone's height, it smears when the position drifts, and a ray that
   does not return leaves it unknown. TF then also has `map` → `odom`, which is fixed: nothing corrects the drift. The
   report says that the map was used. If your stack does its own mapping, leave this off and test that too.
+- **`--scan-beams 360`** is for a node written for a 360-beam scanner, which may read beams by number. Each beam repeats
+  the nearest of the lidar's 32 real rays, so the drone sees no more than with 32, a thin post between two rays stays
+  unseen, and a dead ray becomes a dead sector. A wall looks like a row of short arcs. `/map` is still drawn from the
+  32 real rays, and the report says how many beams were sent. Most code that finds its beams with `angle_min` and
+  `angle_increment` does not need this.
 - **`--node "<command>"`** starts your node before each flight and stops it after, for a stack that cannot reset.
 - **`--namespace /drone1`** goes before every topic but `/clock` and TF.
 - A flight's clock starts at the node's first command, so loading time costs nothing.
@@ -146,6 +151,7 @@ not draw the people and doors the conditions add.
 | *did not get off the ground* | The autopilot's own messages follow. An arming check it names is often a parameter; try without `--params` |
 | *this computer fell behind* on many flights | Lower `--jobs`; for PX4, the `setcap` above |
 | *could not reach rosbridge* | rosbridge is not running, or `--url` is not where it listens |
+| The node stops with an index error on `/scan` | It counts on 360 beams: add `--scan-beams 360` |
 | *no /cmd_vel within 60 s* | The node is not running, waits for a topic this test does not publish (for `/map`, add `--map built`), or publishes in a namespace |
 
 CI flies PX4, ArduPilot and the example node through part of the test on every pull request

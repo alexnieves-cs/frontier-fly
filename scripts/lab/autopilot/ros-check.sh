@@ -35,5 +35,8 @@ if [[ " $* " == *" --map built "* ]]; then
   # The node says what map it had at the end of each flight.
   flights=$(jq '.flights | length' "$dir/report.json")
   maps=$(docker logs "$name" 2>&1 | grep -c '/map is .* in frame map, [1-9][0-9]* m2 known' || true)
+  if [[ " $* " =~ \ --scan-beams\ ([0-9]+)\  ]]; then
+    docker logs "$name" 2>&1 | grep -q "/scan has ${BASH_REMATCH[1]} beams" || { echo "the node was not sent ${BASH_REMATCH[1]} beams" >&2; exit 1; }
+  fi
   [ "$maps" -ge "$flights" ] || { echo "the node had a map at the end of $maps of $flights flights" >&2; exit 1; }
 fi

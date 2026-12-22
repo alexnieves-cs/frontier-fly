@@ -14,7 +14,7 @@ import { buildLabReport, conditionById, conditionRun, conditionTask, flyLabFligh
 import { airborneDyn, AutopilotEnv, disturbedLink, draughtAir, PilotVision, steeredPilot, WIND_PUSH } from '../../src/lab/autopilot/airframe';
 import { setGpsOrigin, visionPosition, visionSpeed } from '../../src/lab/autopilot/ardupilotMavlink';
 import { arduPilotLabParams, arduPilotParamFile, hoverThrust, ParamFileError, px4LabParams, readTeamParams, withPx4Tuning, yawAuthority } from '../../src/lab/autopilot/params';
-import { labTopics, RosNamespaceError } from '../../src/lab/autopilot/rosProtocol';
+import { labTopics, RosNamespaceError, spreadScan } from '../../src/lab/autopilot/rosProtocol';
 import type { V3 } from '../../src/mission/autonomy/contracts';
 import type { Px4Link, Px4LinkCommand, Px4LinkState } from '../../src/mission/autonomy/px4Vehicle';
 import { FrontierPlant, MOTOR_MAX } from '../../src/px4/frontierPlant';
@@ -206,7 +206,7 @@ describe('a ROS 2 node as the pilot', () => {
     stop.push(async () => void child.kill('SIGKILL'));
     const next = <T>() => new Promise<T>((r) => child.once('message', (m) => r(m as T)));
     const { url } = await next<{ url: string }>();
-    const pilot = await rosPilot(url, 'node', { lockstep: true, rate: 0, startTimeoutS: 5, map: 'built' });
+    const pilot = await rosPilot(url, 'node', { lockstep: true, rate: 0, startTimeoutS: 5, map: 'built', scanBeams: 360 });
     stop.push(() => pilot.close());
     const env = await createEnv();
     flyLabFlight(env, conditionById('calm')!, 365901, pilot, { drone: DEFAULT_DRONE, seconds: 3 });
@@ -220,6 +220,10 @@ describe('a ROS 2 node as the pilot', () => {
     // Each comes just before the scan it already holds.
     const order = got.filter((m) => m.op === 'publish').map((m) => m.topic);
     expect(order[order.indexOf('/map') + 1]).toBe('/scan');
+    const scan = got.find((m) => m.op === 'publish' && m.topic === '/scan')!.msg as { ranges: number[]; angle_increment: number };
+    expect(scan.ranges).toHaveLength(360);
+    expect(scan.angle_increment).toBeCloseTo(Math.PI / 180);
+    expect(new Set(scan.ranges).size).toBeLessThanOrEqual(32); // nothing a 32-ray lidar did not see
     const { info, data, header } = maps[2]!;
     expect(header.frame_id).toBe('map');
     expect(JSON.stringify(got.find((m) => m.topic === '/tf_static' && m.op === 'publish')!.msg)).toContain('"map"');
@@ -228,6 +232,15 @@ describe('a ROS 2 node as the pilot', () => {
     expect(count(0)).toBeGreaterThan(1000);
     expect(count(100)).toBeGreaterThan(20);
     expect(count(-1)).toBeGreaterThan(data.length / 2);
+  });
+
+  it('spreads the rays over more beams without moving or adding any', () => {
+    const rays = Array.from({ length: 32 }, (_, i) => i);
+    expect(spreadScan(rays, 32)).toBe(rays);
+    const many = spreadScan(rays, 360);
+    for (const deg of [0, 45, 90, 180, 270]) expect(many[deg]).toBe((deg / 360) * 32);
+    expect(many[359]).toBe(0);
+    expect(many[354]).toBe(31);
   });
 
   it('says so when no rosbridge answers, or the node never steers', async () => {
@@ -317,6 +330,7 @@ describe('the command line', () => {
     [['ros2', '--only', 'calm,fog'], /no condition "fog"/],
     [['ros2', '--rate', '0'], /--rate/],
     [['ros2', '--map', 'true'], /never publishes the floor plan/],
+    [['ros2', '--scan-beams', '16'], /--scan-beams must be from 32/],
     [['px4', '--map', 'built'], /--map does not go with px4/],
     [['ros2', '--jobs', '2'], /one node flies one drone/],
     [['ros2', '--url', 'http://x'], /ws:\/\//],
@@ -344,6 +358,7 @@ describe('the command line', () => {
     expect(subjectOf(ros, [landed({ silentSteps: 1000 })]).note).toMatch(/no fresh command for 50%/);
     expect(subjectOf(ros, [landed()]).note).not.toMatch(/\/map/);
     expect(subjectOf(await planRun(['ros2', '--map', 'built']), [landed()]).note).toMatch(/with a \/map drawn from its own scans/);
+    expect(subjectOf(await planRun(['ros2', '--scan-beams', '360']), [landed()]).note).toMatch(/the lidar's 32 rays spread over 360 beams/);
     const px4 = { ...ros, pilotName: 'planner-view', test: { ...ros.test, system: 'px4' as const } };
     const s = subjectOf(px4, [landed({ version: '1.15.4', drops: 1, tries: 2 })]);
     expect(s).toMatchObject({ kind: 'autopilot', id: 'px4', name: 'PX4 1.15.4 with the reference pilot' });
