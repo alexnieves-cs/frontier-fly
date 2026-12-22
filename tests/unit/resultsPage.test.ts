@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { byResult, OUR_TEAM, rowOf, type BlindRound } from '../../src/blind/round';
 import { parseLabReport } from '../../src/lab';
+import { VERDICT_TITLES } from '../../src/lab/verdict';
 import { HOSTED_REPORT, startLab } from '../../src/ui/lab/page';
-import { startResults } from '../../src/ui/results/page';
+import { startResults, VERDICTS } from '../../src/ui/results/page';
 import { installCanvas } from '../helpers/fakeDom';
 
 const KEY = 'c4'.repeat(32);
@@ -60,6 +61,10 @@ describe('the results page', () => {
     expect($('#res-who').textContent).toContain('1 of the 2 pilots below was entered from outside');
     expect(document.querySelector('.res-table img, .res-team b')).toBeNull();
     expect($('.res-table').textContent).toContain('by <b>Lab</b>');
+  });
+
+  it('calls a verdict what the report calls it', () => {
+    for (const [id, title] of Object.entries(VERDICT_TITLES)) expect(title.startsWith(VERDICTS[id as keyof typeof VERDICTS])).toBe(true);
   });
 
   it('shows a row’s numbers, links its report, and opens an older round', async () => {

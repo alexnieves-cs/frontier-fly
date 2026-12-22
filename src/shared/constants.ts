@@ -142,3 +142,6 @@ export const REWARD = {
 export const HIDDEN = [256, 128] as const;
 
 export const GRAVITY = 9.81;
+
+/** What a seed key looks like: 256 bits, written as 64 hexadecimal digits. */
+export const SEED_KEY = /^[0-9a-f]{64}$/;

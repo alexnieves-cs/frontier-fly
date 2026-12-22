@@ -7,7 +7,7 @@
 import { CONDITIONS, crashTestId } from '../lab/conditions';
 import type { LabReport } from '../lab/report';
 import type { Grade, VerdictId } from '../lab/verdict';
-import { SEED_KEY } from '../shared/rng';
+import { SEED_KEY } from '../shared/constants';
 
 export const ROUND_FORMAT = 'frontier-fly/blind-round';
 /** Buildings per round; each is flown under every condition. */

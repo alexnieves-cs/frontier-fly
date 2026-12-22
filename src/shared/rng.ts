@@ -1,4 +1,5 @@
 /** sfc32 seeded PRNG. `fork(label)` is deterministic and does not consume the parent stream. */
+import { SEED_KEY } from './constants';
 import * as fdlibm from './fdlibm';
 import { sha256Words } from './sha256';
 
@@ -32,9 +33,6 @@ function sfc32(a: number, b: number, c: number, d: number): () => number {
     return (t2 >>> 0) / 4294967296;
   };
 }
-
-/** What a seed key looks like: 256 bits, written as 64 hexadecimal digits. */
-export const SEED_KEY = /^[0-9a-f]{64}$/;
 
 let seedKey: string | null = null;
 

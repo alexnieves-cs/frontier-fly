@@ -16,7 +16,7 @@ import { version } from '../../package.json';
 import { byResult, ENTRY_ID, ROUND_BUILDINGS, ROUND_FORMAT, ROUND_SEED, roundIssues, rowOf, type BlindEntry, type BlindRound, type PilotFailure, type RoundList } from '../../src/blind/round';
 import { DEFAULT_DRONE, DRONES } from '../../src/drone';
 import { buildLabReport, CONDITIONS, crashTestId, CRASH_TEST_SEED, parseLabReport, reportDocument, reportMarkdown, unitKey, type LabReport, type LabUnit } from '../../src/lab';
-import { SEED_KEY } from '../../src/shared/rng';
+import { SEED_KEY } from '../../src/shared/constants';
 import { buildImage } from './container';
 import { allEntries, ENTRIES_DIR, EntryError, readEntry } from './entries';
 import { flyBlind, roundUnits, type BlindRun } from './run';

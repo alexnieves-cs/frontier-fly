@@ -3,10 +3,12 @@
 // crash-test page judges each of those again when it opens one.
 import { OUR_TEAM, ROUND_BUILDINGS, ROUND_FORMAT, type BlindRound, type BlindRow, type RoundList } from '../../blind/round';
 import { CONDITIONS } from '../../lab/conditions';
-import { VERDICT_TITLES, type Grade } from '../../lab/verdict';
+import type { Grade, VerdictId } from '../../lab/verdict';
 import { REPO_URL, siteFooter, siteHeader } from '../siteNav';
 
 const GUIDE = './docs/blind_test.html';
+/** The report's own titles (VERDICT_TITLES in src/lab/verdict.ts), short enough for a column. */
+export const VERDICTS: Record<VerdictId, string> = { 'not-ready': 'Not ready', limits: 'Ready with limits', passed: 'Passed', unproven: 'No failure found, too few flights' };
 const GRADE: Record<Grade, { mark: string; word: string }> = { pass: { mark: '✓', word: 'held up' }, warn: { mark: '!', word: 'some trouble' }, fail: { mark: '✕', word: 'failed' } };
 
 /** Names and notes in a round were written by whoever entered. */
@@ -27,7 +29,7 @@ function row(e: BlindRow, round: number): string {
   const [lo, hi] = e.crashInterval;
   return `<tr>
     <th scope="row"><span class="res-name">${e.link ? `<a href="${esc(e.link)}" rel="noopener nofollow ugc">${esc(e.name)}</a>` : esc(e.name)}</span> <span class="res-team${isOurs(e) ? ' ours' : ''}">${isOurs(e) ? 'ours' : `by ${esc(e.team)}`}</span><small>${esc(e.about)}</small></th>
-    <td data-label="Verdict"><span class="res-verdict" data-v="${esc(e.verdict)}">${esc(VERDICT_TITLES[e.verdict] ?? e.verdict)}</span></td>
+    <td data-label="Verdict"><span class="res-verdict" data-v="${esc(e.verdict)}">${esc(VERDICTS[e.verdict] ?? e.verdict)}</span></td>
     <td data-label="Crashed"><b>${e.crashed}</b> of ${e.flights}<span class="res-bar" aria-hidden="true"><i style="left:${pct(lo)};width:${pct(hi - lo)}"></i><b style="left:${pct(e.crashed / e.flights)}"></b></span><small>${pct(lo)} to ${pct(hi)}</small></td>
     <td data-label="Did not come back"><b>${e.lost}</b></td>
     <td data-label="Building seen"><b>${pct(e.seen)}</b></td>
