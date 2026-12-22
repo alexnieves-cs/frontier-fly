@@ -13,6 +13,7 @@
 //
 // `act` is synchronous in the bench, so the two threads talk over shared memory: the scorer copies
 // the step in, wakes the worker and waits (Atomics) for the action.
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { MessageChannel, receiveMessageOnPort, Worker } from 'node:worker_threads';
 import { resolve } from 'node:path';
@@ -38,6 +39,23 @@ const STEP_MS = 30_000;
  */
 export function pythonCommand(): string {
   return process.env.FRONTIER_FLY_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+}
+
+/** The pilot's own code failed (or could not be started): not a bug in the scorer. `setup` when its Python could not run it. */
+export class PilotError extends Error {
+  override name = 'PilotError';
+  constructor(
+    message: string,
+    readonly setup = false,
+  ) {
+    super(message);
+  }
+}
+
+/** Where the Python host package is: beside the CLI bundle (dist-cli/python), else this checkout's python/. */
+function pythonPath(): string {
+  const beside = fileURLToPath(new URL('./python', import.meta.url));
+  return existsSync(beside) ? beside : resolve(fileURLToPath(new URL('../../python', import.meta.url)));
 }
 
 export interface SandboxedPilot extends BenchPilot {
@@ -78,7 +96,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
       action: actionBuf,
       text: textBuf,
       layout: { meta: META, metaLen: META_LEN, cmd: CMD, gridCap: GRID_CAP, healthStates: HEALTH_STATES },
-      ...(python ? { python: pythonCommand(), pythonPath: resolve(fileURLToPath(new URL('../../python', import.meta.url))) } : {}),
+      ...(python ? { python: pythonCommand(), pythonPath: pythonPath() } : {}),
     },
     transferList: [port2],
     // No secrets, tokens or CI variables reach the pilot.
@@ -110,7 +128,8 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
   };
   if (!first.ready) {
     await worker.terminate();
-    throw new Error(`${file}: ${first.error ?? 'the pilot failed to load'}`);
+    const why = first.error ?? 'the pilot failed to load';
+    throw new PilotError(`${file}: ${why}`, /^could not start |^the Python pilot exited|ModuleNotFoundError|^a TypeScript pilot/.test(why));
   }
   // From here the port is read synchronously (receiveMessageOnPort), so it must not keep the loop alive.
   port1.unref();
@@ -125,13 +144,13 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     if (Atomics.wait(ctrl, 1, before, stepMs) === 'timed-out') {
       killChild();
       void worker.terminate();
-      dead = new Error(`${file}: the pilot took longer than ${stepMs / 1000} s on one step`);
+      dead = new PilotError(`${file}: the pilot took longer than ${stepMs / 1000} s on one step`);
       throw dead;
     }
     if (Atomics.load(ctrl, 2) !== 0) {
       const m = receiveMessageOnPort(port1)?.message as { error?: string } | undefined;
       void worker.terminate();
-      dead = new Error(`${file}: the pilot threw: ${m?.error ?? 'unknown error'}`);
+      dead = new PilotError(`${file}: the pilot threw: ${m?.error ?? 'unknown error'}`);
       throw dead;
     }
   };

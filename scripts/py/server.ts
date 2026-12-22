@@ -16,6 +16,7 @@
 //   act    {pilot}                             the baseline's action for the current observation
 //   frame                                      the bench sensor frame (pose, lidar, seen/visited grids)
 //   summarize {episodes, track?}               the leaderboard summary of scored episodes
+//   drone {drone}   check a drone (a built-in id or a drone file's JSON) and return its file
 //   building {names, sizes, format?, resolution?, doorWidth?} + the files' bytes, one after another
 //                                              import a floor plan (src/plans/import); later resets may fly it
 //   reset / bench_reset {building: true, seed, lighting?, dynamics?}   a flight in the imported building
@@ -47,7 +48,7 @@ import { HARD_TRACKS, HARD_VERSION, trackRuns, trackTasks, type HardTrack } from
 import { IntegrityMeter } from '../../src/bench/integrity';
 import { buildingRuns, buildingTask } from '../../src/bench/building';
 import { BenchEpisodeRecorder, benchContext, benchEpisodeSetup, type BenchEpisode } from '../../src/bench/run';
-import { DRONES, parseDrone, type DroneConfig } from '../../src/drone';
+import { DRONES, describeDrone, parseDrone, type DroneConfig } from '../../src/drone';
 import { BENCH_SEEDS, BENCH_TASKS, BENCH_VERSION, benchRuns, type BenchSplit, type BenchTask } from '../../src/bench/tasks';
 import { parsePlanSet, type PlanSet } from '../../src/plans';
 import { BUILDING_FORMATS, checkBuilding, importBuilding, type BuildingFormat } from '../../src/plans/import';
@@ -65,7 +66,7 @@ import { voxelCount, voxelLayout } from '../../src/shared/voxels';
 import { summarize } from '../bench/lib';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
-const PROTOCOL = 5;
+const PROTOCOL = 6;
 
 const assetsArg = process.argv.indexOf('--assets');
 const ASSETS = assetsArg >= 0 ? process.argv[assetsArg + 1]! : 'public';
@@ -381,6 +382,11 @@ class Session {
             drones: Object.keys(DRONES),
           },
         ];
+      case 'drone': {
+        const drone = droneFrom(h);
+        if (!drone) throw new Error('drone needs a built-in id or a drone file');
+        return [{ id: drone.id, description: describeDrone(drone), spec: drone }];
+      }
       case 'reset': {
         const [head, obs] = this.trainReset(h);
         return [head, f32(obs)];

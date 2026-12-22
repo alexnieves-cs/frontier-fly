@@ -203,7 +203,13 @@ def load_pilot(path: str | Path) -> Pilot:
     if spec is None or spec.loader is None:
         raise ImportError(f"cannot import {file}")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    try:
+        spec.loader.exec_module(module)
+    except ModuleNotFoundError as err:
+        if err.name is None or err.name.split(".")[0] in sys.stdlib_module_names:
+            raise
+        # The same exception type, with the next step in its message.
+        raise ModuleNotFoundError(f"{file} needs the module {err.name!r}, which is not installed in this Python ({sys.executable}). Install it there, or put it beside {file.name}.", name=err.name) from err
     make = getattr(module, "make_pilot", None)
     if not callable(make):
         raise TypeError(f"{file.name} must define make_pilot() returning a frontierfly.pilot.Pilot")

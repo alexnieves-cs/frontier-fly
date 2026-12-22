@@ -30,6 +30,7 @@ npm ci
 npm run cli -- ros                                   # a FrontierBench room; hovers until /cmd_vel
 npm run cli -- ros --task hard --pilot planner       # a bigger building; the planner flies when ROS is quiet
 npm run cli -- ros public/buildings/office-map.yaml  # your own building: any file `import` reads
+npm run cli -- ros my-building.dxf --map built       # testing an explorer: /map starts unknown and fills in
 ```
 
 Then drive it from ROS 2:
@@ -40,6 +41,10 @@ ros2 topic pub -r 20 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.5}}"     #
 ros2 service call /frontier_fly/reset std_srvs/srv/Trigger                       # back to take-off
 rviz2                                                                            # fixed frame: map
 ```
+
+**Testing an explorer or a planner? Use `--map built`.** By default `/map` is the whole floor plan, so a frontier
+explorer finds nothing unknown and never moves. With `--map built`, `/map` holds only what `/scan` has seen since
+take-off, at 0.1 m a cell with everything else unknown (-1), and `/scan` has 360 beams instead of 32.
 
 Set `use_sim_time:=true` on your nodes: every stamp is simulated time, and `/clock` carries it.
 
@@ -54,10 +59,12 @@ Set `use_sim_time:=true` on your nodes: every stamp is simulated time, and `/clo
 | `--seed <n>` | The building and noise seed (default: the task's first dev seed; 1 with a building file) |
 | building file | Fly your own building instead: GeoJSON, DXF, a ROS map `.yaml` or plan JSON ([BUILDINGS.md](BUILDINGS.md)); `--lighting` and `--quad` as for `fly` |
 | `--drone <drone>` | Fly another drone: a built-in id or a drone file ([DRONES.md](DRONES.md)) |
-| `--pilot <id>` | A FrontierBench pilot flies whenever `/cmd_vel` has been quiet for 0.5 s; ROS takes over the moment a command arrives (default: hover) |
+| `--pilot <pilot>` | A FrontierBench pilot, or a pilot file of yours ([PILOTS.md](PILOTS.md)), flies whenever `/cmd_vel` has been quiet for 0.5 s; ROS takes over the moment a command arrives (default: hover) |
 | `--rate <x>` | Simulated seconds per wall second: 1 is real time, 2 twice as fast, 0 as fast as the machine goes |
 | `--duration <s>` | Stop after this many simulated seconds (default: run until Ctrl-C) |
 | `--namespace <ns>` | Put the drone's topics and service under a name, such as `/drone1` (`/clock` and TF stay global) |
+| `--map <which>` | `true` (default): `/map` is the whole floor plan. `built`: only what the scan has seen so far, unknown elsewhere |
+| `--scan-beams <n>` | Beams in `/scan`, 8 to 1440 (default 32, the simulator's own ring; 360 with `--map built`) |
 | `--no-camera` | Publish no camera topics |
 
 When it stops it prints the last status as one JSON line. Exit codes are the CLI's: 2 for a bad option, 3 when no
@@ -73,11 +80,11 @@ Each bridge step is one step of the simulator: 20 per simulated second.
 | `/odom` | `nav_msgs/msg/Odometry` | 20 Hz | The drone's true pose in `odom` and its velocity in `base_link` |
 | `/tf` | `tf2_msgs/msg/TFMessage` | 20 Hz | `odom` to `base_link` |
 | `/tf_static` | `tf2_msgs/msg/TFMessage` | latched | `map` to `odom` (identity), `base_link` to `laser`, `base_link` to `camera_link`, `camera_link` to `camera_optical_frame` |
-| `/scan` | `sensor_msgs/msg/LaserScan` | 20 Hz | The horizontal lidar ring: 32 beams, counter-clockwise from the nose, range 8 m (or the drone file's). A beam with no return reads beyond `range_max` |
+| `/scan` | `sensor_msgs/msg/LaserScan` | 20 Hz | The horizontal lidar ring: 32 beams (`--scan-beams` for more), counter-clockwise from the nose, range 8 m (or the drone file's). A beam with no return reads beyond `range_max` |
 | `/camera/image_raw` | `sensor_msgs/msg/Image` | 5 Hz | 160 × 120 `rgb8`, forward camera, 90° horizontal field of view |
 | `/camera/depth/image_raw` | `sensor_msgs/msg/Image` | 5 Hz | 160 × 120 `32FC1`, depth in metres along the optical axis (REP 118); NaN where nothing is within 30 m |
 | `/camera/camera_info` | `sensor_msgs/msg/CameraInfo` | 5 Hz | The ideal pinhole both images share (no distortion) |
-| `/map` | `nav_msgs/msg/OccupancyGrid` | latched, on a floor change | The true floor plan of the floor the drone is on: walls 100, the rest 0 |
+| `/map` | `nav_msgs/msg/OccupancyGrid` | latched, on a floor change | The true floor plan of the floor the drone is on: walls 100, the rest 0. With `--map built`, once a second: what the scan has seen, 0 free, 100 occupied, -1 unknown |
 | `/frontier_fly/status` | `std_msgs/msg/String` | 1 Hz and on change | JSON: flight time, ROS clock, who is flying (`ros`, `pilot`, `hover`), pose, take-off point, coverage, contacts, crashed, resets, commands received |
 | `/cmd_vel` (in) | `geometry_msgs/msg/Twist` | any | Body frame: `linear.x` forward, `linear.y` left, `linear.z` up (m/s), `angular.z` counter-clockwise (rad/s) |
 | `/frontier_fly/reset` (service) | `std_srvs/srv/Trigger` | | Back to take-off with a fresh flight; the clock carries on |
@@ -136,10 +143,12 @@ the lidar beam it looks along) and the bridge without ROS.
 ## Limits
 
 - **True pose.** `/odom` and TF are the simulator's truth, not an estimate: add your own noise or localisation
-  if you are testing one. `/map` is the true plan, not a map built in flight.
+  if you are testing one. `--map built` maps with that true pose, so it draws no drift: it is not a SLAM test.
 - **One drone per ROS graph.** Every bridge publishes `/clock`. Run two drones with two `ROS_DOMAIN_ID`s and two
   rosbridge servers.
-- **Sensors.** The lidar is the simulator's 32-beam ring, not a dense scan. The camera draws the building's
+- **Sensors.** The simulator's own lidar is a 32-beam ring. Any other `--scan-beams` is cast against the same walls
+  and furniture but carries no sensor noise, smoke, glass or mirror effects and ignores a drone file's dead rays;
+  keep 32 beams to test against those. The camera draws the building's
   walls, doors, glass and furniture flat-shaded, with no people or textures: good for geometry and depth, not
   for training a detector on photographs ([COMPARISON.md](COMPARISON.md) names tools that render those).
 - **Transport.** Messages travel as JSON through rosbridge: fine for these sizes (about 1 MB/s with the camera

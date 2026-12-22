@@ -325,7 +325,7 @@ function sidebar(version: DocsVersion, pages: DocPage[], generated: GeneratedPag
 function searchIndex(b: BuiltVersion) {
   // Pages that mention everything in passing (the changelog, retired pages, the one-line report) rank lower,
   // so a search finds the page about a thing before the changelog entry that added it.
-  const pages = b.pages.map((p) => ({ t: p.title, u: pageUrl(b.version, p.slug), ...(/^(changelog|history|api-report)/.test(p.slug) ? { w: 0.4 } : {}) }));
+  const pages = b.pages.map((p) => ({ t: p.title, u: pageUrl(b.version, p.slug), ...(/^(changelog|history|api-report)/.test(p.slug) ? { w: 0.4 } : /^api-/.test(p.slug) ? { w: 0.75 } : {}) }));
   const sections: { p: number; h: string; a: string; x: string }[] = [];
   b.pages.forEach((p, i) => {
     for (const s of p.sections) {

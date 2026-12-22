@@ -5,6 +5,17 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Bring your own pilot, everywhere (2026-12-22)
+
+We used the published package as an outside team would, with our own pilot, drone file and building, and fixed what stopped us.
+
+- `frontier-fly bench`, `fly` and `ros` take `--pilot <file>`: a `pilot.py`, `.js` or `.ts` of your own, in the sandbox leaderboard entries run in. The CLI bundle carries that sandbox. Before, only the scorer from a checkout could.
+- `frontierfly.building.fly` takes any pilot (a `Pilot` object, a `pilot.py` path, a callable) and returns why each flight ended.
+- New command `frontierfly` (`python -m frontierfly`): `fly`, `check`, `drone`, `bench`, `doctor`. `drone --new` writes a complete drone file, so pip users no longer need the repository to start one. Errors are one message and a next step; an error inside the pilot keeps its traceback.
+- `frontier-fly ros --map built` publishes only what the scan has seen, so a frontier explorer has something to explore: with the true map, ours never moved. `--scan-beams` sets how dense `/scan` is.
+- `fly` says when every flight was identical. The kinematic drone has no noise, so five seeds of a deterministic pilot are one result; `--quad` makes each seed count. The docs said the seed changed the furniture. It does not.
+
+
 ### Support promise and contributor on-ramp (2026-12-11)
 
 - [docs/SUPPORT.md](docs/SUPPORT.md): what frontier-fly runs on and how CI tests each one (seven browser targets, Node.js 22, 24 and 26, Python 3.10 to 3.15, six operating-system and processor pairs, both Docker architectures, the PX4 and ArduPilot versions), which releases get fixes (the newest; high and critical security fixes for the previous major for 90 days after a new one), how platforms are deprecated, and response times (security: a first reply within a week; everything else: aim for two weeks). `tests/unit/supportTable.test.ts` reads the workflows and fails when the page and CI disagree. SECURITY.md gains the supported-versions table and the five steps after a report.

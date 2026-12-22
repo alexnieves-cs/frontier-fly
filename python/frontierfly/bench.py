@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import sys
 import time
 from typing import Any, Callable
@@ -71,6 +72,87 @@ def _task_value(e: dict[str, Any], track: str | None) -> float:
     return float(e["camera"]["footprint"])
 
 
+def _fly_flight(env: FrontierFlyEnv, policy: Policy, obs: Any, info: dict[str, Any]) -> tuple[dict[str, Any], str]:
+    """Fly one flight that ``bench_reset`` or ``building_reset`` just started, with any ``evaluate`` policy.
+
+    Returns the scored episode and why the flight ended: ``covered`` (95% of the air flown), ``crashed``,
+    ``contacts`` (too many touches, or out of the building), ``stalled`` (no new air flown for a while, so
+    the flight was cut) or ``time``.
+    """
+    builtin = isinstance(policy, str)
+    v1 = isinstance(policy, Pilot)
+    pl = getattr(policy, "protection_level", None) if not builtin and not v1 else None
+    max_steps = int(info["context"]["maxSteps"])
+    if v1:
+        policy.reset(context_from(info["context"]))
+    elif not builtin and hasattr(policy, "reset"):
+        policy.reset(info, env)
+    while True:
+        if builtin:
+            obs, _, term, trunc, step = env.step_pilot(policy)
+        elif v1:
+            action = action_array(policy.act(obs, env.pilot_frame()))
+            level = protection_level_of(policy)
+            obs, _, term, trunc, step = env.step(action, protection_level=None if np.isnan(level) else level)
+        else:
+            action = policy.act(obs, env) if hasattr(policy, "act") else policy(obs)
+            claim = pl() if pl is not None else None
+            obs, _, term, trunc, step = env.step(np.asarray(action, dtype=np.float32), protection_level=claim)
+        if term or trunc:
+            episode: dict[str, Any] = step["episode"]
+            if episode["crashed"]:
+                ended = "crashed"
+            elif step["success"]:
+                ended = "covered"
+            elif episode["steps"] >= max_steps:
+                ended = "time"
+            else:
+                ended = "contacts" if term else "stalled"
+            return episode, ended
+
+
+#: How a flight's end reads in a sentence. ``time`` and ``crashed`` need no explaining.
+_ENDINGS = {
+    "covered": "{n} flew 95% and finished early",
+    "contacts": "{n} ended on too many contacts",
+    "stalled": "{n} cut short after 25 s without flying through new air",
+}
+
+
+def _ending_text(ended: str, seconds: float) -> str:
+    """How one flight ended, for its log line."""
+    if ended == "time":
+        return f"flew the whole {seconds:.0f} s"
+    if ended == "stalled":
+        return f"cut short at {seconds:.0f} s after 25 s without flying through new air"
+    return {"covered": "covered the building", "crashed": "crashed", "contacts": "stopped for too many contacts"}[ended] + f" at {seconds:.0f} s"
+
+
+def _endings_text(ended: list[str]) -> str:
+    """The endings worth telling a person about, or an empty string."""
+    parts = [text.format(n=ended.count(key)) for key, text in _ENDINGS.items() if key in ended]
+    return "; ".join(parts)
+
+
+def _resolve_policy(policy: Policy, pilots: list[str]) -> Policy:
+    """Turn what a person passed as a pilot into something ``_fly_flight`` flies: a ``pilot.py`` path is loaded, an id is checked."""
+    if isinstance(policy, os.PathLike) or (isinstance(policy, str) and policy.endswith(".py")):
+        return load_pilot(os.fspath(policy))
+    if isinstance(policy, str):
+        if policy not in pilots:
+            raise ValueError(f"unknown pilot {policy!r}; known: {', '.join(pilots)}, or the path of a pilot.py")
+    elif not callable(policy) and not callable(getattr(policy, "act", None)):
+        raise TypeError(f"a pilot is a built-in id, a pilot.py path, a Pilot, or a callable policy(obs); got {type(policy).__name__}")
+    return policy
+
+
+def _policy_name(policy: Policy) -> str:
+    """The name a result carries for a pilot."""
+    if isinstance(policy, str):
+        return policy
+    return str(getattr(policy, "name", None) or getattr(policy, "__name__", None) or type(policy).__name__)
+
+
 def evaluate(
     policy: Policy,
     split: str = "dev",
@@ -90,6 +172,7 @@ def evaluate(
       ``planner``, ``planner-tracker``, the published baselines ``yamauchi``,
       ``nbvp``, ``info-gain``, ``rapid-frontier``, ``boustrophedon``, and more),
       flown inside the simulator;
+    * the path of a ``pilot.py`` whose ``make_pilot()`` returns a ``Pilot``;
     * a callable ``policy(obs) -> action``;
     * a :class:`frontierfly.pilot.Pilot` (pilot interface v1, the one leaderboard
       entries use): ``reset(ctx)``, ``act(obs, frame)``, ``protection_level()``,
@@ -125,48 +208,40 @@ def evaluate(
         unknown = [t for t in chosen if t not in all_tasks]
         if unknown:
             raise ValueError(f"unknown task(s) {unknown}; known: {all_tasks}")
+        policy = _resolve_policy(policy, env.pilots)
         builtin = isinstance(policy, str)
-        v1 = isinstance(policy, Pilot)
-        if builtin and policy not in env.pilots:
-            raise ValueError(f"unknown pilot {policy!r}; known: {env.pilots}")
         episodes: list[dict[str, Any]] = []
         t0 = time.time()
-        pl = getattr(policy, "protection_level", None) if not builtin and not v1 else None
+        endings: dict[str, list[str]] = {}
         for task in chosen:
             n = _flights(env, task, split, track)
             if max_flights is not None:
                 n = min(n, max_flights)
             mine = []
+            endings[task] = []
             for i in range(n):
                 obs, info = env.bench_reset(task, split, i, track)
-                if v1:
-                    policy.reset(context_from(info["context"]))
-                elif not builtin and hasattr(policy, "reset"):
-                    policy.reset(info, env)
-                while True:
-                    if builtin:
-                        obs, _, term, trunc, step_info = env.step_pilot(policy)
-                    elif v1:
-                        action = action_array(policy.act(obs, env.pilot_frame()))
-                        level = protection_level_of(policy)
-                        obs, _, term, trunc, step_info = env.step(action, protection_level=None if np.isnan(level) else level)
-                    else:
-                        action = policy.act(obs, env) if hasattr(policy, "act") else policy(obs)
-                        claim = pl() if pl is not None else None
-                        obs, _, term, trunc, step_info = env.step(np.asarray(action, dtype=np.float32), protection_level=claim)
-                    if term or trunc:
-                        mine.append(step_info["episode"])
-                        break
+                episode, ended = _fly_flight(env, policy, obs, info)
+                mine.append(episode)
+                endings[task].append(ended)
             episodes.extend(mine)
             if log:
                 value = sum(_task_value(e, track) for e in mine) / max(1, len(mine))
                 crashed = sum(1 for e in mine if e["crashed"])
                 log(f"{task}: {value * 100:.1f}% over {len(mine)} flights, {crashed} crashed ({time.time() - t0:.0f} s)")
+                # The number above is air flown through. A pilot that looks into every room from the door scores
+                # low on it, so say what it saw, and why flights ended before their time ran out.
+                notes = [f"flew through {value * 100:.0f}% of the air, sensors swept {sum(e['footprint'] for e in mine) / max(1, len(mine)) * 100:.0f}% of the floor"] if track is None else []
+                early = _endings_text(endings[task])
+                if early:
+                    notes.append(early)
+                if notes:
+                    log(f"  {'; '.join(notes)}")
         extra: dict[str, Any] = {} if track is None else {"track": track}
         reply, _ = env._bridge.call("summarize", episodes=episodes, **extra)
     finally:
         env.close()
-    label = name or (policy if builtin else getattr(policy, "name", type(policy).__name__))
+    label = name or _policy_name(policy)
     head: dict[str, Any] = {"bench": hello["benchVersion"]} if track is None else {"hard": hello["hardVersion"], **({"track": track} if track != "hard" else {})}
     return {
         **head,
@@ -194,7 +269,7 @@ def _load(spec: str) -> Policy:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m frontierfly.bench", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     who = parser.add_mutually_exclusive_group()
-    who.add_argument("--pilot", default=None, help="built-in pilot id (default: planner)")
+    who.add_argument("--pilot", default=None, help="built-in pilot id, or the path of a pilot.py (default: planner)")
     who.add_argument("--policy", default=None, help="module:attr of a policy callable, policy object or policy class")
     who.add_argument("--entry", default=None, help="a leaderboard entry's pilot.py (make_pilot() returning a frontierfly.pilot.Pilot)")
     parser.add_argument("--track", default=None, choices=TRACKS, help="a FrontierBench Hard scoreboard track (default: the v3 tasks)")
@@ -233,4 +308,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from . import _cli
+
+    sys.exit(_cli.run(main, "python -m frontierfly.bench"))
