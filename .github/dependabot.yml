@@ -56,6 +56,10 @@ updates:
     groups:
       blind:
         patterns: ['*']
+    # numpy 2.5 needs Python 3.12; the image has Debian 12's 3.11. Lift this when the base image moves on.
+    ignore:
+      - dependency-name: numpy
+        versions: ['>=2.5']
   # The ROS 2 image for the bridge check (scripts/ros/Dockerfile): its base is pinned by digest.
   - package-ecosystem: docker
     directory: /scripts/ros
