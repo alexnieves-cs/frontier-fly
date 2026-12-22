@@ -69,7 +69,7 @@ the [CI gate](GATE.md).
 
 | | Your own | Built in |
 | --- | --- | --- |
-| Pilot | A TypeScript, JavaScript or Python file with the [pilot interface](PILOTS.md). In the browser, one TypeScript or JavaScript file, or write one on the page | The hand-written planners and published methods of the scoreboard |
+| Pilot | A TypeScript, JavaScript or Python file with the [pilot interface](PILOTS.md). In the browser, one TypeScript or JavaScript file, or write one on the page. Or [PX4, ArduPilot or a ROS 2 node](CRASH_TEST_AUTOPILOTS.md) in the loop | The hand-written planners and published methods of the scoreboard |
 | Drone | A [drone file](DRONES.md): mass, thrust, size, sensors, battery | A ducted quad, a Crazyflie, a heavy inspector and others |
 | Building | A [floor plan](BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map | A new generated, furnished floor for every flight |
 

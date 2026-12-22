@@ -5,6 +5,8 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+- The homepage, the crash-test page and the guide point to the crash test for PX4, ArduPilot and ROS 2.
+
 ### The crash test for PX4, ArduPilot and ROS 2 (2026-12-22)
 
 - New `npm run crash-test:autopilot -- px4|ardupilot|ros2` (from a checkout): a team's own SITL build and tuning, or its ROS 2 node over rosbridge, flies the crash test's ten conditions on the same buildings and seeds as every other pilot, and gets the same report. Any drone file and floor plan. Simulation only. Guide: [docs/CRASH_TEST_AUTOPILOTS.md](docs/CRASH_TEST_AUTOPILOTS.md).
