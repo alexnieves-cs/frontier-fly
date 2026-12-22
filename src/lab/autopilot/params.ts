@@ -18,6 +18,11 @@ export function rollAuthority(dyn: DynParams): number {
   return (thrust * 0.5 * dyn.arm * Math.SQRT1_2) / dyn.inertia[0];
 }
 
+/** Angular acceleration about the vertical that the rotors' drag gives at hover, rad/s². */
+export function yawAuthority(dyn: DynParams): number {
+  return ((dyn.km / dyn.kf) * dyn.mass * GRAVITY) / dyn.inertia[2];
+}
+
 /** Hover thrust as a share of full thrust. */
 export function hoverThrust(dyn: DynParams): number {
   return (dyn.mass * GRAVITY) / (4 * dyn.kf * MOTOR_MAX * MOTOR_MAX);
@@ -105,16 +110,28 @@ export function arduPilotLabParams(dyn: DynParams): [string, number][] {
     ['GUID_OPTIONS', 16],
     ['AVOID_ENABLE', 0],
     ['ANGLE_MAX', 4500],
-    ['WPNAV_ACCEL', 500],
-    ['PSC_JERK_XY', 20],
-    ['PSC_VELXY_P', 3],
-    ['PSC_VELXY_I', 1.5],
-    ['PSC_VELXY_D', 0.25],
+    ['WPNAV_ACCEL', 600],
+    // ArduPilot caps how fast it changes its velocity target by these; the stock values are for a drone several
+    // times the size and make a small one need 1.3 m to stop from 2 m/s. With them off, and the gains below, it
+    // stops in 0.8 m, as PX4 does in 0.7 m (measured on calibration seed 365905).
+    ['ATC_ACCEL_R_MAX', 0],
+    ['ATC_ACCEL_P_MAX', 0],
+    ['ATC_ANG_RLL_P', 9],
+    ['ATC_ANG_PIT_P', 9],
+    ['ATC_INPUT_TC', 0.1],
+    ['PSC_JERK_XY', 30],
+    ['PSC_VELXY_P', 4],
+    ['PSC_VELXY_I', 1],
+    ['PSC_VELXY_D', 0.5],
     ['ATC_ANG_YAW_P', 4.5],
   ];
   for (const axis of ['RLL', 'PIT']) {
     p.push([`ATC_RAT_${axis}_P`, round(0.135 * k, 4)], [`ATC_RAT_${axis}_I`, round(0.135 * k, 4)], [`ATC_RAT_${axis}_D`, round(0.0036 * k, 5)]);
   }
+  // Stock yaw gains fly the default airframe; the others are scaled to turn like it. The stock 2.5 Hz filter on
+  // the yaw error lags enough to make a drone with little yaw torque swing for ever.
+  const y = Math.min(4, yawAuthority(defaultDynParams()) / yawAuthority(dyn));
+  p.push(['ATC_RAT_YAW_P', round(0.18 * y, 4)], ['ATC_RAT_YAW_I', round(0.018 * y, 5)], ['ATC_RAT_YAW_FLTE', 10]);
   return p;
 }
 

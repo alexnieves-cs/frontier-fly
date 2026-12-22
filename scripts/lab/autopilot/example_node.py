@@ -23,6 +23,7 @@ from std_msgs.msg import String
 
 CRUMB_M = 0.5
 MARGIN_M = 0.45  # kept from the drone's centre to a wall
+CLIMB_M = 0.25  # flies this far above take-off: the flat lidar cannot see a table top just below it
 BRAKE = 1.2  # m/s^2 it counts on for stopping
 
 
@@ -60,7 +61,7 @@ class ExamplePilot(Node):
         yaw = math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
         self.pose = (p.x, p.y, p.z, yaw)
         if self.height is None:
-            self.height = p.z
+            self.height = p.z + CLIMB_M
         if not self.crumbs or math.dist(self.crumbs[-1], (p.x, p.y)) > CRUMB_M:
             self.crumbs.append((p.x, p.y))
 

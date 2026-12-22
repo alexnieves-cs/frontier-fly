@@ -69,6 +69,9 @@ default tuning, which the drone file's mass, inertia and motors set.
 an ordinary user, `sudo setcap cap_sys_nice+ep <build>/bin/px4` once. `--jobs` sets how many fly at once (default:
 half the processor cores).
 
+Two runs of the same build differ a little: an autopilot is a separate program with threads of its own, so a flight
+is not repeated to the last digit the way the built-in pilots' flights are. Judge a change on `standard` depth or more.
+
 When the computer cannot keep the autopilot in step with the simulator, the flight says more about the computer
 than the autopilot. Such a flight is flown again, up to three times, **whatever its result was**, and the report
 says how many were.

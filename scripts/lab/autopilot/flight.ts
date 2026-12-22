@@ -16,7 +16,7 @@ import { createEnv, type ExplorerEnv } from '../../../src/sim/env';
 import { initPhysics } from '../../../src/sim/world';
 import { loadPilot } from '../../bench/lib';
 import { rosPilot, type RosPilot } from './rosPilot';
-import { FIRMWARE_NAME, type Firmware } from './build';
+import { buildVersion, FIRMWARE_NAME, type Firmware } from './build';
 import { bootSitl } from './sitl';
 
 /** Everything a flight needs but its condition and seed. Plain data: it crosses a process boundary. */
@@ -54,12 +54,8 @@ export interface LandedFlight {
 /** Flights flown again when the computer could not keep the autopilot in step, whatever their result was. */
 const TRIES = 3;
 
-const VERSION: Readonly<Record<Firmware, RegExp>> = { px4: /PX4 version: (?:Release )?v?(\d+\.\d+\.\d+)/iu, ardupilot: /ArduCopter V?(\d+\.\d+\.\d+)/u };
-
-/** The version in what an autopilot printed or sent, or undefined. */
-export function autopilotVersion(firmware: Firmware, said: readonly string[]): string | undefined {
-  return VERSION[firmware].exec(said.join('\n'))?.[1];
-}
+/** Asked once per process: every flight uses the same build. */
+let version: string | undefined;
 
 export async function flyWithAutopilot(t: AutopilotTest, unit: LabUnit, instance: number, log: (line: string) => void): Promise<LandedFlight> {
   const firmware = t.system as Firmware;
@@ -70,6 +66,7 @@ export async function flyWithAutopilot(t: AutopilotTest, unit: LabUnit, instance
     const { flight, vision } = await bootSitl({ firmware, build: t.build!, instance, log, ...(t.speed ? { speed: t.speed } : {}), ...(t.team ? { team: t.team } : {}) }, airframe, () => new PilotVision(unit.seed));
     const pilot: BenchPilot & { close?: () => Promise<void> } = await (await loadPilot(t.pilot!)).make();
     try {
+      version ??= buildVersion(firmware, t.build!, instance);
       const env = new AutopilotEnv();
       env.board(flight, vision);
       let flown: FlownFlight;
@@ -89,7 +86,6 @@ export async function flyWithAutopilot(t: AutopilotTest, unit: LabUnit, instance
         log(`${c.id} ${unit.seed}: this computer fell behind the autopilot, flying it again`);
         continue;
       }
-      const version = autopilotVersion(firmware, [...flight.console, ...flight.events.map((e) => e.text)]);
       return { flown, tries, late, drops: flight.drops(), ...(version ? { version } : {}) };
     } finally {
       await flight.close();

@@ -85,6 +85,7 @@ const wrap = (a: number) => a - Math.round(a / (Math.PI * 2)) * Math.PI * 2;
 function settle(link: LinkClient, origin: V3, targetZ: number, vision: PilotVision, firmware: Firmware, drain: () => void): void {
   let calm = 0;
   let from = 0;
+  let last = '';
   for (let i = 0; i < 1200; i++) {
     const s = link.state();
     const pos = enu(s.posNed);
@@ -96,6 +97,7 @@ function settle(link: LinkClient, origin: V3, targetZ: number, vision: PilotVisi
     if (Math.abs(dz) < 0.08 && off < 0.1 && Math.hypot(...vel) < 0.12 && Math.abs(wrap(yaw)) < 0.05) calm++;
     else calm = 0;
     if (calm >= 20) return;
+    if (i % 20 === 0) last = `${off.toFixed(2)} m to the side, ${Math.abs(dz).toFixed(2)} m too ${dz > 0 ? 'low' : 'high'}, ${Math.hypot(...vel).toFixed(2)} m/s, ${Math.round(Math.abs(wrap(yaw)) * (180 / Math.PI))}° off its heading`;
     const cap = (v: number, m: number) => Math.max(-m, Math.min(m, v));
     const world: V3 = [origin[0] + pos[0], origin[1] + pos[1], origin[2] + pos[2]];
     const v = vision.source({ pos: world, vel, tSec: i * STEP_S })!;
@@ -115,7 +117,7 @@ function settle(link: LinkClient, origin: V3, targetZ: number, vision: PilotVisi
     });
     drain();
   }
-  throw new SitlError(`${FIRMWARE_NAME[firmware]} did not settle at the take-off point within 60 s`);
+  throw new SitlError(`${FIRMWARE_NAME[firmware]} did not settle at the take-off point within 60 s (last seen ${last})`);
 }
 
 async function bootOnce(o: SitlOptions, a: FlightAirframe, vision: PilotVision): Promise<SitlFlight> {

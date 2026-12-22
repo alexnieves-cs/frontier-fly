@@ -13,7 +13,7 @@ import { DEFAULT_DRONE, DRONES, droneDynParams } from '../../src/drone';
 import { buildLabReport, conditionById, conditionRun, conditionTask, flyLabFlight, readLabReport, type LabFlight } from '../../src/lab';
 import { AutopilotEnv, disturbedLink, draughtAir, PilotVision, steeredPilot, WIND_PUSH } from '../../src/lab/autopilot/airframe';
 import { setGpsOrigin, visionPosition, visionSpeed } from '../../src/lab/autopilot/ardupilotMavlink';
-import { arduPilotParamFile, hoverThrust, ParamFileError, px4LabParams, readTeamParams, withPx4Tuning } from '../../src/lab/autopilot/params';
+import { arduPilotLabParams, arduPilotParamFile, hoverThrust, ParamFileError, px4LabParams, readTeamParams, withPx4Tuning, yawAuthority } from '../../src/lab/autopilot/params';
 import { labTopics, RosNamespaceError } from '../../src/lab/autopilot/rosProtocol';
 import type { V3 } from '../../src/mission/autonomy/contracts';
 import type { Px4Link, Px4LinkCommand, Px4LinkState } from '../../src/mission/autonomy/px4Vehicle';
@@ -21,7 +21,8 @@ import { createEnv } from '../../src/sim/env';
 import { initPhysics } from '../../src/sim/world';
 import { UsageError } from '../../scripts/cli/args';
 import { CliError } from '../../scripts/cli/errors';
-import { autopilotVersion, type LandedFlight } from '../../scripts/lab/autopilot/flight';
+import { parseVersion } from '../../scripts/lab/autopilot/build';
+import type { LandedFlight } from '../../scripts/lab/autopilot/flight';
 import { rosPilot, RosPilotError } from '../../scripts/lab/autopilot/rosPilot';
 import { planRun, reportText, subjectOf } from '../../scripts/lab/autopilot/run';
 
@@ -145,6 +146,10 @@ describe('parameter files', () => {
       expect(hoverThrust(d), drone.id).toBeGreaterThan(0.1);
       expect(hoverThrust(d), drone.id).toBeLessThan(0.8);
       expect(px4LabParams(d).every((p) => Number.isFinite(p.value)), drone.id).toBe(true);
+      const ap = new Map(arduPilotLabParams(d));
+      expect([...ap.values()].every(Number.isFinite), drone.id).toBe(true);
+      // The same turn from every airframe: gain times authority is the default drone's.
+      expect(ap.get('ATC_RAT_YAW_P')! * yawAuthority(d), drone.id).toBeCloseTo(0.18 * yawAuthority(droneDynParams(DEFAULT_DRONE)), 1);
     }
   });
 });
@@ -229,8 +234,8 @@ describe('the command line', () => {
     const s = subjectOf(px4, [landed({ version: '1.15.4', drops: 1, tries: 2 })]);
     expect(s).toMatchObject({ kind: 'autopilot', id: 'px4', name: 'PX4 1.15.4 with the reference pilot' });
     expect(s.note).toMatch(/left its guided mode or disarmed in 1 flight\. 1 flight was flown again/);
-    expect(autopilotVersion('ardupilot', ['ArduCopter V4.5.7 (2a3dc4b7)'])).toBe('4.5.7');
-    expect(autopilotVersion('px4', ['PX4 version: Release 1.15.4 (17761535)'])).toBe('1.15.4');
+    expect(parseVersion('ardupilot', 'ArduCopter V4.5.7 (2a3dc4b7)')).toBe('4.5.7');
+    expect(parseVersion('px4', 'HW arch: PX4_SITL\nPX4 version: Release 1.15.4 (17761535)')).toBe('1.15.4');
   });
 
   it('prints the verdict, the conditions, the causes and what was not flown', () => {
