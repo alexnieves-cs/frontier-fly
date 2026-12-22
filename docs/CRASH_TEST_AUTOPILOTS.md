@@ -59,6 +59,23 @@ parameters). Everything that describes the vehicle, its wiring or its failsafes 
 here is the drone file. The report says how many parameters were used. Without `--params` it flies the lab's
 default tuning, which the drone file's mass, inertia and motors set.
 
+### What we measured
+
+The standard test (100 flights, the default drone) with the reference pilot, on the lab's default tuning. "Built-in" is
+the same pilot in the ordinary crash test, on the simulator's own flight controller.
+
+| | Built-in | PX4 1.15.4 | ArduCopter 4.5.7 |
+| --- | --- | --- | --- |
+| Crashed | 12 | 0 | 5 |
+| Did not come back (shut in by a door) | 7 (2) | 5 (2) | 6 (3) |
+| Failed conditions | lidar sector, flow sensor, weak motor | flow sensor | calm, people |
+| Verdict | Not ready | Ready with limits | Not ready |
+
+In four of its five crashes ArduPilot lost 17 to 23 cm of height in the last two seconds, so look at how a tuning holds
+height as well as how it steers: furniture just under the level lidar rays is easy to clip. We tuned it on other buildings and stopped before flying these, so this is one reasonable
+setup, not the best either autopilot can do. A difference of a few flights in 100 can be chance. Bring your own tuning
+before you draw a conclusion about your drone.
+
 ### Building SITL
 
 | | Version CI flies | Build |
