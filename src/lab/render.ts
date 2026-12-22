@@ -133,7 +133,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
 
     <section class="lab-sec"><h3>Where it fails</h3>
       <p>Each column is the same ${r.building.kind === 'brought' ? 'start and the same sensor noise' : 'building'}, so reading down a column shows what each condition changed.${anyReplay ? ' Select a mark to watch that flight.' : ''}</p>
-      <div class="lab-scroll"><table class="lab-grid"><thead><tr><th scope="col">Condition</th><th scope="col">Flights 1 to ${r.seeds.count}</th><th scope="col">Result</th>${r.reference ? `<th scope="col">${esc(r.reference.subject.name)}, same flights</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
+      <div class="lab-scroll"><table class="lab-grid"><thead><tr><th scope="col">Condition</th><th scope="col">Flights 1 to ${esc(r.seeds.count)}</th><th scope="col">Result</th>${r.reference ? `<th scope="col">${esc(r.reference.subject.name)}, same flights</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
       <p class="lab-key"><span><i class="lab-dot" data-r="ok"></i> came back</span><span><i class="lab-dot" data-r="lost"></i> did not come back</span><span><i class="lab-dot" data-r="crash"></i> crashed</span>${v.shutIn ? '<span><i class="lab-dot" data-r="shut"></i> shut in by a door, not counted against it</span>' : ''}</p>
       ${ref ? `<p>${esc(r.reference!.subject.name)} crashed on ${ref.crashed} of ${ref.flights} of the same flights. Where it came back and this pilot did not, the building is not the reason.</p>` : ''}
     </section>
@@ -157,7 +157,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
     </section>
 
     <section class="lab-sec lab-method"><h3>How this was tested</h3>
-      <p>${esc(r.test)}, frontier-fly ${esc(r.frontierFly)}. ${r.seeds.count} flights in each condition, ${r.seconds} seconds each, seeds ${r.seeds.base} to ${r.seeds.base + r.seeds.count - 1}${r.seeds.key ? ' drawn with the key below' : ''}. The pilot has to search the building and be back within 1.5 m of take-off when time runs out.</p>
+      <p>${esc(r.test)}, frontier-fly ${esc(r.frontierFly)}. ${esc(r.seeds.count)} flights in each condition, ${esc(r.seconds)} seconds each, seeds ${esc(r.seeds.base)} to ${esc(r.seeds.base + r.seeds.count - 1)}${r.seeds.key ? ' drawn with the key below' : ''}. The pilot has to search the building and be back within 1.5 m of take-off when time runs out.</p>
       <details><summary>The rules behind the verdict</summary><ul>
         <li>A condition fails when more than ${pct(CRASH_SHARE)} of its flights crash or more than ${pct(LOST_SHARE)} do not come back. A flight whose only way back was closed by a door counts for neither.</li>
         <li><b>Not ready:</b> any crash on a calm flight, any everyday condition failed, or less than ${pct(MIN_SEEN)} of the building seen on calm flights.</li>
