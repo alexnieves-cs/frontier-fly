@@ -88,7 +88,7 @@ has a short checklist; if the drone flies differently, put the numbers in. A sho
 
 What happens next:
 
-1. A bot labels the pull request by the parts it touches and, on your first one, says hello.
+1. Within half an hour a bot labels the pull request by the parts it touches and, on your first one, says hello.
 2. CI runs. On a newcomer's pull request GitHub may wait for a maintainer to approve the run first.
 3. A maintainer reviews it, usually within two weeks ([SUPPORT.md](SUPPORT.md#getting-help)). Expect questions
    about numbers and about anything that could move a committed score.

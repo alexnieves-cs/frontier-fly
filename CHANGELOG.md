@@ -5,6 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Triage labels pull requests again (2026-12-22)
+
+- The triage workflow's pull request job used `pull_request_target`, which GitHub has blocked in public repositories by default since 2026-12-02: every run since then ended in `startup_failure` and no pull request got its area labels or first-contribution welcome. Pull requests are now swept every 30 minutes from `main` instead (open pull requests updated in the last six hours), which needs no repository setting, works for pull requests from forks, and still never runs a pull request's code. Issue triage was not affected.
+
 ### Breaking points (2026-12-22)
 
 - The crash-test page and report show how much of a condition a pilot takes: under a report, *Find its limit* turns one condition up until the pilot crashes and adds the answer to the report, its link and its file. `frontier-fly crash-test --breaking weak-motor,draught` and the Action's `breaking` input do the same. The report file gains an optional `breaking` list; opening a report works its limits out again. The verdict does not use them.

@@ -1,12 +1,15 @@
 // Issue and pull request triage (workflow triage.yml), driven by .github/triage.json:
 //
 //   - a new issue from a person gets `needs-triage`; it comes off once a maintainer labels, assigns or closes it;
-//   - a pull request gets an area label for each part of the repository it touches, and a first-time
-//     contributor's first pull request gets `first contribution` and a welcome comment;
+//   - every half hour, each open pull request updated in the last few hours gets an area label for each part of
+//     the repository it touches, and a first-time contributor's pull request gets `first contribution` and a
+//     welcome comment (once: the label marks it as welcomed);
 //   - a push that changes .github/triage.json (or Run workflow) creates and updates the labels it lists.
 //
-// It never checks out or runs a pull request's code: the workflow runs this file from the base branch and only
-// reads the pull request's file list through the API.
+// Pull requests are swept on a schedule, not on a pull request event: GitHub blocks `pull_request_target` in
+// public repositories by default (since 2026-12-02), and a `pull_request` run from a fork gets a read-only
+// token. The scheduled run is main's code with main's token, and it only reads a pull request's file list
+// through the API; it never checks out or runs a pull request's code.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,14 +75,18 @@ export function issueActions(event, config, senderCanTriage = false) {
   return { add: [], remove: [] };
 }
 
-/** What to do for a `pull_request_target` event, given the pull request's changed files. */
+/** Hours back the scheduled sweep looks for updated pull requests (runs are every 30 minutes; the margin covers delays). */
+export const SWEEP_HOURS = 6;
+
+/** What to do for one open pull request, given its changed files. `action` 'opened' allows the first-timer welcome. */
 export function pullActions(event, files, config) {
   const { action, pull_request: pr } = event;
   const current = new Set((pr.labels ?? []).map((l) => l.name ?? l));
   const add = areasFor(files, config).filter((l) => !current.has(l));
   let comment = null;
-  if (action === 'opened' && !isBot(pr.user) && FIRST_TIMERS.has(pr.author_association)) {
-    if (!current.has(config.firstContributionLabel)) add.push(config.firstContributionLabel);
+  // The label marks a pull request as welcomed, so a sweep that sees it again does not comment twice.
+  if (action === 'opened' && !isBot(pr.user) && FIRST_TIMERS.has(pr.author_association) && !current.has(config.firstContributionLabel)) {
+    add.push(config.firstContributionLabel);
     comment = welcome(pr.user.login);
   }
   return { add, comment };
@@ -178,13 +185,21 @@ async function main() {
     await addLabels(repo, event.issue.number, add);
     for (const l of remove) await removeLabel(repo, event.issue.number, l);
     log.push(`issue #${event.issue.number} ${event.action}: +[${add.join(', ')}] -[${remove.join(', ')}]`);
-  } else if (name === 'pull_request_target') {
-    const pr = event.pull_request;
-    const files = (await all(`/repos/${repo}/pulls/${pr.number}/files`)).map((f) => f.filename);
-    const { add, comment } = pullActions(event, files, config);
-    await addLabels(repo, pr.number, add);
-    if (comment) await api(`/repos/${repo}/issues/${pr.number}/comments`, { method: 'POST', body: { body: comment } });
-    log.push(`pull request #${pr.number} ${event.action}: ${files.length} files, +[${add.join(', ')}]${comment ? ', welcomed' : ''}`);
+  } else if (name === 'schedule' || name === 'workflow_dispatch') {
+    if (name === 'workflow_dispatch') {
+      const changes = await syncLabels(repo, config);
+      log.push(changes.length ? changes.join('\n') : 'labels already match .github/triage.json');
+    }
+    const since = Date.now() - SWEEP_HOURS * 3600_000;
+    const pulls = (await all(`/repos/${repo}/pulls?state=open&sort=updated&direction=desc`)).filter((p) => Date.parse(p.updated_at) >= since);
+    for (const pr of pulls) {
+      const files = (await all(`/repos/${repo}/pulls/${pr.number}/files`)).map((f) => f.filename);
+      const { add, comment } = pullActions({ action: 'opened', pull_request: pr }, files, config);
+      await addLabels(repo, pr.number, add);
+      if (comment) await api(`/repos/${repo}/issues/${pr.number}/comments`, { method: 'POST', body: { body: comment } });
+      log.push(`pull request #${pr.number}: ${files.length} files, +[${add.join(', ')}]${comment ? ', welcomed' : ''}`);
+    }
+    if (!pulls.length) log.push(`no open pull request updated in the last ${SWEEP_HOURS} hours`);
   } else {
     const changes = await syncLabels(repo, config);
     log.push(changes.length ? changes.join('\n') : 'labels already match .github/triage.json');
