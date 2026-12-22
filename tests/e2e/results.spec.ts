@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { rowOf } from '../../src/blind/round';
+import type { BlindRow } from '../../src/blind/round';
 import type { LabReport } from '../../src/lab/report';
 
 const KEY = '5e'.repeat(32);
@@ -11,7 +11,11 @@ test('a round of the blind test reads on any screen, and its report opens', asyn
   page.on('pageerror', (error) => errors.push(error.message));
   const example = JSON.parse(readFileSync('public/lab/example.json', 'utf8')) as LabReport;
   const report = { ...example, seeds: { ...example.seeds, key: KEY } };
-  const row = rowOf({ id: 'one', name: report.subject.name, team: 'frontier-fly', about: 'A pilot.', pilot: 'builtin:yamauchi', sha256: '0'.repeat(64) }, report, []);
+  const v = report.verdict;
+  const row: BlindRow = {
+    id: 'one', name: report.subject.name, team: 'frontier-fly', about: 'A pilot.', pilot: 'builtin:yamauchi', sha256: '0'.repeat(64),
+    verdict: v.verdict, flights: v.flights, crashed: v.crashed, lost: v.lost, shutIn: v.shutIn, crashInterval: v.crashInterval, seen: v.seen, conditions: v.conditions, failures: [],
+  };
   const files: Record<string, unknown> = {
     'rounds.json': { format: 'frontier-fly/blind-rounds', rounds: [{ round: 1, drawn: '2026-12-22T00:00:00Z', entries: 1 }] },
     'round-1/round.json': { format: 'frontier-fly/blind-round', schemaVersion: 1, round: 1, test: 'crash-test@1', frontierFly: '1.5.0', drawn: '2026-12-22T00:00:00Z', commit: '0'.repeat(40), key: KEY, drone: report.drone.id, seconds: report.seconds, seeds: { base: 1, count: 10 }, entries: [row] },
