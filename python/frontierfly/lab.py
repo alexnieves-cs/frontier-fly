@@ -12,11 +12,12 @@ buildings on the same seeds, so a crash whose calm twin came home is the conditi
 diagnosis, the verdict and the report come from the same engine as everywhere else in frontier-fly.
 
 ``pilot`` is what ``frontierfly.pilot`` describes: a :class:`~frontierfly.pilot.Pilot` class or a function that
-makes one, a ``Pilot`` object, the path of a ``pilot.py`` that defines ``make_pilot()``, or a built-in pilot's id.
+makes one, a ``Pilot`` object, a plain ``policy(obs)``, the path of a ``pilot.py`` that defines ``make_pilot()``, or a built-in pilot's id.
 
-    python -m frontierfly.lab --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
+    python -m frontierfly crash-test --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
 
-exits 1 when the pilot is not ready, 2 when the test could not run, 0 otherwise. Everything is simulated: a verdict is about this test, not
+exits 1 when the pilot is not ready or raises an error (no report is written then), 2 on a usage error, 3 when
+this machine cannot run it, 0 otherwise. Everything is simulated: a verdict is about this test, not
 about any real flight.
 """
 
@@ -30,11 +31,11 @@ import os
 import sys
 import threading
 import time
-import traceback
 from datetime import date
 from pathlib import Path
 from typing import Any, Callable, Union
 
+from . import _cli
 from . import building as _building
 from ._bridge import Bridge, BridgeError
 from .drone import DroneSpec, load_drone
@@ -46,8 +47,8 @@ __all__ = ["DEPTHS", "Report", "crash_test", "load_report"]
 #: Buildings (or repeat flights of your building) per condition; a test flies ten conditions.
 DEPTHS = {"quick": 3, "standard": 10, "thorough": 30}
 
-#: A pilot: a Pilot object, a class or function that makes one, a pilot.py's path, or a built-in id.
-PilotSpec = Union[Pilot, Callable[[], Pilot], str, "os.PathLike[str]"]
+#: A pilot: a Pilot object, a class or function that makes one, a policy(obs), a pilot.py's path, or a built-in id.
+PilotSpec = Union[Pilot, Callable[..., Any], str, "os.PathLike[str]"]
 
 
 class Report:
@@ -143,14 +144,34 @@ def load_report(path: str | os.PathLike[str]) -> Report:
     return Report(reply["report"], int(reply["exitCode"]))
 
 
+class _PolicyPilot(Pilot):
+    """A plain ``policy(obs)`` as a pilot."""
+
+    def __init__(self, policy: Callable[[Any], Any]) -> None:
+        self.policy = policy
+        self.name = str(getattr(policy, "name", None) or getattr(policy, "__name__", None) or type(policy).__name__)
+
+    def act(self, obs: Any, frame: Any) -> Any:
+        return self.policy(obs)
+
+
+def _needs_argument(fn: Callable[..., Any]) -> bool:
+    """True for a policy(obs), False for a function that makes a pilot."""
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except ValueError:
+        return False
+    return any(p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in params)
+
+
 def _source(pilot: Pilot, path: str | None) -> dict[str, Any]:
     """Which code flew: the pilot file (``path`` when one was named, else where the class is defined) and its hash."""
-    cls = type(pilot)
-    subject: dict[str, Any] = {"kind": "file", "id": cls.__name__[:120], "name": (pilot.name or cls.__name__)[:160]}
+    code: Any = pilot.policy if isinstance(pilot, _PolicyPilot) else type(pilot)
+    subject: dict[str, Any] = {"kind": "file", "id": getattr(code, "__name__", pilot.name)[:120], "name": (pilot.name or type(pilot).__name__)[:160]}
     file = path
     if file is None:
         try:
-            file = inspect.getsourcefile(cls)
+            file = inspect.getsourcefile(code)
         except (TypeError, OSError):
             pass
     if file and os.path.isfile(file):  # not a class typed into a prompt or a notebook
@@ -168,8 +189,8 @@ def _resolve(pilot: Any, built_in: list[str]) -> tuple[str | None, Callable[[], 
             raise ValueError(f"no pilot {path!r}: it is neither a file nor a built-in pilot ({', '.join(built_in)})")
         return None, lambda: load_pilot(path), True
     if isinstance(pilot, type) or (callable(pilot) and not hasattr(pilot, "act")):
-        if not isinstance(pilot, type) and any(p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD) for p in inspect.signature(pilot).parameters.values()):
-            raise TypeError("a function given as the pilot must take no arguments and return a frontierfly.pilot.Pilot; to fly a policy(obs), call it from a Pilot's act()")
+        if not isinstance(pilot, type) and _needs_argument(pilot):
+            return None, lambda: _PolicyPilot(pilot), False
 
         def make() -> Pilot:
             made = pilot()
@@ -231,7 +252,8 @@ def crash_test(
         depth: ``quick`` (3), ``standard`` (10) or ``thorough`` (30) seeds per condition, or a number of your own.
             A pass needs at least 60 flights, so ``quick`` can find problems but never pass a pilot.
         compare: a built-in pilot to fly the same flights, to tell a hard building from a weak pilot.
-        workers: flights in the air at once, each in its own process. Default: 1 for a ``Pilot`` object, else one
+        workers: flights in the air at once, each in its own process. Default: 1 for a ``Pilot`` object
+            or a policy, else one
             per CPU, at most 8. It changes how long the test takes, not what it finds.
         log: called with a line of progress after each flight, e.g. ``print``.
 
@@ -265,7 +287,7 @@ def crash_test(
         jobs = [(u, False) for u in opened["units"]] + ([(u, True) for u in opened["units"]] if compare else [])
         if not many:
             if workers is not None and workers > 1:
-                raise ValueError("one Pilot object cannot fly several flights at once: pass its class (or a function that makes one) to use workers")
+                raise ValueError("one Pilot object or policy cannot fly several flights at once: pass a Pilot class, or a function that makes one, to use workers")
             workers = 1
         workers = min(workers or min(8, os.cpu_count() or 1), len(jobs))
         flyer: Pilot | str = built_in or make()
@@ -336,7 +358,7 @@ def crash_test(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m frontierfly.lab", description="Crash-test an indoor drone pilot in simulation: ten conditions, one verdict. Exits 1 when it is not ready.")
+    parser = argparse.ArgumentParser(prog="python -m frontierfly crash-test", description="Crash-test an indoor drone pilot in simulation: ten conditions, one verdict. Exits 1 when it is not ready.")
     parser.add_argument("--pilot", required=True, help="your pilot.py (make_pilot() returning a frontierfly.pilot.Pilot), or a built-in pilot's id")
     parser.add_argument("--drone", default=None, help="a built-in drone's id or a drone file (default: frontier-ducted)")
     parser.add_argument("--building", default=None, nargs="+", help="your floor plan: GeoJSON, DXF, a ROS map .yaml or a plan .json (default: generated buildings)")
@@ -347,24 +369,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.out and not args.out.lower().endswith(".json"):
         parser.error("--out must end in .json")
-    try:
-        report = crash_test(
-            args.pilot,
-            drone=args.drone,
-            building=args.building,
-            depth=int(args.depth) if args.depth.isdigit() else args.depth,
-            compare=args.compare,
-            workers=args.workers,
-            log=lambda line: print(line, file=sys.stderr),
-        )
-    except (ValueError, FileNotFoundError, BridgeError) as err:
-        print(f"error: {err}", file=sys.stderr)
-        return 2
-    except Exception:
-        # Not exit code 1, which would read as a verdict: the test did not finish.
-        traceback.print_exc()
-        print("error: the pilot raised the exception above, so the crash test stopped without a verdict", file=sys.stderr)
-        return 2
+    report = crash_test(
+        args.pilot,
+        drone=args.drone,
+        building=args.building,
+        depth=int(args.depth) if args.depth.isdigit() else args.depth,
+        compare=args.compare,
+        workers=args.workers,
+        log=lambda line: print(line, file=sys.stderr, flush=True),
+    )
     print(report)
     if args.out:
         print(f"\nReport: {report.save(args.out)}")
@@ -372,4 +385,4 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_cli.run(main, "python -m frontierfly crash-test"))

@@ -5,6 +5,7 @@ import json
 import pytest
 
 from frontierfly import lab
+from frontierfly.__main__ import main
 from frontierfly._bridge import Bridge, BridgeError
 from frontierfly.pilot import Pilot, load_pilot
 
@@ -143,10 +144,10 @@ def test_refusals(repo, tmp_path):
         lab.crash_test("planner", depth=0)
     with pytest.raises(ValueError, match="compare with"):
         lab.crash_test("planner", compare="nobody")
-    with pytest.raises(ValueError, match="pass its class"):
+    with pytest.raises(ValueError, match="pass a Pilot class"):
         lab.crash_test(Ram(), workers=2)
-    with pytest.raises(TypeError, match="no arguments"):
-        lab.crash_test(lambda obs: obs)
+    with pytest.raises(TypeError, match="a pilot needs"):
+        lab.crash_test(lambda: 3)
     with pytest.raises(BridgeError, match="unknown drone"):
         lab.crash_test("planner", drone="brick")
     with pytest.raises(FileNotFoundError):
@@ -157,14 +158,23 @@ def test_command_line(repo, tmp_path, capsys):
     pilot = tmp_path / "pilot.py"
     pilot.write_text("from frontierfly.pilot import Pilot\n\nclass P(Pilot):\n    name = 'ahead'\n    def act(self, obs, frame):\n        return [1, 0, 0, 0]\n\ndef make_pilot():\n    return P()\n")
     out = tmp_path / "report.json"
-    assert lab.main(["--pilot", str(pilot), "--depth", "1", "--out", str(out)]) == 1
+    assert main(["crash-test", "--pilot", str(pilot), "--depth", "1", "--out", str(out)]) == 1
     text = capsys.readouterr()
     assert "ahead: Not ready" in text.out and "10/10" in text.err
     assert lab.load_report(out).data["subject"]["name"] == "ahead"
     assert load_pilot(pilot).name == "ahead"
-    assert lab.main(["--pilot", "nobody"]) == 2
-    assert "error: no pilot 'nobody'" in capsys.readouterr().err
+    assert main(["crash-test", "--pilot", "nobody"]) == 2
+    assert "no pilot 'nobody'" in capsys.readouterr().err
     pilot.write_text(pilot.read_text().replace("return [1, 0, 0, 0]", "return obs.nothing"))
-    assert lab.main(["--pilot", str(pilot), "--depth", "1"]) == 2
+    assert main(["crash-test", "--pilot", str(pilot), "--depth", "1"]) == 1
     err = capsys.readouterr().err
-    assert "AttributeError" in err and "without a verdict" in err
+    assert "AttributeError" in err and "Nothing was scored" in err
+
+
+def test_a_plain_policy_flies(ram):
+    def ahead(obs):
+        return [1, 0, 0, 0]
+
+    data = lab.crash_test(ahead, depth=1).data
+    assert data["subject"]["name"] == "ahead" and data["subject"]["id"] == "test_lab.py"
+    assert data["flights"] == ram[1].data["flights"]

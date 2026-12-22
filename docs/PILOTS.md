@@ -115,6 +115,16 @@ A Python pilot needs a Python 3.10+ with numpy and gymnasium (`pip install numpy
 `pip install -e python`). The scorer runs `python3` (`python` on Windows); set `FRONTIER_FLY_PYTHON` to use
 another interpreter, a virtualenv's for example.
 
+To fly your pilot through your own building, on your own drone:
+
+```bash
+python -m frontierfly fly office.dxf --pilot my_pilot/pilot.py --drone my-drone.json --quad     # pip install only
+frontier-fly fly office.dxf --pilot my_pilot/pilot.py --drone my-drone.json --quad              # the CLI, same sandbox as above
+```
+
+The CLI's `bench`, `fly` and `ros` take the same `--pilot <file>`: `.py`, `.js` or `.mjs` anywhere, `.ts` from a
+checkout. The Docker image has no Python, so a `pilot.py` needs the pip package or a checkout.
+
 From Python alone, without the repository's Node tools, `python -m frontierfly.bench --entry
 bench/entries/<name>/pilot.py --split dev` (or `evaluate(load_pilot(path), "dev")`) flies the same flights
 through the Python package's bundled simulator and feeds the pilot the same context and frames. Its tests check

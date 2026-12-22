@@ -6,7 +6,7 @@ import { main } from '../../scripts/cli/frontier-fly';
 import { BASELINES } from '../../src/bench/baselines';
 import { benchContext, benchEpisodeSetup } from '../../src/bench/run';
 import { BENCH_TASKS, benchRuns } from '../../src/bench/tasks';
-import { LIDAR_H, LIDAR_MAX, OBS, POLICY_DT } from '../../src/shared/constants';
+import { CELL, LIDAR_H, LIDAR_MAX, OBS, POLICY_DT } from '../../src/shared/constants';
 import { createEnv, type ExplorerEnv } from '../../src/sim/env';
 import { BridgeCamera } from '../../src/ros/camera';
 import { RosSimBridge, type BridgeStatus, type RosLink } from '../../src/ros/bridge';
@@ -268,6 +268,45 @@ describe('RosSimBridge', () => {
     expect(bridge.step().control).toBe('ros');
     expect(() => new RosSimBridge(env, link, setup, { namespace: 'bad name' })).toThrow(/not a ROS name/);
     expect(() => new RosSimBridge(env, link, setup, { pilot })).toThrow(/pilotContext/);
+  });
+
+  it('publishes only what the scan has seen with a built map, and forgets it on reset', () => {
+    type Grid = { info: { width: number; height: number; resolution: number }; data: number[] };
+    const link = new FakeLink();
+    const bridge = newBridge(link, { camera: false, map: 'built' });
+    bridge.start();
+    const first = link.last.get('/map') as Grid;
+    const spec = benchEpisodeSetup(task, run).spec;
+    const floor = spec.floors[0]!;
+    expect(first.info.resolution).toBe(0.1);
+    expect(first.info.width).toBe(Math.round((floor.w * spec.cellSize) / 0.1));
+    const count = (g: Grid, v: number) => g.data.filter((c) => c === v).length;
+    expect(count(first, -1)).toBeGreaterThan(0);
+    expect(count(first, 0)).toBeGreaterThan(100);
+    expect(count(first, 100)).toBeGreaterThan(10);
+    // Every free cell is really open: not one lies inside a wall cell.
+    first.data.forEach((c, k) => {
+      if (c !== 0) return;
+      const x = ((k % first.info.width) + 0.5) * 0.1;
+      const y = (Math.floor(k / first.info.width) + 0.5) * 0.1;
+      const cell = floor.cells[Math.floor(y / spec.cellSize) * floor.w + Math.floor(x / spec.cellSize)];
+      if (cell === CELL.WALL) throw new Error(`free inside a wall at ${x}, ${y}`);
+    });
+    const scan = link.last.get('/scan') as { ranges: number[]; angle_increment: number };
+    expect(scan.ranges).toHaveLength(360);
+    // The dense ring agrees with the simulator's own beams (every 11.25 degrees).
+    const own = new FakeLink();
+    newBridge(own, { camera: false }).start();
+    const ring = (own.last.get('/scan') as { ranges: number[] }).ranges;
+    for (const i of [0, 8, 16, 24]) expect(scan.ranges[(i * 360) / 32]).toBeCloseTo(ring[i]!, 2);
+    for (let i = 0; i < 60; i++) {
+      link.cmd('/cmd_vel', { linear: { x: 0.4 } });
+      bridge.step();
+    }
+    expect(count(link.last.get('/map') as Grid, -1)).toBeLessThanOrEqual(count(first, -1));
+    bridge.reset();
+    expect(count(link.last.get('/map') as Grid, -1)).toBe(count(first, -1));
+    expect(() => newBridge(new FakeLink(), { scanBeams: 4 })).toThrow(/scanBeams/);
   });
 
   it('keeps flying past full coverage, stops on a crash until reset', () => {

@@ -1026,10 +1026,12 @@ interface RosBridgeOptions
   cameraEvery?: number
   cmdTimeoutS?: number
   frames?: Partial<RosFrames>
+  map?: 'true' | 'built'
   maxBacklog?: number
   namespace?: string
   pilot?: BenchPilot
   pilotContext?: BenchContext
+  scanBeams?: number
 interface RosFrames
   base: string
   camera: string
@@ -1543,12 +1545,14 @@ command ros
   --duration <value>
   --format <value>
   --lighting <value>
+  --map <value>
   --namespace <value>
   --no-camera
   --pilot <value>
   --quad
   --rate <value>
   --resolution <value>
+  --scan-beams <n>
   --seed <n>
   --task <value>
   --url <value>
@@ -1561,6 +1565,8 @@ command ros
   --lighting ir
   --lighting night-dark
   --lighting night-lit
+  --map built
+  --map true
   --pilot boustrophedon
   --pilot guarded
   --pilot heuristic
@@ -1771,6 +1777,29 @@ cli frontierfly.lab
   --out
 def frontierfly.doctor.run() -> dict[str, Any]
 def frontierfly.doctor.text(report: dict[str, Any]) -> str
+module frontierfly.building
+  export check
+  export fly
+  export load_files
+def frontierfly.building.load_files(source: Any) -> list[tuple[str, bytes]]
+def frontierfly.building.check(source: _PathLike | list[_PathLike], *, format: str | None = None, resolution: float | None = None, door_width: float | None = None) -> dict[str, Any]
+def frontierfly.building.fly(source: _PathLike | list[_PathLike], pilot: Any = 'planner', *, flights: int = 3, seed: int = 1, lighting: str = 'day', quad: bool = False, drone: Any = None, log: Callable[[str], None] | None = None) -> dict[str, Any]
+def frontierfly.drone.load_drone(drone: DroneSpec | None) -> str | dict[str, Any] | None
+def frontierfly.drone.check_drone(drone: DroneSpec) -> dict[str, Any]
+def frontierfly.__main__.main(argv: list[str] | None = None) -> int
+cli frontierfly.__main__
+  plan
+  --pilot
+  --drone
+  --flights (type=int)
+  --seed (type=int)
+  --lighting (choices=_LIGHTING)
+  --quad (action='store_true')
+  --out
+  --json (action='store_true')
+  --out
+  drone
+  --new
 ```
 
 ## File formats (stable)

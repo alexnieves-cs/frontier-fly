@@ -7,6 +7,7 @@
 //   3  environment: this machine cannot run it (Node too old, no WebAssembly, missing or broken
 //      data files, an output file it cannot write); `frontier-fly doctor` says which
 import { dirname } from 'node:path';
+import { PilotError } from '../bench/sandbox';
 import { UsageError } from './args';
 
 export const ISSUES_URL = 'https://github.com/alexnieves-cs/frontier-fly/issues/new';
@@ -78,6 +79,12 @@ export function writeError(path: string, e: unknown): CliError | null {
 /** Sort any thrown value into a report: expected errors keep their message, anything else is a bug. */
 export function classify(e: unknown, command?: string): ErrorReport {
   if (e instanceof CliError) return { kind: e.kind, exitCode: EXIT[e.kind], message: e.message, hint: e.hint };
+  // The pilot's own code failed (scripts/bench/sandbox.ts), so it is not frontier-fly's bug to report.
+  if (e instanceof PilotError) {
+    if (/a TypeScript pilot needs/.test(e.message)) return { kind: 'environment', exitCode: EXIT.environment, message: e.message.trim(), hint: 'Run it from a checkout, or compile it to .js first (npx esbuild pilot.ts --bundle --format=esm --outfile=pilot.mjs).' };
+    if (e.setup) return { kind: 'environment', exitCode: EXIT.environment, message: e.message.trim(), hint: 'A pilot.py needs Python 3.10+ with numpy, gymnasium and whatever it imports: set FRONTIER_FLY_PYTHON to that Python (a virtual environment\'s bin/python). docs/PILOTS.md.' };
+    return { kind: 'failure', exitCode: EXIT.failure, message: e.message.trim(), hint: 'This error is in the pilot. Fix it and run the same command again; docs/PILOTS.md has the interface.' };
+  }
   if (e instanceof UsageError) {
     const help = command ? `frontier-fly ${command} --help` : 'frontier-fly --help';
     return { kind: 'usage', exitCode: EXIT.usage, message: e.message, hint: `Run ${help} for the options, or frontier-fly list for scenarios, pilots and tasks.` };

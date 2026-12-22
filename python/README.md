@@ -39,6 +39,19 @@ gymnasium, which Node.js it runs on and where that came from, the bundled simula
 flies one published FrontierBench flight to compare it with the leaderboard's copy; each failure comes with its fix.
 It exits 3 if a check fails. Errors from the simulator process (`frontierfly.BridgeError`) also say what to do next.
 
+## From a terminal
+
+```bash
+frontierfly check office.dxf                                  # read your floor plan: can it be flown?
+frontierfly drone --new my-drone.json                         # a complete drone file to edit
+frontierfly drone my-drone.json                               # check it
+frontierfly fly office.dxf --pilot my_pilot/pilot.py --drone my-drone.json --quad
+frontierfly bench --track hard --pilot my_pilot/pilot.py --split dev
+```
+
+`python -m frontierfly <command>` is the same. A mistake prints one message and a next step; the exit code is 1 for
+an error in the pilot, 2 for a bad option or file and 3 for a machine that cannot run it.
+
 ## Train
 
 ```python
@@ -261,7 +274,8 @@ scores. Formats and limits: [`docs/BUILDINGS.md`](https://github.com/alexnieves-
 from frontierfly import building
 
 info = building.check("map.yaml")        # rooms, size, reachable, problems, warnings, plan
-result = building.fly("plan.dxf", "planner-view", flights=5, drone="micro-whoop")
+result = building.fly("plan.dxf", "planner-view", flights=5, quad=True, drone="micro-whoop")
+mine = building.fly("plan.dxf", "my_pilot/pilot.py", flights=5, quad=True)      # or a frontierfly.Pilot object
 env = frontierfly.make(None, building="plan.geojson")
 ```
 
@@ -294,11 +308,11 @@ built-in pilot on the same flights, which tells a hard building from a weak pilo
 the flights run in parallel. The engine, the flights and the verdict rules are the ones the rest of frontier-fly
 uses: the tests fly a Python pilot and its built-in TypeScript twin and require the same report.
 
-From a shell or a CI job, with a `pilot.py` that defines `make_pilot()` (exit code 1 when it is not ready, 2 when the
-test could not run):
+From a shell or a CI job, with a `pilot.py` that defines `make_pilot()` (exit code 1 when it is not ready or
+raised an error, 2 for a usage error, 3 when this machine cannot run it):
 
 ```bash
-python -m frontierfly.lab --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
+python -m frontierfly crash-test --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
 ```
 
 Every flight is simulated. The verdict is about this test, not a safety certificate.

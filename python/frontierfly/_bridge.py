@@ -20,7 +20,7 @@ from typing import Any
 
 import numpy as np
 
-PROTOCOL = 5
+PROTOCOL = 6
 MIN_NODE_MAJOR = 22
 
 
@@ -30,6 +30,10 @@ CHECK = "Run `python -m frontierfly.doctor` to check this machine."
 
 class BridgeError(RuntimeError):
     """The simulator rejected a command or the Node process died."""
+
+
+class SetupError(BridgeError):
+    """This machine or install cannot run the simulator (no Node, a missing bundle, a process that died)."""
 
 
 def _server_dir() -> Path:
@@ -70,7 +74,7 @@ _checked: dict[str, str] = {}
 def _node_binary() -> str:
     node, _ = node_source()
     if not node:
-        raise BridgeError(
+        raise SetupError(
             "frontierfly could not find Node.js 22 or newer: the simulator runs in Node. It normally comes with "
             "the package (the nodejs-wheel-binaries dependency); there is none for this platform, so install the "
             "LTS from https://nodejs.org, or set FRONTIERFLY_NODE to its path."
@@ -81,9 +85,9 @@ def _node_binary() -> str:
         version = subprocess.run([node, "--version"], capture_output=True, text=True, check=True).stdout.strip()
         major = int(version.lstrip("v").split(".")[0])
     except (OSError, ValueError, subprocess.CalledProcessError) as err:
-        raise BridgeError(f"could not run {node} --version: {str(err).rstrip('.')}. Check FRONTIERFLY_NODE points at a working Node.js {MIN_NODE_MAJOR}+.") from err
+        raise SetupError(f"could not run {node} --version: {str(err).rstrip('.')}. Check FRONTIERFLY_NODE points at a working Node.js {MIN_NODE_MAJOR}+.") from err
     if major < MIN_NODE_MAJOR:
-        raise BridgeError(f"frontierfly needs Node.js {MIN_NODE_MAJOR}+, found {version} at {node}. Install the LTS from https://nodejs.org, or set FRONTIERFLY_NODE to a newer one.")
+        raise SetupError(f"frontierfly needs Node.js {MIN_NODE_MAJOR}+, found {version} at {node}. Install the LTS from https://nodejs.org, or set FRONTIERFLY_NODE to a newer one.")
     _checked[node] = version
     return node
 
@@ -94,7 +98,7 @@ class Bridge:
     def __init__(self, *args: str) -> None:
         server = _server_dir() / "server.mjs"
         if not server.exists():
-            raise BridgeError(
+            raise SetupError(
                 f"{server} is missing. Reinstall the package; in a source checkout, run `npm ci && npm run build:py` first."
             )
         self._stderr: deque[str] = deque(maxlen=40)
@@ -109,7 +113,7 @@ class Bridge:
         hello, _ = self.call("hello")
         if hello.get("protocol") != PROTOCOL:
             self.close()
-            raise BridgeError(f"simulator speaks protocol {hello.get('protocol')}, this package speaks {PROTOCOL}; rebuild with `npm run build:py`")
+            raise SetupError(f"simulator speaks protocol {hello.get('protocol')}, this package speaks {PROTOCOL}; rebuild with `npm run build:py`")
         self.hello: dict[str, Any] = hello
 
     def _drain_stderr(self) -> None:
@@ -124,7 +128,7 @@ class Bridge:
             chunk = self._proc.stdout.read(n)
             if not chunk:
                 tail = "\n".join(self._stderr)
-                raise BridgeError(f"the simulator process exited (code {self._proc.poll()}). {CHECK}\n{tail}")
+                raise SetupError(f"the simulator process exited (code {self._proc.poll()}). {CHECK}\n{tail}")
             chunks.append(chunk)
             n -= len(chunk)
         return b"".join(chunks)
@@ -140,7 +144,7 @@ class Bridge:
             self._proc.stdin.write(frame)
             self._proc.stdin.flush()
         except BrokenPipeError as err:
-            raise BridgeError(f"the simulator process exited. {CHECK}\n" + "\n".join(self._stderr)) from err
+            raise SetupError(f"the simulator process exited. {CHECK}\n" + "\n".join(self._stderr)) from err
 
     def recv(self) -> tuple[dict[str, Any], bytes]:
         """The answer to the oldest command sent and not yet read."""
