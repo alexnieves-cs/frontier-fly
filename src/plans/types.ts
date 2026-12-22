@@ -18,6 +18,12 @@ export interface PlanRecord {
   walls: number[][];
   doors: number[][];
   windows: number[][];
+  /**
+   * How the plan is cut into the simulator's 1 m cells. `widths` keeps open floor at its real width, to the
+   * nearest metre (what importBuilding writes). Without it the cut is the shipped apartments' (scoreboard) one,
+   * which may squeeze a corridor to keep the whole plan closer to its real size.
+   */
+  fit?: 'widths';
 }
 
 export interface PlanArea {

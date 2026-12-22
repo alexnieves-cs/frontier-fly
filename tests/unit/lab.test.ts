@@ -8,6 +8,7 @@ import {
   judge, labUnits, missingFlights, parseLabReport, pickReplays, readLabReport, verdictExitCode, type LabFlight, type LabReport,
 } from '../../src/lab';
 import { diagnoseCrash, shutIn, type Moment } from '../../src/lab/diagnose';
+import { topCause } from '../../src/lab/verdict';
 import { CELL, SURFACE } from '../../src/shared/constants';
 import type { PhysicsWorld } from '../../src/sim/world';
 import type { BuildingSpec } from '../../src/shared/types';
@@ -150,6 +151,14 @@ describe('the verdict', () => {
     expect(v.verdict).toBe('limits');
     expect(v.limits).toEqual([conditionById('dark')!.limit, conditionById('lidar-fault')!.limit]);
     expect(v.causes[0]).toMatchObject({ cause: 'blind', flights: 2, conditions: ['lidar-fault'] });
+  });
+
+  it('calls the cause behind the most flights the most common, though crashes are listed first', () => {
+    const late = { returned: false, missed: { why: 'still-out', evidence: '' } } as const;
+    const v = judge(all(10, { 'people:1': crash(), 'dark:0': late, 'dark:1': late, 'dark:2': late }));
+    expect(v.causes[0]!.cause).toBe('late-brake');
+    expect(topCause(v)).toMatchObject({ flights: 3 });
+    expect(topCause({ causes: [] })).toBeUndefined();
   });
 
   it('holds nothing against a pilot that a door shut in', () => {

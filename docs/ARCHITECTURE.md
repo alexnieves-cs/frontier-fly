@@ -183,7 +183,7 @@ flowchart LR
   lab -->|1| formats
   lab -->|1| gen
   lab -->|3| mission
-  lab -->|4| plans
+  lab -->|5| plans
   lab -->|8| px4
   lab -->|2| ros
   lab -->|13| shared

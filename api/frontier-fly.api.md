@@ -1000,6 +1000,7 @@ interface PinholeIntrinsics
 interface PlanRecord
   areas: PlanArea[]
   doors: number[][]
+  fit?: 'widths'
   id: string
   rotation: number
   source: PlanSource

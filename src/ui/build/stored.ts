@@ -3,7 +3,7 @@
  * can fly it. Nothing leaves the browser.
  */
 import type { PlanRecord } from '../../plans/types';
-import { planRecordIssues } from '../../plans/validate';
+import { planRecordIssues, withTrueWidths } from '../../plans/validate';
 
 export const MY_BUILDING_KEY = 'frontier-fly:my-building';
 /** The `?plan=` value that flies it. */
@@ -24,7 +24,7 @@ export function loadMyBuilding(): PlanRecord | null {
     const raw = localStorage.getItem(MY_BUILDING_KEY);
     if (!raw) return null;
     const plan: unknown = JSON.parse(raw);
-    return planRecordIssues(plan).length === 0 ? (plan as PlanRecord) : null;
+    return planRecordIssues(plan).length === 0 ? withTrueWidths(plan as PlanRecord) : null;
   } catch {
     return null;
   }
