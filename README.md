@@ -24,16 +24,17 @@ Bring what you fly, or pick a built-in for any of the three:
 - **A drone** as a [drone file](docs/DRONES.md): mass, thrust, size, sensors, battery.
 - **A building** as a [floor plan](docs/BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map.
 
-It flies them through [ten conditions](docs/CRASH_TEST.md#the-ten-conditions), from an ordinary day to a draught, people walking, closing doors, a drifting position and dead sensors. The report replays its crashes beside the same flight in calm air, names the likely cause with the measurement behind it, and gives a verdict: not ready, ready with limits, passed or not proven. The rules are strict: this project's own planner is not ready either.
+It flies them through [ten conditions](docs/CRASH_TEST.md#the-ten-conditions), from an ordinary day to a draught, people walking, closing doors, a drifting position and dead sensors. The report replays its crashes beside the same flight in calm air, names the likely cause with the measurement behind it, and gives a verdict: not ready, ready with limits, passed or not proven. It can also [turn one condition up](docs/BREAKING_POINTS.md) until the pilot crashes, to find its limit. The rules are strict: this project's own view-first planner is not ready on the standard test.
 
 ```bash
+git clone https://github.com/alexnieves-cs/frontier-fly && cd frontier-fly
 npm ci
 npm run crash-test -- office.geojson --pilot my-pilot.py --drone my-drone.json
 ```
 
 The [page](https://alexnieves-cs.github.io/frontier-fly/lab.html) does the same in your browser with nothing uploaded, and a [GitHub Action](docs/CRASH_TEST.md#run-it) does it on every pull request. **Every flight is simulated.** A pass is a reason to go on to careful real tests, never a safety certificate; [FIDELITY.md](docs/FIDELITY.md) compares the simulator with public logs of real flights.
 
-A pilot can be tuned to a test it knows. The [blind test](docs/BLIND_TEST.md) flies pilots, yours too if you enter it, in buildings drawn after their code is fixed: [results](https://alexnieves-cs.github.io/frontier-fly/results.html).
+A pilot can be tuned to a test it knows. The [blind test](docs/BLIND_TEST.md) flies pilots, yours too if you enter it, in buildings drawn after their code is fixed. In [round 1](https://alexnieves-cs.github.io/frontier-fly/results.html), the view-first planner was ready with limits and the other nine pilots were not ready. All ten were this project's own; nobody else has entered yet.
 
 ## Run it
 

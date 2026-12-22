@@ -55,9 +55,9 @@ whole runtime dependency tree, so it can name a package the bundle left out, nev
 To check that a file came from this repository's CI, with the [GitHub CLI](https://cli.github.com):
 
 ```sh
-gh attestation verify frontier-fly-cli-1.5.0.tar.gz -R alexnieves-cs/frontier-fly
+gh attestation verify frontier-fly-cli-2.0.0.tar.gz -R alexnieves-cs/frontier-fly
 gh attestation verify oci://ghcr.io/alexnieves-cs/frontier-fly:latest -R alexnieves-cs/frontier-fly
-gh attestation verify frontierfly-1.5.0-py3-none-any.whl -R alexnieves-cs/frontier-fly
+gh attestation verify frontierfly-2.0.0-py3-none-any.whl -R alexnieves-cs/frontier-fly
 ```
 
 ## Page hardening
