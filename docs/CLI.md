@@ -62,8 +62,8 @@ For scripts, `--json-errors` (or `FRONTIER_FLY_ERRORS=json`) prints the error as
 ### `crash-test`: find where a pilot fails
 
 `frontier-fly crash-test [building file]` flies a pilot through the [crash test](CRASH_TEST.md)'s ten conditions and writes
-`report.html`, `report.json` and `summary.md`. The building is any file `import` reads; without one, every flight gets
-its own generated building. It exits 0 when the verdict meets `--require`, 1 when it does not, and 2 when nothing could
+`report.html`, `report.json` and `summary.md`. The building is any file `import` reads; without one, the test
+generates 3, 10 or 30 (`--depth`), the same ones in every condition. It exits 0 when the verdict meets `--require`, 1 when it does not, and 2 when nothing could
 be flown.
 
 | Option | Default | |

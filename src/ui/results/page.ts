@@ -54,7 +54,7 @@ function roundHtml(r: BlindRound, list: RoundList): string {
       <table class="res-table"><thead><tr><th scope="col">Pilot</th><th scope="col">Verdict</th><th scope="col">Crashed</th><th scope="col">Did not come back</th><th scope="col">Building seen</th><th scope="col">Conditions</th><th scope="col">Every flight</th></tr></thead>
       <tbody>${r.entries.map((e) => row(e, r.round)).join('')}</tbody></table>
     </div>
-    <p class="res-note">Best first: the verdict, then fewer crashes. The range under each count is the 95% interval of the crash rate; where two pilots’ ranges overlap a lot, this round does not separate them. The conditions, in order: ${CONDITIONS.map((c) => c.label.toLowerCase()).join(', ')}.</p>
+    <p class="res-note">Best first: the verdict, then fewer crashes. The range under each count is the 95% interval of the crash rate, counting each flight as separate; ten flights share each building, so the true range is usually wider. Where two pilots’ ranges overlap a lot, this round does not separate them. The conditions, in order: ${CONDITIONS.map((c) => c.label.toLowerCase()).join(', ')}.</p>
     <details class="res-proof"><summary>Check this round yourself</summary>
       <p>The key below made every building and every gust in this round. It was drawn on ${esc(r.drawn.replace('T', ' at ').slice(0, 19))} UTC, after <a href="${REPO_URL}/tree/${esc(r.commit)}/blind/entries" rel="noopener">commit ${esc(r.commit.slice(0, 7))}</a> had fixed the entries.${run ? ` The <a href="${esc(run)}" rel="noopener">run’s log</a> is public.` : ''}</p>
       <pre tabindex="0"><code>${esc(r.key)}</code></pre>

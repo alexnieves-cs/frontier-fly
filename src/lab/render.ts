@@ -20,6 +20,13 @@ export const CONDITION_LABELS: Record<string, string> = Object.fromEntries(CONDI
 
 const GRADE: Record<Grade, { mark: string; word: string }> = { pass: { mark: '✓', word: 'Held up' }, warn: { mark: '!', word: 'Some trouble' }, fail: { mark: '✕', word: 'Failed' } };
 
+/** In how many of its buildings (or starts in one building) it crashed: ten flights in one building are not ten samples. */
+export function crashSpread(r: Pick<LabReport, 'flights' | 'building'>): string {
+  const all = new Set(r.flights.map((f) => f.seed)).size;
+  const hit = new Set(r.flights.filter((f) => f.crashed).map((f) => f.seed)).size;
+  return `in ${hit || 'none'} of ${all} ${r.building.kind === 'brought' ? 'start' : 'building'}${all === 1 ? '' : 's'}`;
+}
+
 /** The part of a condition's result a person needs in words. */
 export function resultWords(c: Pick<ConditionResult, 'flights' | 'crashed' | 'lost' | 'shutIn'>): string {
   if (!c.crashed && !c.lost && !c.shutIn) return c.flights === 1 ? 'Came back' : `All ${c.flights} came back`;
@@ -142,7 +149,6 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
   });
 
   const building = r.building.kind === 'brought' ? `${esc(r.building.name)}${r.building.attribution ? ` <small>${esc(r.building.attribution)}</small>` : ''}` : `${plural(r.seeds.count, 'generated building')} <small>a different one for each column below</small>`;
-  const interval = v.flights ? (v.crashed ? `likely between ${pct(v.crashInterval[0])} and ${pct(v.crashInterval[1])}` : `likely under ${Math.ceil(100 * v.crashInterval[1])}%`) : '';
 
   const kind = kindnesses(r.drone);
   const top = topCause(v);
@@ -154,7 +160,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
       ${missing ? `<p class="lab-partial">This test is not finished: ${missing} of its ${r.seeds.count * CONDITIONS.length} flights did not fly.</p>` : ''}
       <dl class="lab-facts">
         <div><dt>Flights</dt><dd>${esc(v.flights)}</dd></div>
-        <div><dt>Crashed</dt><dd>${esc(v.crashed)}<small>${v.flights ? `${pct(v.crashRate)}, ${interval}` : ''}</small></dd></div>
+        <div><dt>Crashed</dt><dd>${esc(v.crashed)}<small>${v.flights ? `${pct(v.crashRate)}, ${crashSpread(r)}` : ''}</small></dd></div>
         <div><dt>Did not come back</dt><dd>${esc(v.lost)}</dd></div>
         <div><dt>Building seen</dt><dd>${pct(v.seen)}<small>on average</small></dd></div>
       </dl>
@@ -200,7 +206,8 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
         <li>A condition fails when more than ${pct(CRASH_SHARE)} of its flights crash or more than ${pct(LOST_SHARE)} do not come back. A flight whose only way back was closed by a door counts for neither.</li>
         <li><b>Not ready:</b> any crash on a calm flight, any everyday condition failed, or less than ${pct(MIN_SEEN)} of the building seen on calm flights.</li>
         <li><b>Ready with limits:</b> none of that, but something else went wrong at least once.</li>
-        <li><b>Passed:</b> every flight that could come back did, in all ${CONDITIONS.length} conditions, over at least ${PASS_FLIGHTS} flights. That bounds the crash rate in this test below 5%.</li></ul></details>
+        <li><b>Passed:</b> every flight that could come back did, in all ${CONDITIONS.length} conditions, over at least ${PASS_FLIGHTS} flights.</li>
+        <li>The ${CONDITIONS.length} conditions share the same ${r.building.kind === 'brought' ? 'starts' : 'buildings'}, so one hard ${r.building.kind === 'brought' ? 'start' : 'building'} can account for many crashes. How many ${r.building.kind === 'brought' ? 'starts' : 'buildings'} it crashed in says as much as the share of flights, and more ${r.building.kind === 'brought' ? 'starts' : 'buildings'} (<code>--depth thorough</code>) say more than either.</li></ul></details>
       <details><summary>What exactly was tested</summary><ul>
         <li>${esc(describeDrone(r.drone))}</li>${r.subject.sha256 ? `<li>Pilot file SHA-256: <code>${esc(r.subject.sha256)}</code></li>` : ''}${r.seeds.key ? `<li>Blind test key, which makes the buildings: <code>${esc(r.seeds.key)}</code></li>` : ''}
         ${o.command ? `<li>Repeat it: <code>${esc(o.command)}</code></li>` : ''}</ul></details>

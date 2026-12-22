@@ -78,7 +78,7 @@ the [CI gate](GATE.md).
 | --- | --- | --- |
 | Pilot | A TypeScript, JavaScript or Python file with the [pilot interface](PILOTS.md). In the browser, one TypeScript or JavaScript file, or write one on the page. Or [PX4, ArduPilot or a ROS 2 node](CRASH_TEST_AUTOPILOTS.md) in the loop | The hand-written planners and published methods of the scoreboard |
 | Drone | A [drone file](DRONES.md): mass, thrust, size, sensors, battery | A ducted quad, a Crazyflie, a heavy inspector and others |
-| Building | A [floor plan](BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map | A new generated, furnished floor for every flight |
+| Building | A [floor plan](BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map | Generated, furnished floors, the same ones in every condition |
 
 Your building is redrawn on a 1 m grid before it is flown: walls come out 1 m thick, and corridors and rooms keep
 their clear width to the nearest metre ([what changes](BUILDINGS.md#how-your-plan-differs-from-what-is-flown)).
@@ -120,6 +120,12 @@ on the only way back, nobody could have returned, so that flight is shown and co
 | Ready with limits | None of that, but something went wrong at least once. The report lists the limits an operator would have to respect |
 | Passed | Every flight that could come back did, in all ten conditions, over at least 60 flights |
 | Not proven | Nothing went wrong, in too few flights or conditions to say more |
+
+The report also says in how many buildings it crashed. The conditions share their buildings, so 100 flights at the
+standard depth are ten buildings, not 100 separate samples, and one hard building can decide a result. Our
+view-first planner shows it: it crashed in 12 of 100 flights of the standard test, seven of them in one building,
+one on a calm flight, which makes it not ready. In the 30 buildings of the first [blind round](BLIND_TEST.md) it crashed in 9 of 300, none
+of them calm, which makes it ready with limits. Use `thorough` before relying on a close result.
 
 ## Why it fails
 

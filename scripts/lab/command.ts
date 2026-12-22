@@ -21,8 +21,8 @@ export const REQUIRE = ['limits', 'passed', 'none'] as const;
 
 export const CRASH_TEST_HELP = `  crash-test  Fly a pilot through ${CONDITIONS.length} conditions (dark, draught, people, faults...) and report where and why
             it fails, with replays and a verdict (docs/CRASH_TEST.md). Exits 1 when it is not ready.
-            frontier-fly crash-test [building file] [options]: any file import reads; without one, every
-            flight is in its own generated building
+            frontier-fly crash-test [building file] [options]: any file import reads; without one, 3, 10
+            or 30 generated buildings, the same ones in every condition
             --pilot <pilot>   your pilot.ts, pilot.js or pilot.py, or a built-in: ${Object.keys(BASELINES).join(', ')}
             --drone <drone>   a built-in id or a drone file (default ${DEFAULT_DRONE.id})
             --depth <depth>   ${Object.entries(DEPTHS).map(([d, n]) => `${d} (${n * CONDITIONS.length} flights)`).join(', ')}; default standard

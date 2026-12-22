@@ -255,7 +255,7 @@ with:
     set('#lab-drone-about', d ? `${(d.airframe.massKg * 1000).toFixed(0)} g, ${(200 * d.airframe.collisionRadiusM).toFixed(0)} cm across, up to ${d.limits.maxSpeedH} m/s, lidar to ${d.sensors.lidarRangeM} m.` : '');
     const b = this.q<HTMLSelectElement>('#lab-building').value as BuildingChoice;
     this.q('#lab-building-drop').hidden = b !== 'file';
-    set('#lab-building-about', b === 'generated' ? 'A new furnished floor for every flight, so the pilot cannot get lucky with one.' : b === 'office' ? 'Six rooms on a corridor. Every flight is in this one building.' : b === 'mine' ? 'Kept in this browser from the building page.' : this.buildingFile ? `${this.buildingFile.name}: ${this.buildingText(this.buildingFile)}` : '');
+    set('#lab-building-about', b === 'generated' ? 'Newly generated, furnished floors. Every condition is flown in the same ones, so the difference is the condition.' : b === 'office' ? 'Six rooms on a corridor. Every flight is in this one building.' : b === 'mine' ? 'Kept in this browser from the building page.' : this.buildingFile ? `${this.buildingFile.name}: ${this.buildingText(this.buildingFile)}` : '');
   }
 
   private buildingText(b: Brought): string {

@@ -12,7 +12,7 @@ import {
 import type { BreakingReport } from '../../src/lab/breaking';
 import { mountReplays } from '../../src/lab/player';
 import { loadPilotFile, PilotFileError, STARTER_PILOT } from '../../src/lab/pilotFile';
-import { CONDITION_LABELS, esc } from '../../src/lab/render';
+import { CONDITION_LABELS, crashSpread, esc } from '../../src/lab/render';
 import { createEnv } from '../../src/sim/env';
 import { installCanvas } from '../helpers/fakeDom';
 
@@ -163,5 +163,14 @@ describe('a pilot file', () => {
     const got = loadPilotFile(code, name);
     await expect(got).rejects.toThrow(PilotFileError);
     await expect(got).rejects.toThrow(message);
+  });
+});
+
+describe('how far the crashes spread', () => {
+  const flights = [1, 2, 3].flatMap((seed) => ['calm', 'dark'].map((condition) => ({ condition, seed, crashed: seed === 2 }))) as unknown as LabReport['flights'];
+  it('counts buildings, not flights', () => {
+    expect(crashSpread({ flights, building: { kind: 'generated' } })).toBe('in 1 of 3 buildings');
+    expect(crashSpread({ flights: flights.filter((f) => !f.crashed), building: { kind: 'generated' } })).toBe('in none of 2 buildings');
+    expect(crashSpread({ flights, building: { kind: 'brought' } as LabReport['building'] })).toBe('in 1 of 3 starts');
   });
 });

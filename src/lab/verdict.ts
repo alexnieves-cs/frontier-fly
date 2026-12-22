@@ -13,7 +13,7 @@ export const CRASH_SHARE = 0.1;
 export const LOST_SHARE = 0.2;
 /** A pilot that sees less of the building than this on calm flights is not doing the job. */
 export const MIN_SEEN = 0.5;
-/** Flights with no crash needed to pass: 0 of 60 bounds the crash rate below 5% (95%, one-sided). */
+/** Flights with no crash needed to pass: 0 of 60 independent flights would bound the crash rate below 5% (95%, one-sided). Flights share buildings, so a pass says less than that. */
 export const PASS_FLIGHTS = 60;
 
 export type Grade = 'pass' | 'warn' | 'fail';
@@ -61,7 +61,7 @@ export interface LabVerdict {
   lost: number;
   shutIn: number;
   crashRate: number;
-  /** 95% interval of the crash rate. With no crash, the upper end is the one-sided bound. */
+  /** 95% interval of the crash rate if every flight were independent. Flights that share a building are not, so the true range is wider. With no crash, the upper end is the one-sided bound. */
   crashInterval: [number, number];
   seen: number;
   conditions: ConditionResult[];
