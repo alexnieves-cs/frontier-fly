@@ -68,6 +68,8 @@ export function readEntry(dir: string): BlindEntry {
     // Names go into logs, tables and Markdown: one line of ordinary characters.
     if (typeof v !== 'string' || !v.trim() || v.length > f.max || /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(v)) bad(`entry.json needs "${k}" as one line of text, at most ${f.max} characters`);
   }
+  // A line that starts with :: would be a command to GitHub's log, and one that starts with # or | would be markup.
+  for (const k of ['name', 'team']) if (!/^[\p{L}\p{N}]/u.test(raw[k] as string)) bad(`entry.json: "${k}" must start with a letter or a digit`);
   const link = raw.link as string | undefined;
   if (link !== undefined && !/^https:\/\/[^\s"'<>]+$/.test(link)) bad('entry.json: "link" must be an https address');
   const own = PILOT_FILES.filter((f) => existsSync(join(dir, f)));

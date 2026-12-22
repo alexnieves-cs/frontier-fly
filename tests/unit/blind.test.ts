@@ -104,7 +104,7 @@ describe('blind test entries', () => {
   it('are refused in words when something is wrong', () => {
     const wrong: [string, unknown, Record<string, string> | undefined, RegExp][] = [
       ['Mine', good, undefined, /lower-case/], ['a', null, undefined, /needs an entry\.json/], ['a', '{', undefined, /not JSON/], ['a', '[]', undefined, /not an object/],
-      ['a', { ...good, score: 1 }, undefined, /field "score"/], ['a', { ...good, name: 'x\n| y |' }, undefined, /"name" as one line/], ['a', { ...good, team: 'a\u202eb' }, undefined, /"team"/],
+      ['a', { ...good, score: 1 }, undefined, /field "score"/], ['a', { ...good, name: 'x\n| y |' }, undefined, /"name" as one line/], ['a', { ...good, name: '::error::x' }, undefined, /start with a letter/], ['a', { ...good, team: 'a\u202eb' }, undefined, /"team"/],
       ['a', { ...good, about: 'x'.repeat(301) }, undefined, /at most 300/], ['a', { ...good, link: 'javascript:alert(1)' }, undefined, /https/], ['a', { ...good, builtIn: 'toString' }, {}, /no built-in/],
       ['a', { ...good, builtIn: 'yamauchi' }, undefined, /keep one/], ['a', good, {}, /needs one pilot/], ['a', good, { 'pilot.ts': '', 'pilot.py': '' }, /needs one pilot/],
     ];

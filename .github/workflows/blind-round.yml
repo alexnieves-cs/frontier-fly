@@ -1,0 +1,123 @@
+name: blind-round
+
+# One round of the blind test (docs/BLIND_TEST.md): every entry in blind/entries, flown through the crash test in
+# buildings that do not exist until the entries are fixed. Start it from Actions > blind-round > Run workflow, on
+# main. It needs no repository secret. The result is pushed to the branch blind/round-<n>; open a pull request from
+# it to publish the round. Publish every round that finishes, whatever it says.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One round at a time, and nothing that merges meanwhile can stop it.
+concurrency:
+  group: blind-round
+  cancel-in-progress: false
+
+jobs:
+  # The order is the point: the commit fixes the entries, and the key is drawn after it.
+  draw:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      entries: ${{ steps.draw.outputs.entries }}
+      round: ${{ steps.draw.outputs.round }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run blind -- check
+      - id: draw
+        run: |
+          npm run -s blind -- draw --out "$RUNNER_TEMP/draw.json"
+          round=$(jq -r .round "$RUNNER_TEMP/draw.json")
+          if git ls-remote --exit-code origin "refs/heads/blind/round-$round" > /dev/null; then
+            echo "::error::Round $round was already flown and waits on the branch blind/round-$round. Publish it first."
+            exit 1
+          fi
+          echo "round=$round" >> "$GITHUB_OUTPUT"
+          echo "entries=$(jq -c .entries "$RUNNER_TEMP/draw.json")" >> "$GITHUB_OUTPUT"
+      # The key is not a secret from here on: the entries are fixed and fly with no network.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draw
+          path: ${{ runner.temp }}/draw.json
+
+  # The only job that runs entries. Each flight's pilot is in a container of its own with no network
+  # (scripts/blind/container.ts), each entry has a machine of its own, and the token can only read this public
+  # repository. No cache is used here, so nothing can be left behind for another job.
+  fly:
+    needs: draw
+    name: fly (${{ matrix.entry }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        entry: ${{ fromJSON(needs.draw.outputs.entries) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run blind -- image
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: draw
+          path: ${{ runner.temp }}/draw
+      - env:
+          ENTRY: ${{ matrix.entry }}
+        run: npm run blind -- fly --draw "$RUNNER_TEMP/draw/draw.json" --entry "$ENTRY" --out blind-round
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: entry-${{ matrix.entry }}
+          path: blind-round/
+
+  # Runs no entry. Reads every report, judges it again and refuses a round that does not hold together.
+  publish:
+    needs: [draw, fly]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      ROUND: ${{ needs.draw.outputs.round }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      # One folder per artifact, so a job can only speak for its own entry.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/round
+      - run: npm run -s blind -- publish --draw "$RUNNER_TEMP/round/draw/draw.json" --in "$RUNNER_TEMP/round" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      # Signed proof that these files came from this run. Check one with:
+      #   gh attestation verify public/blind/round-1/round.json -R alexnieves-cs/frontier-fly
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: public/blind/round-${{ needs.draw.outputs.round }}/*.json
+      - name: Push the round to its own branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898237+github-actions[bot]@users.noreply.github.com'
+          b="blind/round-$ROUND"
+          # Off main as it is now: a branch that changes workflow files cannot be pushed with this token.
+          git fetch --depth 1 origin main
+          git checkout -b "$b" FETCH_HEAD
+          git add -- public/blind
+          git commit -m "Blind test round $ROUND" -m "Flown at $GITHUB_SHA by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git push origin "$b"
+          echo "Open the pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$b?expand=1" >> "$GITHUB_STEP_SUMMARY"

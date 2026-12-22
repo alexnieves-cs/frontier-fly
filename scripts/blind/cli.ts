@@ -6,7 +6,7 @@
 //   npm run blind -- verify [--round 1] [--entry yamauchi] [--sample 20]   fly a published round again and compare
 //
 // The three steps of a round, run by .github/workflows/blind-round.yml:
-//   draw --out draw.json; fly --draw draw.json --entry <id> --out <dir>; publish --draw draw.json --in <dir>
+//   draw --out draw.json; fly --draw draw.json --entry <id> --out <dir>/entry-<id>; publish --draw draw.json --in <dir>
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -161,14 +161,15 @@ function publish(): number {
   const dir = roundDir(d.round);
   if (existsSync(dir)) throw new Usage(`${dir} is already published`);
   const reports = new Map<string, LabReport>();
-  // The entry comes from the commit, never from the job that ran it; the reports are read and judged again.
+  // Each entry's flights come only from the folder its own job uploaded, so one job cannot speak for another. Who
+  // and what the entry is comes from the commit, and the reports are read and judged again.
   const entries = d.entries.map((id) => {
-    const report = parseLabReport(readFileSync(join(from, `${id}.json`), 'utf8'));
-    const failures = (JSON.parse(readFileSync(join(from, `${id}.failures.json`), 'utf8')) as PilotFailure[]).map((f) => ({ condition: String(f.condition), seed: Number(f.seed), why: String(f.why).slice(0, 200) }));
+    const report = parseLabReport(readFileSync(join(from, `entry-${id}`, `${id}.json`), 'utf8'));
+    const failures = (JSON.parse(readFileSync(join(from, `entry-${id}`, `${id}.failures.json`), 'utf8')) as PilotFailure[]).map((f) => ({ condition: String(f.condition), seed: Number(f.seed), why: String(f.why).slice(0, 200) }));
     reports.set(id, report);
     return rowOf(readEntry(join(ENTRIES_DIR, id)), report, failures);
   });
-  const run = process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
+  const run = process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}/attempts/${process.env.GITHUB_RUN_ATTEMPT ?? 1}` : undefined;
   const round: BlindRound = {
     format: ROUND_FORMAT, schemaVersion: 1, round: d.round, test: crashTestId(), frontierFly: version, drawn: d.drawn, commit: d.commit, ...(run ? { run } : {}), key: d.key,
     drone: DEFAULT_DRONE.id, seconds: SECONDS, seeds: { base: ROUND_SEED, count: ROUND_BUILDINGS }, entries: entries.sort(byResult),

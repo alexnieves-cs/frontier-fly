@@ -3,7 +3,7 @@
 # one container per flight, with no network, a read-only disk and no privileges (scripts/blind/container.ts).
 #
 #   npm run blind -- image
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 FROM ${NODE_IMAGE}
 # Python for pilot.py entries; requirements.txt says what they may import.
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip && rm -rf /var/lib/apt/lists/*

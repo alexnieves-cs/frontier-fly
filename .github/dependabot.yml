@@ -44,6 +44,18 @@ updates:
     groups:
       cookbook:
         patterns: ['*']
+  # What blind test entries run in (blind/): the base image is pinned by digest and the Python packages by version.
+  - package-ecosystem: docker
+    directory: /blind
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /blind
+    schedule:
+      interval: weekly
+    groups:
+      blind:
+        patterns: ['*']
   # The ROS 2 image for the bridge check (scripts/ros/Dockerfile): its base is pinned by digest.
   - package-ecosystem: docker
     directory: /scripts/ros
