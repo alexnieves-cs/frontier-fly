@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: alexnieves-cs/frontier-fly/crash-test@main
+      - uses: alexnieves-cs/frontier-fly/crash-test@v2.0.0
         with:
           pilot: autopilot/pilot.ts
           building: plans/office.geojson
