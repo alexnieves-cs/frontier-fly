@@ -111,3 +111,14 @@ export { ROS_TYPES, base64, fromBase64, rosSeconds, rosTime, twistToAction } fro
 export type { PinholeIntrinsics, RosTime, RosTwist } from '../ros/messages';
 export { RosbridgeClient } from '../ros/rosbridge';
 export type { RosServiceHandler, RosSocket, RosbridgeStatus } from '../ros/rosbridge';
+
+// The crash test (docs/CRASH_TEST.md): its conditions and flights, flying one of them with any pilot, drone and
+// building, the diagnosis of a crash, the verdict, and the report every way of running it writes.
+export {
+  CAUSES, CONDITIONS, CRASH_TEST_SEED, DEPTHS, DISCLAIMER, LAB_REPORT_FORMAT, LAB_REPORT_VERSION, LabReportError, VERDICT_TITLES,
+  buildLabReport, buildingSeconds, conditionById, crashTestId, flyLabFlight, judge, labReportSchema, labUnits, missingFlights, parseLabReport,
+} from '../lab';
+export type {
+  CauseCount, CauseId, Condition, ConditionGroup, ConditionResult, Depth, Diagnosis, FlownFlight, HitKind, LabBuilding, LabFlight,
+  LabReplay, LabReport, LabReportInput, LabScene, LabSetup, LabSubject, LabUnit, LabVerdict, Trace, VerdictId,
+} from '../lab';

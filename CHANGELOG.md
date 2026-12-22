@@ -15,6 +15,9 @@ We used the published package as an outside team would, with our own pilot, dron
 - `frontier-fly ros --map built` publishes only what the scan has seen, so a frontier explorer has something to explore: with the true map, ours never moved. `--scan-beams` sets how dense `/scan` is.
 - `fly` says when every flight was identical. The kinematic drone has no noise, so five seeds of a deterministic pilot are one result; `--quad` makes each seed count. The docs said the seed changed the furniture. It does not.
 
+### The crash test: engine (2026-12-22)
+
+- New `src/lab` (in `frontier-fly/experimental`): the standard crash test, `crash-test@1`. Ten conditions (calm, lights off, a draught, people walking, doors closing, its own drifting position, a lidar sector failing, a dead flow sensor, a weak motor, and several at once) flown on the same buildings with the same seeds, so a calm twin shows what each condition changed. `flyLabFlight` flies one with any pilot, drone file and building, and says what a crash hit and the likely cause with the measurement behind it; `judge` turns the flights into one of four verdicts; `buildLabReport` and `parseLabReport` write and check the report file. FrontierBench's tracks and scores are untouched.
 
 ### Support promise and contributor on-ramp (2026-12-11)
 

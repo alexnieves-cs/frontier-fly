@@ -45,6 +45,13 @@ export interface SensorFaults {
   failAt?: readonly [number, number];
 }
 
+/** Where a flight's dead lidar sector starts (body angle, radians) and the policy step its faults start, drawn from the seed. */
+export function faultDraw(seed: number, faults: SensorFaults | null): { sector0: number; failStep: number } {
+  const rng = new RNG(seed >>> 0, 'sensor-faults');
+  const sector0 = rng.next() * Math.PI * 2;
+  return { sector0, failStep: faults?.failAt ? Math.round((faults.failAt[0] + rng.next() * (faults.failAt[1] - faults.failAt[0])) / C.POLICY_DT) : 0 };
+}
+
 /** How far the estimate was from the truth over a flight, horizontal metres. */
 export interface DriftStats {
   mean: number;
@@ -135,9 +142,7 @@ export class DriftFrames {
     this.prevVel = [s.vel[0], s.vel[1], s.vel[2]];
     this.prevYaw = s.yaw;
     this.faults = faults;
-    const frng = new RNG(seed >>> 0, 'sensor-faults');
-    this.sector0 = frng.next() * Math.PI * 2;
-    this.failStep = faults?.failAt ? Math.round((faults.failAt[0] + frng.next() * (faults.failAt[1] - faults.failAt[0])) / C.POLICY_DT) : 0;
+    ({ sector0: this.sector0, failStep: this.failStep } = faultDraw(seed, faults));
   }
 
   /** Whether ray i of n (body angle i * 2π / n) is dead right now. */
