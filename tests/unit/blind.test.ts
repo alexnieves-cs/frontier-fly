@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allEntries, ENTRIES_DIR, readEntry } from '../../scripts/blind/entries';
-import { plain } from '../../scripts/blind/fly';
+import { containedPilot, plain } from '../../scripts/blind/fly';
 import { roundUnits } from '../../scripts/blind/run';
 import { BASELINES } from '../../src/bench/baselines';
 import { byResult, ENTRY_ID, OUR_TEAM, roundIssues, rowOf, type BlindRound, type RoundList } from '../../src/blind/round';
@@ -19,6 +19,22 @@ import { createEnv, type ExplorerEnv } from '../../src/sim/env';
 const A = 'a1'.repeat(32);
 const B = 'b2'.repeat(32);
 const hex = (w: Uint32Array): string => [...w].map((x) => x.toString(16).padStart(8, '0')).join('');
+
+describe('a machine that cannot run containers', () => {
+  it('is said to be the problem, not the pilot', async () => {
+    // What the docker command does when Docker is not running.
+    const bin = mkdtempSync(join(tmpdir(), 'ff-no-docker-'));
+    writeFileSync(join(bin, 'docker'), '#!/bin/sh\necho failed to connect to the docker API >&2\nexit 1\n', { mode: 0o755 });
+    const was = process.env.PATH;
+    process.env.PATH = `${bin}:${was}`;
+    try {
+      await expect(containedPilot('builtin:heuristic', null, 10)).rejects.toThrow(/Docker cannot run containers here/);
+    } finally {
+      process.env.PATH = was;
+      rmSync(bin, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
 
 describe('keyed seeds', () => {
   it('hash as SHA-256 does', () => {

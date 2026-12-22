@@ -26,8 +26,8 @@ export function containerArgs(name: string, entryDir: string | null, pilot: stri
   ];
 }
 
-/** What a container that never ran looks like. A pilot can exit with these codes too, so fly.ts asks a second container before it believes them. */
-export const DOCKER_FAILED = /exited \(code 12[567]\)|could not start docker/;
+/** What a container that never ran looks like (1 is a Docker that is not running). A pilot can exit with these codes too, so fly.ts asks a second container before it believes them. */
+export const DOCKER_FAILED = /exited \(code (1|12[567])\)|could not start docker/;
 
 /** How the pilot sandbox (scripts/bench/sandbox.ts) starts and stops one flight's container. */
 export function containerHost(entryDir: string | null, pilot: string, show = false): NonNullable<SandboxOptions['host']> {
