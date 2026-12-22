@@ -310,6 +310,18 @@ the flights run in parallel. The engine, the flights and the verdict rules are t
 uses: the tests fly a Python pilot and its built-in TypeScript twin and require the same report. What the conditions and
 the verdict mean is in [docs/CRASH_TEST.md](../docs/CRASH_TEST.md).
 
+To learn how much of a condition the pilot takes, not only whether it passed, name it:
+
+```python
+report = lab.crash_test(MyPilot, breaking=["draught", "weak-motor"])   # or "all"
+for point in report.breaking:
+    print(point["label"], point["summary"])   # "Holds to about a 2.1 m/s draught. Shown to hold at ..."
+```
+
+Each condition is turned up until the pilot crashes, up to 800 more flights each at the default
+`breaking_flights=100`. The limits are the ones `frontier-fly crash-test --breaking` finds, and they are in the saved report too
+([docs/BREAKING_POINTS.md](../docs/BREAKING_POINTS.md)).
+
 From a shell or a CI job, with a `pilot.py` that defines `make_pilot()` (exit code 1 when it is not ready or
 raised an error, 2 for a usage error, 3 when this machine cannot run it):
 
@@ -318,7 +330,7 @@ python -m frontierfly crash-test office.dxf --pilot pilot.py --drone my-drone.js
 ```
 
 It writes `report.html`, `report.json` and `summary.md` into `crash-test-report/`, and takes the same `--depth`,
-`--compare`, `--require` and `--jobs` as `frontier-fly crash-test`.
+`--compare`, `--breaking`, `--require` and `--jobs` as `frontier-fly crash-test`.
 
 Every flight is simulated. The verdict is about this test, not a safety certificate.
 

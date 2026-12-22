@@ -1832,10 +1832,11 @@ class frontierfly.lab.Report
   def conditions() -> list[dict[str, Any]]
   def causes() -> list[dict[str, Any]]
   def limits() -> list[str]
+  def breaking() -> list[dict[str, Any]]
   def flights() -> list[dict[str, Any]]
   def save(path: str | os.PathLike[str]) -> Path
 def frontierfly.lab.load_report(path: str | os.PathLike[str]) -> Report
-def frontierfly.lab.crash_test(pilot: PilotSpec, *, drone: DroneSpec | None = None, building: Any = None, depth: str | int = 'standard', compare: str | None = None, jobs: int | None = None, replays: int | None = None, command: str | None = None, log: Callable[[str], None] | None = None) -> Report
+def frontierfly.lab.crash_test(pilot: PilotSpec, *, drone: DroneSpec | None = None, building: Any = None, depth: str | int = 'standard', compare: str | None = None, jobs: int | None = None, replays: int | None = None, breaking: str | Sequence[str] | None = None, breaking_flights: int | None = None, command: str | None = None, log: Callable[[str], None] | None = None) -> Report
 def frontierfly.lab.main(argv: list[str] | None = None) -> int
 cli frontierfly.lab
   building
@@ -1843,6 +1844,8 @@ cli frontierfly.lab
   --drone
   --depth (choices=list(DEPTHS))
   --compare
+  --breaking
+  --breaking-flights (type=int)
   --out
   --require (choices=['limits', 'passed', 'none'])
   --replays (type=int)

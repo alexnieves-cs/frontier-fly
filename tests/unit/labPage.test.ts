@@ -117,8 +117,10 @@ describe('the crash-test page', () => {
     pick('#lab-building', 'office');
     $<HTMLInputElement>('input[name="depth"][value="quick"]').checked = true;
     await run();
-    expect(setups[0]).toMatchObject({ pilot: { kind: 'file', name: 'my-pilot.ts' } });
-    expect(setups[0]!.plan).toBeDefined();
+    // The page before this one opened a report from a link, which flies one replay by itself and may still be starting.
+    const mine = setups.find((x) => x.pilot.kind === 'file');
+    expect(mine).toMatchObject({ pilot: { name: 'my-pilot.ts' } });
+    expect(mine!.plan).toBeDefined();
     expect(window.__lab!.report!.building.kind).toBe('brought');
     expect(window.__lab!.report!.subject.kind).toBe('file');
   });

@@ -6,6 +6,7 @@
 import { CAUSES, MISSES, type CauseId, type HitKind, type MissId } from './diagnose';
 import { CONDITIONS, type Condition, type ConditionGroup } from './conditions';
 import type { LabFlight } from './flight';
+import { pow } from '../shared/fdlibm';
 
 /** A condition fails when more than this share of its flights crash, or more than LOST_SHARE do not come back. */
 export const CRASH_SHARE = 0.1;
@@ -82,7 +83,7 @@ export const DISCLAIMER = 'Every flight here is simulated. This verdict is about
 /** 95% Wilson interval of k of n; with k = 0 the upper end is the exact one-sided 95% bound, 1 - 0.05^(1/n). */
 export function crashInterval(k: number, n: number): [number, number] {
   if (n === 0) return [0, 1];
-  if (k === 0) return [0, 1 - Math.pow(0.05, 1 / n)];
+  if (k === 0) return [0, 1 - pow(0.05, 1 / n)];
   const z = 1.959964;
   const p = k / n;
   const d = 1 + (z * z) / n;
