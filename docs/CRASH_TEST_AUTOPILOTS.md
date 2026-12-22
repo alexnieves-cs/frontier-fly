@@ -71,8 +71,8 @@ the same pilot in the ordinary crash test, on the simulator's own flight control
 | Failed conditions | lidar sector, flow sensor, weak motor | flow sensor | calm, people |
 | Verdict | Not ready | Ready with limits | Not ready |
 
-In four of its five crashes ArduPilot lost 17 to 23 cm of height in the last two seconds, so look at how a tuning holds
-height as well as how it steers: furniture just under the level lidar rays is easy to clip. We tuned it on other buildings and stopped before flying these, so this is one reasonable
+In four of its five crashes ArduPilot lost 17 to 23 cm of height in the last two seconds and clipped furniture just under
+the level lidar rays, so check how a tuning holds height as well as how it steers. We tuned it on other buildings and stopped before flying these, so this is one reasonable
 setup, not the best either autopilot can do. A difference of a few flights in 100 can be chance. Bring your own tuning
 before you draw a conclusion about your drone.
 
