@@ -1,5 +1,5 @@
 // `frontier-fly import` and `frontier-fly fly`: a floor plan read, checked, saved and flown from a terminal.
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,5 +54,27 @@ describe('frontier-fly import and fly', () => {
     expect(await main(['fly', 'public/buildings/office.geojson', '--lighting', 'moonlight'])).toBe(2);
     expect(stderr.join('')).toMatch(/unknown lighting/);
     expect(await main(['import', 'public/buildings/office.geojson', '--door-width', '9'])).toBe(2);
+  });
+
+  it('flies a pilot file, says why flights ended and when they were all the same one', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ff-pilot-'));
+    const file = join(dir, 'pilot.mjs');
+    writeFileSync(file, "export default () => ({ name: 'Mine', reset() {}, act: () => Float32Array.of(0, 0, 0, 0.1) });");
+    const result = join(dir, 'flights.json');
+    expect(await main(['fly', 'public/buildings/office.geojson', '--pilot', file, '--flights', '2', '--out', result])).toBe(0);
+    expect(stdout.join('')).toMatch(/Mine in mine-office: flew/);
+    expect(stderr.join('')).toMatch(/cut short at \d+ s after 25 s without flying through new air/);
+    expect(stderr.join('')).toMatch(/every flight was identical/);
+    expect(JSON.parse(readFileSync(result, 'utf8')).source).toBe(file);
+
+    stderr.length = 0;
+    writeFileSync(file, "export default () => ({ name: 'Bad', reset() {}, act() { throw new Error('my bug'); } });");
+    const bad = join(dir, 'bad.mjs');
+    writeFileSync(bad, readFileSync(file, 'utf8'));
+    expect(await main(['fly', 'public/buildings/office.geojson', '--pilot', bad])).toBe(1);
+    expect(stderr.join('')).toMatch(/my bug/);
+    expect(stderr.join('')).toMatch(/next: This error is in the pilot/);
+    expect(await main(['fly', 'public/buildings/office.geojson', '--pilot', join(dir, 'none.py')])).toBe(2);
+    expect(stderr.join('')).toMatch(/no pilot file/);
   });
 });

@@ -2,7 +2,8 @@
 // topics over rosbridge (docs/ROS2.md). Simulation only.
 //
 // Out: /clock, /odom, /tf, /tf_static, /scan, /camera/image_raw, /camera/depth/image_raw, /camera/camera_info,
-// /map (the true floor plan of the floor the drone is on) and /frontier_fly/status (JSON).
+// /map (the true floor plan of the floor the drone is on, or the map its scan has drawn so far) and
+// /frontier_fly/status (JSON).
 // In: /cmd_vel (geometry_msgs/Twist, body frame) and the /frontier_fly/reset service (std_srvs/Trigger).
 //
 // Each bridge step is one policy step of the simulator (POLICY_DT, 20 Hz). The drone flies the latest
@@ -13,6 +14,7 @@ import type { BuildingSpec, EpisodeConfig, StepInfo } from '../shared/types';
 import type { ExplorerEnv } from '../sim/env';
 import { sensorFrame } from '../sim/sensorPlanner';
 import type { BenchContext, BenchPilot } from '../bench/pilot';
+import { BuiltMap } from './builtMap';
 import { BridgeCamera, type BridgeCameraOptions } from './camera';
 import {
   ROS_TYPES,
@@ -87,6 +89,16 @@ export interface RosBridgeOptions {
   frames?: Partial<RosFrames>;
   /** Camera size and field of view, or false for no camera topics. */
   camera?: BridgeCameraOptions | false;
+  /**
+   * What /map carries: `true`, the building's plan (default), or `built`, only what the scan has seen so far,
+   * unknown (-1) elsewhere, once a simulated second. A frontier explorer needs `built`.
+   */
+  map?: 'true' | 'built';
+  /**
+   * Beams in /scan. Default the simulator's own ring of 32 with its noise, or 360 with `map: 'built'`. Any other
+   * number is cast against the same building, without sensor noise.
+   */
+  scanBeams?: number;
   /** Steps between camera frames. Default 4 (5 Hz). */
   cameraEvery?: number;
   /** A /cmd_vel older than this many simulated seconds stops steering. Default 0.5. */
@@ -137,7 +149,8 @@ export class RosSimBridge {
   private readonly limits: { speedH: number; speedV: number; yawRate: number };
   private readonly rangeMax: number;
   private readonly command = new Float32Array(4);
-  private readonly ranges = new Float32Array(LIDAR_H);
+  private readonly ranges: Float32Array;
+  private readonly built: BuiltMap | null;
   private obs: Float32Array;
   private info: StepInfo | null = null;
   private done = false;
@@ -172,6 +185,10 @@ export class RosSimBridge {
     const v = setup.cfg.vehicle;
     this.limits = { speedH: setup.cfg.speedH ?? MAX_SPEED_H, speedV: v?.speedV ?? MAX_SPEED_V, yawRate: v?.yawRate ?? MAX_YAW_RATE };
     this.rangeMax = v ? Math.min(LIDAR_MAX, v.lidarRangeM) : LIDAR_MAX;
+    const beams = options.scanBeams ?? (options.map === 'built' ? 360 : LIDAR_H);
+    if (!Number.isInteger(beams) || beams < 8 || beams > 1440) throw new Error('RosSimBridge: scanBeams must be a whole number from 8 to 1440');
+    this.ranges = new Float32Array(beams);
+    this.built = options.map === 'built' ? new BuiltMap(setup.spec) : null;
     this.camera = options.camera === false ? null : new BridgeCamera(setup.spec, options.camera ?? {});
     this.cameraEvery = Math.max(1, Math.floor(options.cameraEvery ?? 4));
     this.cmdTimeoutS = options.cmdTimeoutS ?? 0.5;
@@ -225,6 +242,7 @@ export class RosSimBridge {
     this.prevYaw = this.env.snapshot().yaw;
     this.yawRate = 0;
     this.mapFloor = -1;
+    this.built?.clear();
     return obs;
   }
 
@@ -319,10 +337,11 @@ export class RosSimBridge {
     if (first || this.steps % 100 === 0) this.publishStatic(t);
     L.publish(T.tf, tfMessage([transform(t, F.odom, F.base, pose.pos, quatOf(pose))]));
     L.publish(T.odom, odometry(t, pose, { odom: F.odom, base: F.base }));
-    for (let i = 0; i < LIDAR_H; i++) this.ranges[i] = this.obs[OBS.lidar + i]! * LIDAR_MAX;
-    L.publish(T.scan, laserScan(t, F.laser, this.ranges, { startAngle: 0, angleStep: (2 * Math.PI) / LIDAR_H, rangeMax: this.rangeMax, scanTime: POLICY_DT }));
+    this.scan(pose);
+    L.publish(T.scan, laserScan(t, F.laser, this.ranges, { startAngle: 0, angleStep: (2 * Math.PI) / this.ranges.length, rangeMax: this.rangeMax, scanTime: POLICY_DT }));
     const floor = this.floorOf(pose.pos[2]);
-    if (floor !== this.mapFloor || this.steps % 100 === 0) this.publishMap(t, floor);
+    this.built?.integrate(floor, pose.pos[0], pose.pos[1], pose.yaw, this.ranges, this.rangeMax);
+    if (floor !== this.mapFloor || this.steps % (this.built ? 20 : 100) === 0) this.publishMap(t, floor);
     if (this.camera && (first || this.steps % this.cameraEvery === 0) && L.backlog <= this.maxBacklog) {
       const frame = this.camera.render(pose.pos, pose.yaw, pose.pitch, pose.roll);
       const { width, height } = this.camera;
@@ -353,10 +372,29 @@ export class RosSimBridge {
     return Math.max(0, Math.min(spec.floors.length - 1, Math.floor(z / spec.floorHeight)));
   }
 
-  /** The true plan of one floor: walls occupied, everything inside the footprint free. */
+  /** This step's horizontal ring into `ranges`: the simulator's own beams, or as many as were asked for. */
+  private scan(pose: BridgePose): void {
+    const n = this.ranges.length;
+    if (n === LIDAR_H) {
+      for (let i = 0; i < n; i++) this.ranges[i] = this.obs[OBS.lidar + i]! * LIDAR_MAX;
+      return;
+    }
+    const world = this.env.world!;
+    for (let i = 0; i < n; i++) {
+      const a = pose.yaw + (i / n) * Math.PI * 2;
+      this.ranges[i] = world.cast(pose.pos[0], pose.pos[1], pose.pos[2], Math.cos(a), Math.sin(a), 0, this.rangeMax)?.dist ?? this.rangeMax;
+    }
+  }
+
+  /** One floor's map: the true plan (walls occupied, the rest free), or what the scan has drawn so far. */
   private publishMap(t: number, floor: number): void {
     this.mapFloor = floor;
     const spec = this.setup.spec;
+    if (this.built) {
+      const { width, height, resolution } = this.built;
+      this.link.publish(this.topics.map, occupancyGrid(t, this.frames.map, { width, height, resolution, origin: [0, 0, floor * spec.floorHeight], data: this.built.floor(floor) }));
+      return;
+    }
     const f = spec.floors[floor]!;
     const data = new Int8Array(f.w * f.d);
     for (let i = 0; i < data.length; i++) data[i] = f.cells[i] === CELL.WALL ? 100 : 0;

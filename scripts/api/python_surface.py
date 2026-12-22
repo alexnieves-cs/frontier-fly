@@ -17,11 +17,12 @@ import sys
 from pathlib import Path
 
 #: Public modules, in report order.
-MODULES = ("frontierfly", "frontierfly.env", "frontierfly.vector", "frontierfly.team", "frontierfly.bench", "frontierfly.obs", "frontierfly.pilot", "frontierfly.doctor")
+MODULES = ("frontierfly", "frontierfly.env", "frontierfly.vector", "frontierfly.team", "frontierfly.bench", "frontierfly.obs", "frontierfly.pilot", "frontierfly.doctor", "frontierfly.building", "frontierfly.drone", "frontierfly.__main__")
 
 #: Public modules that are experimental as a whole: the batched vector env and the drone-team API are new
-#: in plan item B7 and may still be reshaped by a minor release.
-EXPERIMENTAL_MODULES = {"frontierfly.vector", "frontierfly.team"}
+#: in plan item B7 and may still be reshaped by a minor release, and so may the bring-your-own helpers
+#: (building, drone) and the `python -m frontierfly` command that drives them.
+EXPERIMENTAL_MODULES = {"frontierfly.vector", "frontierfly.team", "frontierfly.building", "frontierfly.drone", "frontierfly.__main__"}
 
 #: Public names that are not yet stable: the env-side hooks for Python pilots (the stable pilot interface is
 #: frontierfly.pilot, docs/PILOTS.md), and the doctor's report dict, which is for people, not programs.
