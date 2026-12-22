@@ -85,7 +85,7 @@ Each bridge step is one step of the simulator: 20 per simulated second.
 | `/camera/depth/image_raw` | `sensor_msgs/msg/Image` | 5 Hz | 160 × 120 `32FC1`, depth in metres along the optical axis (REP 118); NaN where nothing is within 30 m |
 | `/camera/camera_info` | `sensor_msgs/msg/CameraInfo` | 5 Hz | The ideal pinhole both images share (no distortion) |
 | `/map` | `nav_msgs/msg/OccupancyGrid` | latched, on a floor change | The true floor plan of the floor the drone is on: walls 100, the rest 0. With `--map built`, once a second: what the scan has seen, 0 free, 100 occupied, -1 unknown |
-| `/frontier_fly/status` | `std_msgs/msg/String` | 1 Hz and on change | JSON: flight time, ROS clock, who is flying (`ros`, `pilot`, `hover`), pose, take-off point, coverage, contacts, crashed, resets, commands received |
+| `/frontier_fly/status` | `std_msgs/msg/String` | 1 Hz and on change | JSON: flight time, ROS clock, who is flying (`ros`, `pilot`, `hover`), pose, take-off point, `coverage` (share of the air flown through), `footprint` (share seen from within 3 m), contacts, crashed, resets, commands received |
 | `/cmd_vel` (in) | `geometry_msgs/msg/Twist` | any | Body frame: `linear.x` forward, `linear.y` left, `linear.z` up (m/s), `angular.z` counter-clockwise (rad/s) |
 | `/frontier_fly/reset` (service) | `std_srvs/srv/Trigger` | | Back to take-off with a fresh flight; the clock carries on |
 
@@ -96,6 +96,10 @@ own), and the drone's frames are x forward, y left, z up. The optical frame is x
 on the default drone; a drone file sets its own) and clipped there, then flown exactly as the simulator flies a
 pilot's action, through the same dynamics, collisions and crash rule. A command older than 0.5 simulated seconds
 stops steering: the drone hovers, or the `--pilot` flies.
+
+**Which number says how much was explored.** `footprint` in the status, *saw* in the terminal: the share of the
+building that came within 3 m and in view. `coverage`, *flew*, counts only the air the drone passed through, so an
+explorer that looks into a room from its door scores low on it.
 
 **When a flight ends.** A bridged flight never ends on coverage or a time budget: whoever steers decides when it
 is over. A contact faster than the crash speed (0.5 m/s) ends it, as on the scoreboard; the drone then stays where
@@ -139,6 +143,17 @@ Three cases must pass all 19 checks: a FrontierBench room hovering until ROS ste
 twice real time; and the quadrotor task with randomized dynamics and sensor noise. The job summary lists every
 check. `tests/unit/ros.test.ts` covers the protocol, the messages, the camera (its centre pixel's depth matches
 the lidar beam it looks along) and the bridge without ROS.
+
+We have also flown one explorer we did not write, once and unchanged: the turtle-robot frontier explorer
+[abdulkadrtr/ROS2-FrontierBaseExplorationForAutonomousRobot](https://github.com/abdulkadrtr/ROS2-FrontierBaseExplorationForAutonomousRobot)
+(MIT), with `--map built --quad`, in our sample clinic (`tests/fixtures/crash-team/plans/clinic.geojson`).
+In 7 minutes at its own 0.18 m/s it entered every room and touched nothing: it had seen about 80% of the building and flown through 13%
+of its air.
+This was our own test. Its author had no part in it.
+
+To put a node through the crash test's ten conditions instead, see
+[CRASH_TEST_AUTOPILOTS.md](CRASH_TEST_AUTOPILOTS.md#ros-2). It has a `--map built` too, drawn on the drone's own drifting
+position.
 
 ## Limits
 

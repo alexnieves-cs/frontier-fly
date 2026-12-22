@@ -14,6 +14,7 @@ import type { BuildingSpec, EpisodeConfig, StepInfo } from '../shared/types';
 import type { ExplorerEnv } from '../sim/env';
 import { sensorFrame } from '../sim/sensorPlanner';
 import type { BenchContext, BenchPilot } from '../bench/pilot';
+import { FOOTPRINT_RADIUS, FootprintCoverage } from '../eval/footprint';
 import { BuiltMap } from './builtMap';
 import { BridgeCamera, type BridgeCameraOptions } from './camera';
 import {
@@ -122,6 +123,8 @@ export interface BridgeStatus {
   home: [number, number, number];
   /** Share of the building's reachable air flown so far. */
   coverage: number;
+  /** Share of the building within 3 m and in view so far, the best measure of how much an explorer has seen. */
+  footprint: number;
   collisions: number;
   /** A contact faster than the crash speed ended the flight; the drone stays put until reset. */
   crashed: boolean;
@@ -151,6 +154,7 @@ export class RosSimBridge {
   private readonly command = new Float32Array(4);
   private readonly ranges: Float32Array;
   private readonly built: BuiltMap | null;
+  private readonly footprint = new FootprintCoverage([FOOTPRINT_RADIUS]);
   private obs: Float32Array;
   private info: StepInfo | null = null;
   private done = false;
@@ -222,6 +226,7 @@ export class RosSimBridge {
       yaw: s.yaw,
       home: [this.setup.spec.spawn[0], this.setup.spec.spawn[1], this.setup.spec.spawn[2]],
       coverage: this.info?.coverage ?? this.env.coverage,
+      footprint: this.footprint.coverage(),
       collisions: this.info?.collisions ?? 0,
       crashed: this.info?.crashed ?? false,
       done: this.done,
@@ -243,7 +248,15 @@ export class RosSimBridge {
     this.yawRate = 0;
     this.mapFloor = -1;
     this.built?.clear();
+    this.footprint.reset(this.setup.spec);
+    this.look();
     return obs;
+  }
+
+  /** Count what can be seen from where the drone is now toward `footprint`. */
+  private look(): void {
+    const p = this.env.position;
+    if (this.env.world) this.footprint.observe(this.env.world, p[0]!, p[1]!, p[2]!);
   }
 
   /** Put the drone back at take-off: what /frontier_fly/reset does. Topics and the ROS clock carry on. */
@@ -304,6 +317,7 @@ export class RosSimBridge {
       const r = this.env.step(action);
       this.obs = r.obs;
       this.info = r.info;
+      this.look();
       this.done = r.done;
       this.steps += 1;
       const yaw = this.env.snapshot().yaw;

@@ -49,7 +49,8 @@ async function main(): Promise<void> {
   const ros = client;
   const topics = labTopics(settings.namespace);
   for (const k of Object.keys(LAB_TOPICS) as (keyof typeof LAB_TOPICS)[]) {
-    if (k !== 'cmdVel') ros.advertise(topics[k], LAB_TOPIC_TYPES[k], k === 'flight' || k === 'tfStatic' ? { latch: true } : {});
+    if (k === 'cmdVel' || (k === 'map' && settings.map === 'none')) continue;
+    ros.advertise(topics[k], LAB_TOPIC_TYPES[k], k === 'flight' || k === 'tfStatic' || k === 'map' ? { latch: true } : {});
   }
   let commands = 0;
   /** ROS time of the newest command, and whether one has come since this flight started. */

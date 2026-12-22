@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (437 files) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (438 files) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -189,7 +189,7 @@ flowchart LR
   lab -->|5| plans
   lab -->|8| px4
   lab -->|2| ros
-  lab -->|14| shared
+  lab -->|16| shared
   lab -->|7| sim
   landing -->|2| film
   landing -->|1| lab
@@ -225,6 +225,7 @@ flowchart LR
   rl -->|8| sim
   rl -->|1| workers
   ros -->|1| bench
+  ros -->|1| eval
   ros -->|2| formats
   ros -->|1| perception
   ros -->|7| shared
@@ -324,7 +325,7 @@ flowchart LR
 | `src/film` | 8 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
 | `src/formats` | 4 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | `shared` | — | — |
-| `src/lab` | 20 | `api`, `app`, `autopilot`, `bench`, `formats`, `gen`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
+| `src/lab` | 21 | `api`, `app`, `autopilot`, `bench`, `formats`, `gen`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
 | `src/landing` | 4 | `film`, `lab`, `ui` | — | — |
 | `src/loc` | 12 | `shared` | — | — |
 | `src/mission` | 65 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
@@ -333,7 +334,7 @@ flowchart LR
 | `src/plans` | 13 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
-| `src/ros` | 5 | `bench`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
+| `src/ros` | 5 | `bench`, `eval`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
 | `src/shared` | 10 | `mission` | — | — |
 | `src/sim` | 39 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | `shared`, `team`, `ui`, `viz` | Three.js | — |

@@ -16,7 +16,7 @@ import math
 
 import rclpy
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import OccupancyGrid, Odometry
 from rclpy.node import Node
 from sensor_msgs.msg import LaserScan
 from std_msgs.msg import String
@@ -38,6 +38,9 @@ class ExamplePilot(Node):
         self.create_subscription(String, "/frontier_fly/flight", self.on_flight, 10)
         self.create_subscription(Odometry, "odom", self.on_odom, 10)
         self.create_subscription(LaserScan, "scan", self.on_scan, 10)
+        # Only with --map built. This pilot does not steer by it: it shows how to read one.
+        self.create_subscription(OccupancyGrid, "map", self.on_map, 10)
+        self.map = None
         self.flight = None
         self.reset(120.0, 1.0)
 
@@ -55,6 +58,14 @@ class ExamplePilot(Node):
         if notice["state"] == "start" and notice["flight"] != self.flight:
             self.flight = notice["flight"]
             self.reset(notice["durationS"], min(1.0, notice["maxSpeedH"]))
+            self.map = None
+        elif notice["state"] == "end" and self.map is not None:
+            m = self.map
+            known = sum(1 for c in m.data if c >= 0) * m.info.resolution**2
+            self.get_logger().info(f"flight {notice['flight']}: /map is {m.info.width} x {m.info.height} cells in frame {m.header.frame_id}, {known:.0f} m2 known")
+
+    def on_map(self, msg):
+        self.map = msg
 
     def on_odom(self, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation

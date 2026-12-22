@@ -577,6 +577,7 @@ interface BridgeStatus
   coverage: number
   crashed: boolean
   done: boolean
+  footprint: number
   home: [number, number, number]
   pos: [number, number, number]
   resets: number
