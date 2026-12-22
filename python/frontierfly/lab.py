@@ -11,6 +11,9 @@ sector failing, a dead flow sensor, a weak motor, and a bad day with several at 
 buildings on the same seeds, so a crash whose calm twin came home is the condition's doing. The flights, the
 diagnosis, the verdict and the report come from the same engine as everywhere else in frontier-fly.
 
+``breaking=["draught", "weak-motor"]`` also turns those conditions up until the pilot crashes, and
+``report.breaking`` says how much of each it takes (docs/BREAKING_POINTS.md).
+
 ``pilot`` is what ``frontierfly.pilot`` describes: a :class:`~frontierfly.pilot.Pilot` class or a function that
 makes one, a ``Pilot`` object, a plain ``policy(obs)``, the path of a ``pilot.py`` that defines ``make_pilot()``, or a built-in pilot's id.
 
@@ -32,9 +35,10 @@ import shlex
 import sys
 import threading
 import time
+from collections import deque
 from datetime import date
 from pathlib import Path
-from typing import Any, Callable, Union
+from typing import Any, Callable, Sequence, Union
 
 from . import _cli
 from . import building as _building
@@ -93,6 +97,15 @@ class Report:
     def limits(self) -> list[str]:
         """What an operator would have to respect."""
         return list(self.data["verdict"]["limits"])
+
+    @property
+    def breaking(self) -> list[dict[str, Any]]:
+        """How much of a condition it takes before it crashes, for the ones ``crash_test(breaking=...)`` named.
+
+        Each has ``id``, ``unit``, ``status``, ``holdsTo`` and ``breaksBy`` (the strongest level shown to hold, the
+        weakest shown to break), ``estimate``, a ``summary`` in words and the measured ``levels``. The verdict does not use them.
+        """
+        return list(self.data.get("breaking", []))
 
     @property
     def flights(self) -> list[dict[str, Any]]:
@@ -198,7 +211,7 @@ def _resolve(pilot: Any, built_in: list[str]) -> tuple[str | None, Callable[[], 
 
 def _fly(bridge: Bridge, unit: dict[str, Any], pilot: Pilot | str) -> dict[str, Any]:
     """One flight: the engine flies it and asks ``pilot`` for each action."""
-    where = {"condition": unit["condition"], "seed": unit["seed"]}
+    where = {k: unit[k] for k in ("condition", "level", "seed") if k in unit}
     if isinstance(pilot, str):
         reply, _ = bridge.call("fly", pilot=pilot, **where)
         return reply
@@ -225,6 +238,20 @@ def _fly(bridge: Bridge, unit: dict[str, Any], pilot: Pilot | str) -> dict[str, 
         bridge.send("answer", answer)
 
 
+def _dials(breaking: str | Sequence[str] | None, known: list[dict[str, Any]]) -> list[str]:
+    """The conditions to find the breaking points of: "all", ids in a list, or ids with commas between."""
+    if breaking is None:
+        return []
+    ids = [d["id"] for d in known]
+    if breaking == "all":
+        return ids
+    named = [n.strip() for n in breaking.split(",")] if isinstance(breaking, str) else list(breaking)
+    for n in named:
+        if n not in ids:
+            raise ValueError(f"breaking has no condition {n!r}; known: all, {', '.join(ids)}")
+    return list(dict.fromkeys(named))
+
+
 def crash_test(
     pilot: PilotSpec,
     *,
@@ -234,6 +261,8 @@ def crash_test(
     compare: str | None = None,
     jobs: int | None = None,
     replays: int | None = None,
+    breaking: str | Sequence[str] | None = None,
+    breaking_flights: int | None = None,
     command: str | None = None,
     log: Callable[[str], None] | None = None,
 ) -> Report:
@@ -252,6 +281,9 @@ def crash_test(
             or a policy, else one
             per CPU, at most 8. It changes how long the test takes, not what it finds.
         replays: failed flights to keep replays of (default 24).
+        breaking: conditions to also turn up until the pilot crashes: ``"all"``, or ids such as
+            ``["draught", "weak-motor"]``. Up to 800 more flights each. The verdict does not use them.
+        breaking_flights: flights at each strength, 30 to 899 (default 100). More give a sharper answer.
         command: the command that repeats this test, shown in the HTML report.
         log: called with a line of progress after each flight, e.g. ``print``.
 
@@ -259,6 +291,11 @@ def crash_test(
     """
     if replays is not None and not 0 <= replays <= 100:
         raise ValueError("replays must be from 0 to 100")
+    if breaking_flights is not None:
+        if not breaking:
+            raise ValueError("breaking_flights goes with breaking")
+        if not 30 <= breaking_flights <= 899:
+            raise ValueError("breaking_flights must be from 30 to 899")
     count = DEPTHS.get(depth) if isinstance(depth, str) else int(depth)
     if count is None:
         raise ValueError(f"depth must be {', '.join(DEPTHS)} or a number of seeds, not {depth!r}")
@@ -282,6 +319,8 @@ def crash_test(
         known = bridges[0].hello["pilots"]
         if compare is not None and compare not in known:
             raise ValueError(f"unknown pilot to compare with, {compare!r}; built-in: {', '.join(known)}")
+        dials = _dials(breaking, bridges[0].hello["dials"])
+        dial_unit = {d["id"]: d["unit"] for d in bridges[0].hello["dials"]}
         built_in, make, many = _resolve(pilot, known)
         opened, _ = bridges[0].call("open", **test)
         units = [(u, False) for u in opened["units"]] + ([(u, True) for u in opened["units"]] if compare else [])
@@ -289,47 +328,91 @@ def crash_test(
             if jobs is not None and jobs > 1:
                 raise ValueError("one Pilot object or policy cannot fly several flights at once: pass a Pilot class, or a function that makes one, to use jobs")
             jobs = 1
-        jobs = min(jobs or min(8, os.cpu_count() or 1), len(units))
+        jobs = jobs or min(8, os.cpu_count() or 1)
+        if not dials:
+            jobs = min(jobs, len(units))
         flyer: Pilot | str = built_in or make()
         subject = {"kind": "built-in", "id": built_in, "name": built_in} if built_in else _source(flyer, os.fspath(pilot) if isinstance(pilot, (str, os.PathLike)) else None)  # type: ignore[arg-type]
 
         flown: list[dict[str, Any]] = []
         compared: list[dict[str, Any]] = []
         errors: list[BaseException] = []
-        todo = iter(units)
-        lock = threading.Lock()
+        turned_up: list[dict[str, Any]] = []  # breaking-point flights the engine has not been told of yet
+        todo = deque(units)
+        total = len(units)
+        landed = 0
+        searching = over = False
+        cond = threading.Condition()
         started = time.time()
 
+        def more() -> list[tuple[dict[str, Any], bool]]:
+            """The breaking points' next flights, which depend on how the last ones went. Only called with nothing in the air, so the first bridge is free."""
+            nonlocal searching
+            if not dials:
+                return []
+            if searching:
+                reply, _ = bridges[0].call("limits", b"", flown=turned_up)
+                turned_up.clear()
+            else:
+                searching = True
+                if log:
+                    log(f"finding how much it takes before it crashes: {', '.join(dials)}")
+                reply, _ = bridges[0].call("limits", b"", dials=dials, flights=breaking_flights or 100)
+            return [(u, False) for u in reply["units"]]
+
+        def take() -> tuple[dict[str, Any], bool] | None:
+            """The next flight, waiting while others in the air may lead to more; None when there is nothing left to fly."""
+            nonlocal total, over
+            with cond:
+                while not (errors or over):
+                    if todo:
+                        return todo.popleft()
+                    if landed < total:
+                        cond.wait()
+                        continue
+                    todo.extend(more())
+                    total += len(todo)
+                    over = not todo
+                    cond.notify_all()
+                return None
+
+        def fail(err: BaseException) -> None:
+            with cond:
+                errors.append(err)
+                cond.notify_all()
+
         def work(bridge: Bridge, mine: Pilot | str) -> None:
+            nonlocal landed
             try:
-                while True:
-                    with lock:
-                        job = None if errors else next(todo, None)
-                    if job is None:
-                        return
+                while (job := take()) is not None:
                     unit, is_reference = job
                     done = _fly(bridge, unit, compare if is_reference and compare else mine)
                     f = done["flight"]
-                    with lock:
-                        (compared if is_reference else flown).append({k: done[k] for k in ("flight", "trace", "scene")})
+                    with cond:
+                        landed += 1
+                        strength = ""
+                        if "level" in unit:
+                            turned_up.append({**unit, "flight": f})
+                            strength = f" at {unit['level']:.3g} {dial_unit[unit['condition']]}"
+                        else:
+                            (compared if is_reference else flown).append({k: done[k] for k in ("flight", "trace", "scene")})
                         if log:
                             end = "crashed" if f["crashed"] else "came back" if f["returned"] else "did not come back"
                             who = f"{compare}, " if is_reference else ""
-                            log(f"{len(flown) + len(compared)}/{len(units)} {who}{f['condition']}, seed {f['seed']}: {end} ({time.time() - started:.0f} s)")
+                            log(f"{landed}/{total} {who}{unit['condition']}{strength}, seed {f['seed']}: {end} ({time.time() - started:.0f} s)")
+                        cond.notify_all()
             except BaseException as err:  # noqa: BLE001 - raised again on the caller's thread
-                with lock:
-                    errors.append(err)
+                fail(err)
 
         def helper() -> None:
             try:
                 bridge = Bridge("--lab")
-                with lock:
+                with cond:
                     bridges.append(bridge)
                 bridge.call("open", **test)
                 mine: Pilot | str = built_in or make()
             except BaseException as err:  # noqa: BLE001 - raised again on the caller's thread
-                with lock:
-                    errors.append(err)
+                fail(err)
                 return
             work(bridge, mine)
 
@@ -368,6 +451,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drone", default=None, help="a built-in drone's id or a drone file (default: frontier-ducted)")
     parser.add_argument("--depth", default="standard", choices=list(DEPTHS), help="flights per condition: quick 3, standard 10, thorough 30 (default: standard)")
     parser.add_argument("--compare", default=None, help="a built-in pilot to fly on the same flights too")
+    parser.add_argument("--breaking", default=None, metavar="IDS", help="also turn these conditions up until it crashes, and report how much it takes: all, or ids such as draught,weak-motor (up to 800 flights each)")
+    parser.add_argument("--breaking-flights", type=int, default=None, help="flights at each strength, 30 to 899 (default: 100)")
     parser.add_argument("--out", default="crash-test-report", help="write report.html, report.json and summary.md in this folder (default: crash-test-report)")
     parser.add_argument("--require", default="limits", choices=["limits", "passed", "none"], help="what exits 0: limits (default: anything but not ready), passed, or none (always)")
     parser.add_argument("--replays", type=int, default=None, help="failed flights to keep replays of (default: 24)")
@@ -379,6 +464,11 @@ def main(argv: list[str] | None = None) -> int:
     again = ["python -m frontierfly crash-test", *map(shlex.quote, args.building), "--pilot", shlex.quote(args.pilot)]
     if args.drone:
         again += ["--drone", shlex.quote(args.drone)]
+    again += ["--depth", args.depth]
+    if args.breaking:
+        again += ["--breaking", shlex.quote(args.breaking)]
+    if args.breaking_flights is not None:
+        again += ["--breaking-flights", str(args.breaking_flights)]
     report = crash_test(
         args.pilot,
         drone=args.drone,
@@ -387,7 +477,9 @@ def main(argv: list[str] | None = None) -> int:
         compare=args.compare,
         jobs=args.jobs,
         replays=args.replays,
-        command=" ".join([*again, "--depth", args.depth]),
+        breaking=args.breaking,
+        breaking_flights=args.breaking_flights,
+        command=" ".join(again),
         log=lambda line: print(line, file=sys.stderr, flush=True),
     )
     print(report)

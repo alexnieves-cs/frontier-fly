@@ -5,6 +5,14 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+The crash test, and the stable release. frontier-fly is now a crash test for indoor drone autopilots: bring a
+pilot, a drone and a building, on the site, from the command line, from Python or in GitHub Actions, and get a
+report that says where and why it fails and at what point it breaks. PX4, ArduPilot and ROS 2 autopilots can take
+it too, and the blind test flies pilots in buildings nobody had seen. All of it is simulation: a verdict is never
+a safety certificate. From this release the [API contract](docs/API.md) applies in full, and nothing saved by
+1.4.0 needs changing ([UPGRADING.md](docs/UPGRADING.md)). No published score moved. 1.5.0 was staged but never
+published as a GitHub release, so this one also brings everything listed under it below.
+
 ### The comparison page is about the crash test (2026-12-22)
 
 - [docs/COMPARISON.md](docs/COMPARISON.md) now sets the crash test beside what a team would otherwise use: PX4 failure injection, ArduPilot autotest, Aerialist, Surrealist, PGFuzz, or its own Gazebo scripts. It says when each is the better choice and how to use them together, with a source for every claim. The table of general simulators is still there.
@@ -22,6 +30,7 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ### Breaking points (2026-12-22)
 
+- Breaking points from Python: `lab.crash_test(MyPilot, breaking=["draught", "weak-motor"])` and `report.breaking`, or `frontierfly crash-test --breaking draught,weak-motor`. Same flights and limits as `frontier-fly crash-test --breaking`.
 - The crash-test page and report show how much of a condition a pilot takes: under a report, *Find its limit* turns one condition up until the pilot crashes and adds the answer to the report, its link and its file. `frontier-fly crash-test --breaking weak-motor,draught` and the Action's `breaking` input do the same. The report file gains an optional `breaking` list; opening a report works its limits out again. The verdict does not use them.
 - New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md).
 

@@ -18,9 +18,9 @@ seen. New built-in planners, benchmark tracks and pages are not planned.
 
 ## Now: 2.0.0, the stable release
 
-From 2.0.0 the [API contract](docs/API.md) applies in full: stable names, commands, file formats and scores keep
-working for the whole major version. The pip-only Python package and upgrade safety (files saved by 1.x keep
-loading) are in; what is left is the release itself.
+The crash test ships in a release for the first time, and from 2.0.0 the [API contract](docs/API.md) applies in
+full: stable names, commands, file formats and scores keep working for the whole major version. The code is done;
+what is left is the release itself ([releases](https://github.com/alexnieves-cs/frontier-fly/releases)).
 
 | Item | What it gives you | Done when |
 | --- | --- | --- |
@@ -35,13 +35,15 @@ loading) are in; what is left is the release itself.
 
 ## Done recently
 
-The 1.5.0 release and the work since: a browser and device matrix, the same flight on six platforms,
-signed artifacts with bills of materials, fuzzed inputs, speed budgets, errors with exit codes and a `doctor`,
-one-click releases, scheduled health checks, model and data cards; then the public API contract, the
-TypeScript SDK, drone files, the pilot interface for TypeScript and Python, building import, standard outputs
-(CSV, JSON Lines, JUnit, MCAP), the docs site, the sweep runner, the CI gate for other teams, PX4 and ArduPilot
-in the loop, the embeddable player, the ROS 2 bridge in simulation, scenario packs, `pip install` with no
-Node.js, upgrade checks for files saved by 1.x, five task tutorials and a cookbook run in CI, the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
+The crash test: its page, report, breaking points, command, Python call and GitHub Action, the same test for PX4,
+ArduPilot and ROS 2, the blind test, and a comparison of the simulator with real flight logs. Before it: a browser
+and device matrix, the same flight on six platforms, signed artifacts with bills of materials, fuzzed inputs, speed
+budgets, errors with exit codes and a `doctor`, one-click releases, scheduled health checks, model and data cards;
+then the public API contract, the TypeScript SDK, drone files, the pilot interface for TypeScript and Python,
+building import, standard outputs (CSV, JSON Lines, JUnit, MCAP), the docs site, the sweep runner, the CI gate for
+other teams, PX4 and ArduPilot in the loop, the embeddable player, the ROS 2 bridge in simulation, scenario packs,
+`pip install` with no Node.js, upgrade checks for files saved by 1.x, five task tutorials and a cookbook run in CI,
+the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
 
 ## Not planned
 

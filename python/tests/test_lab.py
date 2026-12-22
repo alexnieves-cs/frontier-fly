@@ -94,6 +94,40 @@ def test_your_drone_in_your_building_with_a_reference(repo):
     assert (first["end"], first["energyWh"]) != (second["end"], second["energyWh"])
 
 
+def test_breaking_points_match_the_built_in_twin(repo):
+    """The search picks its next flights from the last ones, so equal limits need equal flights all the way."""
+    path = repo / "bench" / "entries" / "example-python" / "pilot.py"
+    lines = []
+    python = lab.crash_test(path, depth=1, breaking="draught, weak-motor", breaking_flights=30, jobs=2, log=lines.append)
+    built_in = lab.crash_test("waypoint", depth=1, breaking=["draught", "weak-motor"], breaking_flights=30, jobs=1)
+    assert python.breaking == built_in.breaking and [p["id"] for p in python.breaking] == ["draught", "weak-motor"]
+    assert python.data["flights"] == built_in.data["flights"] and len(python.flights) == 10  # the test itself is unchanged
+    for p in python.breaking:
+        assert p["summary"] and all(level["flights"] == 30 for level in p["levels"])
+    assert any("weak-motor at 0 %" in line for line in lines) and lines[-1].startswith(f"{len(lines) - 1}/{len(lines) - 1} ")
+    assert "Weak motor" in str(python) and "Weak motor" in python.html
+
+
+def test_breaking_points_are_saved_and_a_test_without_them_has_none(ram, tmp_path):
+    assert ram[1].breaking == []
+    report = lab.crash_test(Ram(), depth=1, breaking=["people"], breaking_flights=30)
+    assert report.breaking[0]["status"] == "already" and report.breaking[0]["levels"][0]["crashed"] == 30
+    assert report.verdict == ram[1].verdict
+    for name in ("report.html", "report.json"):
+        assert lab.load_report(report.save(tmp_path / name)).breaking == report.breaking
+
+
+def test_a_pilot_error_in_the_search_ends_it():
+    class Tires(Ram):
+        def reset(self, ctx):
+            super().reset(ctx)
+            if len(self.contexts) > 12:
+                raise KeyError("tired")
+
+    with pytest.raises(KeyError, match="tired"):
+        lab.crash_test(Tires(), depth=1, breaking=["draught"], breaking_flights=30)
+
+
 def test_pilot_errors_reach_the_caller():
     class Broken(Pilot):
         name = "broken"
@@ -152,6 +186,12 @@ def test_refusals(repo, tmp_path):
         lab.crash_test(lambda: 3)
     with pytest.raises(BridgeError, match="unknown drone"):
         lab.crash_test("planner", drone="brick")
+    with pytest.raises(ValueError, match="no condition 'calm'; known: all, dark"):
+        lab.crash_test("planner", breaking="calm")
+    with pytest.raises(ValueError, match="30 to 899"):
+        lab.crash_test("planner", breaking="all", breaking_flights=5)
+    with pytest.raises(ValueError, match="goes with breaking"):
+        lab.crash_test("planner", breaking_flights=50)
     with pytest.raises(FileNotFoundError):
         lab.crash_test("planner", building=tmp_path / "none.dxf")
 
@@ -166,7 +206,9 @@ def test_command_line(repo, tmp_path, capsys):
     assert lab.load_report(out / "report.json").data["subject"]["name"] == "ahead"
     assert "python -m frontierfly crash-test --pilot" in (out / "report.html").read_text(encoding="utf8")
     assert (out / "summary.md").is_file()
-    assert main(["crash-test", "--pilot", str(pilot), "--depth", "quick", "--out", str(out), "--require", "none"]) == 0
+    assert main(["crash-test", "--pilot", str(pilot), "--depth", "quick", "--out", str(out), "--require", "none", "--breaking", "doors", "--breaking-flights", "30"]) == 0
+    assert "| Doors closing |" in capsys.readouterr().out
+    assert "--depth quick --breaking doors --breaking-flights 30" in (out / "report.html").read_text(encoding="utf8")
     assert load_pilot(pilot).name == "ahead"
     assert main(["crash-test", "--pilot", "nobody", "--out", str(out)]) == 2
     assert "no pilot 'nobody'" in capsys.readouterr().err

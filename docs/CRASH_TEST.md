@@ -30,7 +30,7 @@ that is a virtual environment, name it: `FRONTIER_FLY_PYTHON=.venv/bin/python np
 
 **How much it takes.** The test flies each condition at one strength. Under a report, *Find its limit* turns one condition up
 until the pilot crashes, for example "Weak motor: holds to about 14%", and puts the answer in the report. From the command line, add
-`--breaking weak-motor,draught` or `--breaking all`. It does not change the verdict. [BREAKING_POINTS.md](BREAKING_POINTS.md) says how a
+`--breaking weak-motor,draught` or `--breaking all`; from Python, `breaking=["weak-motor", "draught"]`. It does not change the verdict. [BREAKING_POINTS.md](BREAKING_POINTS.md) says how a
 limit is found and has the built-in pilots' limits.
 
 **From Python.** With the [Python package](../python/README.md#crash-test), which needs no clone and no separate Node.js:

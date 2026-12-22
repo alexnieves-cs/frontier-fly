@@ -7,11 +7,14 @@
 // Commands
 //   hello                                 versions, the test's conditions and depths, built-in pilots
 //   open   {count, drone?, plan?}         the test to fly; answers {units, seconds, drone}
-//   fly    {condition, seed, pilot?}      one flight. With `pilot` a built-in one flies it. Without, the server asks:
+//   fly    {condition, seed, level?, pilot?}   one flight. With `pilot` a built-in one flies it. Without, the server asks:
 //             {ask: 'reset', context}                       Python answers {}
 //             {ask: 'act', obsLen, ...frame head} + obs + frame   Python answers {} + 4 float32, or {abort: true}
-//          until {done: true, flight, trace, scene}
-//   report {subject, flown, date?, reference?, building?, replays?, command?}   the report, as JSON, HTML and Markdown
+//          until {done: true, flight, trace, scene}, or {done: true, flight} at a breaking point's `level`
+//   limits {dials, flights}               start looking for these conditions' breaking points; answers {units}, the first to fly
+//   limits {flown: [{condition, level, seed, flight}]}   what they did; answers the next {units}, none once every limit is found
+//   report {subject, flown, date?, reference?, building?, replays?, command?}   the report, as JSON, HTML and Markdown,
+//          with the breaking points found since `open`
 //   read   + a saved report's text (its .json or .html)   the same, checked, its verdict worked out again
 //   close
 import { readSync, writeSync } from 'node:fs';
@@ -19,8 +22,8 @@ import type { BenchContext, BenchPilot } from '../../src/bench/pilot';
 import type { DroneConfig } from '../../src/drone';
 import { DEFAULT_DRONE } from '../../src/drone';
 import {
-  CONDITIONS, CRASH_TEST_SEED, DEPTHS, DISCLAIMER, buildLabReport, buildingSeconds, conditionById, crashTestId, flightSeconds, flyLabFlight, labUnits, parseLabReport,
-  reportDocument, reportMarkdown, reportText, verdictExitCode, type FlownFlight, type LabFlight, type LabReport, type LabSubject,
+  CONDITIONS, CRASH_TEST_SEED, DEPTHS, DIALS, DISCLAIMER, asLabUnits, breakingPoint, buildLabReport, buildingSeconds, conditionById, crashTestId, dialById, flightSeconds, flyLabUnit, labUnits, landUnit, nextFlights, parseLabReport,
+  reportDocument, reportMarkdown, reportText, verdictExitCode, type Dial, type FlownFlight, type LabFlight, type LabReport, type LabSubject, type LabUnit,
 } from '../../src/lab';
 import { checkBuilding } from '../../src/plans/import';
 import type { PlanRecord } from '../../src/plans/types';
@@ -115,6 +118,7 @@ function remotePilot(): BenchPilot {
 export async function serveLab(deps: LabDeps): Promise<void> {
   const env: ExplorerEnv = await createEnv();
   let test: { count: number; drone: DroneConfig; plan?: PlanRecord; seconds: number } | null = null;
+  let limits: { dials: Dial[]; flights: number; log: Map<string, LabFlight> } | null = null;
   const opened = () => {
     if (!test) throw new Error('send open first');
     return test;
@@ -128,7 +132,7 @@ export async function serveLab(deps: LabDeps): Promise<void> {
   const handle = (h: Header, payload: Buffer): Record<string, unknown> => {
     switch (h.cmd) {
       case 'hello':
-        return { protocol: deps.protocol, ...deps.hello, test: crashTestId(), conditions: CONDITIONS, depths: DEPTHS, base: CRASH_TEST_SEED, disclaimer: DISCLAIMER };
+        return { protocol: deps.protocol, ...deps.hello, test: crashTestId(), conditions: CONDITIONS, depths: DEPTHS, dials: DIALS.map(({ id, label, unit, standard }) => ({ id, label, unit, standard })), base: CRASH_TEST_SEED, disclaimer: DISCLAIMER };
       case 'open': {
         const count = h.count;
         if (typeof count !== 'number' || !Number.isInteger(count) || count < 1 || count > 1000) throw new Error('flights per condition must be a whole number from 1 to 1000');
@@ -140,23 +144,42 @@ export async function serveLab(deps: LabDeps): Promise<void> {
           if (!check.ok || !check.converted) throw new Error(`the building cannot be flown: ${check.problems.join('; ')}`);
           seconds = buildingSeconds(check.converted.spec);
         }
+        limits = null;
         test = { count, drone, seconds, ...(plan ? { plan } : {}) };
         return { units: labUnits(count), seconds, drone: drone.id };
       }
       case 'fly': {
         const t = opened();
-        const c = conditionById(String(h.condition));
-        if (!c) throw new Error(`unknown condition "${String(h.condition)}"; known: ${CONDITIONS.map((x) => x.id).join(', ')}`);
+        const unit: LabUnit = { condition: String(h.condition), seed: Number(h.seed), ...(typeof h.level === 'number' ? { level: h.level } : {}) };
+        if (!conditionById(unit.condition)) throw new Error(`unknown condition "${unit.condition}"; known: ${CONDITIONS.map((x) => x.id).join(', ')}`);
         const pilot = typeof h.pilot === 'string' ? deps.makePilot(h.pilot) : remotePilot();
-        return { done: true, ...flyLabFlight(env, c, Number(h.seed), pilot, t) };
+        const flown = flyLabUnit(env, unit, pilot, t);
+        // A breaking point flies hundreds of flights and keeps only their counts, so their replays stay here.
+        return { done: true, ...(unit.level === undefined ? flown : { flight: flown.flight }) };
+      }
+      case 'limits': {
+        opened();
+        if (Array.isArray(h.dials)) {
+          const dials = [...new Set(h.dials.map(String))].map((id) => {
+            const dial = dialById(id);
+            if (!dial) throw new Error(`no breaking point for "${id}"; known: ${DIALS.map((d) => d.id).join(', ')}`);
+            return dial;
+          });
+          limits = { dials, flights: Number(h.flights), log: new Map() };
+        }
+        if (!limits) throw new Error('name the conditions first');
+        for (const f of (h.flown ?? []) as (LabUnit & { flight: LabFlight })[]) landUnit(limits.log, f, f.flight);
+        return { units: asLabUnits(nextFlights(limits.dials, limits.log, { flights: limits.flights })) };
       }
       case 'report': {
         const t = opened();
         const reference = h.reference as { subject: LabSubject; flights: LabFlight[] } | undefined;
+        const found = limits;
         const report = buildLabReport({
           frontierFly: String(h.version), subject: subject(h.subject as LabSubject), drone: t.drone, seconds: t.seconds, count: t.count, flown: h.flown as FlownFlight[],
           ...(typeof h.date === 'string' ? { date: h.date } : {}),
           ...(t.plan ? { building: { kind: 'brought' as const, name: String(h.building ?? t.plan.id), plan: t.plan } } : {}),
+          ...(found ? { breaking: found.dials.flatMap((d) => breakingPoint(d, found.log, { flights: found.flights }) ?? []) } : {}),
           ...(typeof h.replays === 'number' ? { replays: h.replays } : {}),
           ...(reference ? { reference: { subject: subject(reference.subject), flights: reference.flights } } : {}),
         });
