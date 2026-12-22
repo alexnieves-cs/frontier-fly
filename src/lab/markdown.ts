@@ -3,7 +3,7 @@ import { CONDITIONS } from './conditions';
 import { missingFlights, type LabReport } from './report';
 import { resultWords } from './render';
 import { RATES_NOTE } from './trust';
-import { DISCLAIMER, judge, type Grade } from './verdict';
+import { DISCLAIMER, judge, topCause, type Grade } from './verdict';
 
 const WORD: Record<Grade, string> = { pass: 'held up', warn: 'some trouble', fail: '**failed**' };
 const cell = (s: string): string => s.replace(/[|\r\n]+/g, ' ');
@@ -12,7 +12,7 @@ export function reportMarkdown(r: LabReport): string {
   const v = r.verdict;
   const missing = missingFlights(r);
   const ref = r.reference ? judge(r.reference.flights) : null;
-  const top = v.causes[0]?.title;
+  const top = topCause(v)?.title;
   const lines = [
     `## Crash test: ${v.title}`, '',
     `${v.summary}${top ? ` The most common cause: ${top[0]!.toLowerCase()}${top.slice(1)}.` : ''}`, '',

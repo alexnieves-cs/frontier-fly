@@ -182,7 +182,7 @@ flowchart LR
   lab -->|1| formats
   lab -->|1| gen
   lab -->|1| mission
-  lab -->|4| plans
+  lab -->|5| plans
   lab -->|7| shared
   lab -->|2| sim
   landing -->|2| film

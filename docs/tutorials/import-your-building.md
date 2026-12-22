@@ -180,9 +180,9 @@ python fly.py office-map.yaml
 ```
 
 ```text output
-planner-view  flew 50% of the air, sensors swept 100% of the floor, 0 crashes
-yamauchi      flew 9% of the air, sensors swept 65% of the floor, 0 crashes
-random-walk   flew 25% of the air, sensors swept 38% of the floor, 0 crashes
+planner-view  flew 54% of the air, sensors swept 100% of the floor, 0 crashes
+yamauchi      flew 8% of the air, sensors swept 61% of the floor, 0 crashes
+random-walk   flew 26% of the air, sensors swept 60% of the floor, 0 crashes
 ```
 
 Seven offices off a corridor is a harder search than a flat: within the 120 s, the planner looks into every
