@@ -19,6 +19,8 @@ COPY src ./src
 # The drone files: the default airframe's constants and the built-in drones (src/drone).
 COPY drones ./drones
 COPY scripts ./scripts
+# The Python side of the pilot sandbox, copied into the bundle (scripts/cli/build.mjs).
+COPY python/frontierfly ./python/frontierfly
 COPY public/checkpoints/policy.bin ./public/checkpoints/policy.bin
 COPY public/plans ./public/plans
 COPY bench/results/planner.json ./bench/results/planner.json

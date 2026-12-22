@@ -5,6 +5,22 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The simulator against real flights (2026-12-22)
+
+- New [docs/FIDELITY.md](docs/FIDELITY.md) and [docs/fidelity.json](docs/fidelity.json): how closely the simulator matches public logs of real drones, one row per thing compared, with what matches, what is off and by how much, who has it easier, and what no public data covers. Values were fitted on one part of each data set and scored on the other. Each row names the crash-test conditions it bears on, so a report can cite it (`rowsFor` in `src/fidelity`). `npm run fidelity:fetch` and `npm run fidelity` compute it again; the logs themselves are not in the repository.
+- `--drone crazyflie-21`: a 41 g drone whose thrust, motor lag, drag, battery sag and range sensors were fitted to real flights.
+- New optional drone-file fields, all off unless a file sets them: `airframe.inducedDrag`, `airframe.tunedController` (flight-controller gains scaled to the drone's inertia; without it a drone much heavier than the default leans back and forth in a hover), `battery.thrustLossAtEmpty`, `sensors.noise.lidarFalloff` and `sensors.noise.lidarLagTicks`. The localizer's sensors gain the same range loss and delay, and `MEASURED_TOF_FLOW` sets them to what was measured. Every published score and recorded flight is unchanged.
+
+### Bring your own pilot, everywhere (2026-12-22)
+
+We used the published package as an outside team would, with our own pilot, drone file and building, and fixed what stopped us.
+
+- `frontier-fly bench`, `fly` and `ros` take `--pilot <file>`: a `pilot.py`, `.js` or `.ts` of your own, in the sandbox leaderboard entries run in. The CLI bundle carries that sandbox. Before, only the scorer from a checkout could.
+- `frontierfly.building.fly` takes any pilot (a `Pilot` object, a `pilot.py` path, a callable) and returns why each flight ended.
+- New command `frontierfly` (`python -m frontierfly`): `fly`, `check`, `drone`, `bench`, `doctor`. `drone --new` writes a complete drone file, so pip users no longer need the repository to start one. Errors are one message and a next step; an error inside the pilot keeps its traceback.
+- `frontier-fly ros --map built` publishes only what the scan has seen, so a frontier explorer has something to explore: with the true map, ours never moved. `--scan-beams` sets how dense `/scan` is.
+- `fly` says when every flight was identical. The kinematic drone has no noise, so five seeds of a deterministic pilot are one result; `--quad` makes each seed count. The docs said the seed changed the furniture. It does not.
+
 ### The crash test: engine (2026-12-22)
 
 - New `src/lab` (in `frontier-fly/experimental`): the standard crash test, `crash-test@1`. Ten conditions (calm, lights off, a draught, people walking, doors closing, its own drifting position, a lidar sector failing, a dead flow sensor, a weak motor, and several at once) flown on the same buildings with the same seeds, so a calm twin shows what each condition changed. `flyLabFlight` flies one with any pilot, drone file and building, and says what a crash hit and the likely cause with the measurement behind it; `judge` turns the flights into one of four verdicts; `buildLabReport` and `parseLabReport` write and check the report file. FrontierBench's tracks and scores are untouched.

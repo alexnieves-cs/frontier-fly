@@ -39,6 +39,19 @@ gymnasium, which Node.js it runs on and where that came from, the bundled simula
 flies one published FrontierBench flight to compare it with the leaderboard's copy; each failure comes with its fix.
 It exits 3 if a check fails. Errors from the simulator process (`frontierfly.BridgeError`) also say what to do next.
 
+## From a terminal
+
+```bash
+frontierfly check office.dxf                                  # read your floor plan: can it be flown?
+frontierfly drone --new my-drone.json                         # a complete drone file to edit
+frontierfly drone my-drone.json                               # check it
+frontierfly fly office.dxf --pilot my_pilot/pilot.py --drone my-drone.json --quad
+frontierfly bench --track hard --pilot my_pilot/pilot.py --split dev
+```
+
+`python -m frontierfly <command>` is the same. A mistake prints one message and a next step; the exit code is 1 for
+an error in the pilot, 2 for a bad option or file and 3 for a machine that cannot run it.
+
 ## Train
 
 ```python
@@ -234,7 +247,7 @@ is a complete entry; its test flights match its TypeScript twin's bit for bit.
 
 ### Your own drone
 
-Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`),
+Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`, `crazyflie-21`),
 the path of a drone file, or the file as a dict. Its size, limits, sensors, faults and
 quadrotor physics replace the default airframe's; flights on any drone but the default
 record its id and are comparisons, not leaderboard scores. The fields are explained in
@@ -261,7 +274,8 @@ scores. Formats and limits: [`docs/BUILDINGS.md`](https://github.com/alexnieves-
 from frontierfly import building
 
 info = building.check("map.yaml")        # rooms, size, reachable, problems, warnings, plan
-result = building.fly("plan.dxf", "planner-view", flights=5, drone="micro-whoop")
+result = building.fly("plan.dxf", "planner-view", flights=5, quad=True, drone="micro-whoop")
+mine = building.fly("plan.dxf", "my_pilot/pilot.py", flights=5, quad=True)      # or a frontierfly.Pilot object
 env = frontierfly.make(None, building="plan.geojson")
 ```
 

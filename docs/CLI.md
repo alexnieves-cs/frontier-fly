@@ -93,11 +93,11 @@ frontier-fly bench --track drift --pilot nbvp --split test --out nbvp-drift.json
 | Option | Default | |
 | --- | --- | --- |
 | `--track` | | `hard`, `return`, `drift`, `sensor`, `drift-hard`, `overwatch`, `integrity`, `dynamic`; leave out for the legacy v3 tasks |
-| `--pilot` | `planner` | `planner-view` (the view-first planner), `planner-tracker` (the mission planner), `info-gain`, `yamauchi`, `nbvp`, `rapid-frontier`, `boustrophedon`, `random-walk`, the other house planners, `policy`, `guarded`; `frontier-fly list` has them all |
+| `--pilot` | `planner` | `planner-view` (the view-first planner), `planner-tracker` (the mission planner), `info-gain`, `yamauchi`, `nbvp`, `rapid-frontier`, `boustrophedon`, `random-walk`, the other house planners, `policy`, `guarded`; `frontier-fly list` has them all. Or a pilot file of yours, `.py`, `.js` or `.ts` ([PILOTS.md](PILOTS.md)): it runs in the sandbox leaderboard entries run in. A `pilot.py` needs Python with numpy and gymnasium (`FRONTIER_FLY_PYTHON` picks which; the Docker image has none), a `.ts` a checkout |
 | `--split` | `dev` | `dev` (20 flights a task) or `test` (30; on v3 also the 60 eval plans on `apartments`) |
 | `--tasks` | all | Comma list of the track's tasks (`frontier-fly list` names them) |
 | `--limit` | | First n flights of each task: a smoke run, marked `partial` and not comparable to the leaderboard |
-| `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
+| `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`, `crazyflie-21`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
 | `--out` | | The result JSON, in the leaderboard's shape ([bench-result.schema.json](../src/formats/bench-result.schema.json)) |
 | `--csv` | | One row per flight as CSV ([FORMATS.md](FORMATS.md#flights-as-csv-and-json-lines)) |
 | `--jsonl` | | One line per flight as JSON Lines |
@@ -169,14 +169,16 @@ file, `--resolution` sets the metres per pixel of a map image given without its 
 ### `fly`: fly a pilot through your floor plan
 
 `frontier-fly fly <file>` flies a pilot through any file `import` reads under the apartments task's rules and
-prints the share of the reachable air it flew, the share of the floor its sensors swept and the crashes.
-`--pilot` (as for `bench`, default `planner`), `--flights` (3), `--seed` (1; it draws the lighting, sensor noise and
-dynamics), `--lighting` (`day`), `--quad` (the randomized quadrotor), `--drone` (as for `bench`), `--out` (every
+prints the share of the reachable air it flew, the share of the floor its sensors swept, the crashes and why each
+flight ended. `--pilot` (as for `bench`: a built-in id or a pilot file of yours; default `planner`), `--flights`
+(3), `--seed` (1), `--lighting` (`day`), `--quad` (the quadrotor, whose sensor noise and dynamics each seed draws;
+without it every seed flies the same flight), `--drone` (as for `bench`), `--out` (every
 flight as bench results JSON). These are not leaderboard scores.
 
 ```bash
 frontier-fly import office-map.yaml --out office.json
-frontier-fly fly office.json --pilot planner-view --flights 5 --out flights.json
+frontier-fly fly office.json --pilot planner-view --flights 5 --quad --out flights.json
+frontier-fly fly office.json --pilot my_pilot/pilot.py --quad          # your own pilot (PILOTS.md)
 ```
 
 In Docker, mount the folder that holds the plan: `-v "$PWD:/work"`.
@@ -187,7 +189,8 @@ In Docker, mount the folder that holds the plan: `-v "$PWD:/work"`.
 drone on the simulator's clock: lidar, odometry, TF, a camera and the floor plan out as ROS 2 topics, `/cmd_vel`
 and a reset service in. With no file it flies a FrontierBench task's building (`--task`, default `room`; `--seed`);
 with a file, any building `import` reads (`--lighting`, `--quad`). `--drone` as for `bench`; `--pilot` flies a
-bench pilot whenever `/cmd_vel` is quiet; `--rate` (1 is real time, 0 as fast as it goes), `--duration` (simulated
+bench pilot (or a pilot file) whenever `/cmd_vel` is quiet; `--map built` publishes only what the scan has seen so
+far, which a frontier explorer needs, and `--scan-beams` sets how many beams `/scan` has; `--rate` (1 is real time, 0 as fast as it goes), `--duration` (simulated
 seconds; default until Ctrl-C), `--namespace`, `--no-camera`. Exits 3 when no rosbridge answers. Topics, frames
 and how CI checks it against ROS 2 Jazzy: [ROS2.md](ROS2.md).
 

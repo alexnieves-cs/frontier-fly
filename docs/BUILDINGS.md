@@ -23,12 +23,13 @@ simulated drone searches that layout; it does not make the building, or any dron
   frontier-fly import public/buildings/office-map.yaml          # what was read, and whether it can be flown
   frontier-fly import plan.dxf --out mine.json --geojson mine.geojson
   frontier-fly fly mine.json --pilot planner-view --flights 5 --out flights.json
-  frontier-fly fly plan.geojson --lighting night --quad --drone micro-whoop
+  frontier-fly fly plan.geojson --lighting night-dark --quad --drone micro-whoop
+  frontier-fly fly plan.geojson --pilot my_pilot/pilot.py --quad       # your own pilot (PILOTS.md)
   ```
 
   `import` exits 1 when the plan cannot be flown (it names every problem) and 2 when the file cannot be read.
   `fly` prints the mean share of the reachable air flown, the share of the floor the sensors swept and the
-  crashes; `--out` writes every flight in the bench results format. See [CLI.md](CLI.md).
+  crashes, and says why each flight ended; `--out` writes every flight in the bench results format. See [CLI.md](CLI.md).
 - **Python:**
 
   ```python
@@ -37,8 +38,12 @@ simulated drone searches that layout; it does not make the building, or any dron
 
   info = building.check("plan.dxf")             # rooms, size, reachability, problems, warnings, the plan
   result = building.fly("plan.dxf", "planner-view", flights=5)
+  mine = building.fly("plan.dxf", MyPilot(), flights=5, quad=True)      # or "my_pilot/pilot.py"
   env = frontierfly.make(None, building="map.yaml")   # a Gymnasium env: every reset flies your building
   ```
+
+  Or without a script: `python -m frontierfly check plan.dxf` and
+  `python -m frontierfly fly plan.dxf --pilot my_pilot/pilot.py`.
 
 - **TypeScript** (`frontier-fly/experimental`): `importBuilding(files)` → `{ plan, format, warnings }`,
   `checkBuilding(plan)`, `planToGeoJson(plan)`, and `buildingTask()` with `buildingRuns(plan, n)` for
@@ -127,6 +132,10 @@ same plan. `checkBuilding` converts it with the shipped apartments' converter (`
 the scoreboard is not affected) and reports the rooms kept, the doors, the plan and grid size, whether the
 entrance was found, and the reachable air. A flight is the apartments task's: stage 3 limits, 120 s, and the
 same scoring, with `--quad` for the randomized quadrotor and `--lighting` for the light.
+
+**Use `--quad` when you fly more than once.** Without it the drone is the noise-free kinematic model, so the same
+pilot in the same building flies the same flight on every seed, and `0/5 crashed` is one result, not five. With it,
+every seed draws its own sensor noise and dynamics.
 
 Flights in your building are not leaderboard scores: they say how a pilot does in that one layout.
 

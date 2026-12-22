@@ -18,6 +18,8 @@ function cloneDyn(base: DynParams): DynParams {
     motorTau: base.motorTau,
     dragLin: [base.dragLin[0], base.dragLin[1], base.dragLin[2]],
     dragQuad: [base.dragQuad[0], base.dragQuad[1], base.dragQuad[2]],
+    ...(base.inducedDrag === undefined ? {} : { inducedDrag: base.inducedDrag }),
+    ...(base.rateGain === undefined ? {} : { rateGain: base.rateGain }),
   };
 }
 
@@ -36,6 +38,8 @@ export interface AirframeDynamics {
   thrustToWeight: number;
   dragLinear: readonly [number, number, number];
   dragQuadratic: readonly [number, number, number];
+  inducedDrag?: number;
+  tunedController?: boolean;
 }
 
 /**
@@ -54,6 +58,8 @@ export function dynParamsFor(a: AirframeDynamics): DynParams {
     motorTau: a.motorTauS,
     dragLin: [a.dragLinear[0], a.dragLinear[1], a.dragLinear[2]],
     dragQuad: [a.dragQuadratic[0], a.dragQuadratic[1], a.dragQuadratic[2]],
+    ...(a.inducedDrag === undefined ? {} : { inducedDrag: a.inducedDrag }),
+    ...(a.tunedController ? { rateGain: a.inertia[0] / AIRFRAME.inertia[0] } : {}),
   };
 }
 
@@ -101,6 +107,8 @@ export function sampleDynParams(rng: RNG, base: DynParams, scale: number): DynPa
       scalePos(rng, base.dragQuad[1], scale),
       scalePos(rng, base.dragQuad[2], scale),
     ],
+    ...(base.inducedDrag === undefined ? {} : { inducedDrag: base.inducedDrag }),
+    ...(base.rateGain === undefined ? {} : { rateGain: base.rateGain }),
   };
 }
 

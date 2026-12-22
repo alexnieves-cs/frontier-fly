@@ -19,8 +19,9 @@ it is for, what it is not for, and how far its numbers can be trusted. Read it b
 
 ## What it is not for
 
-- **Flying a real aircraft.** Nothing in this repository has flown on real hardware, and no flight log from a
-  real drone backs any number in it. The PX4 path and the Crazyflie model are tested in simulation only. Do not
+- **Flying a real aircraft.** Nothing in this repository has flown on real hardware. The simulator has been
+  compared with other people's logs of real flights ([FIDELITY.md](FIDELITY.md)), and it is kinder than they are
+  in several ways. The PX4 path and the Crazyflie model are tested in simulation only. Do not
   load an exported plan or a trained policy onto a real drone and expect the simulated behaviour.
 - **Decisions about real people or real buildings.** It is not an emergency-response tool and not decision
   support for one. A simulated "clear" says nothing about a real building.
@@ -43,7 +44,8 @@ flight. The gaps that matter most:
   and every pilot covers less on it. The quadrotor was checked against PX4's own simulator and published rotor
   measurements, and it agrees at speed but stops differently ([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)).
 - **Simplified sensors.** Lidar, range finders and the camera detector are models with noise and dropout, not
-  recorded sensor data. Darkness, for example, only adds lidar dropout.
+  recorded sensor data. By default they have no delay and lose no readings with distance; a real small range
+  sensor does both ([FIDELITY.md](FIDELITY.md)). Darkness, for example, only adds lidar dropout.
 - **Generated worlds.** Most buildings are generated. The real data is 60 apartment floor plans and 60
   multi-storey homes from Swiss Dwellings, and the real homes' stairs are flown as open shafts.
 - **Realistic conditions are hard.** Over a realistic mix of wind, moving people and faults, fewer than half of

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 import frontierfly
-from frontierfly import BridgeError, building
+from frontierfly import BridgeError, Pilot, building
 
 
 def test_check_every_format(repo):
@@ -56,3 +56,49 @@ def test_refusals(repo, tmp_path):
     bad.write_text('{"type": "FeatureCollection", "features": []}')
     with pytest.raises(BridgeError, match="no features"):
         building.check(bad)
+
+
+class Forward(Pilot):
+    """Creeps forward and stops for walls: never crashes."""
+
+    name = "Forward"
+
+    def __init__(self):
+        self.resets = 0
+
+    def reset(self, ctx):
+        self.resets += 1
+
+    def act(self, obs, frame):
+        return [0.2 if frame.lidar[0] > 0.8 else 0.0, 0, 0, 0.1]
+
+
+def test_fly_your_own_pilot(repo, tmp_path):
+    office = repo / "public" / "buildings" / "office.geojson"
+    mine = Forward()
+    lines = []
+    result = building.fly(office, mine, flights=2, log=lines.append)
+    assert result["pilot"] == "Forward" and mine.resets == 2
+    assert result["crashes"] == 0 and len(result["endings"]) == 2
+    assert set(result["endings"]) <= {"stalled", "time", "contacts"}
+    assert len(lines) == 2 and lines[0].startswith("flight 1 (seed 1): flew ")
+    # The same pilot from a file flies the same flight.
+    entry = tmp_path / "pilot.py"
+    entry.write_text(
+        "from frontierfly.pilot import Pilot\n"
+        "class P(Pilot):\n    name = 'Forward'\n"
+        "    def act(self, obs, frame): return [0.2 if frame.lidar[0] > 0.8 else 0.0, 0, 0, 0.1]\n"
+        "def make_pilot(): return P()\n"
+    )
+    assert building.fly(office, entry, flights=1)["episodes"][0] == result["episodes"][0]
+    assert building.fly(office, lambda obs: [0, 0, 0, 0], flights=1)["endings"] == ["stalled"]
+
+
+def test_fly_refuses_what_is_not_a_pilot(repo):
+    office = repo / "public" / "buildings" / "office.geojson"
+    with pytest.raises(ValueError, match="unknown pilot 'nope'"):
+        building.fly(office, "nope")
+    with pytest.raises(TypeError, match="a pilot is"):
+        building.fly(office, 7)
+    with pytest.raises(ValueError, match="at least 1"):
+        building.fly(office, flights=0)

@@ -3,9 +3,7 @@
 // env, the building it is flying or the scorer's code. It sees only what the scorer copies into
 // the shared buffers, and the scorer reads back only the four action numbers and the protection level.
 import { receiveMessageOnPort, workerData } from 'node:worker_threads';
-import { createServer } from 'vite';
-import { ViteNodeRunner } from 'vite-node/client';
-import { ViteNodeServer } from 'vite-node/server';
+import { pathToFileURL } from 'node:url';
 
 const { port, file, ctrl: ctrlBuf, meta: metaBuf, obs: obsBuf, lidar: lidarBuf, grids: gridBuf, action: actionBuf, text: textBuf, layout } = workerData;
 const ctrl = new Int32Array(ctrlBuf);
@@ -21,24 +19,41 @@ function reply(ok, message) {
   Atomics.notify(ctrl, 1);
 }
 
-let pilot;
 let server;
-try {
-  server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
-  const node = new ViteNodeServer(server);
-  const runner = new ViteNodeRunner({
+
+/** A .js or .mjs pilot is plain JavaScript; a .ts one goes through this checkout's vite, which the CLI bundle does not carry. */
+async function load() {
+  if (!file.endsWith('.ts')) return import(pathToFileURL(file).href);
+  let vite;
+  let client;
+  let host;
+  try {
+    vite = await import('vite');
+    client = await import('vite-node/client');
+    host = await import('vite-node/server');
+  } catch {
+    throw new Error('a TypeScript pilot needs a checkout of frontier-fly (npm ci, then npm run cli); this build flies .py, .js and .mjs pilots');
+  }
+  server = await vite.createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, logLevel: 'error' });
+  const node = new host.ViteNodeServer(server);
+  const runner = new client.ViteNodeRunner({
     root: server.config.root,
     base: server.config.base,
     fetchModule: (id) => node.fetchModule(id),
     resolveId: (id, importer) => node.resolveId(id, importer),
   });
-  const mod = await runner.executeFile(file);
+  return runner.executeFile(file);
+}
+
+let pilot;
+try {
+  const mod = await load();
   if (typeof mod.default !== 'function') throw new Error('the pilot module has no default export that makes a pilot');
   pilot = await mod.default();
   if (!pilot || typeof pilot.act !== 'function' || typeof pilot.reset !== 'function') throw new Error('the pilot needs reset() and act()');
   port.postMessage({ ready: true, name: String(pilot.name) });
 } catch (e) {
-  port.postMessage({ error: e instanceof Error ? (e.stack ?? e.message) : String(e) });
+  port.postMessage({ error: e instanceof Error ? (/^a TypeScript pilot/.test(e.message) ? e.message : (e.stack ?? e.message)) : String(e) });
 }
 
 // From here on the worker only answers the scorer, one command at a time.

@@ -131,12 +131,12 @@ try {
 
 // From here on the worker only answers the scorer, one command at a time.
 let seq = 0;
-for (;;) {
+while (name !== null) {
   const w = Atomics.waitAsync(ctrl, 0, seq);
   if (w.async) await w.value;
   seq = Atomics.load(ctrl, 0);
   const cmd = Atomics.load(ctrl, 3);
-  if (cmd === CMD.quit || name === null) break;
+  if (cmd === CMD.quit) break;
   try {
     if (cmd === CMD.reset) {
       sent = [null, null, null];

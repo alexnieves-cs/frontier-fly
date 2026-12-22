@@ -1143,7 +1143,7 @@ function guideLimits(v, study, mb, plans, storeys) {
       `- On ${plans.plans.length ?? plans.plans} real apartments (Swiss Dwellings, CC BY 4.0) under the crash rule, the sensor-only planner covers ${pct(real('classical').coverage)}. The policy alone covers ${pct(real('policy').coverage)}${gen ? `, against ${pct(gen.coverage)} on generated buildings of the same size,` : ''} because most of its flights end in a crash; with the lidar guard it covers ${pct(real('guarded').coverage)}. Real apartments have three times the rooms and 1 m doors and passages; the same-size generated buildings have none narrower than 2 m. [REAL_PLANS.md](REAL_PLANS.md) has the study.`,
     );
   }
-  lines.push('- Nothing here has flown on real hardware. PX4 runs in the loop in simulation and the Crazyflie path is tested in CI, but no flight log from a real drone backs any number on this page.');
+  lines.push('- Nothing here has flown on real hardware. PX4 runs in the loop in simulation and the Crazyflie path is tested in CI, but every number on this page is simulated. [FIDELITY.md](FIDELITY.md) says how the simulator compares with public logs of real flights.');
   return lines.join('\n');
 }
 
