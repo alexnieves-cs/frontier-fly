@@ -90,8 +90,8 @@ with ArduPilot runs beside the PX4 ones ([AUTOPILOTS.md](AUTOPILOTS.md)).
 ### Command line
 
 Every 1.4.0 command, option and value is still accepted, with the same defaults and the same output. Additions
-only: `bench --drone/--csv/--jsonl/--junit/--mcap/--fail-below`, `mission --mcap`, and the commands `convert`,
-`doctor`, `drone`, `import`, `fly`, `autopilot` and `ros` ([CLI.md](CLI.md)).
+only: `bench --drone/--pilot/--csv/--jsonl/--junit/--mcap/--fail-below`, `mission --mcap`, and the commands
+`crash-test`, `convert`, `doctor`, `drone`, `import`, `fly`, `autopilot` and `ros` ([CLI.md](CLI.md)).
 
 **Exit codes mean one thing each.** Usage errors were already 2. What changed is the failures that are the
 machine's, not the program's: they now exit 3 instead of 1, with a next step.
@@ -127,8 +127,8 @@ A checkout install still works as before.
 
 **New keyword arguments, all optional:** `drone=` and `building=` on `FrontierFlyEnv` and `make`, `drone=` on
 `evaluate`, `--drone` and `--entry` on `python -m frontierfly.bench`; new `frontierfly.load_drone`,
-`frontierfly.building`, `frontierfly.pilot` and `frontierfly.doctor`, and (experimental) `make_vec`, `make_team`
-and their vector and team envs.
+`frontierfly.building`, `frontierfly.pilot` and `frontierfly.doctor`, a `frontierfly` command, and (experimental)
+`frontierfly.lab` (the crash test), `make_vec`, `make_team` and their vector and team envs.
 
 **Typed.** The package ships `py.typed`. `FrontierFlyEnv` now subclasses `gym.Env[Obs, NDArray[np.float32]]` (it
 subclassed bare `gym.Env`), and `reset`, `step`, `make` and `obs.maps` carry return types. They return what they
