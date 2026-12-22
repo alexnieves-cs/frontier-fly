@@ -1,0 +1,5938 @@
+[
+ {
+  "format": "frontier-fly/breaking-points",
+  "schemaVersion": 1,
+  "test": "crash-test@1",
+  "frontierFly": "1.5.0",
+  "subject": {
+   "kind": "built-in",
+   "id": "planner-view",
+   "name": "Sensor-only planner, view first"
+  },
+  "drone": {
+   "$schema": "./drone.schema.json",
+   "schemaVersion": 1,
+   "id": "frontier-ducted",
+   "name": "Frontier ducted quad",
+   "description": "The default airframe every published score was flown with: a 0.45 kg ducted indoor quad of the size and mass of a 2022 ducted cinewhoop (410 g, 180 x 180 x 80 mm, 2.9-inch props, 4S 2420 mAh), plus 40 g for the lidar ring and the onboard computer.",
+   "airframe": {
+    "massKg": 0.45,
+    "inertiaKgM2": [
+     0.0022,
+     0.0024,
+     0.0036
+    ],
+    "armM": 0.1,
+    "propDiameterM": 0.0762,
+    "ductWallM": 0.006,
+    "collisionRadiusM": 0.15,
+    "motorTauS": 0.03,
+    "thrustToWeight": 2.4693877551020407,
+    "dragLinear": [
+     0.12,
+     0.12,
+     0.18
+    ],
+    "dragQuadratic": [
+     0.05,
+     0.05,
+     0.06
+    ],
+    "dragAreaM2": 0.015,
+    "crashSpeedMps": 0.5
+   },
+   "battery": {
+    "cells": 4,
+    "mAh": 2420,
+    "nominalV": 14.76,
+    "capacityWh": 35.71,
+    "usableFraction": 0.85,
+    "avionicsW": 8
+   },
+   "limits": {
+    "maxSpeedH": 4,
+    "maxSpeedV": 1,
+    "maxYawRate": 1.5707963267948966
+   },
+   "sensors": {
+    "lidarRangeM": 8
+   },
+   "faults": {
+    "motorThrust": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "deadLidarRays": []
+   },
+   "world": {}
+  },
+  "building": {
+   "kind": "generated"
+  },
+  "seconds": 120,
+  "method": {
+   "breakShare": 0.1,
+   "confidence": 0.95,
+   "flights": 60,
+   "scout": 6,
+   "levels": 6,
+   "scoutSeed": 366501,
+   "measureSeed": 367001
+  },
+  "points": [
+   {
+    "id": "dark",
+    "label": "Lights off",
+    "quantity": "Lidar returns lost in the dark",
+    "unit": "%",
+    "standard": 5,
+    "max": 95,
+    "status": "limit",
+    "estimate": 80.5,
+    "holdsTo": 75,
+    "breaksBy": 85,
+    "stopsWorking": null,
+    "summary": "Holds to about 81% of lidar returns lost in the dark. Shown to hold at 75% of lidar returns lost in the dark (1 of 60 flights crashed) and to break by 85% of lidar returns lost in the dark (24 of 60 flights crashed).",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9774,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 65,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 0,
+      "seen": 0.9762,
+      "crashSeeds": [
+       367042
+      ],
+      "causes": {
+       "pushed": 1
+      }
+     },
+     {
+      "level": 70,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.97,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 75,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 0,
+      "seen": 0.9525,
+      "crashSeeds": [
+       367015
+      ],
+      "causes": {
+       "vertical": 1
+      }
+     },
+     {
+      "level": 80,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 0,
+      "seen": 0.943,
+      "crashSeeds": [
+       367015,
+       367024,
+       367046,
+       367048
+      ],
+      "causes": {
+       "vertical": 1,
+       "pushed": 2,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 85,
+      "flights": 60,
+      "crashed": 24,
+      "lost": 0,
+      "seen": 0.9404,
+      "crashSeeds": [
+       367002,
+       367008,
+       367011,
+       367012,
+       367014,
+       367015,
+       367017,
+       367020,
+       367021,
+       367024,
+       367026,
+       367028,
+       367030,
+       367034,
+       367037,
+       367039,
+       367042,
+       367044,
+       367046,
+       367047,
+       367049,
+       367050,
+       367052,
+       367054
+      ],
+      "causes": {
+       "pushed": 15,
+       "late-brake": 7,
+       "steered-in": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "draught",
+    "label": "Draught",
+    "quantity": "Steady wind",
+    "unit": "m/s",
+    "standard": 1.5,
+    "max": 12,
+    "status": "partial",
+    "estimate": 3.2,
+    "holdsTo": null,
+    "breaksBy": 5.25,
+    "stopsWorking": null,
+    "summary": "Holds to about a 3.2 m/s draught, but there are too few flights to be sure of both ends. Shown to break by a 5.3 m/s draught (12 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9774,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 2,
+      "flights": 60,
+      "crashed": 2,
+      "lost": 0,
+      "seen": 0.9737,
+      "crashSeeds": [
+       367017,
+       367025
+      ],
+      "causes": {
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 3.5,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.9757,
+      "crashSeeds": [
+       367008,
+       367017,
+       367018,
+       367025,
+       367031,
+       367046,
+       367049
+      ],
+      "causes": {
+       "late-brake": 6,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 5.25,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 0,
+      "seen": 0.9707,
+      "crashSeeds": [
+       367008,
+       367015,
+       367025,
+       367027,
+       367028,
+       367031,
+       367039,
+       367048,
+       367049,
+       367052,
+       367055,
+       367057
+      ],
+      "causes": {
+       "late-brake": 12
+      }
+     },
+     {
+      "level": 6.75,
+      "flights": 60,
+      "crashed": 23,
+      "lost": 0,
+      "seen": 0.9625,
+      "crashSeeds": [
+       367001,
+       367004,
+       367013,
+       367015,
+       367017,
+       367018,
+       367022,
+       367025,
+       367030,
+       367031,
+       367032,
+       367041,
+       367042,
+       367043,
+       367044,
+       367046,
+       367049,
+       367051,
+       367054,
+       367055,
+       367056,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 22,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 8.5,
+      "flights": 60,
+      "crashed": 28,
+      "lost": 0,
+      "seen": 0.9612,
+      "crashSeeds": [
+       367003,
+       367007,
+       367008,
+       367011,
+       367018,
+       367020,
+       367024,
+       367025,
+       367026,
+       367028,
+       367032,
+       367033,
+       367037,
+       367039,
+       367040,
+       367041,
+       367042,
+       367043,
+       367044,
+       367046,
+       367047,
+       367048,
+       367049,
+       367051,
+       367052,
+       367053,
+       367057,
+       367060
+      ],
+      "causes": {
+       "late-brake": 26,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 42,
+      "lost": 2,
+      "seen": 0.9125,
+      "crashSeeds": [
+       367001,
+       367004,
+       367006,
+       367007,
+       367008,
+       367009,
+       367010,
+       367011,
+       367015,
+       367016,
+       367017,
+       367018,
+       367019,
+       367021,
+       367022,
+       367023,
+       367024,
+       367025,
+       367026,
+       367028,
+       367031,
+       367032,
+       367036,
+       367037,
+       367039,
+       367040,
+       367041,
+       367042,
+       367043,
+       367045,
+       367046,
+       367047,
+       367048,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "late-brake": 32,
+       "pushed": 10
+      }
+     }
+    ]
+   },
+   {
+    "id": "people",
+    "label": "People walking",
+    "quantity": "People walking",
+    "unit": "people",
+    "standard": 3,
+    "max": 16,
+    "status": "unproven",
+    "estimate": null,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": 12,
+    "summary": "4 of 60 flights crashed at 16 people walking. That is too few flights to say whether it holds or breaks. It stopped doing the job at 12 people walking: 22 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9774,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 12,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 22,
+      "seen": 0.8605,
+      "crashSeeds": [
+       367008,
+       367020,
+       367053,
+       367057
+      ],
+      "causes": {
+       "person": 4
+      }
+     },
+     {
+      "level": 13,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 24,
+      "seen": 0.871,
+      "crashSeeds": [
+       367008,
+       367020,
+       367039,
+       367046,
+       367053,
+       367054,
+       367057
+      ],
+      "causes": {
+       "person": 7
+      }
+     },
+     {
+      "level": 14,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 16,
+      "seen": 0.9041,
+      "crashSeeds": [
+       367019,
+       367022,
+       367025,
+       367046,
+       367053,
+       367054
+      ],
+      "causes": {
+       "person": 6
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 23,
+      "seen": 0.8934,
+      "crashSeeds": [
+       367025,
+       367037,
+       367042,
+       367047,
+       367055,
+       367057
+      ],
+      "causes": {
+       "person": 4,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 16,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 23,
+      "seen": 0.9298,
+      "crashSeeds": [
+       367030,
+       367049,
+       367055,
+       367057
+      ],
+      "causes": {
+       "person": 3,
+       "late-brake": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "doors",
+    "label": "Doors closing",
+    "quantity": "Doors that may close",
+    "unit": "doors",
+    "standard": 3,
+    "max": 8,
+    "status": "no-limit",
+    "estimate": null,
+    "holdsTo": 8,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "No limit found: still held at up to 8 doors closing, the most this test goes to (0 of 60 flights crashed).",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9774,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 2,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 15,
+      "seen": 0.9617,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 3,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 22,
+      "seen": 0.9551,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 4,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 22,
+      "seen": 0.9526,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 21,
+      "seen": 0.9523,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 7,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 21,
+      "seen": 0.9523,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 8,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 21,
+      "seen": 0.9523,
+      "crashSeeds": [],
+      "causes": {}
+     }
+    ]
+   },
+   {
+    "id": "own-position",
+    "label": "Own position",
+    "quantity": "Position sensor error",
+    "unit": "x",
+    "standard": 1,
+    "max": 10,
+    "status": "limit",
+    "estimate": 2.5,
+    "holdsTo": 1,
+    "breaksBy": 4.5,
+    "stopsWorking": 4.5,
+    "summary": "Holds to about 2.5 times the usual position-sensor error. Shown to hold at 1 times the usual position-sensor error (0 of 60 flights crashed) and to break by 4.5 times the usual position-sensor error (18 of 60 flights crashed). It stopped doing the job at 4.5 times the usual position-sensor error: 31 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9774,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 1,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9801,
+      "positionErrorM": 0.18,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 2.75,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.9644,
+      "positionErrorM": 0.81,
+      "crashSeeds": [
+       367005,
+       367008,
+       367015,
+       367017,
+       367028,
+       367054,
+       367060
+      ],
+      "causes": {
+       "vertical": 2,
+       "pushed": 1,
+       "late-brake": 3,
+       "lost": 1
+      }
+     },
+     {
+      "level": 4.5,
+      "flights": 60,
+      "crashed": 18,
+      "lost": 31,
+      "seen": 0.7064,
+      "positionErrorM": 4.96,
+      "crashSeeds": [
+       367003,
+       367005,
+       367015,
+       367017,
+       367025,
+       367026,
+       367028,
+       367036,
+       367039,
+       367041,
+       367042,
+       367046,
+       367047,
+       367050,
+       367051,
+       367052,
+       367054,
+       367057
+      ],
+      "causes": {
+       "vertical": 11,
+       "lost": 7
+      }
+     },
+     {
+      "level": 6.5,
+      "flights": 60,
+      "crashed": 23,
+      "lost": 34,
+      "seen": 0.5478,
+      "positionErrorM": 7.09,
+      "crashSeeds": [
+       367003,
+       367008,
+       367009,
+       367011,
+       367012,
+       367015,
+       367017,
+       367018,
+       367020,
+       367024,
+       367025,
+       367026,
+       367030,
+       367035,
+       367036,
+       367037,
+       367045,
+       367046,
+       367047,
+       367050,
+       367052,
+       367053,
+       367054
+      ],
+      "causes": {
+       "lost": 12,
+       "vertical": 11
+      }
+     },
+     {
+      "level": 8.25,
+      "flights": 60,
+      "crashed": 27,
+      "lost": 33,
+      "seen": 0.534,
+      "positionErrorM": 8.09,
+      "crashSeeds": [
+       367005,
+       367007,
+       367008,
+       367010,
+       367012,
+       367013,
+       367014,
+       367015,
+       367017,
+       367022,
+       367023,
+       367024,
+       367025,
+       367026,
+       367030,
+       367031,
+       367035,
+       367036,
+       367039,
+       367040,
+       367041,
+       367046,
+       367047,
+       367051,
+       367052,
+       367054,
+       367056
+      ],
+      "causes": {
+       "lost": 16,
+       "vertical": 11
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 36,
+      "lost": 24,
+      "seen": 0.4398,
+      "positionErrorM": 6.29,
+      "crashSeeds": [
+       367001,
+       367002,
+       367004,
+       367007,
+       367008,
+       367009,
+       367011,
+       367012,
+       367015,
+       367016,
+       367017,
+       367018,
+       367020,
+       367022,
+       367023,
+       367024,
+       367025,
+       367026,
+       367027,
+       367031,
+       367033,
+       367034,
+       367037,
+       367038,
+       367039,
+       367041,
+       367046,
+       367047,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "vertical": 22,
+       "lost": 14
+      }
+     }
+    ]
+   },
+   {
+    "id": "lidar-fault",
+    "label": "Lidar sector fails",
+    "quantity": "Blind lidar sector",
+    "unit": "deg",
+    "standard": 90,
+    "max": 360,
+    "status": "partial",
+    "estimate": 100,
+    "holdsTo": null,
+    "breaksBy": 155,
+    "stopsWorking": null,
+    "summary": "Holds to about a 100 degree blind lidar sector, but there are too few flights to be sure of both ends. Shown to break by a 155 degree blind lidar sector (11 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9801,
+      "positionErrorM": 0.18,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 60,
+      "flights": 60,
+      "crashed": 2,
+      "lost": 0,
+      "seen": 0.9796,
+      "positionErrorM": 0.18,
+      "crashSeeds": [
+       367004,
+       367032
+      ],
+      "causes": {
+       "blind": 2
+      }
+     },
+     {
+      "level": 110,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.9778,
+      "positionErrorM": 0.2,
+      "crashSeeds": [
+       367004,
+       367032,
+       367039,
+       367044,
+       367052,
+       367054,
+       367060
+      ],
+      "causes": {
+       "blind": 6,
+       "steered-in": 1
+      }
+     },
+     {
+      "level": 155,
+      "flights": 60,
+      "crashed": 11,
+      "lost": 0,
+      "seen": 0.9739,
+      "positionErrorM": 0.21,
+      "crashSeeds": [
+       367002,
+       367011,
+       367030,
+       367032,
+       367033,
+       367035,
+       367039,
+       367044,
+       367045,
+       367052,
+       367060
+      ],
+      "causes": {
+       "blind": 10,
+       "steered-in": 1
+      }
+     },
+     {
+      "level": 205,
+      "flights": 60,
+      "crashed": 11,
+      "lost": 0,
+      "seen": 0.9755,
+      "positionErrorM": 0.22,
+      "crashSeeds": [
+       367011,
+       367017,
+       367030,
+       367042,
+       367043,
+       367044,
+       367045,
+       367046,
+       367052,
+       367054,
+       367058
+      ],
+      "causes": {
+       "blind": 10,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 250,
+      "flights": 60,
+      "crashed": 13,
+      "lost": 0,
+      "seen": 0.973,
+      "positionErrorM": 0.23,
+      "crashSeeds": [
+       367011,
+       367015,
+       367023,
+       367033,
+       367036,
+       367040,
+       367044,
+       367046,
+       367048,
+       367051,
+       367052,
+       367053,
+       367054
+      ],
+      "causes": {
+       "blind": 12,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 300,
+      "flights": 60,
+      "crashed": 21,
+      "lost": 0,
+      "seen": 0.9644,
+      "positionErrorM": 0.52,
+      "crashSeeds": [
+       367008,
+       367010,
+       367011,
+       367016,
+       367020,
+       367024,
+       367025,
+       367026,
+       367031,
+       367033,
+       367039,
+       367041,
+       367045,
+       367048,
+       367052,
+       367053,
+       367054,
+       367055,
+       367058,
+       367059,
+       367060
+      ],
+      "causes": {
+       "blind": 21
+      }
+     }
+    ]
+   },
+   {
+    "id": "flow-fault",
+    "label": "Flow sensor fails",
+    "quantity": "Flying on after optical flow is lost",
+    "unit": "s",
+    "standard": 90,
+    "max": 120,
+    "status": "no-limit",
+    "estimate": null,
+    "holdsTo": 120,
+    "breaksBy": null,
+    "stopsWorking": 105,
+    "summary": "No limit found: still held at 120 s of flying without optical flow, the most this test goes to (1 of 60 flights crashed). It stopped doing the job at 105 s of flying without optical flow: 13 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9801,
+      "positionErrorM": 0.18,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 105,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 13,
+      "seen": 0.9765,
+      "positionErrorM": 0.29,
+      "crashSeeds": [
+       367011
+      ],
+      "causes": {
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 110,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 13,
+      "seen": 0.9732,
+      "positionErrorM": 0.32,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 115,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 13,
+      "seen": 0.9797,
+      "positionErrorM": 0.32,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 120,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 10,
+      "seen": 0.9809,
+      "positionErrorM": 0.27,
+      "crashSeeds": [
+       367018
+      ],
+      "causes": {
+       "late-brake": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "weak-motor",
+    "label": "Weak motor",
+    "quantity": "Thrust lost on one motor",
+    "unit": "%",
+    "standard": 25,
+    "max": 60,
+    "status": "limit",
+    "estimate": 11.667,
+    "holdsTo": 7.5,
+    "breaksBy": 25,
+    "stopsWorking": null,
+    "summary": "Holds to about 11.7% of one motor's thrust lost. Shown to hold at 7.5% of one motor's thrust lost (1 of 60 flights crashed) and to break by 25% of one motor's thrust lost (14 of 60 flights crashed).",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 0,
+      "seen": 0.9774,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 7.5,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 0,
+      "seen": 0.9616,
+      "crashSeeds": [
+       367017
+      ],
+      "causes": {
+       "pushed": 1
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 10,
+      "lost": 0,
+      "seen": 0.9336,
+      "crashSeeds": [
+       367008,
+       367010,
+       367015,
+       367017,
+       367025,
+       367030,
+       367039,
+       367046,
+       367052,
+       367056
+      ],
+      "causes": {
+       "vertical": 4,
+       "late-brake": 3,
+       "pushed": 3
+      }
+     },
+     {
+      "level": 25,
+      "flights": 60,
+      "crashed": 14,
+      "lost": 0,
+      "seen": 0.8936,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367018,
+       367025,
+       367028,
+       367030,
+       367031,
+       367035,
+       367039,
+       367042,
+       367052,
+       367053,
+       367055
+      ],
+      "causes": {
+       "late-brake": 6,
+       "vertical": 6,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 32.5,
+      "flights": 60,
+      "crashed": 28,
+      "lost": 0,
+      "seen": 0.7367,
+      "crashSeeds": [
+       367007,
+       367008,
+       367011,
+       367013,
+       367015,
+       367017,
+       367018,
+       367021,
+       367022,
+       367025,
+       367028,
+       367030,
+       367031,
+       367034,
+       367035,
+       367039,
+       367045,
+       367046,
+       367047,
+       367048,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "pushed": 3,
+       "vertical": 21,
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 40,
+      "flights": 60,
+      "crashed": 39,
+      "lost": 0,
+      "seen": 0.6006,
+      "crashSeeds": [
+       367001,
+       367006,
+       367007,
+       367008,
+       367010,
+       367011,
+       367013,
+       367015,
+       367016,
+       367017,
+       367018,
+       367019,
+       367020,
+       367021,
+       367022,
+       367024,
+       367025,
+       367028,
+       367030,
+       367031,
+       367034,
+       367035,
+       367037,
+       367039,
+       367040,
+       367042,
+       367045,
+       367046,
+       367047,
+       367048,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "vertical": 29,
+       "pushed": 4,
+       "late-brake": 6
+      }
+     }
+    ]
+   },
+   {
+    "id": "bad-day",
+    "label": "Bad day",
+    "quantity": "Draught and people, in the dark on its own position",
+    "unit": "x",
+    "standard": 1,
+    "max": 4,
+    "status": "limit",
+    "estimate": 1.667,
+    "holdsTo": 0.333333,
+    "breaksBy": 4,
+    "stopsWorking": 3.333333,
+    "summary": "Holds to about 1.7 times the standard bad day (a 2.5 m/s draught and 5 people walking, in the dark on its own position). Shown to hold at 0.3 times the standard bad day (a 0.5 m/s draught and 1 person walking, in the dark on its own position) (0 of 60 flights crashed) and to break by 4 times the standard bad day (a 6 m/s draught and 12 people walking, in the dark on its own position) (20 of 60 flights crashed). It stopped doing the job at 3.3 times the standard bad day (a 5 m/s draught and 10 people walking, in the dark on its own position): 14 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 0,
+      "seen": 0.9758,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367017
+      ],
+      "causes": {
+       "pushed": 1
+      }
+     },
+     {
+      "level": 0.333333,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 1,
+      "seen": 0.9844,
+      "positionErrorM": 0.19,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 1,
+      "flights": 60,
+      "crashed": 2,
+      "lost": 3,
+      "seen": 0.9468,
+      "positionErrorM": 0.25,
+      "crashSeeds": [
+       367004,
+       367031
+      ],
+      "causes": {
+       "person": 2
+      }
+     },
+     {
+      "level": 1.666667,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 5,
+      "seen": 0.9089,
+      "positionErrorM": 0.29,
+      "crashSeeds": [
+       367025,
+       367041,
+       367042,
+       367046,
+       367050,
+       367054
+      ],
+      "causes": {
+       "person": 6
+      }
+     },
+     {
+      "level": 2.666667,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 5,
+      "seen": 0.889,
+      "positionErrorM": 0.39,
+      "crashSeeds": [
+       367025,
+       367032,
+       367042,
+       367043,
+       367055,
+       367057,
+       367059
+      ],
+      "causes": {
+       "person": 7
+      }
+     },
+     {
+      "level": 3.333333,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 14,
+      "seen": 0.8606,
+      "positionErrorM": 0.52,
+      "crashSeeds": [
+       367017,
+       367026,
+       367030,
+       367054,
+       367057,
+       367059
+      ],
+      "causes": {
+       "person": 6
+      }
+     },
+     {
+      "level": 4,
+      "flights": 60,
+      "crashed": 20,
+      "lost": 8,
+      "seen": 0.7788,
+      "positionErrorM": 0.46,
+      "crashSeeds": [
+       367004,
+       367005,
+       367008,
+       367015,
+       367017,
+       367018,
+       367025,
+       367031,
+       367035,
+       367038,
+       367039,
+       367042,
+       367046,
+       367047,
+       367049,
+       367051,
+       367052,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "person": 9,
+       "pushed": 2,
+       "lost": 5,
+       "late-brake": 4
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "format": "frontier-fly/breaking-points",
+  "schemaVersion": 1,
+  "test": "crash-test@1",
+  "frontierFly": "1.5.0",
+  "subject": {
+   "kind": "built-in",
+   "id": "info-gain",
+   "name": "Greedy information gain (Gonzalez-Banos & Latombe 2002)"
+  },
+  "drone": {
+   "$schema": "./drone.schema.json",
+   "schemaVersion": 1,
+   "id": "frontier-ducted",
+   "name": "Frontier ducted quad",
+   "description": "The default airframe every published score was flown with: a 0.45 kg ducted indoor quad of the size and mass of a 2022 ducted cinewhoop (410 g, 180 x 180 x 80 mm, 2.9-inch props, 4S 2420 mAh), plus 40 g for the lidar ring and the onboard computer.",
+   "airframe": {
+    "massKg": 0.45,
+    "inertiaKgM2": [
+     0.0022,
+     0.0024,
+     0.0036
+    ],
+    "armM": 0.1,
+    "propDiameterM": 0.0762,
+    "ductWallM": 0.006,
+    "collisionRadiusM": 0.15,
+    "motorTauS": 0.03,
+    "thrustToWeight": 2.4693877551020407,
+    "dragLinear": [
+     0.12,
+     0.12,
+     0.18
+    ],
+    "dragQuadratic": [
+     0.05,
+     0.05,
+     0.06
+    ],
+    "dragAreaM2": 0.015,
+    "crashSpeedMps": 0.5
+   },
+   "battery": {
+    "cells": 4,
+    "mAh": 2420,
+    "nominalV": 14.76,
+    "capacityWh": 35.71,
+    "usableFraction": 0.85,
+    "avionicsW": 8
+   },
+   "limits": {
+    "maxSpeedH": 4,
+    "maxSpeedV": 1,
+    "maxYawRate": 1.5707963267948966
+   },
+   "sensors": {
+    "lidarRangeM": 8
+   },
+   "faults": {
+    "motorThrust": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "deadLidarRays": []
+   },
+   "world": {}
+  },
+  "building": {
+   "kind": "generated"
+  },
+  "seconds": 120,
+  "method": {
+   "breakShare": 0.1,
+   "confidence": 0.95,
+   "flights": 60,
+   "scout": 6,
+   "levels": 6,
+   "scoutSeed": 366501,
+   "measureSeed": 367001
+  },
+  "points": [
+   {
+    "id": "dark",
+    "label": "Lights off",
+    "quantity": "Lidar returns lost in the dark",
+    "unit": "%",
+    "standard": 5,
+    "max": 95,
+    "status": "unproven",
+    "estimate": 6.875,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "Holds to about 7% of lidar returns lost in the dark, but there are too few flights to be sure of both ends. 8 of 60 flights crashed at 15% of lidar returns lost in the dark. That is too few flights to say whether it holds or breaks.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7769,
+      "crashSeeds": [
+       367008,
+       367031,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 5,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 0,
+      "seen": 0.8494,
+      "crashSeeds": [
+       367015,
+       367019,
+       367022,
+       367025
+      ],
+      "causes": {
+       "late-brake": 3,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 0,
+      "seen": 0.8627,
+      "crashSeeds": [
+       367009,
+       367010,
+       367017,
+       367022,
+       367037,
+       367039,
+       367053,
+       367056,
+       367059
+      ],
+      "causes": {
+       "late-brake": 8,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 0,
+      "seen": 0.8779,
+      "crashSeeds": [
+       367019,
+       367022,
+       367025,
+       367031,
+       367039,
+       367049,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 7,
+       "pushed": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "draught",
+    "label": "Draught",
+    "quantity": "Steady wind",
+    "unit": "m/s",
+    "standard": 1.5,
+    "max": 12,
+    "status": "partial",
+    "estimate": 3,
+    "holdsTo": null,
+    "breaksBy": 4.25,
+    "stopsWorking": null,
+    "summary": "Holds to about a 3 m/s draught, but there are too few flights to be sure of both ends. Shown to break by a 4.3 m/s draught (13 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7769,
+      "crashSeeds": [
+       367008,
+       367031,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 1,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 0,
+      "seen": 0.7492,
+      "crashSeeds": [
+       367022,
+       367027,
+       367028,
+       367031,
+       367046,
+       367049,
+       367052,
+       367058
+      ],
+      "causes": {
+       "late-brake": 7,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 1.75,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 0,
+      "seen": 0.7875,
+      "crashSeeds": [
+       367017,
+       367018,
+       367046,
+       367049
+      ],
+      "causes": {
+       "late-brake": 3,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 2.5,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.807,
+      "crashSeeds": [
+       367010,
+       367013,
+       367049
+      ],
+      "causes": {
+       "late-brake": 3
+      }
+     },
+     {
+      "level": 3.5,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.7859,
+      "crashSeeds": [
+       367010,
+       367012,
+       367013,
+       367015,
+       367018,
+       367022,
+       367043
+      ],
+      "causes": {
+       "late-brake": 5,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 4.25,
+      "flights": 60,
+      "crashed": 13,
+      "lost": 0,
+      "seen": 0.7729,
+      "crashSeeds": [
+       367005,
+       367006,
+       367007,
+       367011,
+       367017,
+       367023,
+       367027,
+       367028,
+       367041,
+       367046,
+       367054,
+       367057,
+       367060
+      ],
+      "causes": {
+       "late-brake": 10,
+       "pushed": 3
+      }
+     },
+     {
+      "level": 5,
+      "flights": 60,
+      "crashed": 15,
+      "lost": 0,
+      "seen": 0.7057,
+      "crashSeeds": [
+       367006,
+       367008,
+       367010,
+       367011,
+       367015,
+       367022,
+       367023,
+       367025,
+       367026,
+       367031,
+       367039,
+       367043,
+       367046,
+       367054,
+       367059
+      ],
+      "causes": {
+       "late-brake": 11,
+       "pushed": 3,
+       "vertical": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "people",
+    "label": "People walking",
+    "quantity": "People walking",
+    "unit": "people",
+    "standard": 3,
+    "max": 16,
+    "status": "unproven",
+    "estimate": 1,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "Holds to about 1 person walking, but there are too few flights to be sure of both ends. 8 of 60 flights crashed at 16 people walking. That is too few flights to say whether it holds or breaks.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7769,
+      "crashSeeds": [
+       367008,
+       367031,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 3,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 0,
+      "seen": 0.7618,
+      "crashSeeds": [
+       367010,
+       367018,
+       367025,
+       367039,
+       367052,
+       367054,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 5,
+       "person": 3
+      }
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 13,
+      "lost": 3,
+      "seen": 0.7422,
+      "crashSeeds": [
+       367008,
+       367010,
+       367011,
+       367015,
+       367018,
+       367019,
+       367025,
+       367028,
+       367031,
+       367049,
+       367053,
+       367054,
+       367059
+      ],
+      "causes": {
+       "person": 6,
+       "late-brake": 7
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 2,
+      "seen": 0.7152,
+      "crashSeeds": [
+       367008,
+       367010,
+       367015,
+       367019,
+       367025,
+       367031,
+       367032,
+       367039,
+       367046,
+       367047,
+       367055,
+       367059
+      ],
+      "causes": {
+       "person": 8,
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 13,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 9,
+      "seen": 0.7053,
+      "crashSeeds": [
+       367008,
+       367010,
+       367014,
+       367015,
+       367017,
+       367020,
+       367025,
+       367031,
+       367032,
+       367046,
+       367047,
+       367057
+      ],
+      "causes": {
+       "person": 10,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 16,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 8,
+      "seen": 0.7233,
+      "crashSeeds": [
+       367008,
+       367015,
+       367019,
+       367025,
+       367031,
+       367046,
+       367047,
+       367049
+      ],
+      "causes": {
+       "late-brake": 2,
+       "person": 6
+      }
+     }
+    ]
+   },
+   {
+    "id": "doors",
+    "label": "Doors closing",
+    "quantity": "Doors that may close",
+    "unit": "doors",
+    "standard": 3,
+    "max": 8,
+    "status": "unproven",
+    "estimate": null,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "4 of 60 flights crashed at up to 8 doors closing. That is too few flights to say whether it holds or breaks.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7769,
+      "crashSeeds": [
+       367008,
+       367031,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 5,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 2,
+      "seen": 0.7761,
+      "crashSeeds": [
+       367008,
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 2,
+      "seen": 0.7761,
+      "crashSeeds": [
+       367008,
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 7,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 2,
+      "seen": 0.7761,
+      "crashSeeds": [
+       367008,
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 8,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 2,
+      "seen": 0.7761,
+      "crashSeeds": [
+       367008,
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 4
+      }
+     }
+    ]
+   },
+   {
+    "id": "own-position",
+    "label": "Own position",
+    "quantity": "Position sensor error",
+    "unit": "x",
+    "standard": 1,
+    "max": 10,
+    "status": "partial",
+    "estimate": 0.5,
+    "holdsTo": null,
+    "breaksBy": 2.25,
+    "stopsWorking": 4,
+    "summary": "Holds to about 0.5 times the usual position-sensor error, but there are too few flights to be sure of both ends. Shown to break by 2.3 times the usual position-sensor error (12 of 60 flights crashed), and not shown to hold at any strength measured. It stopped doing the job at 4 times the usual position-sensor error: 21 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7769,
+      "crashSeeds": [
+       367008,
+       367031,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 1,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.8559,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367008,
+       367018,
+       367039,
+       367046,
+       367049,
+       367052,
+       367053
+      ],
+      "causes": {
+       "late-brake": 5,
+       "vertical": 1,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 1.5,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 0,
+      "seen": 0.8708,
+      "positionErrorM": 0.28,
+      "crashSeeds": [
+       367008,
+       367018,
+       367031,
+       367046,
+       367047,
+       367052,
+       367053,
+       367054
+      ],
+      "causes": {
+       "vertical": 2,
+       "late-brake": 6
+      }
+     },
+     {
+      "level": 2.25,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 0,
+      "seen": 0.8426,
+      "positionErrorM": 0.43,
+      "crashSeeds": [
+       367008,
+       367015,
+       367025,
+       367030,
+       367031,
+       367046,
+       367047,
+       367049,
+       367051,
+       367052,
+       367053,
+       367060
+      ],
+      "causes": {
+       "vertical": 3,
+       "late-brake": 7,
+       "lost": 2
+      }
+     },
+     {
+      "level": 2.75,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 1,
+      "seen": 0.8784,
+      "positionErrorM": 0.88,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367020,
+       367022,
+       367031,
+       367039,
+       367046,
+       367047,
+       367049,
+       367052,
+       367057
+      ],
+      "causes": {
+       "late-brake": 7,
+       "lost": 5
+      }
+     },
+     {
+      "level": 3.5,
+      "flights": 60,
+      "crashed": 23,
+      "lost": 10,
+      "seen": 0.8203,
+      "positionErrorM": 1.68,
+      "crashSeeds": [
+       367007,
+       367008,
+       367009,
+       367011,
+       367015,
+       367017,
+       367019,
+       367021,
+       367025,
+       367031,
+       367032,
+       367038,
+       367039,
+       367040,
+       367042,
+       367046,
+       367047,
+       367049,
+       367050,
+       367052,
+       367053,
+       367057,
+       367060
+      ],
+      "causes": {
+       "vertical": 9,
+       "late-brake": 7,
+       "lost": 7
+      }
+     },
+     {
+      "level": 4,
+      "flights": 60,
+      "crashed": 28,
+      "lost": 21,
+      "seen": 0.7959,
+      "positionErrorM": 3.16,
+      "crashSeeds": [
+       367004,
+       367008,
+       367009,
+       367010,
+       367011,
+       367015,
+       367017,
+       367019,
+       367021,
+       367025,
+       367028,
+       367030,
+       367031,
+       367032,
+       367033,
+       367037,
+       367038,
+       367044,
+       367046,
+       367047,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 6,
+       "vertical": 8,
+       "lost": 14
+      }
+     }
+    ]
+   },
+   {
+    "id": "lidar-fault",
+    "label": "Lidar sector fails",
+    "quantity": "Blind lidar sector",
+    "unit": "deg",
+    "standard": 90,
+    "max": 360,
+    "status": "partial",
+    "estimate": 0,
+    "holdsTo": null,
+    "breaksBy": 35,
+    "stopsWorking": null,
+    "summary": "Shown to break by a 35 degree blind lidar sector (14 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.8559,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367008,
+       367018,
+       367039,
+       367046,
+       367049,
+       367052,
+       367053
+      ],
+      "causes": {
+       "late-brake": 5,
+       "vertical": 1,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 20,
+      "flights": 60,
+      "crashed": 10,
+      "lost": 0,
+      "seen": 0.8607,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367008,
+       367018,
+       367020,
+       367032,
+       367039,
+       367046,
+       367049,
+       367052,
+       367053,
+       367060
+      ],
+      "causes": {
+       "late-brake": 7,
+       "vertical": 1,
+       "pushed": 1,
+       "blind": 1
+      }
+     },
+     {
+      "level": 35,
+      "flights": 60,
+      "crashed": 14,
+      "lost": 0,
+      "seen": 0.865,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367008,
+       367010,
+       367018,
+       367020,
+       367025,
+       367028,
+       367038,
+       367039,
+       367046,
+       367049,
+       367052,
+       367053,
+       367057,
+       367060
+      ],
+      "causes": {
+       "late-brake": 7,
+       "blind": 4,
+       "vertical": 1,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 55,
+      "flights": 60,
+      "crashed": 17,
+      "lost": 0,
+      "seen": 0.8673,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367004,
+       367006,
+       367008,
+       367014,
+       367018,
+       367020,
+       367022,
+       367025,
+       367031,
+       367038,
+       367039,
+       367046,
+       367049,
+       367052,
+       367053,
+       367057,
+       367060
+      ],
+      "causes": {
+       "blind": 9,
+       "late-brake": 6,
+       "vertical": 1,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 70,
+      "flights": 60,
+      "crashed": 25,
+      "lost": 0,
+      "seen": 0.8671,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367004,
+       367006,
+       367008,
+       367010,
+       367012,
+       367016,
+       367017,
+       367018,
+       367020,
+       367023,
+       367025,
+       367028,
+       367029,
+       367030,
+       367031,
+       367039,
+       367042,
+       367045,
+       367046,
+       367049,
+       367052,
+       367053,
+       367054,
+       367057,
+       367060
+      ],
+      "causes": {
+       "blind": 9,
+       "late-brake": 13,
+       "pushed": 2,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 90,
+      "flights": 60,
+      "crashed": 31,
+      "lost": 0,
+      "seen": 0.8565,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367006,
+       367008,
+       367010,
+       367012,
+       367014,
+       367015,
+       367016,
+       367018,
+       367020,
+       367022,
+       367025,
+       367028,
+       367030,
+       367031,
+       367032,
+       367033,
+       367035,
+       367036,
+       367038,
+       367039,
+       367041,
+       367044,
+       367045,
+       367046,
+       367049,
+       367052,
+       367053,
+       367054,
+       367057,
+       367059,
+       367060
+      ],
+      "causes": {
+       "blind": 18,
+       "late-brake": 11,
+       "vertical": 1,
+       "pushed": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "flow-fault",
+    "label": "Flow sensor fails",
+    "quantity": "Flying on after optical flow is lost",
+    "unit": "s",
+    "standard": 90,
+    "max": 120,
+    "status": "partial",
+    "estimate": 0,
+    "holdsTo": null,
+    "breaksBy": 120,
+    "stopsWorking": null,
+    "summary": "Shown to break by 120 s of flying without optical flow (11 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.8559,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367008,
+       367018,
+       367039,
+       367046,
+       367049,
+       367052,
+       367053
+      ],
+      "causes": {
+       "late-brake": 5,
+       "vertical": 1,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 105,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.865,
+      "positionErrorM": 0.23,
+      "crashSeeds": [
+       367008,
+       367015,
+       367018,
+       367041,
+       367052,
+       367053,
+       367056
+      ],
+      "causes": {
+       "late-brake": 4,
+       "vertical": 2,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 110,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 3,
+      "seen": 0.8583,
+      "positionErrorM": 0.26,
+      "crashSeeds": [
+       367008,
+       367015,
+       367018,
+       367032,
+       367039,
+       367050,
+       367052
+      ],
+      "causes": {
+       "late-brake": 6,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 115,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 2,
+      "seen": 0.8626,
+      "positionErrorM": 0.23,
+      "crashSeeds": [
+       367018,
+       367022,
+       367025,
+       367039,
+       367041,
+       367050,
+       367052,
+       367054
+      ],
+      "causes": {
+       "late-brake": 7,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 120,
+      "flights": 60,
+      "crashed": 11,
+      "lost": 2,
+      "seen": 0.8374,
+      "positionErrorM": 0.27,
+      "crashSeeds": [
+       367007,
+       367008,
+       367015,
+       367027,
+       367028,
+       367032,
+       367039,
+       367046,
+       367050,
+       367052,
+       367057
+      ],
+      "causes": {
+       "late-brake": 9,
+       "vertical": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "weak-motor",
+    "label": "Weak motor",
+    "quantity": "Thrust lost on one motor",
+    "unit": "%",
+    "standard": 25,
+    "max": 60,
+    "status": "partial",
+    "estimate": 9,
+    "holdsTo": null,
+    "breaksBy": 20,
+    "stopsWorking": null,
+    "summary": "Holds to about 9% of one motor's thrust lost, but there are too few flights to be sure of both ends. Shown to break by 20% of one motor's thrust lost (12 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7769,
+      "crashSeeds": [
+       367008,
+       367031,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 7.5,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.7916,
+      "crashSeeds": [
+       367008,
+       367030,
+       367037,
+       367055,
+       367057
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 10,
+      "lost": 0,
+      "seen": 0.7514,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367018,
+       367025,
+       367028,
+       367030,
+       367031,
+       367046,
+       367049
+      ],
+      "causes": {
+       "vertical": 3,
+       "late-brake": 7
+      }
+     },
+     {
+      "level": 20,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 0,
+      "seen": 0.7369,
+      "crashSeeds": [
+       367008,
+       367010,
+       367015,
+       367017,
+       367019,
+       367022,
+       367025,
+       367029,
+       367039,
+       367045,
+       367049,
+       367052
+      ],
+      "causes": {
+       "vertical": 2,
+       "late-brake": 8,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 27.5,
+      "flights": 60,
+      "crashed": 24,
+      "lost": 0,
+      "seen": 0.6126,
+      "crashSeeds": [
+       367008,
+       367010,
+       367015,
+       367017,
+       367018,
+       367019,
+       367022,
+       367024,
+       367025,
+       367028,
+       367029,
+       367033,
+       367039,
+       367045,
+       367046,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367057,
+       367059
+      ],
+      "causes": {
+       "vertical": 6,
+       "late-brake": 13,
+       "pushed": 5
+      }
+     },
+     {
+      "level": 35,
+      "flights": 60,
+      "crashed": 32,
+      "lost": 0,
+      "seen": 0.5344,
+      "crashSeeds": [
+       367002,
+       367005,
+       367006,
+       367008,
+       367010,
+       367011,
+       367013,
+       367015,
+       367017,
+       367018,
+       367019,
+       367021,
+       367022,
+       367024,
+       367025,
+       367028,
+       367029,
+       367030,
+       367031,
+       367037,
+       367039,
+       367045,
+       367046,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 12,
+       "pushed": 4,
+       "vertical": 16
+      }
+     }
+    ]
+   },
+   {
+    "id": "bad-day",
+    "label": "Bad day",
+    "quantity": "Draught and people, in the dark on its own position",
+    "unit": "x",
+    "standard": 1,
+    "max": 4,
+    "status": "partial",
+    "estimate": 0,
+    "holdsTo": null,
+    "breaksBy": 0.666667,
+    "stopsWorking": null,
+    "summary": "Shown to break by 0.7 times the standard bad day (a 1 m/s draught and 2 people walking, in the dark on its own position) (17 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 10,
+      "lost": 0,
+      "seen": 0.872,
+      "positionErrorM": 0.18,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367022,
+       367025,
+       367028,
+       367046,
+       367052,
+       367053,
+       367057
+      ],
+      "causes": {
+       "late-brake": 9,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 0.666667,
+      "flights": 60,
+      "crashed": 17,
+      "lost": 0,
+      "seen": 0.8453,
+      "positionErrorM": 0.21,
+      "crashSeeds": [
+       367004,
+       367007,
+       367008,
+       367013,
+       367015,
+       367017,
+       367019,
+       367020,
+       367022,
+       367030,
+       367031,
+       367032,
+       367046,
+       367050,
+       367053,
+       367055,
+       367059
+      ],
+      "causes": {
+       "person": 4,
+       "late-brake": 11,
+       "pushed": 1,
+       "lost": 1
+      }
+     },
+     {
+      "level": 1,
+      "flights": 60,
+      "crashed": 20,
+      "lost": 0,
+      "seen": 0.8013,
+      "positionErrorM": 0.22,
+      "crashSeeds": [
+       367001,
+       367004,
+       367008,
+       367011,
+       367015,
+       367017,
+       367018,
+       367020,
+       367022,
+       367027,
+       367039,
+       367040,
+       367042,
+       367046,
+       367049,
+       367053,
+       367054,
+       367056,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 14,
+       "person": 5,
+       "lost": 1
+      }
+     },
+     {
+      "level": 1.666667,
+      "flights": 60,
+      "crashed": 22,
+      "lost": 1,
+      "seen": 0.7461,
+      "positionErrorM": 0.3,
+      "crashSeeds": [
+       367001,
+       367002,
+       367004,
+       367008,
+       367010,
+       367011,
+       367013,
+       367015,
+       367017,
+       367021,
+       367025,
+       367028,
+       367029,
+       367031,
+       367032,
+       367040,
+       367044,
+       367046,
+       367047,
+       367050,
+       367052,
+       367053
+      ],
+      "causes": {
+       "late-brake": 9,
+       "lost": 4,
+       "person": 6,
+       "pushed": 3
+      }
+     },
+     {
+      "level": 2,
+      "flights": 60,
+      "crashed": 25,
+      "lost": 4,
+      "seen": 0.7526,
+      "positionErrorM": 0.29,
+      "crashSeeds": [
+       367002,
+       367004,
+       367008,
+       367009,
+       367010,
+       367015,
+       367017,
+       367019,
+       367022,
+       367025,
+       367030,
+       367032,
+       367033,
+       367036,
+       367037,
+       367039,
+       367042,
+       367046,
+       367047,
+       367049,
+       367052,
+       367053,
+       367054,
+       367056,
+       367059
+      ],
+      "causes": {
+       "late-brake": 13,
+       "person": 8,
+       "pushed": 3,
+       "lost": 1
+      }
+     },
+     {
+      "level": 2.666667,
+      "flights": 60,
+      "crashed": 36,
+      "lost": 2,
+      "seen": 0.6897,
+      "positionErrorM": 0.38,
+      "crashSeeds": [
+       367001,
+       367004,
+       367006,
+       367007,
+       367008,
+       367009,
+       367010,
+       367012,
+       367013,
+       367015,
+       367016,
+       367017,
+       367018,
+       367019,
+       367020,
+       367022,
+       367024,
+       367025,
+       367027,
+       367028,
+       367030,
+       367031,
+       367032,
+       367033,
+       367035,
+       367037,
+       367039,
+       367041,
+       367045,
+       367046,
+       367047,
+       367049,
+       367050,
+       367051,
+       367053,
+       367057
+      ],
+      "causes": {
+       "late-brake": 14,
+       "person": 12,
+       "pushed": 6,
+       "lost": 4
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "format": "frontier-fly/breaking-points",
+  "schemaVersion": 1,
+  "test": "crash-test@1",
+  "frontierFly": "1.5.0",
+  "subject": {
+   "kind": "built-in",
+   "id": "yamauchi",
+   "name": "Nearest frontier (Yamauchi 1997)"
+  },
+  "drone": {
+   "$schema": "./drone.schema.json",
+   "schemaVersion": 1,
+   "id": "frontier-ducted",
+   "name": "Frontier ducted quad",
+   "description": "The default airframe every published score was flown with: a 0.45 kg ducted indoor quad of the size and mass of a 2022 ducted cinewhoop (410 g, 180 x 180 x 80 mm, 2.9-inch props, 4S 2420 mAh), plus 40 g for the lidar ring and the onboard computer.",
+   "airframe": {
+    "massKg": 0.45,
+    "inertiaKgM2": [
+     0.0022,
+     0.0024,
+     0.0036
+    ],
+    "armM": 0.1,
+    "propDiameterM": 0.0762,
+    "ductWallM": 0.006,
+    "collisionRadiusM": 0.15,
+    "motorTauS": 0.03,
+    "thrustToWeight": 2.4693877551020407,
+    "dragLinear": [
+     0.12,
+     0.12,
+     0.18
+    ],
+    "dragQuadratic": [
+     0.05,
+     0.05,
+     0.06
+    ],
+    "dragAreaM2": 0.015,
+    "crashSpeedMps": 0.5
+   },
+   "battery": {
+    "cells": 4,
+    "mAh": 2420,
+    "nominalV": 14.76,
+    "capacityWh": 35.71,
+    "usableFraction": 0.85,
+    "avionicsW": 8
+   },
+   "limits": {
+    "maxSpeedH": 4,
+    "maxSpeedV": 1,
+    "maxYawRate": 1.5707963267948966
+   },
+   "sensors": {
+    "lidarRangeM": 8
+   },
+   "faults": {
+    "motorThrust": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "deadLidarRays": []
+   },
+   "world": {}
+  },
+  "building": {
+   "kind": "generated"
+  },
+  "seconds": 120,
+  "method": {
+   "breakShare": 0.1,
+   "confidence": 0.95,
+   "flights": 60,
+   "scout": 6,
+   "levels": 6,
+   "scoutSeed": 366501,
+   "measureSeed": 367001
+  },
+  "points": [
+   {
+    "id": "dark",
+    "label": "Lights off",
+    "quantity": "Lidar returns lost in the dark",
+    "unit": "%",
+    "standard": 5,
+    "max": 95,
+    "status": "partial",
+    "estimate": 7.5,
+    "holdsTo": null,
+    "breaksBy": 20,
+    "stopsWorking": null,
+    "summary": "Holds to about 8% of lidar returns lost in the dark, but there are too few flights to be sure of both ends. Shown to break by 20% of lidar returns lost in the dark (20 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.7195,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.7714,
+      "crashSeeds": [
+       367008,
+       367019,
+       367025,
+       367031,
+       367046,
+       367047,
+       367053
+      ],
+      "causes": {
+       "late-brake": 7
+      }
+     },
+     {
+      "level": 20,
+      "flights": 60,
+      "crashed": 20,
+      "lost": 0,
+      "seen": 0.7592,
+      "crashSeeds": [
+       367002,
+       367003,
+       367008,
+       367010,
+       367015,
+       367017,
+       367019,
+       367020,
+       367025,
+       367027,
+       367028,
+       367030,
+       367032,
+       367033,
+       367039,
+       367046,
+       367047,
+       367050,
+       367052,
+       367053
+      ],
+      "causes": {
+       "late-brake": 20
+      }
+     },
+     {
+      "level": 25,
+      "flights": 60,
+      "crashed": 19,
+      "lost": 0,
+      "seen": 0.7798,
+      "crashSeeds": [
+       367003,
+       367008,
+       367010,
+       367013,
+       367015,
+       367017,
+       367018,
+       367027,
+       367031,
+       367032,
+       367033,
+       367039,
+       367040,
+       367045,
+       367046,
+       367050,
+       367052,
+       367053,
+       367054
+      ],
+      "causes": {
+       "late-brake": 16,
+       "pushed": 2,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 35,
+      "flights": 60,
+      "crashed": 26,
+      "lost": 0,
+      "seen": 0.718,
+      "crashSeeds": [
+       367001,
+       367008,
+       367010,
+       367015,
+       367017,
+       367018,
+       367019,
+       367020,
+       367022,
+       367023,
+       367025,
+       367028,
+       367029,
+       367030,
+       367031,
+       367033,
+       367039,
+       367040,
+       367046,
+       367047,
+       367049,
+       367051,
+       367052,
+       367053,
+       367055,
+       367059
+      ],
+      "causes": {
+       "late-brake": 25,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 45,
+      "flights": 60,
+      "crashed": 38,
+      "lost": 0,
+      "seen": 0.6689,
+      "crashSeeds": [
+       367001,
+       367002,
+       367003,
+       367004,
+       367007,
+       367008,
+       367010,
+       367017,
+       367018,
+       367019,
+       367020,
+       367022,
+       367023,
+       367024,
+       367025,
+       367028,
+       367029,
+       367030,
+       367031,
+       367032,
+       367034,
+       367037,
+       367038,
+       367039,
+       367040,
+       367042,
+       367045,
+       367046,
+       367047,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367057,
+       367060
+      ],
+      "causes": {
+       "late-brake": 33,
+       "pushed": 5
+      }
+     }
+    ]
+   },
+   {
+    "id": "draught",
+    "label": "Draught",
+    "quantity": "Steady wind",
+    "unit": "m/s",
+    "standard": 1.5,
+    "max": 12,
+    "status": "partial",
+    "estimate": 2.75,
+    "holdsTo": null,
+    "breaksBy": 4.25,
+    "stopsWorking": null,
+    "summary": "Holds to about a 2.8 m/s draught, but there are too few flights to be sure of both ends. Shown to break by a 4.3 m/s draught (20 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.7195,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 1.5,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 0,
+      "seen": 0.719,
+      "crashSeeds": [
+       367008,
+       367010,
+       367020,
+       367025,
+       367033
+      ],
+      "causes": {
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 2.75,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 0,
+      "seen": 0.7025,
+      "crashSeeds": [
+       367015,
+       367025,
+       367027,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 6
+      }
+     },
+     {
+      "level": 4.25,
+      "flights": 60,
+      "crashed": 20,
+      "lost": 0,
+      "seen": 0.5942,
+      "crashSeeds": [
+       367005,
+       367008,
+       367012,
+       367015,
+       367020,
+       367022,
+       367024,
+       367025,
+       367026,
+       367027,
+       367032,
+       367033,
+       367034,
+       367035,
+       367036,
+       367039,
+       367040,
+       367045,
+       367049,
+       367053
+      ],
+      "causes": {
+       "late-brake": 18,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 5.5,
+      "flights": 60,
+      "crashed": 27,
+      "lost": 0,
+      "seen": 0.5523,
+      "crashSeeds": [
+       367002,
+       367003,
+       367004,
+       367005,
+       367008,
+       367010,
+       367011,
+       367023,
+       367024,
+       367025,
+       367026,
+       367030,
+       367032,
+       367033,
+       367034,
+       367040,
+       367041,
+       367042,
+       367043,
+       367045,
+       367046,
+       367049,
+       367051,
+       367053,
+       367054,
+       367055,
+       367059
+      ],
+      "causes": {
+       "late-brake": 24,
+       "pushed": 3
+      }
+     },
+     {
+      "level": 7,
+      "flights": 60,
+      "crashed": 34,
+      "lost": 0,
+      "seen": 0.4949,
+      "crashSeeds": [
+       367002,
+       367005,
+       367007,
+       367008,
+       367010,
+       367011,
+       367013,
+       367015,
+       367017,
+       367020,
+       367022,
+       367023,
+       367024,
+       367025,
+       367026,
+       367029,
+       367030,
+       367031,
+       367033,
+       367034,
+       367035,
+       367038,
+       367040,
+       367043,
+       367044,
+       367045,
+       367046,
+       367047,
+       367049,
+       367051,
+       367054,
+       367055,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 30,
+       "pushed": 4
+      }
+     }
+    ]
+   },
+   {
+    "id": "people",
+    "label": "People walking",
+    "quantity": "People walking",
+    "unit": "people",
+    "standard": 3,
+    "max": 16,
+    "status": "unproven",
+    "estimate": 11.333,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "Holds to about 11.3 people walking, but there are too few flights to be sure of both ends. 10 of 60 flights crashed at 16 people walking. That is too few flights to say whether it holds or breaks.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.7195,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 9,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 3,
+      "seen": 0.7277,
+      "crashSeeds": [
+       367025,
+       367042,
+       367046,
+       367052
+      ],
+      "causes": {
+       "person": 3,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 7,
+      "seen": 0.7143,
+      "crashSeeds": [
+       367008,
+       367025,
+       367042,
+       367053
+      ],
+      "causes": {
+       "person": 3,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 12,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 3,
+      "seen": 0.7125,
+      "crashSeeds": [
+       367001,
+       367008,
+       367025,
+       367031,
+       367037,
+       367042,
+       367054
+      ],
+      "causes": {
+       "person": 6,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 13,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 8,
+      "seen": 0.6893,
+      "crashSeeds": [
+       367008,
+       367010,
+       367022,
+       367025,
+       367037,
+       367042,
+       367059
+      ],
+      "causes": {
+       "person": 6,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 14,
+      "lost": 8,
+      "seen": 0.6434,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367022,
+       367025,
+       367027,
+       367033,
+       367037,
+       367041,
+       367042,
+       367046,
+       367047,
+       367050,
+       367059
+      ],
+      "causes": {
+       "person": 11,
+       "late-brake": 3
+      }
+     },
+     {
+      "level": 16,
+      "flights": 60,
+      "crashed": 10,
+      "lost": 7,
+      "seen": 0.6433,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367022,
+       367027,
+       367033,
+       367037,
+       367041,
+       367046,
+       367047
+      ],
+      "causes": {
+       "late-brake": 4,
+       "person": 6
+      }
+     }
+    ]
+   },
+   {
+    "id": "doors",
+    "label": "Doors closing",
+    "quantity": "Doors that may close",
+    "unit": "doors",
+    "standard": 3,
+    "max": 8,
+    "status": "unproven",
+    "estimate": null,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "3 of 60 flights crashed at up to 8 doors closing. That is too few flights to say whether it holds or breaks.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.7195,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 5,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 1,
+      "seen": 0.7147,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 1,
+      "seen": 0.7147,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 7,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 1,
+      "seen": 0.7147,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 8,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 1,
+      "seen": 0.7147,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "own-position",
+    "label": "Own position",
+    "quantity": "Position sensor error",
+    "unit": "x",
+    "standard": 1,
+    "max": 10,
+    "status": "partial",
+    "estimate": 0.938,
+    "holdsTo": null,
+    "breaksBy": 3.5,
+    "stopsWorking": 4.75,
+    "summary": "Holds to about 0.9 times the usual position-sensor error, but there are too few flights to be sure of both ends. Shown to break by 3.5 times the usual position-sensor error (22 of 60 flights crashed), and not shown to hold at any strength measured. It stopped doing the job at 4.8 times the usual position-sensor error: 28 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.7195,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 1.25,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.7654,
+      "positionErrorM": 0.2,
+      "crashSeeds": [
+       367025,
+       367046,
+       367050,
+       367052,
+       367053,
+       367054,
+       367059
+      ],
+      "causes": {
+       "late-brake": 6,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 2.5,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.7918,
+      "positionErrorM": 0.51,
+      "crashSeeds": [
+       367015,
+       367017,
+       367031,
+       367035,
+       367047,
+       367048,
+       367049
+      ],
+      "causes": {
+       "late-brake": 5,
+       "vertical": 1,
+       "lost": 1
+      }
+     },
+     {
+      "level": 3.5,
+      "flights": 60,
+      "crashed": 22,
+      "lost": 11,
+      "seen": 0.7458,
+      "positionErrorM": 1.46,
+      "crashSeeds": [
+       367008,
+       367009,
+       367012,
+       367015,
+       367017,
+       367021,
+       367022,
+       367025,
+       367027,
+       367028,
+       367029,
+       367032,
+       367038,
+       367039,
+       367041,
+       367046,
+       367047,
+       367049,
+       367052,
+       367054,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 4,
+       "vertical": 6,
+       "lost": 12
+      }
+     },
+     {
+      "level": 4.75,
+      "flights": 60,
+      "crashed": 25,
+      "lost": 28,
+      "seen": 0.6177,
+      "positionErrorM": 4.33,
+      "crashSeeds": [
+       367001,
+       367006,
+       367007,
+       367008,
+       367009,
+       367011,
+       367012,
+       367013,
+       367015,
+       367018,
+       367020,
+       367021,
+       367022,
+       367025,
+       367032,
+       367037,
+       367038,
+       367039,
+       367041,
+       367046,
+       367047,
+       367050,
+       367051,
+       367052,
+       367055
+      ],
+      "causes": {
+       "lost": 15,
+       "vertical": 8,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 31,
+      "lost": 28,
+      "seen": 0.5419,
+      "positionErrorM": 5.58,
+      "crashSeeds": [
+       367009,
+       367010,
+       367011,
+       367014,
+       367015,
+       367017,
+       367020,
+       367022,
+       367023,
+       367025,
+       367028,
+       367031,
+       367032,
+       367036,
+       367037,
+       367038,
+       367040,
+       367041,
+       367043,
+       367045,
+       367046,
+       367047,
+       367048,
+       367049,
+       367051,
+       367052,
+       367054,
+       367055,
+       367057,
+       367059,
+       367060
+      ],
+      "causes": {
+       "vertical": 15,
+       "lost": 14,
+       "late-brake": 2
+      }
+     }
+    ]
+   },
+   {
+    "id": "lidar-fault",
+    "label": "Lidar sector fails",
+    "quantity": "Blind lidar sector",
+    "unit": "deg",
+    "standard": 90,
+    "max": 360,
+    "status": "partial",
+    "estimate": 0,
+    "holdsTo": null,
+    "breaksBy": 55,
+    "stopsWorking": null,
+    "summary": "Shown to break by a 55 degree blind lidar sector (12 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.7574,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367011,
+       367017,
+       367022,
+       367030,
+       367046,
+       367049
+      ],
+      "causes": {
+       "late-brake": 6,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 30,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 0,
+      "seen": 0.752,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367011,
+       367017,
+       367020,
+       367022,
+       367030,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 8,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 55,
+      "flights": 60,
+      "crashed": 12,
+      "lost": 0,
+      "seen": 0.7538,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367008,
+       367010,
+       367011,
+       367015,
+       367017,
+       367018,
+       367022,
+       367028,
+       367030,
+       367046,
+       367049
+      ],
+      "causes": {
+       "late-brake": 9,
+       "pushed": 1,
+       "blind": 2
+      }
+     },
+     {
+      "level": 80,
+      "flights": 60,
+      "crashed": 14,
+      "lost": 0,
+      "seen": 0.7576,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367011,
+       367017,
+       367018,
+       367022,
+       367025,
+       367027,
+       367028,
+       367030,
+       367031,
+       367038,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 8,
+       "pushed": 1,
+       "blind": 5
+      }
+     },
+     {
+      "level": 100,
+      "flights": 60,
+      "crashed": 13,
+      "lost": 0,
+      "seen": 0.7582,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367010,
+       367011,
+       367017,
+       367022,
+       367028,
+       367030,
+       367031,
+       367038,
+       367045,
+       367046,
+       367049,
+       367054
+      ],
+      "causes": {
+       "late-brake": 7,
+       "blind": 5,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 125,
+      "flights": 60,
+      "crashed": 21,
+      "lost": 0,
+      "seen": 0.7344,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367004,
+       367005,
+       367008,
+       367010,
+       367011,
+       367012,
+       367015,
+       367017,
+       367018,
+       367022,
+       367027,
+       367028,
+       367030,
+       367031,
+       367045,
+       367046,
+       367049,
+       367051,
+       367054,
+       367060
+      ],
+      "causes": {
+       "late-brake": 7,
+       "blind": 12,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 150,
+      "flights": 60,
+      "crashed": 25,
+      "lost": 0,
+      "seen": 0.7163,
+      "positionErrorM": 0.18,
+      "crashSeeds": [
+       367001,
+       367004,
+       367005,
+       367008,
+       367010,
+       367011,
+       367012,
+       367015,
+       367016,
+       367017,
+       367020,
+       367022,
+       367023,
+       367027,
+       367028,
+       367030,
+       367031,
+       367034,
+       367038,
+       367045,
+       367046,
+       367049,
+       367054,
+       367057,
+       367060
+      ],
+      "causes": {
+       "late-brake": 11,
+       "blind": 11,
+       "vertical": 1,
+       "steered-in": 1,
+       "pushed": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "flow-fault",
+    "label": "Flow sensor fails",
+    "quantity": "Flying on after optical flow is lost",
+    "unit": "s",
+    "standard": 90,
+    "max": 120,
+    "status": "unproven",
+    "estimate": 0,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "9 of 60 flights crashed at 120 s of flying without optical flow. That is too few flights to say whether it holds or breaks.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 0,
+      "seen": 0.7574,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367001,
+       367011,
+       367017,
+       367022,
+       367030,
+       367046,
+       367049
+      ],
+      "causes": {
+       "late-brake": 6,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 105,
+      "flights": 60,
+      "crashed": 13,
+      "lost": 7,
+      "seen": 0.7362,
+      "positionErrorM": 0.27,
+      "crashSeeds": [
+       367001,
+       367008,
+       367011,
+       367015,
+       367017,
+       367020,
+       367022,
+       367025,
+       367027,
+       367030,
+       367037,
+       367046,
+       367049
+      ],
+      "causes": {
+       "late-brake": 12,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 110,
+      "flights": 60,
+      "crashed": 15,
+      "lost": 3,
+      "seen": 0.7148,
+      "positionErrorM": 0.26,
+      "crashSeeds": [
+       367001,
+       367008,
+       367011,
+       367015,
+       367018,
+       367019,
+       367020,
+       367022,
+       367025,
+       367027,
+       367030,
+       367040,
+       367049,
+       367052,
+       367054
+      ],
+      "causes": {
+       "late-brake": 14,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 115,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 4,
+      "seen": 0.7881,
+      "positionErrorM": 0.29,
+      "crashSeeds": [
+       367011,
+       367015,
+       367025,
+       367031,
+       367049,
+       367053
+      ],
+      "causes": {
+       "late-brake": 5,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 120,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 1,
+      "seen": 0.7537,
+      "positionErrorM": 0.3,
+      "crashSeeds": [
+       367018,
+       367020,
+       367028,
+       367032,
+       367040,
+       367049,
+       367050,
+       367052,
+       367056
+      ],
+      "causes": {
+       "late-brake": 8,
+       "vertical": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "weak-motor",
+    "label": "Weak motor",
+    "quantity": "Thrust lost on one motor",
+    "unit": "%",
+    "standard": 25,
+    "max": 60,
+    "status": "partial",
+    "estimate": 3.75,
+    "holdsTo": null,
+    "breaksBy": 15,
+    "stopsWorking": null,
+    "summary": "Holds to about 3.8% of one motor's thrust lost, but there are too few flights to be sure of both ends. Shown to break by 15% of one motor's thrust lost (13 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 0,
+      "seen": 0.7195,
+      "crashSeeds": [
+       367031,
+       367049,
+       367054
+      ],
+      "causes": {
+       "pushed": 1,
+       "late-brake": 2
+      }
+     },
+     {
+      "level": 7.5,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 0,
+      "seen": 0.6778,
+      "crashSeeds": [
+       367008,
+       367011,
+       367017,
+       367020,
+       367046,
+       367049,
+       367052,
+       367053,
+       367054
+      ],
+      "causes": {
+       "late-brake": 7,
+       "pushed": 1,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 13,
+      "lost": 0,
+      "seen": 0.6408,
+      "crashSeeds": [
+       367008,
+       367011,
+       367015,
+       367017,
+       367020,
+       367022,
+       367025,
+       367046,
+       367049,
+       367052,
+       367053,
+       367054,
+       367055
+      ],
+      "causes": {
+       "vertical": 4,
+       "late-brake": 9
+      }
+     },
+     {
+      "level": 20,
+      "flights": 60,
+      "crashed": 14,
+      "lost": 0,
+      "seen": 0.6449,
+      "crashSeeds": [
+       367008,
+       367011,
+       367015,
+       367017,
+       367020,
+       367025,
+       367033,
+       367038,
+       367039,
+       367046,
+       367049,
+       367052,
+       367055,
+       367057
+      ],
+      "causes": {
+       "vertical": 5,
+       "late-brake": 9
+      }
+     },
+     {
+      "level": 27.5,
+      "flights": 60,
+      "crashed": 17,
+      "lost": 0,
+      "seen": 0.5925,
+      "crashSeeds": [
+       367008,
+       367011,
+       367015,
+       367017,
+       367019,
+       367020,
+       367025,
+       367031,
+       367039,
+       367042,
+       367045,
+       367046,
+       367049,
+       367052,
+       367053,
+       367055,
+       367056
+      ],
+      "causes": {
+       "vertical": 12,
+       "late-brake": 5
+      }
+     },
+     {
+      "level": 35,
+      "flights": 60,
+      "crashed": 30,
+      "lost": 0,
+      "seen": 0.4911,
+      "crashSeeds": [
+       367001,
+       367002,
+       367007,
+       367008,
+       367011,
+       367015,
+       367016,
+       367017,
+       367018,
+       367022,
+       367024,
+       367025,
+       367027,
+       367028,
+       367030,
+       367031,
+       367034,
+       367037,
+       367039,
+       367042,
+       367045,
+       367046,
+       367049,
+       367050,
+       367051,
+       367052,
+       367053,
+       367054,
+       367055,
+       367056
+      ],
+      "causes": {
+       "late-brake": 12,
+       "vertical": 17,
+       "pushed": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "bad-day",
+    "label": "Bad day",
+    "quantity": "Draught and people, in the dark on its own position",
+    "unit": "x",
+    "standard": 1,
+    "max": 4,
+    "status": "partial",
+    "estimate": 0,
+    "holdsTo": null,
+    "breaksBy": 0.666667,
+    "stopsWorking": null,
+    "summary": "Shown to break by 0.7 times the standard bad day (a 1 m/s draught and 2 people walking, in the dark on its own position) (14 of 60 flights crashed), and not shown to hold at any strength measured.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 0,
+      "seen": 0.7994,
+      "positionErrorM": 0.18,
+      "crashSeeds": [
+       367004,
+       367008,
+       367017,
+       367022,
+       367025,
+       367030,
+       367031,
+       367040,
+       367049
+      ],
+      "causes": {
+       "late-brake": 9
+      }
+     },
+     {
+      "level": 0.666667,
+      "flights": 60,
+      "crashed": 14,
+      "lost": 0,
+      "seen": 0.7809,
+      "positionErrorM": 0.21,
+      "crashSeeds": [
+       367004,
+       367008,
+       367015,
+       367020,
+       367022,
+       367024,
+       367025,
+       367030,
+       367031,
+       367037,
+       367046,
+       367050,
+       367052,
+       367054
+      ],
+      "causes": {
+       "late-brake": 11,
+       "person": 2,
+       "lost": 1
+      }
+     },
+     {
+      "level": 1,
+      "flights": 60,
+      "crashed": 15,
+      "lost": 0,
+      "seen": 0.7729,
+      "positionErrorM": 0.26,
+      "crashSeeds": [
+       367004,
+       367008,
+       367010,
+       367017,
+       367018,
+       367019,
+       367022,
+       367023,
+       367025,
+       367028,
+       367031,
+       367046,
+       367047,
+       367049,
+       367059
+      ],
+      "causes": {
+       "late-brake": 11,
+       "person": 4
+      }
+     },
+     {
+      "level": 1.333333,
+      "flights": 60,
+      "crashed": 23,
+      "lost": 0,
+      "seen": 0.7024,
+      "positionErrorM": 0.24,
+      "crashSeeds": [
+       367001,
+       367004,
+       367008,
+       367010,
+       367013,
+       367015,
+       367017,
+       367018,
+       367020,
+       367022,
+       367025,
+       367026,
+       367027,
+       367030,
+       367031,
+       367039,
+       367040,
+       367047,
+       367049,
+       367050,
+       367052,
+       367053,
+       367059
+      ],
+      "causes": {
+       "late-brake": 13,
+       "pushed": 1,
+       "person": 9
+      }
+     },
+     {
+      "level": 1.666667,
+      "flights": 60,
+      "crashed": 22,
+      "lost": 2,
+      "seen": 0.6915,
+      "positionErrorM": 0.25,
+      "crashSeeds": [
+       367001,
+       367008,
+       367010,
+       367017,
+       367018,
+       367019,
+       367025,
+       367027,
+       367028,
+       367031,
+       367036,
+       367040,
+       367042,
+       367046,
+       367047,
+       367049,
+       367052,
+       367053,
+       367054,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "late-brake": 14,
+       "person": 6,
+       "lost": 1,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 2,
+      "flights": 60,
+      "crashed": 24,
+      "lost": 1,
+      "seen": 0.7055,
+      "positionErrorM": 0.29,
+      "crashSeeds": [
+       367002,
+       367010,
+       367015,
+       367017,
+       367018,
+       367019,
+       367020,
+       367022,
+       367025,
+       367028,
+       367031,
+       367037,
+       367041,
+       367042,
+       367043,
+       367046,
+       367047,
+       367049,
+       367050,
+       367052,
+       367053,
+       367055,
+       367057,
+       367059
+      ],
+      "causes": {
+       "late-brake": 13,
+       "person": 7,
+       "pushed": 4
+      }
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "format": "frontier-fly/breaking-points",
+  "schemaVersion": 1,
+  "test": "crash-test@1",
+  "frontierFly": "1.5.0",
+  "subject": {
+   "kind": "built-in",
+   "id": "heuristic",
+   "name": "Lidar wall-follower"
+  },
+  "drone": {
+   "$schema": "./drone.schema.json",
+   "schemaVersion": 1,
+   "id": "frontier-ducted",
+   "name": "Frontier ducted quad",
+   "description": "The default airframe every published score was flown with: a 0.45 kg ducted indoor quad of the size and mass of a 2022 ducted cinewhoop (410 g, 180 x 180 x 80 mm, 2.9-inch props, 4S 2420 mAh), plus 40 g for the lidar ring and the onboard computer.",
+   "airframe": {
+    "massKg": 0.45,
+    "inertiaKgM2": [
+     0.0022,
+     0.0024,
+     0.0036
+    ],
+    "armM": 0.1,
+    "propDiameterM": 0.0762,
+    "ductWallM": 0.006,
+    "collisionRadiusM": 0.15,
+    "motorTauS": 0.03,
+    "thrustToWeight": 2.4693877551020407,
+    "dragLinear": [
+     0.12,
+     0.12,
+     0.18
+    ],
+    "dragQuadratic": [
+     0.05,
+     0.05,
+     0.06
+    ],
+    "dragAreaM2": 0.015,
+    "crashSpeedMps": 0.5
+   },
+   "battery": {
+    "cells": 4,
+    "mAh": 2420,
+    "nominalV": 14.76,
+    "capacityWh": 35.71,
+    "usableFraction": 0.85,
+    "avionicsW": 8
+   },
+   "limits": {
+    "maxSpeedH": 4,
+    "maxSpeedV": 1,
+    "maxYawRate": 1.5707963267948966
+   },
+   "sensors": {
+    "lidarRangeM": 8
+   },
+   "faults": {
+    "motorThrust": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "deadLidarRays": []
+   },
+   "world": {}
+  },
+  "building": {
+   "kind": "generated"
+  },
+  "seconds": 120,
+  "method": {
+   "breakShare": 0.1,
+   "confidence": 0.95,
+   "flights": 60,
+   "scout": 6,
+   "levels": 6,
+   "scoutSeed": 366501,
+   "measureSeed": 367001
+  },
+  "points": [
+   {
+    "id": "dark",
+    "label": "Lights off",
+    "quantity": "Lidar returns lost in the dark",
+    "unit": "%",
+    "standard": 5,
+    "max": 95,
+    "status": "partial",
+    "estimate": 50,
+    "holdsTo": null,
+    "breaksBy": 65,
+    "stopsWorking": 0,
+    "summary": "Holds to about 50% of lidar returns lost in the dark, but there are too few flights to be sure of both ends. Shown to break by 65% of lidar returns lost in the dark (22 of 60 flights crashed), and not shown to hold at any strength measured. Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 53,
+      "seen": 0.5835,
+      "crashSeeds": [
+       367015,
+       367017,
+       367039,
+       367052
+      ],
+      "causes": {
+       "vertical": 2,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 25,
+      "flights": 60,
+      "crashed": 2,
+      "lost": 58,
+      "seen": 0.667,
+      "crashSeeds": [
+       367015,
+       367052
+      ],
+      "causes": {
+       "pushed": 2
+      }
+     },
+     {
+      "level": 40,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 54,
+      "seen": 0.6508,
+      "crashSeeds": [
+       367008,
+       367015,
+       367025,
+       367039,
+       367052
+      ],
+      "causes": {
+       "late-brake": 2,
+       "pushed": 3
+      }
+     },
+     {
+      "level": 50,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 53,
+      "seen": 0.6687,
+      "crashSeeds": [
+       367013,
+       367015,
+       367017,
+       367025,
+       367052,
+       367055
+      ],
+      "causes": {
+       "pushed": 4,
+       "late-brake": 1,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 65,
+      "flights": 60,
+      "crashed": 22,
+      "lost": 38,
+      "seen": 0.5812,
+      "crashSeeds": [
+       367001,
+       367004,
+       367007,
+       367008,
+       367010,
+       367011,
+       367015,
+       367017,
+       367018,
+       367025,
+       367028,
+       367030,
+       367031,
+       367035,
+       367039,
+       367043,
+       367046,
+       367047,
+       367049,
+       367052,
+       367055,
+       367057
+      ],
+      "causes": {
+       "steered-in": 5,
+       "late-brake": 12,
+       "pushed": 5
+      }
+     }
+    ]
+   },
+   {
+    "id": "draught",
+    "label": "Draught",
+    "quantity": "Steady wind",
+    "unit": "m/s",
+    "standard": 1.5,
+    "max": 12,
+    "status": "limit",
+    "estimate": 10,
+    "holdsTo": 2,
+    "breaksBy": 12,
+    "stopsWorking": 0,
+    "summary": "Holds to about a 10 m/s draught. Shown to hold at a 2 m/s draught (1 of 60 flights crashed) and to break by a 12 m/s draught (16 of 60 flights crashed). Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 2,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 57,
+      "seen": 0.5662,
+      "crashSeeds": [
+       367015
+      ],
+      "causes": {
+       "pushed": 1
+      }
+     },
+     {
+      "level": 4,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 52,
+      "seen": 0.556,
+      "crashSeeds": [
+       367015,
+       367017,
+       367052
+      ],
+      "causes": {
+       "pushed": 1,
+       "vertical": 1,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 53,
+      "seen": 0.559,
+      "crashSeeds": [
+       367015,
+       367052,
+       367055
+      ],
+      "causes": {
+       "vertical": 2,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 8,
+      "flights": 60,
+      "crashed": 4,
+      "lost": 54,
+      "seen": 0.5412,
+      "crashSeeds": [
+       367015,
+       367025,
+       367039,
+       367052
+      ],
+      "causes": {
+       "pushed": 2,
+       "vertical": 2
+      }
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 6,
+      "lost": 52,
+      "seen": 0.549,
+      "crashSeeds": [
+       367008,
+       367015,
+       367025,
+       367044,
+       367052,
+       367055
+      ],
+      "causes": {
+       "pushed": 3,
+       "late-brake": 2,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 12,
+      "flights": 60,
+      "crashed": 16,
+      "lost": 40,
+      "seen": 0.4179,
+      "crashSeeds": [
+       367001,
+       367004,
+       367007,
+       367008,
+       367017,
+       367021,
+       367030,
+       367037,
+       367039,
+       367041,
+       367044,
+       367047,
+       367051,
+       367052,
+       367054,
+       367056
+      ],
+      "causes": {
+       "pushed": 11,
+       "late-brake": 4,
+       "vertical": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "people",
+    "label": "People walking",
+    "quantity": "People walking",
+    "unit": "people",
+    "standard": 3,
+    "max": 16,
+    "status": "unproven",
+    "estimate": 12.522,
+    "holdsTo": null,
+    "breaksBy": null,
+    "stopsWorking": 0,
+    "summary": "Holds to about 12.5 people walking, but there are too few flights to be sure of both ends. 7 of 60 flights crashed at 16 people walking. That is too few flights to say whether it holds or breaks. Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 12,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 48,
+      "seen": 0.5418,
+      "crashSeeds": [
+       367015,
+       367025,
+       367052
+      ],
+      "causes": {
+       "person": 2,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 13,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 47,
+      "seen": 0.5283,
+      "crashSeeds": [
+       367011,
+       367015,
+       367017,
+       367029,
+       367039,
+       367047,
+       367048,
+       367049,
+       367052
+      ],
+      "causes": {
+       "steered-in": 4,
+       "person": 5
+      }
+     },
+     {
+      "level": 14,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 45,
+      "seen": 0.5048,
+      "crashSeeds": [
+       367004,
+       367011,
+       367015,
+       367017,
+       367025,
+       367046,
+       367047,
+       367052,
+       367055
+      ],
+      "causes": {
+       "steered-in": 4,
+       "late-brake": 1,
+       "person": 4
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 10,
+      "lost": 48,
+      "seen": 0.5064,
+      "crashSeeds": [
+       367013,
+       367015,
+       367017,
+       367025,
+       367030,
+       367039,
+       367047,
+       367049,
+       367052,
+       367055
+      ],
+      "causes": {
+       "person": 7,
+       "late-brake": 1,
+       "steered-in": 1,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 16,
+      "flights": 60,
+      "crashed": 7,
+      "lost": 50,
+      "seen": 0.5071,
+      "crashSeeds": [
+       367015,
+       367025,
+       367027,
+       367029,
+       367042,
+       367052,
+       367054
+      ],
+      "causes": {
+       "vertical": 1,
+       "pushed": 1,
+       "steered-in": 2,
+       "person": 3
+      }
+     }
+    ]
+   },
+   {
+    "id": "doors",
+    "label": "Doors closing",
+    "quantity": "Doors that may close",
+    "unit": "doors",
+    "standard": 3,
+    "max": 8,
+    "status": "no-limit",
+    "estimate": null,
+    "holdsTo": 8,
+    "breaksBy": null,
+    "stopsWorking": null,
+    "summary": "No limit found: still held at up to 8 doors closing, the most this test goes to (0 of 60 flights crashed).",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 5,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5125,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 6,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5125,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 7,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5125,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 8,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5125,
+      "crashSeeds": [],
+      "causes": {}
+     }
+    ]
+   },
+   {
+    "id": "own-position",
+    "label": "Own position",
+    "quantity": "Position sensor error",
+    "unit": "x",
+    "standard": 1,
+    "max": 10,
+    "status": "no-limit",
+    "estimate": null,
+    "holdsTo": 10,
+    "breaksBy": null,
+    "stopsWorking": 0,
+    "summary": "No limit found: still held at 10 times the usual position-sensor error, the most this test goes to (0 of 60 flights crashed). Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 8,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 10.38,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 8.5,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 10.56,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 8.75,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 11.13,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 9.25,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 10.36,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 9.5,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 10.53,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 10,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 11.18,
+      "crashSeeds": [],
+      "causes": {}
+     }
+    ]
+   },
+   {
+    "id": "lidar-fault",
+    "label": "Lidar sector fails",
+    "quantity": "Blind lidar sector",
+    "unit": "deg",
+    "standard": 90,
+    "max": 360,
+    "status": "partial",
+    "estimate": 60,
+    "holdsTo": null,
+    "breaksBy": 120,
+    "stopsWorking": 0,
+    "summary": "Holds to about a 60 degree blind lidar sector, but there are too few flights to be sure of both ends. Shown to break by a 120 degree blind lidar sector (15 of 60 flights crashed), and not shown to hold at any strength measured. Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 0.17,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 90,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 49,
+      "seen": 0.4938,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367004,
+       367013,
+       367014,
+       367028,
+       367029,
+       367036,
+       367044,
+       367046,
+       367059
+      ],
+      "causes": {
+       "blind": 8,
+       "steered-in": 1
+      }
+     },
+     {
+      "level": 120,
+      "flights": 60,
+      "crashed": 15,
+      "lost": 43,
+      "seen": 0.4867,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367004,
+       367013,
+       367014,
+       367015,
+       367028,
+       367029,
+       367030,
+       367036,
+       367044,
+       367045,
+       367046,
+       367047,
+       367052,
+       367054,
+       367059
+      ],
+      "causes": {
+       "blind": 14,
+       "steered-in": 1
+      }
+     },
+     {
+      "level": 150,
+      "flights": 60,
+      "crashed": 21,
+      "lost": 39,
+      "seen": 0.4702,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367004,
+       367013,
+       367014,
+       367015,
+       367022,
+       367028,
+       367029,
+       367030,
+       367031,
+       367036,
+       367039,
+       367043,
+       367044,
+       367045,
+       367046,
+       367047,
+       367049,
+       367052,
+       367054,
+       367059,
+       367060
+      ],
+      "causes": {
+       "blind": 18,
+       "steered-in": 2,
+       "pushed": 1
+      }
+     },
+     {
+      "level": 180,
+      "flights": 60,
+      "crashed": 28,
+      "lost": 30,
+      "seen": 0.4636,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367004,
+       367005,
+       367011,
+       367013,
+       367014,
+       367015,
+       367016,
+       367017,
+       367022,
+       367023,
+       367028,
+       367029,
+       367030,
+       367031,
+       367033,
+       367034,
+       367036,
+       367039,
+       367043,
+       367044,
+       367045,
+       367046,
+       367047,
+       367049,
+       367052,
+       367054,
+       367059,
+       367060
+      ],
+      "causes": {
+       "blind": 26,
+       "vertical": 1,
+       "steered-in": 1
+      }
+     },
+     {
+      "level": 210,
+      "flights": 60,
+      "crashed": 29,
+      "lost": 31,
+      "seen": 0.4757,
+      "positionErrorM": 0.19,
+      "crashSeeds": [
+       367004,
+       367005,
+       367011,
+       367013,
+       367014,
+       367015,
+       367016,
+       367017,
+       367022,
+       367023,
+       367024,
+       367028,
+       367029,
+       367030,
+       367031,
+       367033,
+       367034,
+       367036,
+       367039,
+       367043,
+       367044,
+       367045,
+       367046,
+       367047,
+       367049,
+       367052,
+       367054,
+       367059,
+       367060
+      ],
+      "causes": {
+       "blind": 27,
+       "steered-in": 2
+      }
+     },
+     {
+      "level": 240,
+      "flights": 60,
+      "crashed": 32,
+      "lost": 28,
+      "seen": 0.5131,
+      "positionErrorM": 0.2,
+      "crashSeeds": [
+       367004,
+       367005,
+       367011,
+       367013,
+       367014,
+       367015,
+       367016,
+       367017,
+       367022,
+       367023,
+       367024,
+       367027,
+       367028,
+       367029,
+       367030,
+       367031,
+       367033,
+       367034,
+       367036,
+       367039,
+       367043,
+       367044,
+       367045,
+       367046,
+       367047,
+       367048,
+       367049,
+       367052,
+       367053,
+       367054,
+       367059,
+       367060
+      ],
+      "causes": {
+       "blind": 31,
+       "steered-in": 1
+      }
+     }
+    ]
+   },
+   {
+    "id": "flow-fault",
+    "label": "Flow sensor fails",
+    "quantity": "Flying on after optical flow is lost",
+    "unit": "s",
+    "standard": 90,
+    "max": 120,
+    "status": "no-limit",
+    "estimate": null,
+    "holdsTo": 120,
+    "breaksBy": null,
+    "stopsWorking": 0,
+    "summary": "No limit found: still held at 120 s of flying without optical flow, the most this test goes to (0 of 60 flights crashed). Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 0.17,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 105,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 0.28,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 110,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 0.29,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 115,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 0.32,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 120,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "positionErrorM": 0.29,
+      "crashSeeds": [],
+      "causes": {}
+     }
+    ]
+   },
+   {
+    "id": "weak-motor",
+    "label": "Weak motor",
+    "quantity": "Thrust lost on one motor",
+    "unit": "%",
+    "standard": 25,
+    "max": 60,
+    "status": "limit",
+    "estimate": 18.333,
+    "holdsTo": 7.5,
+    "breaksBy": 32.5,
+    "stopsWorking": 0,
+    "summary": "Holds to about 18.3% of one motor's thrust lost. Shown to hold at 7.5% of one motor's thrust lost (1 of 60 flights crashed) and to break by 32.5% of one motor's thrust lost (16 of 60 flights crashed). Even without this condition 57 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 0,
+      "lost": 57,
+      "seen": 0.5817,
+      "crashSeeds": [],
+      "causes": {}
+     },
+     {
+      "level": 7.5,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 56,
+      "seen": 0.5558,
+      "crashSeeds": [
+       367052
+      ],
+      "causes": {
+       "vertical": 1
+      }
+     },
+     {
+      "level": 15,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 55,
+      "seen": 0.5515,
+      "crashSeeds": [
+       367015,
+       367017,
+       367025,
+       367052,
+       367055
+      ],
+      "causes": {
+       "vertical": 3,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 25,
+      "flights": 60,
+      "crashed": 8,
+      "lost": 50,
+      "seen": 0.5377,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367025,
+       367039,
+       367052,
+       367053,
+       367055
+      ],
+      "causes": {
+       "pushed": 4,
+       "vertical": 3,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 32.5,
+      "flights": 60,
+      "crashed": 16,
+      "lost": 42,
+      "seen": 0.4812,
+      "crashSeeds": [
+       367008,
+       367011,
+       367015,
+       367017,
+       367018,
+       367020,
+       367022,
+       367024,
+       367025,
+       367030,
+       367039,
+       367045,
+       367046,
+       367052,
+       367053,
+       367055
+      ],
+      "causes": {
+       "vertical": 9,
+       "pushed": 3,
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 40,
+      "flights": 60,
+      "crashed": 29,
+      "lost": 29,
+      "seen": 0.4167,
+      "crashSeeds": [
+       367001,
+       367007,
+       367008,
+       367011,
+       367013,
+       367015,
+       367017,
+       367018,
+       367021,
+       367022,
+       367023,
+       367024,
+       367025,
+       367028,
+       367030,
+       367031,
+       367035,
+       367037,
+       367039,
+       367045,
+       367046,
+       367047,
+       367050,
+       367051,
+       367052,
+       367053,
+       367055,
+       367056,
+       367057
+      ],
+      "causes": {
+       "pushed": 10,
+       "vertical": 12,
+       "late-brake": 7
+      }
+     }
+    ]
+   },
+   {
+    "id": "bad-day",
+    "label": "Bad day",
+    "quantity": "Draught and people, in the dark on its own position",
+    "unit": "x",
+    "standard": 1,
+    "max": 4,
+    "status": "partial",
+    "estimate": 2.133,
+    "holdsTo": null,
+    "breaksBy": 3.666667,
+    "stopsWorking": 0,
+    "summary": "Holds to about 2.1 times the standard bad day (a 3.2 m/s draught and 6 people walking, in the dark on its own position), but there are too few flights to be sure of both ends. Shown to break by 3.7 times the standard bad day (a 5.5 m/s draught and 11 people walking, in the dark on its own position) (16 of 60 flights crashed), and not shown to hold at any strength measured. Even without this condition 54 of 60 flights did not come back.",
+    "levels": [
+     {
+      "level": 0,
+      "flights": 60,
+      "crashed": 1,
+      "lost": 54,
+      "seen": 0.5506,
+      "positionErrorM": 0.17,
+      "crashSeeds": [
+       367015
+      ],
+      "causes": {
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 1.666667,
+      "flights": 60,
+      "crashed": 3,
+      "lost": 55,
+      "seen": 0.5605,
+      "positionErrorM": 0.21,
+      "crashSeeds": [
+       367015,
+       367017,
+       367039
+      ],
+      "causes": {
+       "steered-in": 1,
+       "vertical": 1,
+       "late-brake": 1
+      }
+     },
+     {
+      "level": 2,
+      "flights": 60,
+      "crashed": 5,
+      "lost": 49,
+      "seen": 0.5522,
+      "positionErrorM": 0.23,
+      "crashSeeds": [
+       367015,
+       367017,
+       367021,
+       367025,
+       367053
+      ],
+      "causes": {
+       "person": 1,
+       "vertical": 1,
+       "steered-in": 1,
+       "late-brake": 1,
+       "lost": 1
+      }
+     },
+     {
+      "level": 2.666667,
+      "flights": 60,
+      "crashed": 11,
+      "lost": 40,
+      "seen": 0.5044,
+      "positionErrorM": 0.2,
+      "crashSeeds": [
+       367004,
+       367007,
+       367015,
+       367017,
+       367020,
+       367024,
+       367035,
+       367038,
+       367039,
+       367045,
+       367055
+      ],
+      "causes": {
+       "steered-in": 3,
+       "lost": 1,
+       "person": 3,
+       "late-brake": 2,
+       "pushed": 2
+      }
+     },
+     {
+      "level": 3,
+      "flights": 60,
+      "crashed": 9,
+      "lost": 42,
+      "seen": 0.5279,
+      "positionErrorM": 0.24,
+      "crashSeeds": [
+       367008,
+       367015,
+       367017,
+       367029,
+       367039,
+       367044,
+       367045,
+       367052,
+       367056
+      ],
+      "causes": {
+       "steered-in": 3,
+       "person": 4,
+       "lost": 1,
+       "vertical": 1
+      }
+     },
+     {
+      "level": 3.666667,
+      "flights": 60,
+      "crashed": 16,
+      "lost": 42,
+      "seen": 0.4842,
+      "positionErrorM": 0.24,
+      "crashSeeds": [
+       367002,
+       367004,
+       367015,
+       367017,
+       367023,
+       367025,
+       367037,
+       367038,
+       367039,
+       367044,
+       367045,
+       367046,
+       367047,
+       367052,
+       367053,
+       367055
+      ],
+      "causes": {
+       "steered-in": 2,
+       "vertical": 2,
+       "person": 5,
+       "lost": 3,
+       "late-brake": 4
+      }
+     },
+     {
+      "level": 4,
+      "flights": 60,
+      "crashed": 19,
+      "lost": 39,
+      "seen": 0.4848,
+      "positionErrorM": 0.27,
+      "crashSeeds": [
+       367004,
+       367007,
+       367015,
+       367017,
+       367025,
+       367026,
+       367027,
+       367030,
+       367032,
+       367038,
+       367039,
+       367041,
+       367044,
+       367045,
+       367046,
+       367048,
+       367049,
+       367052,
+       367055
+      ],
+      "causes": {
+       "lost": 5,
+       "steered-in": 3,
+       "vertical": 2,
+       "person": 9
+      }
+     }
+    ]
+   }
+  ]
+ }
+]
