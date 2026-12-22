@@ -6,9 +6,8 @@ Short answers, each with the page that has the long one. For what the project is
 ## Getting started
 
 **What is frontier-fly, in one sentence?**
-A search-and-rescue drone simulator and benchmark that runs in a browser: a drone explores a building it has never
-seen, finds a person or confirms the place is clear, and flies home, and every pilot is scored on the same held-out
-buildings ([README](../README.md)).
+A crash test for indoor drone autopilots: bring your pilot, drone and building, and it flies them through ten
+conditions in simulation and reports where and why they fail ([CRASH_TEST.md](CRASH_TEST.md)).
 
 **Do I need to install anything?**
 No, to look around: the [live site](https://alexnieves-cs.github.io/frontier-fly/) runs every page in the tab. To
@@ -72,7 +71,7 @@ which shows where the simulator is too kind: sensor delay, lost range readings a
 **Does the learned pilot beat the hand-written one?**
 On most scoreboard tracks the learned explorer leads by a small margin, and it steers the hand-written planner
 rather than replacing it. Two tracks are led by published methods. On the quadrotor, the original learned policy
-loses to the planner ([scoreboard](../README.md#frontierbench-scoreboard), [GUIDE.md](GUIDE.md#honest-limits)).
+loses to the planner ([scoreboard](LEADERBOARD.md#scoreboard), [GUIDE.md](GUIDE.md#honest-limits)).
 
 **What does it get wrong?**
 Over a realistic mix of conditions fewer than half of missions end as expected, and the drone sometimes calls a

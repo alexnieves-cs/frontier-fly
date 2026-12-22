@@ -1,7 +1,7 @@
 # History
 
 Pages kept for the record. None of them is regenerated, so their numbers are as they were when written. For
-the current results, see the [scoreboard](../../README.md#frontierbench-scoreboard) and
+the current results, see the [scoreboard](../LEADERBOARD.md#scoreboard) and
 [LEADERBOARD.md](../LEADERBOARD.md).
 
 | Page | What it was | Retired |

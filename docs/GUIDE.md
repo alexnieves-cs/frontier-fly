@@ -1,6 +1,6 @@
 # Project guide
 
-Everything the [README](../README.md) leaves out: the missions and their recordings, what each page does, the full benchmark tables, how the autopilot is trained, how to run it, and its limits. The [tech report](REPORT.md) has the methods and every study.
+The simulator behind the [crash test](CRASH_TEST.md), and the search-and-rescue autopilot that ships with it: the missions and their recordings, what each page does, the full benchmark tables, how the autopilot is trained, how to run it, and its limits. The [tech report](REPORT.md) has the methods and every study.
 
 ## Missions
 
