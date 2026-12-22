@@ -25,7 +25,7 @@ from .team import FrontierFlyTeamEnv, make_team
 from .vector import FrontierFlyVectorEnv, make_vec
 
 __all__ = ["FrontierFlyEnv", "FrontierFlyVectorEnv", "FrontierFlyTeamEnv", "BridgeError", "TASKS", "building", "lab", "make", "make_vec", "make_team", "load_drone", "Pilot", "Context", "SensorFrame", "PILOT_API_VERSION"]
-__version__ = "1.5.0"
+__version__ = "2.0.0"
 
 #: FrontierBench tasks that work as training envs (``apartments`` flies fixed real plans: score it with ``bench``).
 TASKS = ("room", "hard", "dark", "fast", "floors", "quad")
