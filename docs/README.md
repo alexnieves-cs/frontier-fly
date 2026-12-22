@@ -1,8 +1,7 @@
 # Documentation
 
-Three tiers. **Start here** is enough to know what the project is, how good it is and how it was measured.
-**Deep dives** take one topic each, for when a number on the scoreboard raises a question. **Reference** is for
-running, extending or shipping the code.
+**Start here** is all you need to put your own autopilot through the crash test. **Tutorials** and **Reference** are
+for going further. **Research** is about the pilots that ship with it and how they were measured; you can skip it.
 
 The same pages are a [docs site](https://alexnieves-cs.github.io/frontier-fly/docs.html) with search, a version
 switch and an API reference for TypeScript and Python generated from the code (see [The docs site](#the-docs-site)).
@@ -13,11 +12,14 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | --- | --- |
 | [CRASH_TEST.md](CRASH_TEST.md) | The crash test: put your pilot, drone and building through ten conditions and get a report of where and why it fails |
 | [BLIND_TEST.md](BLIND_TEST.md) | The blind test: the crash test in buildings nobody had seen, how to enter a pilot, how well hidden the buildings are and what could still leak |
-| [GUIDE.md](GUIDE.md) | The missions and their recordings, each page of the site, how to run and train, and the honest limits |
-| [LEADERBOARD.md](LEADERBOARD.md) | FrontierBench: every track's full board against five published methods, the tasks, and how to submit a pilot. The summary is the [scoreboard](../README.md#frontierbench-scoreboard) |
-| [REPORT.md](REPORT.md) | The tech report: methods and every study, with 95% intervals. Also a [PDF](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) |
+| [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
+| [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
+| [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
+| [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |
+| [ROS2.md](ROS2.md) | The ROS 2 bridge, in simulation: lidar, odometry, TF, camera and the floor plan out, `/cmd_vel` and a reset in, on the sim clock, tested against ROS 2 Jazzy in CI |
+| [FIDELITY.md](FIDELITY.md) | The simulator against public logs of real flights: what matches, what is off and by how much, and what no data covers |
 
-**Thinking of using it?** Four short pages and the cards for anyone deciding whether frontier-fly fits their work:
+**Deciding whether to use it**
 
 | Page | What it covers |
 | --- | --- |
@@ -25,7 +27,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [FAQ.md](FAQ.md) | Short answers on setup, GPUs, PX4, Python, reproducibility, licences and citing |
 | [COMPARISON.md](COMPARISON.md) | An honest, sourced comparison with Gazebo, AirSim, Isaac Lab, Pegasus, Aerial Gym, gym-pybullet-drones, Flightmare and Webots |
 | [TEAM_BRIEF.md](TEAM_BRIEF.md) | One page to hand to a team: what it is, what it has shown, and a 30-minute evaluation |
-| [cards/](cards/README.md) | A model card for every shipped model and a data card for every dataset: what it is, how it was trained, its numbers and its limits. Third-party software is in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
+| [SUPPORT.md](SUPPORT.md) | What it runs on (browsers, Node.js, Python, platforms), which releases get fixes, deprecation, and response times |
 
 ## Tutorials
 
@@ -41,7 +43,43 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | [Embed a mission](tutorials/embed-a-mission.md) | Put a recorded mission and a live flight on your own web page |
 | [All tutorials, and how they are tested](tutorials/README.md) | What each needs and how long it takes, and how CI runs every command on every page |
 
-## Deep dives
+## Reference
+
+**Running it**
+
+| Page | What it covers |
+| --- | --- |
+| [CLI.md](CLI.md) | The headless CLI and the Docker image |
+| [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
+| [COOKBOOK.md](COOKBOOK.md) | Short recipes for training with Stable-Baselines3, PyTorch, PettingZoo, Minari and ONNX, plus notebooks; CI runs every one |
+| [GATE.md](GATE.md) | The CI gate: a GitHub Action that flies your planner on every pull request, compares it flight by flight with the base commit, and fails the build when it got worse |
+| [PACKS.md](PACKS.md) | Scenario packs: versioned acceptance tests (smoke, hazards, drift, faults) with pass ranges, for checking your own autonomy code |
+| [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
+| [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
+| [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
+
+**Building on it**
+
+| Page | What it covers |
+| --- | --- |
+| [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
+| [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
+| [EMBED.md](EMBED.md) | Embed a flight in any web page with two lines: a live FrontierBench flight or a recorded flight log, steered from script by a small message API |
+| [UPGRADING.md](UPGRADING.md) | Upgrading from 1.x: every file 1.4.0 saved still loads (checked in CI against golden files), and every change since, with a before and after |
+| [PX4.md](PX4.md) | PX4 in detail: the MAVLink bridge, PX4 flying the page in the browser, and a team of up to four PX4 drones searching a building |
+| [QGC_EXPORT.md](QGC_EXPORT.md) | Exporting a planned mission to QGroundControl |
+| [CRAZYFLIE.md](CRAZYFLIE.md) | A Crazyflie version of the explorer, its room-scale simulator and flight script (simulation only) |
+
+## Research
+
+| Page | What it covers |
+| --- | --- |
+| [RESULTS.md](RESULTS.md) | How good the built-in autopilot is, where it fails, and what turned out to be hard. Start here |
+| [GUIDE.md](GUIDE.md) | The simulator and the demos: missions and their recordings, each page of the site, how to run and train, and the honest limits |
+| [LEADERBOARD.md](LEADERBOARD.md) | FrontierBench: every track's full [scoreboard](LEADERBOARD.md#scoreboard) against five published methods, the tasks, and how to submit a pilot |
+| [REPORT.md](REPORT.md) | The tech report: methods and every study, with 95% intervals. Also a [PDF](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) |
+| [BENCHMARKS.md](BENCHMARKS.md) | Coverage, missions and throughput on the project's own protocol, and how each is measured |
+| [cards/](cards/README.md) | A model card for every shipped model and a data card for every dataset: what it is, how it was trained, its numbers and its limits. Third-party software is in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) |
 
 **How the pilots decide**
 
@@ -67,38 +105,8 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | --- | --- |
 | [REAL_PLANS.md](REAL_PLANS.md) | The pilots on 60 real apartment floor plans |
 | [MULTI_FLOOR.md](MULTI_FLOOR.md) | Multi-floor flight on generated buildings and 60 real multi-storey homes, under the 120 s budget and on a battery |
-| [FIDELITY.md](FIDELITY.md) | The simulator against public logs of real flights: what matches, what is off and by how much, and what no data covers |
 | [PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md) | The quadrotor model checked against PX4 and rotor measurements |
 | [JOINT_MISSION.md](JOINT_MISSION.md) | A joint mission with the Denied Signal Stack: a GPS-denied ingress handed to the indoor search |
-
-## Reference
-
-| Page | What it covers |
-| --- | --- |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | A map of the code under `src/`, generated from its import graph |
-| [BENCHMARKS.md](BENCHMARKS.md) | Coverage, missions and throughput on the project's own protocol, and how each is measured |
-| [DETERMINISM.md](DETERMINISM.md) | Same seed, same flight on Linux, macOS and Windows, x64 and ARM: how CI proves it, and its limits |
-| [API.md](API.md) | The public API: what is stable, experimental and internal, how versions are numbered, and how a name is deprecated. The exact list is [api/frontier-fly.api.md](../api/frontier-fly.api.md) |
-| [UPGRADING.md](UPGRADING.md) | Upgrading from 1.x: every file 1.4.0 saved still loads (checked in CI against golden files), and every change since, with a before and after |
-| [EMBED.md](EMBED.md) | Embed a flight in any web page with two lines: a live FrontierBench flight or a recorded flight log, steered from script by a small message API |
-| [SDK.md](SDK.md) | The TypeScript SDK: install the simulator, FrontierBench, the mission format and a flight viewer into a Node or browser project, from a release tarball |
-| [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
-| [CLI.md](CLI.md) | The headless CLI and the Docker image |
-| [ROS2.md](ROS2.md) | The ROS 2 bridge, in simulation: lidar, odometry, TF, camera and the floor plan out, `/cmd_vel` and a reset in, on the sim clock, tested against ROS 2 Jazzy in CI |
-| [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
-| [FORMATS.md](FORMATS.md) | Standard outputs: flights as CSV and JSON Lines, JUnit reports for CI, MCAP flight logs for Foxglove, and their schemas |
-| [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
-| [GATE.md](GATE.md) | The CI gate: a GitHub Action that flies your planner on every pull request, compares it flight by flight with the base commit, and fails the build when it got worse |
-| [PACKS.md](PACKS.md) | Scenario packs: versioned acceptance tests (smoke, hazards, drift, faults) with pass ranges, for checking your own autonomy code |
-| [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
-| [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
-| [COOKBOOK.md](COOKBOOK.md) | Short recipes for training with Stable-Baselines3, PyTorch, PettingZoo, Minari and ONNX, plus notebooks; CI runs every one |
-| [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |
-| [PX4.md](PX4.md) | PX4 in detail: the MAVLink bridge, PX4 flying the page in the browser, and a team of up to four PX4 drones searching a building |
-| [QGC_EXPORT.md](QGC_EXPORT.md) | Exporting a planned mission to QGroundControl |
-| [CRAZYFLIE.md](CRAZYFLIE.md) | A Crazyflie version of the explorer, its room-scale simulator and flight script (simulation only) |
-| [RELEASING.md](RELEASING.md) | How the site, the image, the Python package and releases ship |
-| [HEALTH.md](HEALTH.md) | Scheduled health checks (live site, newest browsers, links, scoreboard, dependencies, image, PX4) that open an issue when one fails and close it when it recovers |
 
 ## Contribute
 
@@ -108,14 +116,16 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | [ADD_A_PILOT.md](ADD_A_PILOT.md) | Put your own planner or policy on the scoreboard, in TypeScript or Python |
 | [ADD_A_WORLD.md](ADD_A_WORLD.md) | Fly your own building, change the conditions, or add a new kind of world to the generator |
 | [ADD_A_SENSOR.md](ADD_A_SENSOR.md) | Give every pilot a new reading, from the simulator through the sandbox to Python |
-| [SUPPORT.md](SUPPORT.md) | What it runs on (browsers, Node.js, Python, platforms), which releases get fixes, deprecation, and response times |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | A map of the code under `src/`, generated from its import graph |
+| [RELEASING.md](RELEASING.md) | How the site, the image, the Python package and releases ship |
+| [HEALTH.md](HEALTH.md) | Scheduled health checks (live site, newest browsers, links, scoreboard, dependencies, image, PX4) that open an issue when one fails and close it when it recovers |
 | [../ROADMAP.md](../ROADMAP.md) | What comes next, what is not planned, and where help is wanted |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | The project's rules for changes, and every check in detail |
 
 ### Data in this folder
 
 The `*.json` files here are the measured results the pages above are generated from. `npm run docs` rebuilds
-the generated pages and the README's results table from them, and CI fails if a page drifts from its data.
+the generated pages and the tables in `RESULTS.md` from them, and CI fails if a page drifts from its data.
 
 | Folder | What |
 | --- | --- |

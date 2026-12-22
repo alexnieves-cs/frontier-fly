@@ -2,7 +2,7 @@
 
 # Benchmarks
 
-Every number on this page comes from a script in this repository. `npm run bench` writes `docs/benchmarks.json`, `npm run study:coverage` and `npm run study:missions` write `docs/study.json` and `docs/mission-bench.json`, `npm run media` writes `docs/media/media.json`, and `npm run docs` renders them into this page, [REPORT.md](REPORT.md) and the README. Nothing is typed in by hand. When a target is missed, the table says so.
+Every number on this page comes from a script in this repository. `npm run bench` writes `docs/benchmarks.json`, `npm run study:coverage` and `npm run study:missions` write `docs/study.json` and `docs/mission-bench.json`, `npm run media` writes `docs/media/media.json`, and `npm run docs` renders them into this page, [REPORT.md](REPORT.md) and [RESULTS.md](RESULTS.md). Nothing is typed in by hand. When a target is missed, the table says so.
 
 Measured 2026-11-03 at commit `9896d45` on 4 cores of Intel(R) Xeon(R) Processor @ 2.10GHz, Node v22.23.4. Checkpoint `public/checkpoints/pretrained.bin` (sha256 `5da32a80451a`, 512→256 hidden).
 
@@ -246,7 +246,7 @@ npm run bench           # coverage on the eval seeds, throughput, and a 10-seed 
 npm run study:coverage  # every pilot on 30 fresh buildings per condition, docs/study.json (minutes on 4 cores)
 npm run study:missions  # three indoor explorers on 30 fresh worlds per scenario, docs/mission-bench.json
 npm run media   # headless video capture and frame rates (needs ffmpeg)
-npm run docs    # re-render this page and the README tables
+npm run docs    # re-render this page and the RESULTS.md tables
 ```
 
 Seeds can be overridden with `BENCH_EASY_SEEDS=1,2,3` and `BENCH_HARD_SEEDS=...`, and the checkpoint with `BENCH_CHECKPOINT=path.json`.

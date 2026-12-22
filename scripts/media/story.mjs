@@ -4,7 +4,7 @@
 //   npm run media:story          after `npm run media:film` (or the media workflow's encode step)
 //
 // Captions only, burned in, no voice: problem, one whole mission, night and a clear call, where it
-// fails, the numbers, and who built it. Every number is read from the README's generated headline
+// fails, the numbers, and who built it. Every number is read from the generated headline of docs/RESULTS.md
 // table, so the video says what the benchmarks say at the commit it was cut from.
 //
 // Inputs: test-results/film/film-<scenario>-master.mp4 and film-<scenario>-phases.json (both written
@@ -31,11 +31,11 @@ function ffmpeg(args) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
 }
 
-/** The README's generated headline rows, as { question, measured, on } with Markdown stripped. */
+/** The generated headline rows of docs/RESULTS.md, as { question, measured, on } with Markdown stripped. */
 function headline() {
-  const md = readFileSync('README.md', 'utf8');
+  const md = readFileSync('docs/RESULTS.md', 'utf8');
   const block = md.split('<!-- generated:headline:start -->')[1]?.split('<!-- generated:headline:end -->')[0];
-  if (!block) throw new Error('README has no generated headline table');
+  if (!block) throw new Error('docs/RESULTS.md has no generated headline table');
   const rows = block
     .split('\n')
     .filter((l) => l.startsWith('|') && !l.startsWith('| ---') && !l.startsWith('| Question'))
@@ -43,7 +43,7 @@ function headline() {
     .map(([question, measured, on]) => ({ question, measured, on }));
   const find = (re) => {
     const row = rows.find((r) => re.test(r.question));
-    if (!row) throw new Error(`README headline has no row matching ${re}`);
+    if (!row) throw new Error(`docs/RESULTS.md headline has no row matching ${re}`);
     return row;
   };
   return {
