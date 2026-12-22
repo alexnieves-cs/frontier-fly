@@ -57,6 +57,17 @@ describe('frontier-fly crash-test', () => {
     }
   });
 
+  it('blames the machine, once, when it has no Python for a pilot.py', async () => {
+    vi.stubEnv('FRONTIER_FLY_PYTHON', join(dir, 'no-python'));
+    try {
+      expect(await run('--pilot', 'tests/fixtures/pilots/echo.py', '--depth', 'quick', '--jobs', '2', '--out', join(dir, 'd'))).toBe(3);
+      expect(err).toMatch(/could not start .*no-python/);
+      expect(err).toMatch(/needs Python 3\.10\+ with numpy, gymnasium/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('names the flight a pilot broke on', async () => {
     const bad = join(dir, 'bad.ts');
     writeFileSync(bad, `export default () => ({ name: 'Bad', reset() {}, act: () => { throw new Error('boom'); } });\n`);

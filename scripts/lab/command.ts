@@ -11,6 +11,7 @@ import {
 import { checkBuilding, type ImportedBuilding } from '../../src/plans/import';
 import { type OptionKind, type ParsedArgs, UsageError } from '../cli/args';
 import { CliError, EXIT } from '../cli/errors';
+import { PilotError } from '../bench/sandbox';
 import { flyUnits, LabRunError, type LabRun } from './run';
 
 export const CRASH_TEST_OPTIONS: Record<string, OptionKind> = {
@@ -22,7 +23,7 @@ export const CRASH_TEST_HELP = `  crash-test  Fly a pilot through ${CONDITIONS.l
             it fails, with replays and a verdict (docs/CRASH_TEST.md). Exits 1 when it is not ready.
             frontier-fly crash-test [building file] [options]: any file import reads; without one, every
             flight is in its own generated building
-            --pilot <pilot>   your pilot.ts or pilot.js, or a built-in: ${Object.keys(BASELINES).join(', ')}
+            --pilot <pilot>   your pilot.ts, pilot.js or pilot.py, or a built-in: ${Object.keys(BASELINES).join(', ')}
             --drone <drone>   a built-in id or a drone file (default ${DEFAULT_DRONE.id})
             --depth <depth>   ${Object.entries(DEPTHS).map(([d, n]) => `${d} (${n * CONDITIONS.length} flights)`).join(', ')}; default standard
             --compare <pilot> fly this pilot on the same flights too, and show both
@@ -58,7 +59,8 @@ async function flying(run: Promise<LabRun>): Promise<LabRun> {
     return await run;
   } catch (e) {
     if (!(e instanceof LabRunError)) throw e;
-    throw new CliError('failure', `the test stopped: ${e.message}${e.unit ? ` (${e.unit.condition}, seed ${e.unit.seed})` : ''}.`.replace(/\.\.$/, '.'), 'Fix the pilot and run it again; docs/PILOTS.md has the contract.');
+    if (e.setup) throw new PilotError(e.message, true);
+    throw new CliError('failure', `the test stopped: ${e.message.trimEnd()}${e.unit ? ` (${e.unit.condition}, seed ${e.unit.seed})` : ''}.`.replace(/\.\.$/, '.'), 'Fix the pilot and run it again; docs/PILOTS.md has the contract.');
   }
 }
 

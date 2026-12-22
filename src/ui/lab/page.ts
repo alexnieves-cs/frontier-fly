@@ -3,9 +3,10 @@
 import { version } from '../../../package.json';
 import { DRONES, describeDrone, parseDrone, type DroneConfig } from '../../drone';
 import {
-  CONDITIONS, DEPTHS, buildLabReport, labUnits, mountReplays, parseLabReport, reportDocument, reportFromHash, reportHtml, reportText, reportToHash, REPORT_CSS, unitKey,
-  type Depth, type FlownFlight, type LabBuilding, type LabReport, type LabSubject, type LabUnit, type ReplayPlayer,
+  CONDITIONS, DEPTHS, buildLabReport, labUnits, parseLabReport, reportDocument, reportFromHash, reportHtml, reportText, reportToHash, REPORT_CSS, unitKey,
+  type Depth, type FlownFlight, type LabBuilding, type LabReport, type LabSubject, type LabUnit,
 } from '../../lab';
+import { mountReplays, type ReplayPlayer } from '../../lab/player';
 import { STARTER_PILOT } from '../../lab/pilotFile';
 import { CONDITION_LABELS, esc, outcomeOf } from '../../lab/render';
 import type { PlanRecord } from '../../plans/types';
