@@ -91,6 +91,7 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
 | [COOKBOOK.md](COOKBOOK.md) | Short recipes for training with Stable-Baselines3, PyTorch, PettingZoo, Minari and ONNX, plus notebooks; CI runs every one |
 | [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |
+| [CRASH_TEST_AUTOPILOTS.md](CRASH_TEST_AUTOPILOTS.md) | Crash-test PX4, ArduPilot or a ROS 2 node, in simulation: the same ten conditions and the same report as every other pilot |
 | [PX4.md](PX4.md) | PX4 in detail: the MAVLink bridge, PX4 flying the page in the browser, and a team of up to four PX4 drones searching a building |
 | [QGC_EXPORT.md](QGC_EXPORT.md) | Exporting a planned mission to QGroundControl |
 | [CRAZYFLIE.md](CRAZYFLIE.md) | A Crazyflie version of the explorer, its room-scale simulator and flight script (simulation only) |
