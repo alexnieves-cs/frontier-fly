@@ -2,7 +2,7 @@
 // field broken. Each is refused with an ImportError (a reason a person can read) or imports to a plan that
 // passes the plan checks and converts (or does not convert) without throwing.
 import { readFileSync } from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { checkBuilding, importBuilding, ImportError, type BuildingFile } from '../../src/plans/import';
 import { planRecordIssues } from '../../src/plans/validate';

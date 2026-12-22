@@ -1,7 +1,7 @@
 // Mission files: share-link payloads (#m=...) and QGroundControl .plan imports, fed what a crafted link or a
 // broken file can hold. Each either refuses with a message or yields a mission that validates again.
 import { readFileSync } from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { canonicalMissionJson, decodeMissionHash, missionToHash, toBase64Url } from '../../src/mission/serialize';
 import { importQgcPlan } from '../../src/mission/export/importPlan';

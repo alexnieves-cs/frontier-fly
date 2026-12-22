@@ -4,7 +4,7 @@
 //   npm run test:fuzz                       the CI budget
 //   FUZZ_RUNS=20000 npm run test:fuzz       a longer local hunt
 //   FUZZ_SEED=123 npm run test:fuzz         a different stream
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 
 export const FUZZ_SEED = Number(process.env.FUZZ_SEED ?? 20261210);
 export const FUZZ_RUNS = Number(process.env.FUZZ_RUNS ?? 400);

@@ -1,5 +1,5 @@
 // Share links: every reader of a `?key=value` link, fed whatever a crafted link can hold.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readIntIn, readLoopbackWs, readNumber, readNumberIn, readSeed, MAX_SEED } from '../../src/shared/urlParams';
 import { readLaunchParams } from '../../src/ui/controls';

@@ -55,6 +55,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install --with-deps chromium
       # The same page list a local build has: every HTML file dist/ would hold.
       - run: |
@@ -79,6 +81,8 @@ jobs:
       # The newest Playwright brings the newest Chromium, Firefox and WebKit builds it supports.
       - run: npm install --no-save @playwright/test@latest
       - run: npx playwright --version >> "$GITHUB_STEP_SUMMARY"
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install --with-deps chromium firefox webkit
       # Headless Firefox on Linux has no WebGL, so it runs headed on a virtual display, as in ci.yml.
       - run: FIREFOX_HEADED=1 xvfb-run -a npx playwright test tests/e2e/browsers.spec.ts --project=chromium --project=firefox --project=webkit --project=phone-iphone

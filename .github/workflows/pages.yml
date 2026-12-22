@@ -61,6 +61,8 @@ jobs:
       - run: npm run build
         env:
           DOCS_STRICT: '1'
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       # The tech report as a PDF next to the site: pandoc to HTML, printed by headless Chromium.
       - run: sudo apt-get update && sudo apt-get install -y pandoc
       - run: npx playwright install --with-deps chromium
@@ -98,6 +100,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       # Refresh the package lists first: on a runner image whose lists are stale, --with-deps cannot
       # find Playwright's font packages and the job fails before any test runs.
       - run: sudo apt-get update
@@ -135,6 +139,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: sudo apt-get update
       - run: npx playwright install --with-deps chromium
       - run: npm run check:pages -- "${{ needs.deploy.outputs.page_url }}"

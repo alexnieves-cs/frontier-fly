@@ -433,6 +433,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install --with-deps chromium
       - run: npm run test:sdk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -463,6 +465,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install-deps chromium
       - if: steps.playwright.outputs.cache-hit != 'true'
         run: npx playwright install chromium
@@ -485,6 +489,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install-deps chromium
       - if: steps.playwright.outputs.cache-hit != 'true'
         run: npx playwright install chromium
@@ -523,6 +529,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ matrix.engine }}-${{ matrix.os }}-${{ hashFiles('package-lock.json') }}
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install-deps ${{ matrix.engine }}
       - if: steps.playwright.outputs.cache-hit != 'true'
         run: npx playwright install ${{ matrix.engine }}
@@ -555,6 +563,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # Microsoft's apt mirror sometimes answers 403, which fails every apt-get update. Nothing here comes from it.
+      - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.*
       - run: npx playwright install-deps chromium
       - if: steps.playwright.outputs.cache-hit != 'true'
         run: npx playwright install chromium
