@@ -6,7 +6,7 @@
  * system id N+1, so up to a handful run side by side on one machine.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -196,7 +196,8 @@ export async function bootPx4(opts: { instance: number; px4Build: string; speed?
   worker.on('error', (e) => console.error(`PX4 link worker ${instance} error:`, e));
   await link.waitPhase(PHASE.LISTENING, 60, drain);
   const work = mkdtempSync(join(tmpdir(), `px4-${instance}-`));
-  const px4: ChildProcess = spawn(join(opts.px4Build, 'bin/px4'), ['-i', String(instance), '-d', join(opts.px4Build, 'etc')], {
+  copyFileSync(join(HERE, 'startup.sh'), join(work, 'startup.sh'));
+  const px4: ChildProcess = spawn(join(opts.px4Build, 'bin/px4'), ['-i', String(instance), '-d', join(opts.px4Build, 'etc'), '-s', 'startup.sh'], {
     cwd: work,
     env: { ...process.env, PX4_SYS_AUTOSTART: '10016', PX4_SIM_SPEED_FACTOR: String(opts.speed ?? 1), PX4_HOME_LAT: '473977420', PX4_HOME_LON: '85455940' },
     stdio: ['ignore', 'pipe', 'pipe'],

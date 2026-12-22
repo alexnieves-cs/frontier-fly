@@ -4,7 +4,7 @@
  * every flight, the way a drone is power-cycled between tests, so no flight inherits another's estimator.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -190,7 +190,8 @@ async function bootOnce(o: SitlOptions, a: FlightAirframe, vision: PilotVision):
   try {
     await link.waitPhase(PHASE.LISTENING, 30, drain);
     if (firmware === 'px4') {
-      ap = spawn(join(o.build, 'bin/px4'), ['-i', String(instance), '-d', join(o.build, 'etc')], {
+      copyFileSync(join(ROOT, 'scripts/px4/startup.sh'), join(work, 'startup.sh'));
+      ap = spawn(join(o.build, 'bin/px4'), ['-i', String(instance), '-d', join(o.build, 'etc'), '-s', 'startup.sh'], {
         cwd: work,
         env: { ...process.env, PX4_SYS_AUTOSTART: '10016', PX4_SIM_SPEED_FACTOR: String(o.speed ?? 1), PX4_HOME_LAT: '473977420', PX4_HOME_LON: '85455940' },
         stdio: ['ignore', 'pipe', 'pipe'],

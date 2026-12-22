@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test for PX4, ArduPilot and ROS 2 (2026-12-22)
+
+- New `npm run crash-test:autopilot -- px4|ardupilot|ros2` (from a checkout): a team's own SITL build and tuning, or its ROS 2 node over rosbridge, flies the crash test's ten conditions on the same buildings and seeds as every other pilot, and gets the same report. Any drone file and floor plan. Simulation only. Guide: [docs/CRASH_TEST_AUTOPILOTS.md](docs/CRASH_TEST_AUTOPILOTS.md).
+- Fixed: PX4 flight checks sometimes failed with "Battery unhealthy" and a failsafe 5 s after arming. PX4 1.15 has a race that can drop its simulated sensors' timers when it arms; our scripts now avoid it (`scripts/px4/startup.sh`, [docs/PX4.md](docs/PX4.md)).
+- Fixed: the Docker image builds again.
+
 ### The crash test from Python (2026-12-22)
 
 - New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` for the one-file HTML report or its JSON, `load_report` to open either. `frontierfly crash-test --pilot pilot.py` does the same from a shell, with the options and exit codes of `frontier-fly crash-test`. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.

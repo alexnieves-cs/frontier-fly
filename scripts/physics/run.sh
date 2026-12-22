@@ -54,10 +54,10 @@ while read -r id sims; do
       autostart=10040
     fi
     (
-      cd "$work" &&
+      cp "$ROOT/scripts/px4/startup.sh" "$work/" && cd "$work" &&
         PX4_SYS_AUTOSTART=$autostart PX4_SIM_SPEED_FACTOR=$SPEED \
           PX4_HOME_LAT=473977420 PX4_HOME_LON=85455940 \
-          exec "$PX4_BUILD/bin/px4" -d "$PX4_BUILD/etc" > "$OUT_DIR/$id.$sim.px4.log" 2>&1
+          exec "$PX4_BUILD/bin/px4" -d "$PX4_BUILD/etc" -s startup.sh > "$OUT_DIR/$id.$sim.px4.log" 2>&1
     ) &
     px4_pid=$!
     if ! "$PY" "$HERE/fly_px4.py" "$SPEC" "$id" --sim "$sim" --speed "$SPEED" \
