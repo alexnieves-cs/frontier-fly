@@ -94,12 +94,15 @@ describe('pull requests', () => {
     expect(r).toEqual({ add: ['area: ci'], comment: null });
   });
 
-  it('welcomes a first-time contributor once, when the pull request opens', () => {
+  it('welcomes a first-time contributor once', () => {
     const first = pr({ author_association: 'FIRST_TIME_CONTRIBUTOR' });
     const opened = pullActions({ action: 'opened', pull_request: first }, ['README.md'], config);
     expect(opened.add).toEqual(['area: docs', 'first contribution']);
     expect(opened.comment).toContain('@someone');
     expect(pullActions({ action: 'synchronize', pull_request: first }, ['README.md'], config).comment).toBeNull();
+    // The scheduled sweep passes 'opened' every time; the label it added stops a second welcome.
+    const welcomed = pr({ author_association: 'FIRST_TIME_CONTRIBUTOR', labels: [{ name: 'area: docs' }, { name: 'first contribution' }] });
+    expect(pullActions({ action: 'opened', pull_request: welcomed }, ['README.md'], config)).toEqual({ add: [], comment: null });
   });
 });
 
@@ -117,5 +120,13 @@ describe('label sync', () => {
     const { create, update } = labelSync(existing, wanted);
     expect(create.map((l) => l.name)).toEqual(['area: site']);
     expect(update).toEqual([{ ...wanted[1], current: 'Good First Issue' }]);
+  });
+});
+
+describe('triage workflow', () => {
+  const wf = readFileSync(join(ROOT, '.github/workflows/triage.yml'), 'utf8');
+  it('does not use pull_request_target, which GitHub blocks in public repositories by default', () => {
+    expect(wf).not.toMatch(/^\s*pull_request_target:/m);
+    expect(wf).toMatch(/^\s*schedule:/m);
   });
 });
