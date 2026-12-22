@@ -5,6 +5,11 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test for PX4, ArduPilot and ROS 2 (2026-12-22)
+
+- New `npm run crash-test:autopilot -- px4|ardupilot|ros2` (from a checkout): a team's own SITL build and tuning, or its ROS 2 node over rosbridge, flies the crash test's ten conditions on the same buildings and seeds as every other pilot, and gets the same report. Any drone file and floor plan. Simulation only. Guide: [docs/CRASH_TEST_AUTOPILOTS.md](docs/CRASH_TEST_AUTOPILOTS.md).
+- Fixed: PX4 flight checks sometimes failed with "Battery unhealthy" and a failsafe 5 s after arming. PX4 1.15 has a race that can drop its simulated sensors' timers when it arms; our scripts now avoid it (`scripts/px4/startup.sh`, [docs/PX4.md](docs/PX4.md)).
+
 ### Brought buildings at their true widths (2026-12-22)
 
 - A floor plan you bring keeps its corridors and rooms at their real clear width, to the nearest metre. Before, a 2 m corridor could be flown 1 m wide, which made pilots look worse than they are: in our sample clinic the view-first planner went from 27 of 30 flights that did not come back to 3. Flights in your own building can differ from earlier versions; results in generated buildings, the shipped apartments and the scoreboard do not change.

@@ -80,7 +80,7 @@ frontier-fly autopilot --firmware px4 --seed 4242
 
 # terminal 2: PX4's generic quad, which connects to an outside simulator
 cd PX4-Autopilot/build/px4_sitl_default && mkdir -p rootfs && cd rootfs
-PX4_SYS_AUTOSTART=10016 ../bin/px4 -d ../etc
+PX4_SYS_AUTOSTART=10016 ../bin/px4 -d ../etc   # PX4 1.15: type "gyro_calibration stop" in this console before arming (docs/PX4.md)
 ```
 
 ### ArduPilot

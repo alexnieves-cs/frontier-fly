@@ -79,10 +79,10 @@ fly() {
     # SIH starts at SIH_LOC_LAT0/LON0, which PX4 1.15 stores as integer 1e-7 degrees:
     # the PX4 SITL home (47.397742, 8.545594), where the export's "PX4 SITL home" preset pins the pad.
     (
-      cd "$work" &&
+      cp "$HERE/startup.sh" "$work/" && cd "$work" &&
         PX4_SYS_AUTOSTART=$autostart PX4_SIM_SPEED_FACTOR=$SPEED \
           PX4_HOME_LAT=473977420 PX4_HOME_LON=85455940 \
-          exec "$PX4_BUILD/bin/px4" -d "$PX4_BUILD/etc" > "$OUT_DIR/$id.$AUTOPILOT.log" 2>&1
+          exec "$PX4_BUILD/bin/px4" -d "$PX4_BUILD/etc" -s startup.sh > "$OUT_DIR/$id.$AUTOPILOT.log" 2>&1
     ) &
   else
     # ArduPilot takes its home from the command line: the plan's own pad (the ArduPilot SITL home preset).

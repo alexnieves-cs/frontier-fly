@@ -50,7 +50,8 @@ for _ in $(seq 1 360); do
 done
 grep -q "page connected" "$OUT_DIR/$id.bridge.log" || { echo "the page never reached the bridge"; exit 1; }
 
-(cd "$work" && PX4_SYS_AUTOSTART=10016 exec "$PX4_BUILD/bin/px4" -d "$PX4_BUILD/etc" > "$OUT_DIR/$id.px4.log" 2>&1) &
+cp "$HERE/startup.sh" "$work/"
+(cd "$work" && PX4_SYS_AUTOSTART=10016 exec "$PX4_BUILD/bin/px4" -d "$PX4_BUILD/etc" -s startup.sh > "$OUT_DIR/$id.px4.log" 2>&1) &
 pids+=($!)
 
 status=0

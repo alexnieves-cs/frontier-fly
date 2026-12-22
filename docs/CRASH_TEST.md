@@ -144,7 +144,7 @@ It never holds your pilot's code.
 - **That a real flight is safe or allowed.** This is not a certification, and it covers civilian indoor flight only
   ([intended use](INTENDED_USE.md)).
 - **How your drone's own firmware behaves.** The test flies your pilot's commands through the simulator's attitude
-  control. The [autopilot link](AUTOPILOTS.md) puts PX4 or ArduPilot in the loop.
+  control. [Crash-test PX4, ArduPilot or a ROS 2 node](CRASH_TEST_AUTOPILOTS.md) puts your own in the loop.
 - **A full position failure.** On the conditions that fly on the drone's own estimate, the pose, the map and the
   distance home that a pilot reads in the sensor frame drift. The small local map and the waypoint inside the
   observation vector still come from the true position, so a pilot that steers only by those is tested more gently.

@@ -41,7 +41,7 @@ The [page](https://alexnieves-cs.github.io/frontier-fly/lab.html) does the same 
 | [Terminal or Docker](docs/CLI.md) | The same test and report from one command | Node 22, or Docker |
 | [GitHub Action](docs/CRASH_TEST.md#run-it) | The test on every pull request; the [gate](docs/GATE.md) also fails a planner that got worse than the base commit | A GitHub repository |
 | [Python](python/README.md#install) | The crash test and a Gymnasium env, from one pip command | Python 3.10+ |
-| [PX4, ArduPilot](docs/AUTOPILOTS.md) and [ROS 2](docs/ROS2.md) | Your autopilot flying in the simulator | Your autopilot stack |
+| [PX4, ArduPilot](docs/AUTOPILOTS.md) and [ROS 2](docs/ROS2.md) | Your autopilot flying in the simulator, or [through the crash test](docs/CRASH_TEST_AUTOPILOTS.md) | Your autopilot stack |
 
 To run the site on your computer: `npm ci && npm run dev`, then open http://127.0.0.1:3000.
 
