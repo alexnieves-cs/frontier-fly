@@ -170,7 +170,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
 }
 
 /** The report's look. Uses the site's colours where they are defined, and its own in a downloaded file. */
-export const REPORT_CSS = `
+export const REPORT_CSS: string = `
 .lab-report{--b:var(--ff-bg,#05080b);--s:var(--ff-surface,#0a1219);--s2:var(--ff-surface-2,#0e1821);--l:var(--ff-line,rgba(255,255,255,.12));--ls:var(--ff-line-strong,rgba(255,255,255,.24));--t:var(--ff-text,#eef4f7);--t2:var(--ff-text-2,#c9d6de);--m:var(--ff-muted,#9db0bc);--a:var(--ff-accent,#56e0ff);--ok:var(--ff-ok,#3dff9a);--w:var(--ff-warn,#ffd166);--d:var(--ff-danger,#ff5d73);color:var(--t);font:400 16px/1.55 var(--ff-font,"Inter","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif)}
 .lab-report *{box-sizing:border-box}
 .lab-report small{color:var(--m);font-size:13.5px;font-weight:400}
