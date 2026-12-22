@@ -19,8 +19,6 @@ export type { CauseCount, ConditionResult, LabVerdict, VerdictId } from './verdi
 export { LAB_REPORT_FORMAT, LAB_REPORT_VERSION, LabReportError, buildLabReport, labReportSchema, missingFlights, parseLabReport, pickReplays, readLabReport } from './report';
 export type { FlownFlight, LabBuilding, LabReplay, LabReport, LabReportInput, LabSubject } from './report';
 export type { LabScene } from './scene';
-export { mountReplays } from './player';
-export type { ReplayOptions, ReplayPlayer } from './player';
 export { REPORT_CSS, reportDocument, reportHtml, reportText } from './render';
 export type { RenderOptions } from './render';
 export { reportMarkdown } from './markdown';

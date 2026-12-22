@@ -285,6 +285,7 @@ export function sketchToPlan(input: Sketch, opts: SketchOptions, warnings: strin
     walls: walls.map(place),
     doors: doors.map(place),
     windows: s.windows.map(place),
+    fit: 'widths',
   };
   const issues = planRecordIssues(plan);
   if (issues.length) throw new ImportError(`the plan is not usable: ${issues[0]}`, issues);

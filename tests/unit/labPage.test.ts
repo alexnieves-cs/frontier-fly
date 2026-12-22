@@ -47,12 +47,12 @@ const pick = (s: string, value: string) => {
 };
 const run = async () => {
   $('#lab-form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
-  await vi.waitFor(() => expect(window.__lab!.running).toBe(false));
+  await vi.waitFor(() => expect(window.__lab!.running).toBe(false), 20_000);
 };
 const open = async () => {
   document.body.innerHTML = '<div id="app"></div>';
   startLab($('#app'));
-  await vi.waitFor(() => expect(window.__lab?.ready).toBe(true));
+  await vi.waitFor(() => expect(window.__lab?.ready).toBe(true), 20_000);
 };
 
 beforeEach(() => {

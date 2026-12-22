@@ -8,7 +8,7 @@
 import { computeFlightMap, isFullyReachable } from '../../gen/validate';
 import { planToBuilding, type ConvertedPlan } from '../convert';
 import type { PlanRecord } from '../types';
-import { planRecordIssues } from '../validate';
+import { planRecordIssues, withTrueWidths } from '../validate';
 import { dxfToSketch } from './dxf';
 import { geojsonToSketch } from './geojson';
 import { decodePgm, decodePng, gridToSketch, imageToGrid, isPgm, isPng, parseMapYaml } from './occupancy';
@@ -107,7 +107,7 @@ export async function importBuilding(files: BuildingFile | BuildingFile[], opts:
     }
     const issues = planRecordIssues(raw);
     if (issues.length) throw new ImportError(`not a plan record: ${issues[0]}`, issues);
-    return { format, plan: { ...(raw as PlanRecord), id: opts.id ?? (raw as PlanRecord).id }, warnings };
+    return { format, plan: withTrueWidths({ ...(raw as PlanRecord), id: opts.id ?? (raw as PlanRecord).id }), warnings };
   } else if (format === 'geojson') {
     sketch = geojsonToSketch(text(main), warnings);
   } else if (format === 'dxf') {

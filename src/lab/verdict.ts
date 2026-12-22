@@ -109,6 +109,11 @@ export function causeOf(f: LabFlight): CauseCount['cause'] | null {
   return f.missed && f.missed.why !== 'shut-in' ? f.missed.why : null;
 }
 
+/** The cause behind the most flights. `causes` lists crashes first, so its first entry need not be the commonest. */
+export function topCause(v: Pick<LabVerdict, 'causes'>): CauseCount | undefined {
+  return v.causes.reduce<CauseCount | undefined>((best, c) => (best && best.flights >= c.flights ? best : c), undefined);
+}
+
 /** Judge a pilot's flights. Conditions with no flights are left out. */
 export function judge(flights: readonly LabFlight[], conditions: readonly Condition[] = CONDITIONS): LabVerdict {
   const calm = new Map(flights.filter((f) => f.condition === 'calm').map((f) => [f.seed, f]));

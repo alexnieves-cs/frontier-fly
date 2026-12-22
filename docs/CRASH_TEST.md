@@ -25,6 +25,9 @@ It writes `report.html`, `report.json` and `summary.md` into `crash-test-report/
 better than not ready, 1 when it is not, and 2 when nothing could be flown. The [bundled command](CLI.md)
 `frontier-fly crash-test` takes the same options. `--help` lists them.
 
+A `pilot.py` runs in your own Python (3.10 or later) and needs `numpy`, `gymnasium` and whatever it imports. When
+that is a virtual environment, name it: `FRONTIER_FLY_PYTHON=.venv/bin/python npm run crash-test -- --pilot pilot.py`.
+
 **From Python.** With the [Python package](../python/README.md#crash-test), which needs no clone and no separate Node.js:
 
 ```python
@@ -55,6 +58,9 @@ jobs:
           building: plans/office.geojson
 ```
 
+A Python pilot gets Python 3.12 with `numpy` and `gymnasium`. If it imports anything else, name the file that lists it
+with `requirements: autopilot/requirements.txt`.
+
 `require` sets what passes: `limits` (the default, anything but not ready), `passed`, or `none` to only report. The
 outputs are `verdict`, `crashed`, `flights`, `report` and `out`. To compare a change with the commit before it, use
 the [CI gate](GATE.md).
@@ -66,6 +72,10 @@ the [CI gate](GATE.md).
 | Pilot | A TypeScript, JavaScript or Python file with the [pilot interface](PILOTS.md). In the browser, one TypeScript or JavaScript file, or write one on the page | The hand-written planners and published methods of the scoreboard |
 | Drone | A [drone file](DRONES.md): mass, thrust, size, sensors, battery | A ducted quad, a Crazyflie, a heavy inspector and others |
 | Building | A [floor plan](BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map | A new generated, furnished floor for every flight |
+
+Your building is redrawn on a 1 m grid before it is flown: walls come out 1 m thick, and corridors and rooms keep
+their clear width to the nearest metre ([what changes](BUILDINGS.md#how-your-plan-differs-from-what-is-flown)).
+The report says so too.
 
 A pilot sees what the drone senses and never the floor plan. It gets the published observation and sensor frame, 20
 times a second.

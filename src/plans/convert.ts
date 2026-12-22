@@ -43,6 +43,8 @@ const DOOR_BONUS = 1.5;
 const DOOR_CELL_MIN = 0.8;
 /** Cost of a wall cell whose span holds a door's middle. */
 const DOOR_BLOCK = 10;
+/** Cutting to true widths: how much a metre of open floor hidden in a wall cell costs, against one squeezed into a cell. */
+const WALL_TIGHT = 20;
 
 /** A wall's thin extent [a, b] on the cut axis and its long extent [c0, c1] on the other. */
 export interface Band {
@@ -106,8 +108,11 @@ function conflict(p: Group, q: Group): boolean {
  * touch, unless walls in neighbouring groups face each other; then a band-free
  * cell must separate them. Minimizes Σ (length - 1)² minus a credit per door
  * whose width holds a band-free cell's centre.
+ *
+ * With `trueWidths` a wall cell is kept as thin as its wall, and L metres of open floor between two walls cost
+ * (L - n)² / L in n cells, which is least at the nearest whole number: a 2 m corridor is flown 2 m wide.
  */
-export function cutAxis(lo: number, hi: number, wallBands: Band[], doorBands: { a: number; b: number }[]): Axis {
+export function cutAxis(lo: number, hi: number, wallBands: Band[], doorBands: { a: number; b: number }[], trueWidths = false): Axis {
   const groups = groupBands(wallBands);
   const clash = groups.map((g, k) => k + 1 < groups.length && conflict(g, groups[k + 1]!));
   const origin = lo - 0.5;
@@ -149,6 +154,10 @@ export function cutAxis(lo: number, hi: number, wallBands: Band[], doorBands: { 
         const len = b - a;
         const target = count > 0 ? Math.min(1, groups[first + count - 1]!.b - groups[first]!.a + 2 * WALL_CELL_SLACK) : 1;
         let c = base + (len - target) * (len - target);
+        if (trueWidths) {
+          const extra = count > 0 ? len - (groups[first + count - 1]!.b - groups[first]!.a) : 0;
+          c = base + (count > 0 ? WALL_TIGHT * extra * extra : ((len - 1) * (len - 1)) / len);
+        }
         if (count === 0 && len >= DOOR_CELL_MIN - 1e-9) {
           const mid = (a + b) / 2;
           for (const d of doorBands) if (mid > d.a + 0.05 && mid < d.b - 0.05) c -= DOOR_BONUS;
@@ -257,7 +266,7 @@ export interface ConvertedPlan {
 }
 
 export function planToBuilding(plan: PlanRecord, opts: { furniture?: boolean } = {}): ConvertedPlan | null {
-  return floorsToBuilding([plan], planSeed(plan.id), opts);
+  return floorsToBuilding([plan], planSeed(plan.id), { ...opts, trueWidths: plan.fit === 'widths' });
 }
 
 /** One storey of a real home: its plan, plus where its staircase is (feature polygons). */
@@ -280,7 +289,7 @@ const MIN_SHAFT_CELLS = 1;
  * not modelled: the sim flies an open column where the real staircase is). The drone starts at the
  * entrance on the lowest storey that has one. A single storey converts exactly as before.
  */
-export function floorsToBuilding(storeys: PlanStorey[], seed: number, opts: { furniture?: boolean } = {}): ConvertedPlan | null {
+export function floorsToBuilding(storeys: PlanStorey[], seed: number, opts: { furniture?: boolean; trueWidths?: boolean } = {}): ConvertedPlan | null {
   const nf = storeys.length;
   if (nf === 0) return null;
   const per = storeys.map((plan) => ({
@@ -315,8 +324,8 @@ export function floorsToBuilding(storeys: PlanStorey[], seed: number, opts: { fu
       else yDoors.push({ a: b.y0, b: b.y1 });
     }
   }
-  const ax = cutAxis(x0, x1, xWalls, xDoors);
-  const ay = cutAxis(y0, y1, yWalls, yDoors);
+  const ax = cutAxis(x0, x1, xWalls, xDoors, opts.trueWidths);
+  const ay = cutAxis(y0, y1, yWalls, yDoors, opts.trueWidths);
   const w = ax.centers.length + 2;
   const d = ay.centers.length + 2;
 

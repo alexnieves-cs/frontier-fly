@@ -1,11 +1,10 @@
 # frontier-fly: a one-page brief for teams
 
-**What it is.** A simulator and benchmark for autonomous indoor search by drone. A drone explores a building it has
-never seen on its own lidar and camera, finds a missing person or confirms the place is clear, and flies home. Every
-pilot is scored on the same held-out buildings against five reimplemented published methods. It runs in a browser
-tab, a terminal, a Docker container or Python. MIT licence.
+**What it is.** A crash test for indoor drone autopilots. Bring your pilot, your drone and your floor plan; it flies
+them through ten conditions in simulation and reports where they fail, why, and whether they are ready to go on to
+real tests. It runs in a browser tab, a terminal or GitHub Actions. MIT licence.
 
-**Who it is for.** Research groups working on exploration, search or learned navigation; course instructors who
+**Who it is for.** Teams building indoor drone autonomy who want to find failures before a real flight; research groups working on exploration, search or learned navigation; course instructors who
 want a robotics lab with nothing to install; engineering teams who want a regression test for a planner in CI.
 
 ## What it has shown so far
@@ -13,7 +12,7 @@ want a robotics lab with nothing to install; engineering teams who want a regres
 All simulated, on held-out seeds, regenerated from the result files on every build:
 
 <!-- generated:proof:start -->
-- **Leads 6 of 8 benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk; Information gain and BA* coverage win the other two ([scoreboard](../README.md#frontierbench-scoreboard)).
+- **Leads 6 of 8 benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk; Information gain and BA* coverage win the other two ([scoreboard](LEADERBOARD.md#scoreboard)).
 - **0.25% of flights** call a building clear with someone inside, measured by a failure atlas over 2,000 sampled flights ([safety numbers](https://alexnieves-cs.github.io/frontier-fly/atlas.html)).
 - **95.0% of unseen buildings searched** by four drones, each flown by its own PX4 autopilot, with no crashes in 120 drone flights ([swarm replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).
 <!-- generated:proof:end -->
@@ -22,6 +21,7 @@ All simulated, on held-out seeds, regenerated from the result files on every bui
 
 | You want to | Use | Needs |
 | --- | --- | --- |
+| Find out where your autopilot fails | The [crash test](CRASH_TEST.md): your pilot, drone and building, and a report you can share | A browser, or Node 22 |
 | Show the problem to someone in five minutes | The [live site](https://alexnieves-cs.github.io/frontier-fly/): film, missions, race, drone team, safety numbers | A browser |
 | Score a planner against published methods | FrontierBench, eight tracks with dev and test seeds ([LEADERBOARD.md](LEADERBOARD.md)) | Node 22 or Docker |
 | Train or evaluate a learned policy | A Gymnasium env, vector env, drone-team env and the scorer in Python ([python/README.md](../python/README.md)) | Python 3.10+ (pip brings Node.js) |
@@ -30,7 +30,7 @@ All simulated, on held-out seeds, regenerated from the result files on every bui
 
 ## Evaluate it in 30 minutes
 
-1. **5 minutes:** open the [live site](https://alexnieves-cs.github.io/frontier-fly/) and watch a mission.
+1. **5 minutes:** run a quick [crash test](https://alexnieves-cs.github.io/frontier-fly/lab.html) on a built-in pilot and read its report.
 2. **10 minutes:** score the built-in planner on the dev split of the Hard track:
    `docker run --rm ghcr.io/alexnieves-cs/frontier-fly bench --track hard --pilot planner-view --split dev`
 3. **15 minutes:** read [INTENDED_USE.md](INTENDED_USE.md) and [COMPARISON.md](COMPARISON.md), and decide

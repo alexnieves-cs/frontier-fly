@@ -16,14 +16,14 @@ export const AUTHOR = {
 export type SitePage = 'home' | 'lab' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
 
 /**
- * Named for what a visitor does there. The bar shows four items (Home, Watch, Try it, Scoreboard) and a More menu:
+ * Named for what a visitor does there. The bar leads with the crash test, then the scoreboard and the docs, and has two menus:
  * pages with `group: 'try'` sit in the "Try it" menu and pages with `group: 'more'` in "More"; `gap` starts the
  * tools inside the "Try it" menu after a divider.
  */
 const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: string; group?: 'try' | 'more'; gap?: boolean }> = [
   { id: 'home', href: './index.html', label: 'Home', title: 'What frontier-fly is, and its results' },
   { id: 'lab', href: './lab.html', label: 'Crash test', title: 'Test a pilot, a drone and a building, and get a report of where it fails' },
-  { id: 'film', href: './film.html', label: 'Watch', title: 'A full mission, replayed in 3D' },
+  { id: 'film', href: './film.html', label: 'Watch a mission', title: 'A full mission, replayed in 3D', group: 'try' },
   { id: 'race', href: './race.html', label: 'Race', title: 'Four pilots search the same building live', group: 'try' },
   { id: 'demo', href: './demo.html', label: 'Missions', title: 'Run a woods-to-building rescue mission', group: 'try' },
   { id: 'team', href: './team.html', label: 'Team', title: 'Several drones search one building together', group: 'try' },
@@ -36,7 +36,7 @@ const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: s
   { id: 'swarm', href: './swarm.html', label: 'Swarm', title: 'Four PX4 drones search one building, replayed in 3D', group: 'try' },
   { id: 'how', href: './how.html', label: 'How it works', title: 'The autopilot explained in seven steps', group: 'more' },
   { id: 'atlas', href: './atlas.html', label: 'Safety', title: 'How often it fails, how, and the flights to prove it', group: 'more' },
-  { id: 'docs', href: './docs.html', label: 'Docs', title: 'Guides, results, and the TypeScript and Python API reference', group: 'more' },
+  { id: 'docs', href: './docs.html', label: 'Docs', title: 'Guides, results, and the TypeScript and Python API reference' },
 ];
 
 /** Which site page a path shows (`/frontier-fly/` and `/frontier-fly/race.html` alike), or null for an unknown page. */
@@ -50,7 +50,7 @@ let menuIds = 0;
 type Page = (typeof PAGES)[number];
 
 /**
- * Home, Watch, Try it, Scoreboard and More, with `aria-current` on the page being shown. On narrow screens
+ * Home, Crash test, Scoreboard, Docs, Try it and More, with `aria-current` on the page being shown. On narrow screens
  * (theme.css) both menus open inline in the folded page list, each under its own small label.
  */
 export function siteNavLinks(current: SitePage): string {
@@ -72,10 +72,9 @@ export function siteNavLinks(current: SitePage): string {
   return [
     page('home'),
     page('lab'),
-    page('film'),
+    `<a href="./index.html#scoreboard" title="The FrontierBench scoreboard: every pilot on every track">Scoreboard</a>`,
+    page('docs'),
     group('try', 'Try it'),
-    // On narrow screens the "Try it" pages are listed inline, so a rule keeps Scoreboard from reading as one of them.
-    `<span class="site-nav-break" aria-hidden="true"></span><a href="./index.html#scoreboard" title="The FrontierBench scoreboard: every pilot on every track">Scoreboard</a>`,
     group('more', 'More', [
       `<a href="./index.html#about" title="Who built frontier-fly">About</a>`,
       `<a href="${REPO_URL}" rel="noopener" title="The source code">GitHub</a>`,

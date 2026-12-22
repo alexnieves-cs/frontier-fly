@@ -6,9 +6,10 @@ import { BASELINES } from '../../src/bench/baselines';
 import { DEFAULT_DRONE, DRONES } from '../../src/drone';
 import { kindnesses, RATES_NOTE } from '../../src/lab/trust';
 import {
-  CONDITIONS, LabReportError, buildLabReport, flyLabFlight, labUnits, mountReplays, parseLabReport, reportDocument, reportFromHash, reportHtml, reportMarkdown, reportText,
+  CONDITIONS, LabReportError, buildLabReport, flyLabFlight, labUnits, parseLabReport, reportDocument, reportFromHash, reportHtml, reportMarkdown, reportText,
   reportToHash, conditionById, type LabReport,
 } from '../../src/lab';
+import { mountReplays } from '../../src/lab/player';
 import { loadPilotFile, PilotFileError, STARTER_PILOT } from '../../src/lab/pilotFile';
 import { CONDITION_LABELS, esc } from '../../src/lab/render';
 import { createEnv } from '../../src/sim/env';

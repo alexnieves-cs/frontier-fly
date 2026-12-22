@@ -1000,6 +1000,7 @@ interface PinholeIntrinsics
 interface PlanRecord
   areas: PlanArea[]
   doors: number[][]
+  fit?: 'widths'
   id: string
   rotation: number
   source: PlanSource
@@ -2360,6 +2361,7 @@ action alexnieves-cs/frontier-fly/crash-test (composite)
   input drone
   input depth default standard
   input compare
+  input requirements
   input require default limits
   input jobs
   input working-directory default ${{ github.workspace }}
