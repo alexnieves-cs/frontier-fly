@@ -870,6 +870,7 @@ interface LabReplay
   seed: number
   trace: Trace
 interface LabReport
+  breaking?: BreakingPoint[]
   building: LabBuilding
   date?: string
   drone: DroneConfig
@@ -890,6 +891,7 @@ class LabReportError extends Error
   readonly issues: string[]
 interface LabReportInput
   base?: number
+  breaking?: readonly BreakingPoint[]
   building?: LabBuilding
   count: number
   date?: string
@@ -917,6 +919,7 @@ interface LabSubject
   sha256?: string
 interface LabUnit
   condition: string
+  level?: number
   seed: number
 interface LabVerdict
   causes: CauseCount[]
@@ -1490,6 +1493,8 @@ command convert
   --jsonl <value>
   --junit <value>
 command crash-test
+  --breaking <value>
+  --breaking-flights <n>
   --check <value>
   --compare <value>
   --depth <value>
@@ -2362,6 +2367,7 @@ action alexnieves-cs/frontier-fly/crash-test (composite)
   input drone
   input depth default standard
   input compare
+  input breaking
   input requirements
   input require default limits
   input jobs

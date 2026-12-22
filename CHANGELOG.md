@@ -11,7 +11,8 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ### Breaking points (2026-12-22)
 
-- New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md). Not wired into the site yet.
+- The crash-test page and report show how much of a condition a pilot takes: under a report, *Find its limit* turns one condition up until the pilot crashes and adds the answer to the report, its link and its file. `frontier-fly crash-test --breaking weak-motor,draught` and the Action's `breaking` input do the same. The report file gains an optional `breaking` list; opening a report works its limits out again. The verdict does not use them.
+- New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md).
 
 - The homepage, the crash-test page and the guide point to the crash test for PX4, ArduPilot and ROS 2.
 - `npm run crash-test:autopilot -- ros2 --map built` gives a ROS 2 node a `/map`, for explorers that need one. It is drawn only from the node's own scans and position, never from the floor plan, and the report says it was used. `--scan-beams 360` suits nodes written for a 360-beam scanner: it repeats the lidar's 32 rays and adds no sensing.

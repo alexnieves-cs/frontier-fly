@@ -42,6 +42,15 @@ describe('frontier-fly crash-test', () => {
     expect(await run('public/buildings/office.geojson', '--pilot', pilot, '--depth', 'quick', '--require', 'none', '--out', join(dir, 'b'))).toBe(0);
   });
 
+  it('adds how much of a condition the pilot takes', async () => {
+    const at = join(dir, 'c');
+    expect(await run('public/buildings/office.geojson', '--pilot', pilot, '--depth', 'quick', '--breaking', 'weak-motor', '--breaking-flights', '30', '--out', at)).toBe(1);
+    const r = parseLabReport(readFileSync(join(at, 'report.json'), 'utf8'));
+    expect(r.breaking).toMatchObject([{ id: 'weak-motor', status: 'already', levels: [{ level: 0, flights: 30, crashed: 30 }] }]);
+    expect(r.flights).toHaveLength(30);
+    expect(readFileSync(join(at, 'summary.md'), 'utf8')).toContain('| Weak motor | crashes too often without it | 25% |');
+  });
+
   it('says what is wrong before it flies anything', async () => {
     for (const [args, message] of [
       [[], /name the pilot/],
@@ -49,6 +58,8 @@ describe('frontier-fly crash-test', () => {
       [['--pilot', 'heuristic', '--depth', 'deep'], /unknown depth/],
       [['--pilot', 'heuristic', '--require', 'all'], /unknown --require/],
       [['--pilot', 'heuristic', '--jobs', '0'], /--jobs/],
+      [['--pilot', 'heuristic', '--breaking', 'calm'], /no condition "calm"/],
+      [['--pilot', 'heuristic', '--breaking', 'all', '--breaking-flights', '5'], /30 to 899/],
       [['--check', join(dir, 'none.json')], /no such report/],
       [['--check', pilot], /report/],
     ] as const) {

@@ -3,6 +3,15 @@
 The [crash test](CRASH_TEST.md) flies each condition at one strength. Breaking points turn each condition up until the pilot starts
 to crash, and report where that is and how sure we are.
 
+On the [crash test page](https://alexnieves-cs.github.io/frontier-fly/lab.html), run a test, then choose a condition under *How much it takes
+before it crashes*. The limit goes into the report, its link and its file. The command line and the GitHub Action do the same:
+
+```bash
+npm run crash-test -- --pilot my-pilot.ts --breaking weak-motor,draught   # a crash test report with two limits in it
+```
+
+To find limits on their own, without a crash test:
+
 ```bash
 npm run breaking -- planner-view                                  # a built-in pilot, all nine conditions
 npm run breaking -- my-pilot.py --only draught,people             # your own pilot, two of them

@@ -2,7 +2,7 @@
 // Flies crash-test flights for the page, off its thread. One of these runs per core; each has its own simulator
 // and its own copy of the pilot.
 import { BASELINES } from '../../bench/baselines';
-import { buildingSeconds, conditionById, flyLabFlight, type LabSetup } from '../../lab';
+import { buildingSeconds, flyLabUnit, type LabSetup } from '../../lab';
 import { loadPilotFile, type LoadedPilot } from '../../lab/pilotFile';
 import { planToBuilding } from '../../plans';
 import { createEnv, type ExplorerEnv } from '../../sim/env';
@@ -46,7 +46,7 @@ scope.onmessage = async (event: MessageEvent<ToWorker>) => {
   const m = event.data;
   try {
     if (m.type === 'setup') await prepare(m.setup);
-    else post({ type: 'flown', unit: m.unit, flown: flyLabFlight(env!, conditionById(m.unit.condition)!, m.unit.seed, await pilot!.make(), setup!) });
+    else post({ type: 'flown', unit: m.unit, flown: flyLabUnit(env!, m.unit, await pilot!.make(), setup!) });
   } catch (e) {
     post({ type: 'error', message: e instanceof Error ? e.message : String(e), ...(m.type === 'fly' ? { unit: m.unit } : {}) });
   }

@@ -23,12 +23,15 @@
 import { benchEpisodeSetup } from '../bench/run';
 import type { BenchTask } from '../bench/tasks';
 import { validateDrone, type DroneConfig } from '../drone';
+import type { BenchPilot } from '../bench/pilot';
+import type { ExplorerEnv } from '../sim/env';
 import { locNoise, type LocNoise } from '../loc/sensors';
 import { validateJsonSchema, type JsonSchema } from '../mission/schemaValidate';
 import type { CauseId } from './diagnose';
 import { conditionById, conditionRun, conditionTask, crashTestId, type Condition } from './conditions';
-import type { LabFlight, LabSetup } from './flight';
-import type { LabSubject } from './report';
+import { flyLabFlight, type LabFlight, type LabSetup } from './flight';
+import type { LabUnit } from './plan';
+import type { FlownFlight, LabSubject } from './report';
 import { CRASH_SHARE, LOST_SHARE, MIN_SEEN } from './verdict';
 import schemaJson from './breaking.schema.json';
 
@@ -127,6 +130,21 @@ export function dialFlight(s: DialSetting, seed: number, setup: LabSetup): { con
       break;
   }
   return { condition: c, setup: { ...setup, drone } };
+}
+
+/** Fly one flight of a crash test, or of a breaking point when it carries a level. */
+export function flyLabUnit(env: ExplorerEnv, unit: LabUnit, pilot: BenchPilot, setup: LabSetup): Required<FlownFlight> {
+  if (unit.level === undefined) return flyLabFlight(env, conditionById(unit.condition)!, unit.seed, pilot, setup);
+  const turned = dialFlight({ dial: unit.condition, level: unit.level }, unit.seed, setup);
+  return flyLabFlight(env, turned.condition, unit.seed, pilot, turned.setup);
+}
+
+/** A breaking point's flights as the crash test's own flying lists, for its workers. */
+export const asLabUnits = (units: readonly BreakingUnit[]): LabUnit[] => units.map((u) => ({ condition: u.dial, level: u.level, seed: u.seed }));
+
+/** Keep a flown flight for its breaking point. */
+export function landUnit(log: Map<string, LabFlight>, unit: LabUnit, flight: LabFlight): void {
+  if (unit.level !== undefined) log.set(breakingKey({ dial: unit.condition, level: unit.level, seed: unit.seed }), flight);
 }
 
 function scaledNoise(k: number): Partial<LocNoise> {
@@ -477,6 +495,32 @@ export function buildBreakingReport(i: BreakingReportInput): BreakingReport {
   };
 }
 
+/** What is wrong with a list of points someone saved, beyond what the schema says. */
+function pointIssues(points: readonly BreakingPoint[]): string[] {
+  const issues: string[] = [];
+  if (new Set(points.map((p) => p.id)).size !== points.length) issues.push('A condition is listed twice.');
+  for (const p of points) {
+    const max = dialById(p.id)!.ladder.at(-1)!;
+    p.levels.forEach((l, k) => {
+      if (l.level > max + 1e-6 || (k > 0 && l.level <= p.levels[k - 1]!.level)) issues.push(`${p.id}: level ${l.level} is out of range or out of order.`);
+      if (l.crashed + l.lost + l.shutIn > l.flights) issues.push(`${p.id}: more flights failed than flew at level ${l.level}.`);
+      if (new Set(l.crashSeeds).size !== l.crashed) issues.push(`${p.id}: the crashes at level ${l.level} do not match their seeds.`);
+      if (Object.values(l.causes).reduce((a, n) => a + n, 0) > l.crashed) issues.push(`${p.id}: more causes than crashes at level ${l.level}.`);
+    });
+  }
+  return issues;
+}
+
+/** Every limit worked out again from its levels, in the order of the test. */
+const recomputed = (points: readonly BreakingPoint[]): BreakingPoint[] => DIALS.flatMap((d) => points.filter((p) => p.id === d.id).map((p) => pointFrom(d, p.levels)));
+
+/** The same checks for the points a crash-test report carries: what is wrong, or the points with their limits worked out again. */
+export function readBreakingPoints(data: unknown): { issues: string[]; points: BreakingPoint[] } {
+  const issues = validateJsonSchema(data, { ...breakingSchema.properties!.points!, $defs: breakingSchema.$defs! }).map((x) => `breaking${x.path.startsWith('[') ? '' : '.'}${x.path}: ${x.message}`);
+  if (!issues.length) issues.push(...pointIssues(data as BreakingPoint[]));
+  return { issues, points: issues.length ? [] : recomputed(data as BreakingPoint[]) };
+}
+
 /** Check a parsed file and work every limit out again from its levels. Throws with what is wrong. */
 export function readBreakingReport(data: unknown): BreakingReport {
   const raw = data as BreakingReport;
@@ -485,17 +529,8 @@ export function readBreakingReport(data: unknown): BreakingReport {
     if (raw.test !== crashTestId()) issues.push(`It is from test ${raw.test}; this frontier-fly reads ${crashTestId()}.`);
     const drone = validateDrone(raw.drone);
     if (!drone.ok) issues.push(...drone.issues.map((x) => `drone.${x.path}: ${x.message}`));
-    if (new Set(raw.points.map((p) => p.id)).size !== raw.points.length) issues.push('A condition is listed twice.');
-    for (const p of raw.points) {
-      const max = dialById(p.id)!.ladder.at(-1)!;
-      p.levels.forEach((l, k) => {
-        if (l.level > max + 1e-6 || (k > 0 && l.level <= p.levels[k - 1]!.level)) issues.push(`${p.id}: level ${l.level} is out of range or out of order.`);
-        if (l.crashed + l.lost + l.shutIn > l.flights) issues.push(`${p.id}: more flights failed than flew at level ${l.level}.`);
-        if (new Set(l.crashSeeds).size !== l.crashed) issues.push(`${p.id}: the crashes at level ${l.level} do not match their seeds.`);
-        if (Object.values(l.causes).reduce((a, n) => a + n, 0) > l.crashed) issues.push(`${p.id}: more causes than crashes at level ${l.level}.`);
-      });
-    }
+    issues.push(...pointIssues(raw.points));
   }
   if (issues.length) throw new Error(`This is not a breaking-points file frontier-fly can open: ${issues.slice(0, 3).join(' ')}`);
-  return { ...raw, points: raw.points.map((p) => pointFrom(dialById(p.id)!, p.levels)) };
+  return { ...raw, points: recomputed(raw.points) };
 }

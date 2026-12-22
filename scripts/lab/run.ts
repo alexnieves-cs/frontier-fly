@@ -2,7 +2,7 @@
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
-import type { FlownFlight, LabUnit } from '../../src/lab';
+import type { FlownFlight, LabFlight, LabUnit } from '../../src/lab';
 import type { LabWorkerData, LabWorkerMessage } from './fly';
 
 declare const __FF_VERSION__: string | undefined;
@@ -31,8 +31,19 @@ function spawn(setup: Omit<LabWorkerData, 'labWorker'>): Worker {
   return new Worker(new URL('./worker.mjs', import.meta.url), { workerData: { ...data, fly: fileURLToPath(new URL('./fly.ts', import.meta.url)), root: fileURLToPath(new URL('../..', import.meta.url)) } });
 }
 
-export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonly LabUnit[], opts: { jobs?: number; log?: (line: string) => void } = {}): Promise<LabRun> {
-  const jobs = Math.max(1, Math.min(opts.jobs ?? availableParallelism(), units.length));
+export interface FlyOptions {
+  jobs?: number;
+  log?: (line: string) => void;
+  onFlight?: (unit: LabUnit, flight: LabFlight) => void;
+  /** Asked for further flights whenever every one so far has landed; the run ends when it has none. */
+  more?: () => readonly LabUnit[];
+}
+
+export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonly LabUnit[], opts: FlyOptions = {}): Promise<LabRun> {
+  const jobs = Math.max(1, Math.min(opts.jobs ?? availableParallelism(), opts.more ? Infinity : units.length));
+  const queue = [...units];
+  const idle: Worker[] = [];
+  let landed = 0;
   const log = opts.log ?? (() => {});
   return new Promise((done, fail) => {
     const flown: Required<FlownFlight>[] = [];
@@ -43,6 +54,7 @@ export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonl
     let over = false;
     const t0 = performance.now();
     let logged = t0;
+    let crashed = 0;
     const close = async (error?: Error, stopped = false) => {
       if (over) return;
       over = true;
@@ -61,8 +73,9 @@ export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonl
     process.on('SIGTERM', onSignal);
     const dispatch = (w: Worker) => {
       clearTimeout(timers.get(w));
-      const unit = units[next++];
-      if (!unit) return;
+      const unit = queue[next];
+      if (!unit) return void idle.push(w);
+      next++;
       timers.set(w, setTimeout(() => void close(new LabRunError(`one flight took longer than ${FLIGHT_LIMIT_MS / 60_000} minutes; the pilot is probably in an endless loop`, unit)), FLIGHT_LIMIT_MS));
       w.postMessage(unit);
     };
@@ -81,15 +94,22 @@ export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonl
           while (workers.length < jobs) start();
         }
         else {
-          flown.push(m.flown);
+          landed++;
+          // Breaking points fly hundreds of flights and keep only their counts, so their replays are not held on to.
+          if (m.unit.level === undefined) flown.push(m.flown);
+          if (m.flown.flight.crashed) crashed++;
+          opts.onFlight?.(m.unit, m.flown.flight);
           const now = performance.now();
-          if (now - logged > 5000 || flown.length === units.length) {
+          if (now - logged > 5000 || landed === queue.length) {
             logged = now;
-            const left = ((now - t0) / 1000 / flown.length) * (units.length - flown.length);
-            const crashed = flown.filter((f) => f.flight.crashed).length;
-            log(`  ${flown.length}/${units.length} flights, ${crashed} crashed${left > 0 ? `, about ${left < 90 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}`);
+            const left = ((now - t0) / 1000 / landed) * (queue.length - landed);
+            log(`  ${landed}/${queue.length} flights, ${crashed} crashed${left > 0 ? `, about ${left < 90 ? `${Math.ceil(left)} s` : `${Math.ceil(left / 60)} min`} left` : ''}`);
           }
-          if (flown.length === units.length) return void close();
+          if (landed === queue.length) {
+            queue.push(...(opts.more?.() ?? []));
+            if (landed === queue.length) return void close();
+            for (const waiting of idle.splice(0)) dispatch(waiting);
+          }
         }
         dispatch(w);
       });
