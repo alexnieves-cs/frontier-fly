@@ -13,6 +13,11 @@ a safety certificate. From this release the [API contract](docs/API.md) applies 
 1.4.0 needs changing ([UPGRADING.md](docs/UPGRADING.md)). No published score moved. 1.5.0 was staged but never
 published as a GitHub release, so this one also brings everything listed under it below.
 
+### Buildings, not only flights (2026-12-22)
+
+- A crash-test report says in how many of its buildings the pilot crashed, in place of a range that treated every flight as independent. The ten conditions share their buildings, so one hard building can account for many crashes: seven of our view-first planner's 12 in the standard test. The verdicts and their rules do not change. The results page and the guides say the same about their 95% intervals.
+- Fixed: the crash-test page and `crash-test --help` said every flight gets its own generated building. Every condition flies the same ones.
+
 ### The comparison page is about the crash test (2026-12-22)
 
 - [docs/COMPARISON.md](docs/COMPARISON.md) now sets the crash test beside what a team would otherwise use: PX4 failure injection, ArduPilot autotest, Aerialist, Surrealist, PGFuzz, or its own Gazebo scripts. It says when each is the better choice and how to use them together, with a source for every claim. The table of general simulators is still there.

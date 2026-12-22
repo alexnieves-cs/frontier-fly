@@ -1,7 +1,7 @@
 /** The report in a screenful of Markdown: a pull request comment, a job summary, a terminal. */
 import { CONDITIONS } from './conditions';
 import { missingFlights, type LabReport } from './report';
-import { levelWords, limitWords, resultWords } from './render';
+import { crashSpread, levelWords, limitWords, resultWords } from './render';
 import { RATES_NOTE } from './trust';
 import { DISCLAIMER, judge, topCause, type Grade } from './verdict';
 
@@ -16,7 +16,7 @@ export function reportMarkdown(r: LabReport): string {
   const lines = [
     `## Crash test: ${v.title}`, '',
     `${v.summary}${top ? ` The most common cause: ${top[0]!.toLowerCase()}${top.slice(1)}.` : ''}`, '',
-    `${cell(r.subject.name)} on ${cell(r.drone.name)}, ${r.building.kind === 'brought' ? `in ${cell(r.building.name)}` : `in ${r.seeds.count} generated buildings`}: ${v.flights} simulated flights, ${v.crashed} crashed, ${v.lost} did not come back, ${Math.round(100 * v.seen)}% of the building seen.`, '',
+    `${cell(r.subject.name)} on ${cell(r.drone.name)}, ${r.building.kind === 'brought' ? `in ${cell(r.building.name)}` : `in ${r.seeds.count} generated buildings`}: ${v.flights} simulated flights, ${v.crashed} crashed (${crashSpread(r)}), ${v.lost} did not come back, ${Math.round(100 * v.seen)}% of the building seen.`, '',
     ...(ref ? [`${cell(r.reference!.subject.name)} on the same flights: ${ref.crashed} of ${ref.flights} crashed, ${ref.lost} did not come back.`, ''] : []),
     ...(missing ? [`Not finished: ${missing} of ${r.seeds.count * CONDITIONS.length} flights did not fly.`, ''] : []),
     '| Condition | Result | |', '| --- | --- | --- |',
