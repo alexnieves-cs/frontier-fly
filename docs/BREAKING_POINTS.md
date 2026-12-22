@@ -10,8 +10,8 @@ npm run breaking -- my-pilot.ts --drone my-drone.json --flights 100
 ```
 
 A pilot is a built-in one or a `pilot.ts` or `pilot.py` file ([PILOTS.md](PILOTS.md)). The command writes
-`breaking.json`, and picks up where it left off if it is stopped. All nine conditions take roughly 3,000 flights;
-`--only` and `--flights` cut that down.
+`breaking.json`, and picks up where it left off if it is stopped. All nine conditions take up to 7,000 flights,
+about an hour on four cores; `--only` and `--flights` cut that down.
 
 Simulation only. A limit here is a limit on generated buildings with this drone model, not a wind or fault rating for
 a real aircraft ([INTENDED_USE.md](INTENDED_USE.md)).
@@ -28,12 +28,12 @@ hold to the weakest level shown to break. The standard column is where the crash
 
 1. **Scout.** Six flights at each step of the scale, upwards, until half of them crash. This only picks which levels
    are worth measuring for this pilot.
-2. **Measure.** 60 flights at each of six levels (and at zero), on the same 60 buildings every time. These buildings
-   are not the scout's, so choosing the levels cannot flatter the answer.
-3. **Decide.** A level *holds* when 60 flights show, at 95%, that fewer than 10% crash: at most 1 crash. It *breaks* when they
-   show that more than 10% do: at least 11 crashes. In between, the flights do not say. A claim also needs every measured
-   level below it to hold, or every level above it to break, which keeps each end of the range at 95% however many levels
-   are tried.
+2. **Measure.** 100 flights at six levels across that range, at zero and at the crash test's own strength, on the same
+   100 buildings every time. These buildings are not the scout's, so choosing the levels cannot flatter the answer.
+3. **Decide.** A level *holds* when its flights show, at 95%, that fewer than 10% crash: at most 4 of 100. It *breaks*
+   when they show that more than 10% do: at least 16 of 100. In between, the flights do not say. A claim also needs every
+   measured level below it to hold, or every level above it to break, which keeps each end of the range at 95% however
+   many levels are tried.
 
 10% is the crash share at which the crash test fails a condition. The method assumes that more of a condition never
 helps a pilot. Fewer than 29 flights per level can never show that a level holds, even with no crash.

@@ -164,14 +164,14 @@ export const BREAK_SHARE = CRASH_SHARE;
 export const CONFIDENCE = 0.95;
 /** The scout's seeds never overlap the measuring seeds, so picking the levels cannot flatter the limit. */
 export const SCOUT_SEED = 366501;
-export const MEASURE_SEED = 367001;
+export const MEASURE_SEED = 367101;
 /** The measuring block's length: no more flights per level than this. */
-export const MAX_FLIGHTS = 999;
+export const MAX_FLIGHTS = 899;
 /** Fewer flights per level than this cannot show that a level holds, even with no crash. */
 export const MIN_FLIGHTS = 29;
 
 export interface BreakingOptions {
-  /** Measuring flights per level (default 60). */
+  /** Measuring flights per level (default 100). */
   flights?: number;
   /** Scout flights per rung (default 6). */
   scout?: number;
@@ -179,13 +179,13 @@ export interface BreakingOptions {
   levels?: number;
 }
 
-const DEFAULTS: Required<BreakingOptions> = { flights: 60, scout: 6, levels: 6 };
+const DEFAULTS: Required<BreakingOptions> = { flights: 100, scout: 6, levels: 6 };
 
 function settled(o: BreakingOptions): Required<BreakingOptions> {
   const out = { ...DEFAULTS, ...Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) };
   const whole = (v: number, lo: number, hi: number): boolean => Number.isInteger(v) && v >= lo && v <= hi;
   if (!whole(out.flights, 1, MAX_FLIGHTS)) throw new Error(`Flights per level must be a whole number from 1 to ${MAX_FLIGHTS}.`);
-  if (!whole(out.scout, 2, MEASURE_SEED - SCOUT_SEED)) throw new Error('Scout flights must be a whole number of at least 2.');
+  if (!whole(out.scout, 2, 367001 - SCOUT_SEED)) throw new Error('Scout flights must be a whole number of at least 2.');
   if (!whole(out.levels, 2, 20)) throw new Error('Levels must be a whole number from 2 to 20.');
   return out;
 }
@@ -222,10 +222,11 @@ function scouted(dial: Dial, log: BreakingLog, o: Required<BreakingOptions>): { 
     broken = 2 * crashed >= o.scout;
     top = i;
   }
-  // From one rung below the last clean one (a few clean flights prove little) to where half crashed.
-  const lo = dial.ladder[Math.max(0, clean - 1)]!;
+  // From halfway up the clean rungs (a few clean flights prove little) to where half crashed, and the crash test's
+  // own strength, so every pilot's answer there can be compared.
+  const lo = dial.ladder[Math.max(0, clean >> 1)]!;
   const hi = dial.ladder[top]!;
-  const levels = new Set<number>([0]);
+  const levels = new Set<number>([0, dial.standard]);
   for (let k = 0; k < o.levels; k++) {
     const v = lo + ((hi - lo) * k) / (o.levels - 1);
     levels.add(Number((Math.round(v / dial.step) * dial.step).toFixed(6)));
@@ -380,10 +381,11 @@ function summarize(dial: Dial, rows: readonly LevelResult[], l: Omit<Limit, 'sum
   else if (l.status === 'limit') out.push(`Holds to about ${dial.say(l.estimate!)}. Shown to hold at ${dial.say(l.holdsTo!)} (${crashes(at(l.holdsTo!))}) and to break by ${dial.say(l.breaksBy!)} (${crashes(at(l.breaksBy!))}).`);
   else if (l.status === 'no-limit') out.push(`No limit found: still held at ${dial.say(l.holdsTo!)}, the most this test goes to (${crashes(last)}).`);
   else {
-    if (l.estimate !== null && l.estimate > 0) out.push(`Holds to about ${dial.say(l.estimate)}, but there are too few flights to be sure of both ends.`);
+    if (l.estimate === 0) out.push(`Close to the limit even without this condition (${crashes(zero)}).`);
+    else if (l.estimate !== null) out.push(`Holds to about ${dial.say(l.estimate)}, but there are too few flights to be sure of both ends.`);
     if (l.holdsTo !== null) out.push(`Shown to hold at ${dial.say(l.holdsTo)} (${crashes(at(l.holdsTo))}), and not shown to break up to ${dial.say(last.level)} (${crashes(last)}).`);
     else if (l.breaksBy !== null) out.push(`Shown to break by ${dial.say(l.breaksBy)} (${crashes(at(l.breaksBy))}), and not shown to hold at any strength measured.`);
-    else out.push(`${crashes(last)} at ${dial.say(last.level)}. That is too few flights to say whether it holds or breaks.`);
+    else if (l.estimate === null) out.push(`${crashes(last)} at ${dial.say(last.level)}. That is too few flights to say whether it holds or breaks.`);
   }
   if (l.stopsWorking !== null && l.status !== 'already') {
     const r = at(l.stopsWorking);

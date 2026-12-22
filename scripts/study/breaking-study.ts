@@ -1,11 +1,12 @@
-// Breaking points of the built-in pilots (src/lab/breaking.ts), sharded one pilot and condition at a time.
+// Breaking points of the built-in pilots (src/lab/breaking.ts), sharded by pilot, condition and half of the measuring
+// seeds. Both halves fly the same scout, which is cheap, so neither waits for the other.
 //
-//   gh workflow run study -f study=breaking-study -f out=docs/breaking-points.json -f shards=12
+//   gh workflow run study -f study=breaking-study -f out=docs/breaking-points.json -f shards=16
 //   node scripts/study/parallel.mjs breaking-study docs/breaking-points.json [--pilots planner-view,yamauchi]
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { BASELINES } from '../../src/bench/baselines';
 import { DEFAULT_DRONE } from '../../src/drone';
-import { DIALS, breakingKey, breakingLog, buildBreakingReport, dialFlight, nextFlights, type BreakingReport, type FlownUnit } from '../../src/lab/breaking';
+import { DIALS, breakingKey, breakingLog, buildBreakingReport, dialFlight, MEASURE_SEED, nextFlights, type BreakingReport, type FlownUnit } from '../../src/lab/breaking';
 import { flyLabFlight } from '../../src/lab/flight';
 import { createEnv } from '../../src/sim/env';
 
@@ -23,12 +24,13 @@ if (process.argv.includes('--shard')) {
   const [shard, of, out] = [Number(arg('shard', '0')), Number(arg('of', '1')), arg('out', 'breaking.jsonl')];
   writeFileSync(out, '');
   const env = await createEnv();
-  const mine = PILOTS.flatMap((pilot) => DIALS.map((dial) => ({ pilot, dial }))).filter((_, i) => i % of === shard);
-  for (const { pilot, dial } of mine) {
+  const mine = PILOTS.flatMap((pilot) => DIALS.flatMap((dial) => [0, 1].map((half) => ({ pilot, dial, half })))).filter((_, i) => i % of === shard);
+  for (const { pilot, dial, half } of mine) {
     const t0 = Date.now();
     const log = breakingLog([]);
     const p = BASELINES[pilot]!();
-    for (let units = nextFlights([dial], log); units.length; units = nextFlights([dial], log)) {
+    const next = () => nextFlights([dial], log).filter((u) => u.seed < MEASURE_SEED || u.seed % 2 === half);
+    for (let units = next(); units.length; units = next()) {
       for (const u of units) {
         const f = dialFlight(u, u.seed, setup);
         const flight = flyLabFlight(env, f.condition, u.seed, p, f.setup).flight;
@@ -36,7 +38,7 @@ if (process.argv.includes('--shard')) {
         appendFileSync(out, `${JSON.stringify({ pilot, ...u, flight } satisfies Line)}\n`);
       }
     }
-    console.log(`shard ${shard}: ${pilot} ${dial.id}, ${log.size} flights in ${Math.round((Date.now() - t0) / 1000)} s`);
+    console.log(`shard ${shard}: ${pilot} ${dial.id} half ${half}, ${log.size} flights in ${Math.round((Date.now() - t0) / 1000)} s`);
   }
   env.dispose();
 } else {

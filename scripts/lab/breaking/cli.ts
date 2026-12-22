@@ -23,7 +23,7 @@ const USAGE = `npm run breaking -- <pilot> [options]
   <pilot>            a built-in pilot (${Object.keys(BASELINES).join(', ')}) or a .ts or .py pilot file
   --only a,b         only these conditions (${DIALS.map((d) => d.id).join(', ')})
   --drone <x>        a built-in drone (${Object.keys(DRONES).join(', ')}) or a drone file
-  --flights <n>      measuring flights per level, default 60; under ${MIN_FLIGHTS} cannot show that a level holds
+  --flights <n>      measuring flights per level, default 100; under ${MIN_FLIGHTS} cannot show that a level holds
   --jobs <n>         flights at a time, default every core
   --out <folder>     default breaking-out/<pilot>`;
 

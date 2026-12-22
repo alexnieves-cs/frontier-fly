@@ -95,14 +95,14 @@ describe('the search', () => {
     const scouted = flown.filter((f) => f.seed < MEASURE_SEED);
     expect(Math.max(...scouted.map((f) => f.level))).toBe(5);
     expect(Math.min(...flown.map((f) => f.seed))).toBe(SCOUT_SEED);
-    expect(measuredLevels(draught, log)).toEqual([0, 3, 3.5, 3.75, 4.25, 4.5, 5]);
+    expect(measuredLevels(draught, log)).toEqual([0, 1.5, 2, 2.5, 3.25, 3.75, 4.5, 5]);
   });
 
   it('finds where a made-up pilot breaks', () => {
     const p = breakingPoint(draught, search([draught], (u) => u.level > 4))!;
-    expect(p).toMatchObject({ status: 'limit', holdsTo: 3.75, breaksBy: 4.25 });
+    expect(p).toMatchObject({ status: 'limit', holdsTo: 3.75, breaksBy: 4.5 });
     expect(p.estimate).toBeGreaterThanOrEqual(3.75);
-    expect(p.estimate).toBeLessThanOrEqual(4.25);
+    expect(p.estimate).toBeLessThanOrEqual(4.5);
     expect(p.summary).toContain('m/s draught');
   });
 
@@ -111,6 +111,7 @@ describe('the search', () => {
     const always = breakingPoint(draught, search([draught], () => true))!;
     expect(always).toMatchObject({ status: 'already', holdsTo: null, estimate: null });
     expect(always.levels).toHaveLength(1);
+    expect(limitFrom(draught, [row(0, 7), row(2, 9), row(4, 30)]).summary).toMatch(/^Close to the limit even without/);
   });
 
   it('does not claim a limit from a handful of flights', () => {
@@ -133,7 +134,7 @@ describe('the search', () => {
     const log = search([doors], () => false);
     for (const [k, f] of log) if (k.startsWith('doors@8:')) log.set(k, { ...f, returned: false, missed: { why: 'shut-in', evidence: 'x' } });
     const p = breakingPoint(doors, log)!;
-    expect(p.levels.at(-1)).toMatchObject({ level: 8, crashed: 0, lost: 0, shutIn: 60 });
+    expect(p.levels.at(-1)).toMatchObject({ level: 8, crashed: 0, lost: 0, shutIn: 100 });
     expect(p).toMatchObject({ status: 'no-limit', stopsWorking: null });
   });
 
@@ -212,7 +213,7 @@ describe('the breaking-points file', () => {
     ['levels out of order', (r) => { r.points[1]!.levels.reverse(); return r; }],
     ['a level off the scale', (r) => { r.points[1]!.levels.at(-1)!.level = 500; return r; }],
     ['a condition twice', (r) => { r.points.push(r.points[0]!); return r; }],
-    ['more failures than flights', (r) => { r.points[1]!.levels[0]!.lost = 61; return r; }],
+    ['more failures than flights', (r) => { r.points[1]!.levels[0]!.lost = 101; return r; }],
     ['another version of the test', (r) => ({ ...r, test: 'crash-test@9' })],
     ['an impossible drone', (r) => ({ ...r, drone: {} })],
   ])('refuses %s', (_, change) => {

@@ -5,6 +5,7 @@
     python -m frontierfly drone --new my-drone.json                write a drone file to start from
     python -m frontierfly drone my-drone.json                      check a drone file
     python -m frontierfly fly office.dxf --pilot my_pilot/pilot.py --drone my-drone.json
+    python -m frontierfly crash-test office.dxf --pilot my_pilot/pilot.py --drone my-drone.json
     python -m frontierfly bench --track hard --pilot my_pilot/pilot.py --split dev
 
 ``frontierfly <command>`` is the same thing. Each command's ``--help`` lists its options.
@@ -20,7 +21,7 @@ import os
 import sys
 from typing import Any
 
-from . import _cli, bench, building, doctor
+from . import _cli, bench, building, doctor, lab
 from .drone import check_drone
 
 _LIGHTING = ("day", "dusk", "night-lit", "night-dark", "ir")
@@ -103,7 +104,7 @@ def _drone(argv: list[str]) -> int:
     return 0
 
 
-_COMMANDS = {"doctor": doctor.main, "check": _check, "drone": _drone, "fly": _fly, "bench": bench.main}
+_COMMANDS = {"doctor": doctor.main, "check": _check, "drone": _drone, "fly": _fly, "crash-test": lab.main, "bench": bench.main}
 
 
 def main(argv: list[str] | None = None) -> int:
