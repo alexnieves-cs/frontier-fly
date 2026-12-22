@@ -108,16 +108,22 @@ function whatItHit(i: CrashInput, heading: number): { hit: HitKind; at: [number,
   }
   // The nearest solid around the drone, with ties broken toward where it was heading.
   // Level with its centre first, then over the rest of its height: a table top can end just under the lidar's plane.
-  type Solid = { d: number; score: number; a: number; surface: number };
-  const ring = (dz: number, reach: number): Solid | null => {
+  // Then on slanted rays, which find an edge diagonally above or below that every level ray passes over.
+  type Solid = { d: number; score: number; a: number; surface: number; flat: number; dz: number };
+  const ring = (dz: number, reach: number, tilt = 0): Solid | null => {
+    const ct = fdlibm.cos(tilt);
+    const st = fdlibm.sin(tilt);
     let best: Solid | null = null;
     const n = 48;
     for (let k = 0; k < n; k++) {
       const a = heading + (k / n) * 2 * Math.PI;
-      const h = i.world.cast(x, y, z + dz, fdlibm.cos(a), fdlibm.sin(a), 0, reach);
+      const h = i.world.cast(x, y, z + dz, ct * fdlibm.cos(a), ct * fdlibm.sin(a), st, reach);
       if (!h) continue;
+      // A slanted ray that ends on the floor or the ceiling says nothing about what stands beside the drone.
+      const storey = (z + dz + st * h.dist) / i.spec.floorHeight;
+      if (tilt && Math.abs(storey - Math.round(storey)) * i.spec.floorHeight < 0.02) continue;
       const score = h.dist - 0.03 * fdlibm.cos(a - heading);
-      if (!best || score < best.score) best = { d: h.dist, score, a, surface: h.surface };
+      if (!best || score < best.score) best = { d: h.dist, score, a, surface: h.surface, flat: ct * h.dist, dz: dz + st * h.dist };
     }
     return best;
   };
@@ -131,12 +137,19 @@ function whatItHit(i: CrashInput, heading: number): { hit: HitKind; at: [number,
         offLevel = part * i.radius;
       }
     }
+    for (const degrees of [-20, 20, -35, 35, -50, 50, -65, 65]) {
+      const other = ring(0, near, (degrees * Math.PI) / 180);
+      if (other && (!best || other.d < best.d - 0.05)) {
+        best = other;
+        offLevel = other.dz;
+      }
+    }
   }
   const up = i.world.cast(x, y, z, 0, 0, 1, near)?.dist ?? Infinity;
   const down = i.world.cast(x, y, z, 0, 0, -1, near)?.dist ?? Infinity;
   const lid = Math.min(up, down, z);
   if (!best || (lid <= near && lid < best.d - 0.02)) return { hit: 'floor or ceiling', at: [x, y, z], bearing: null };
-  const at: [number, number, number] = [x + fdlibm.cos(best.a) * best.d, y + fdlibm.sin(best.a) * best.d, z + offLevel];
+  const at: [number, number, number] = [x + fdlibm.cos(best.a) * best.flat, y + fdlibm.sin(best.a) * best.flat, z + offLevel];
   const hit: HitKind = (best.surface === SURFACE.WOOD || best.surface === SURFACE.METAL) && !insideWall(i.spec, at, best.a) ? 'furniture' : best.surface === SURFACE.GLASS || best.surface === SURFACE.MIRROR ? 'glass' : best.surface === SURFACE.DOOR ? 'door' : besideDoorway(i.spec, at) ? 'doorway' : 'wall';
   return { hit, at, bearing: best.a, ...(offLevel ? { offLevel } : {}) };
 }

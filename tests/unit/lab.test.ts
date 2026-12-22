@@ -114,6 +114,16 @@ describe('what a crash is put down to', () => {
     expect(put({}, { x: 5.14, top: 2 })).toMatchObject({ cause: 'steered-in', hit: 'furniture' });
   });
 
+  it('an edge diagonally below the drone is furniture, not the floor', () => {
+    // ArduPilot, lights off, building 360008: a furniture edge 0.19 m away that every level ray passed over.
+    flyLabFlight(env, conditionById('dark')!, 360008, BASELINES.heuristic!(), { ...setup, seconds: 1 });
+    const end: [number, number, number] = [4.64, 16.17, 1.07];
+    const far = new Float64Array(32).fill(8);
+    const moment: Moment = { t: 0, pos: end, vel: [0.1, 0.5, 0], yaw: 0, est: null, lidar: far, truth: far, command: [0.5, 0, 0, 0] };
+    const got = diagnoseCrash({ moments: [moment], end, world: env.world!, spec: env.building!, radius: DEFAULT_DRONE.airframe.collisionRadiusM, maxSpeed: 2, walkers: [], doors: [] });
+    expect(got).toMatchObject({ hit: 'furniture', cause: 'unseen' });
+  });
+
   it('a fall is a fall whatever it lands on, and so is a speed no pilot can ask for', () => {
     expect(put({}, { x: 5.14, top: 2 }, { drop: 0.8 })).toMatchObject({ cause: 'vertical', hit: 'furniture' });
     expect(put({}, { x: 5.14, top: 2 }, { vel: [9, 0, 0] })).toMatchObject({ cause: 'vertical' });
