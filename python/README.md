@@ -23,7 +23,7 @@ runs it, comes from PyPI as the `nodejs-wheel-binaries` dependency: no separate 
 that dependency has no wheel for, the package uses `node` on `PATH` (Node.js 22+) or `FRONTIERFLY_NODE`.
 
 Two notes on `--extra-index-url`: pip takes the highest version of `frontierfly` across both indexes, so until the
-name is registered on PyPI, someone else could publish a higher one there; pin it (`frontierfly==1.5.0`) or check the
+name is registered on PyPI, someone else could publish a higher one there; pin it (`frontierfly==2.0.0`) or check the
 sha256 the index lists if that matters to you. To use this index alone for frontierfly, `pip download` the wheel from
 `https://alexnieves-cs.github.io/frontier-fly/pip/simple/frontierfly/` and `pip install` the file.
 
