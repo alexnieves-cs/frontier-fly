@@ -35,7 +35,7 @@ function dot(f: LabFlight | undefined, id: string, n: number, canPlay: boolean):
   const words = f.crashed ? `crashed at ${f.seconds.toFixed(0)} s${f.crash ? `, hit ${f.crash.hit}` : ''}` : f.returned ? 'came back' : r === 'shut' ? 'a door shut on the only way back' : `ended ${f.homeM.toFixed(0)} m from take-off`;
   const text = `Flight ${n}, ${esc((CONDITION_LABELS[id] ?? id).toLowerCase())}: ${esc(words)}`;
   return canPlay
-    ? `<button type="button" class="lab-dot" data-r="${r}" data-flight="${esc(id)}:${f.seed}" title="${text}" aria-label="${text}. Watch it"></button>`
+    ? `<button type="button" class="lab-dot" data-r="${r}" data-flight="${esc(id)}:${esc(f.seed)}" title="${text}" aria-label="${text}. Watch it"></button>`
     : `<span class="lab-dot" data-r="${r}" role="img" title="${text}" aria-label="${text}"></span>`;
 }
 
@@ -85,7 +85,7 @@ function crashMap(scene: LabScene, flights: readonly LabFlight[]): string {
   const lost = flights.filter((f) => outcomeOf(f) === 'lost');
   if (!at.length && !lost.length) return '';
   const Y = (y: number): number => scene.d - y;
-  const boxes = scene.boxes.map((b) => `<rect x="${b[0]! - b[2]! / 2}" y="${Y(b[1]!) - b[3]! / 2}" width="${b[2]}" height="${b[3]}" class="${b[5] ? 'f' : 'w'}"${b[4] ? ` transform="rotate(${((-b[4] / 100) * 180) / Math.PI} ${b[0]} ${Y(b[1]!)})"` : ''}/>`);
+  const boxes = scene.boxes.map((b) => `<rect x="${b[0]! - b[2]! / 2}" y="${Y(b[1]!) - b[3]! / 2}" width="${esc(b[2])}" height="${esc(b[3])}" class="${b[5] ? 'f' : 'w'}"${b[4] ? ` transform="rotate(${((-b[4] / 100) * 180) / Math.PI} ${esc(b[0])} ${Y(b[1]!)})"` : ''}/>`);
   const r = Math.max(scene.w, scene.d) / 75;
   const marks = [
     ...lost.map((f) => `<circle cx="${f.end[0] * 100}" cy="${Y(f.end[1] * 100)}" r="${r}" class="l"><title>${esc(CONDITION_LABELS[f.condition])}: did not come back</title></circle>`),
@@ -96,7 +96,7 @@ function crashMap(scene: LabScene, flights: readonly LabFlight[]): string {
     }),
   ];
   return `<section class="lab-sec"><h3>Where in the building</h3>
-    <svg class="lab-map" viewBox="0 0 ${scene.w} ${scene.d}" role="img" aria-label="Floor plan with ${plural(at.length, 'crash', 'crashes')}${lost.length ? ` and ${plural(lost.length, 'flight')} that did not come back` : ''} marked">${boxes.join('')}${marks.join('')}</svg>
+    <svg class="lab-map" viewBox="0 0 ${esc(scene.w)} ${esc(scene.d)}" role="img" aria-label="Floor plan with ${plural(at.length, 'crash', 'crashes')}${lost.length ? ` and ${plural(lost.length, 'flight')} that did not come back` : ''} marked">${boxes.join('')}${marks.join('')}</svg>
     <p class="lab-key"><span><i class="lab-dot" data-r="crash"></i> crash</span>${lost.length ? '<span><i class="lab-dot" data-r="lost"></i> flight that ended away from take-off</span>' : ''}</p></section>`;
 }
 
@@ -124,20 +124,20 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
 
   const rows = v.conditions.map((c) => {
     const other = ref?.conditions.find((x) => x.id === c.id);
-    return `<tr data-grade="${c.grade}">
+    return `<tr data-grade="${esc(c.grade)}">
       <th scope="row"><b>${esc(c.label)}</b><small>${esc(c.what)}</small></th>
       <td class="lab-dots"><div>${seeds.map((s, i) => dot(of.get(`${c.id}:${s}`), c.id, i + 1, plays(c.id, s))).join('')}</div></td>
-      <td class="lab-res"><span class="lab-grade" data-g="${c.grade}"><i aria-hidden="true">${GRADE[c.grade].mark}</i>${GRADE[c.grade].word}</span><small>${resultWords(c)}</small></td>
-      ${ref ? `<td class="lab-ref">${other ? resultWords(other) : 'Not flown'}</td>` : ''}</tr>`;
+      <td class="lab-res"><span class="lab-grade" data-g="${esc(c.grade)}"><i aria-hidden="true">${GRADE[c.grade].mark}</i>${GRADE[c.grade].word}</span><small>${esc(resultWords(c))}</small></td>
+      ${ref ? `<td class="lab-ref">${other ? esc(resultWords(other)) : 'Not flown'}</td>` : ''}</tr>`;
   });
 
   const causes = v.causes.map((c) => {
     const example = r.flights.find((f) => causeOf(f) === c.cause && has.has(`${f.condition}:${f.seed}`)) ?? r.flights.find((f) => causeOf(f) === c.cause)!;
-    const watch = plays(example.condition, example.seed) ? `<button type="button" class="lab-watch" data-flight="${esc(example.condition)}:${example.seed}">Watch one</button>` : '';
-    return `<li><div class="lab-cause-n"><b>${c.flights}</b><small>${c.outcome === 'crashed' ? (c.flights === 1 ? 'crash' : 'crashes') : c.flights === 1 ? 'flight' : 'flights'}</small></div><div>
+    const watch = plays(example.condition, example.seed) ? `<button type="button" class="lab-watch" data-flight="${esc(example.condition)}:${esc(example.seed)}">Watch one</button>` : '';
+    return `<li><div class="lab-cause-n"><b>${esc(c.flights)}</b><small>${c.outcome === 'crashed' ? (c.flights === 1 ? 'crash' : 'crashes') : c.flights === 1 ? 'flight' : 'flights'}</small></div><div>
       <h4>${esc(c.title)}</h4>
-      <p>${c.hits.length ? `Hit: ${c.hits.map((h) => `${esc(h.hit)} (${h.n})`).join(', ')}. ` : ''}In: ${c.conditions.map((id) => esc((CONDITION_LABELS[id] ?? id).toLowerCase())).join(', ')}.</p>
-      <p class="lab-evidence">For example, ${esc((CONDITION_LABELS[example.condition] ?? '').toLowerCase())}, flight ${example.seed - r.seeds.base + 1}: ${esc((example.crash ?? example.missed)!.evidence)}</p>
+      <p>${c.hits.length ? `Hit: ${c.hits.map((h) => `${esc(h.hit)} (${esc(h.n)})`).join(', ')}. ` : ''}In: ${c.conditions.map((id) => esc((CONDITION_LABELS[id] ?? id).toLowerCase())).join(', ')}.</p>
+      <p class="lab-evidence">For example, ${esc((CONDITION_LABELS[example.condition] ?? '').toLowerCase())}, flight ${esc(example.seed - r.seeds.base + 1)}: ${esc((example.crash ?? example.missed)!.evidence)}</p>
       <p><b>Try:</b> ${esc(c.fix)}</p>${watch}</div></li>`;
   });
 
@@ -146,16 +146,16 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
 
   const kind = kindnesses(r.drone);
   const top = topCause(v);
-  return `<article class="lab-report" data-verdict="${v.verdict}">
+  return `<article class="lab-report" data-verdict="${esc(v.verdict)}">
     <header class="lab-head">
       <p class="lab-kicker">Crash test report${r.date ? ` · ${esc(r.date)}` : ''} · simulated flights</p>
       <h2>${esc(v.title)}</h2>
       <p class="lab-summary">${esc(v.summary)}${top ? ` The most common cause: ${esc(top.title[0]!.toLowerCase() + top.title.slice(1))}.` : ''}</p>
       ${missing ? `<p class="lab-partial">This test is not finished: ${missing} of its ${r.seeds.count * CONDITIONS.length} flights did not fly.</p>` : ''}
       <dl class="lab-facts">
-        <div><dt>Flights</dt><dd>${v.flights}</dd></div>
-        <div><dt>Crashed</dt><dd>${v.crashed}<small>${v.flights ? `${pct(v.crashRate)}, ${interval}` : ''}</small></dd></div>
-        <div><dt>Did not come back</dt><dd>${v.lost}</dd></div>
+        <div><dt>Flights</dt><dd>${esc(v.flights)}</dd></div>
+        <div><dt>Crashed</dt><dd>${esc(v.crashed)}<small>${v.flights ? `${pct(v.crashRate)}, ${interval}` : ''}</small></dd></div>
+        <div><dt>Did not come back</dt><dd>${esc(v.lost)}</dd></div>
         <div><dt>Building seen</dt><dd>${pct(v.seen)}<small>on average</small></dd></div>
       </dl>
       <dl class="lab-setup">
@@ -169,9 +169,9 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
 
     <section class="lab-sec"><h3>Where it fails</h3>
       <p>Each column is the same ${r.building.kind === 'brought' ? 'start and the same sensor noise' : 'building'}, so reading down a column shows what each condition changed.${anyReplay ? ' Select a mark to watch that flight.' : ''}</p>
-      <div class="lab-scroll"><table class="lab-grid"><thead><tr><th scope="col">Condition</th><th scope="col">Flights 1 to ${r.seeds.count}</th><th scope="col">Result</th>${r.reference ? `<th scope="col">${esc(r.reference.subject.name)}, same flights</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
+      <div class="lab-scroll"><table class="lab-grid"><thead><tr><th scope="col">Condition</th><th scope="col">Flights 1 to ${esc(r.seeds.count)}</th><th scope="col">Result</th>${r.reference ? `<th scope="col">${esc(r.reference.subject.name)}, same flights</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
       <p class="lab-key"><span><i class="lab-dot" data-r="ok"></i> came back</span><span><i class="lab-dot" data-r="lost"></i> did not come back</span><span><i class="lab-dot" data-r="crash"></i> crashed</span>${v.shutIn ? '<span><i class="lab-dot" data-r="shut"></i> shut in by a door, not counted against it</span>' : ''}</p>
-      ${ref ? `<p>${esc(r.reference!.subject.name)} crashed on ${ref.crashed} of ${ref.flights} of the same flights. Where it came back and this pilot did not, the building is not the reason.</p>` : ''}
+      ${ref ? `<p>${esc(r.reference!.subject.name)} crashed on ${esc(ref.crashed)} of ${esc(ref.flights)} of the same flights. Where it came back and this pilot did not, the building is not the reason.</p>` : ''}
     </section>
 
     ${anyReplay ? `<section class="lab-sec lab-player" data-player${r.replays.length ? '' : ' hidden'}><h3 data-heading>Replay</h3>
@@ -195,14 +195,14 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
     </section>
 
     <section class="lab-sec lab-method"><h3>How this was tested</h3>
-      <p>${esc(r.test)}, frontier-fly ${esc(r.frontierFly)}. ${r.seeds.count} flights in each condition, ${r.seconds} seconds each, seeds ${r.seeds.base} to ${r.seeds.base + r.seeds.count - 1}. The pilot has to search the building and be back within 1.5 m of take-off when time runs out.</p>
+      <p>${esc(r.test)}, frontier-fly ${esc(r.frontierFly)}. ${esc(r.seeds.count)} flights in each condition, ${esc(r.seconds)} seconds each, seeds ${esc(r.seeds.base)} to ${esc(r.seeds.base + r.seeds.count - 1)}${r.seeds.key ? ' drawn with the key below' : ''}. The pilot has to search the building and be back within 1.5 m of take-off when time runs out.</p>
       <details><summary>The rules behind the verdict</summary><ul>
         <li>A condition fails when more than ${pct(CRASH_SHARE)} of its flights crash or more than ${pct(LOST_SHARE)} do not come back. A flight whose only way back was closed by a door counts for neither.</li>
         <li><b>Not ready:</b> any crash on a calm flight, any everyday condition failed, or less than ${pct(MIN_SEEN)} of the building seen on calm flights.</li>
         <li><b>Ready with limits:</b> none of that, but something else went wrong at least once.</li>
         <li><b>Passed:</b> every flight that could come back did, in all ${CONDITIONS.length} conditions, over at least ${PASS_FLIGHTS} flights. That bounds the crash rate in this test below 5%.</li></ul></details>
       <details><summary>What exactly was tested</summary><ul>
-        <li>${esc(describeDrone(r.drone))}</li>${r.subject.sha256 ? `<li>Pilot file SHA-256: <code>${esc(r.subject.sha256)}</code></li>` : ''}
+        <li>${esc(describeDrone(r.drone))}</li>${r.subject.sha256 ? `<li>Pilot file SHA-256: <code>${esc(r.subject.sha256)}</code></li>` : ''}${r.seeds.key ? `<li>Blind test key, which makes the buildings: <code>${esc(r.seeds.key)}</code></li>` : ''}
         ${o.command ? `<li>Repeat it: <code>${esc(o.command)}</code></li>` : ''}</ul></details>
       <p>The cause of a crash is worked out by rule from its last two seconds. Treat it as where to look first. <a href="${esc(o.guideUrl ?? GUIDE)}">How the crash test works</a></p>
     </section>

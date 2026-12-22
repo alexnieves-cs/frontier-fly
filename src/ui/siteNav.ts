@@ -13,16 +13,17 @@ export const AUTHOR = {
   site: 'https://alexnieves.me',
 } as const;
 
-export type SitePage = 'home' | 'lab' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
+export type SitePage = 'home' | 'lab' | 'results' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
 
 /**
- * Named for what a visitor does there. The bar leads with the crash test, then the scoreboard and the docs, and has two menus:
+ * Named for what a visitor does there. The bar leads with the crash test, then its results and the docs, and has two menus:
  * pages with `group: 'try'` sit in the "Try it" menu and pages with `group: 'more'` in "More"; `gap` starts the
  * tools inside the "Try it" menu after a divider.
  */
 const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: string; group?: 'try' | 'more'; gap?: boolean }> = [
   { id: 'home', href: './index.html', label: 'Home', title: 'What frontier-fly is, and its results' },
   { id: 'lab', href: './lab.html', label: 'Crash test', title: 'Test a pilot, a drone and a building, and get a report of where it fails' },
+  { id: 'results', href: './results.html', label: 'Results', title: 'How each pilot did in buildings nobody had seen' },
   { id: 'film', href: './film.html', label: 'Watch a mission', title: 'A full mission, replayed in 3D', group: 'try' },
   { id: 'race', href: './race.html', label: 'Race', title: 'Four pilots search the same building live', group: 'try' },
   { id: 'demo', href: './demo.html', label: 'Missions', title: 'Run a woods-to-building rescue mission', group: 'try' },
@@ -50,7 +51,7 @@ let menuIds = 0;
 type Page = (typeof PAGES)[number];
 
 /**
- * Home, Crash test, Scoreboard, Docs, Try it and More, with `aria-current` on the page being shown. On narrow screens
+ * Home, Crash test, Results, Docs, Try it and More, with `aria-current` on the page being shown. On narrow screens
  * (theme.css) both menus open inline in the folded page list, each under its own small label.
  */
 export function siteNavLinks(current: SitePage): string {
@@ -72,7 +73,7 @@ export function siteNavLinks(current: SitePage): string {
   return [
     page('home'),
     page('lab'),
-    `<a href="./index.html#scoreboard" title="The FrontierBench scoreboard: every pilot on every track">Scoreboard</a>`,
+    page('results'),
     page('docs'),
     group('try', 'Try it'),
     group('more', 'More', [

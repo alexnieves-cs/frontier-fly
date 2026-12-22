@@ -13,7 +13,8 @@ Want something here sooner, or something that is not here? Open an issue saying 
 
 frontier-fly is becoming one thing: the [crash test](docs/CRASH_TEST.md) an indoor drone autopilot takes before a real
 flight. Work goes into bringing your own pilot, drone and building, into the report, and into how closely the
-simulator matches real flights. New built-in planners, benchmark tracks and pages are not planned.
+simulator matches real flights. The [blind test](docs/BLIND_TEST.md) flies pilots, yours too, in buildings nobody had
+seen. New built-in planners, benchmark tracks and pages are not planned.
 
 ## Now: 2.0.0, the stable release
 

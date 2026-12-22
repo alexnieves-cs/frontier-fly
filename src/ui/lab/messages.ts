@@ -11,6 +11,8 @@ export interface FlySetup {
   plan?: PlanRecord;
   /** Seconds a flight gets; left out, the worker works it out from the building. */
   seconds?: number;
+  /** The blind test's key, when the report being flown again has one. */
+  key?: string;
 }
 
 export type ToWorker = { type: 'setup'; setup: FlySetup } | { type: 'fly'; unit: LabUnit };

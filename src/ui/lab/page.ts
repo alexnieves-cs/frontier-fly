@@ -28,6 +28,8 @@ const DEPTH_TEXT: Record<Depth, string> = {
   standard: 'Enough for a verdict.',
   thorough: 'Finds rarer failures.',
 };
+/** Reports the site itself serves, by path under its root and without `.json`. Nothing else can be opened by address. */
+export const HOSTED_REPORT = /^blind\/round-[1-9][0-9]{0,3}\/[a-z0-9][a-z0-9-]{0,39}$/;
 type BuildingChoice = 'generated' | 'office' | 'mine' | 'file';
 
 interface Brought {
@@ -68,7 +70,7 @@ class LabPage {
     this.bind();
     window.__lab = { ready: false, running: false, report: null };
     const open = async () => {
-      if (await this.openLink()) return;
+      if (await this.openLink() || await this.openHosted()) return;
       await this.openExample();
     };
     void open().finally(() => {
@@ -373,7 +375,7 @@ with:
   }
 
   private setupOf(r: LabReport, pilot: PilotSource): FlySetup {
-    return { pilot, drone: r.drone, seconds: r.seconds, ...(r.building.kind === 'brought' ? { plan: r.building.plan } : {}) };
+    return { pilot, drone: r.drone, seconds: r.seconds, ...(r.seeds.key ? { key: r.seeds.key } : {}), ...(r.building.kind === 'brought' ? { plan: r.building.plan } : {}) };
   }
 
   private show(r: LabReport, source: string, pilot: PilotSource | null = null): void {
@@ -526,6 +528,24 @@ with:
       const r = await reportFromHash(location.hash);
       if (!r) return false;
       this.show(r, 'Opened from a link. The verdict was worked out again from its flights.');
+      this.q('#lab-result').scrollIntoView();
+      return true;
+    } catch (e) {
+      this.q('#lab-open-error').textContent = (e as Error).message;
+      this.q('#lab-open-error').scrollIntoView({ block: 'center' });
+      return false;
+    }
+  }
+
+  /** A report this site publishes, such as `?report=blind/round-1/yamauchi` from the results page. */
+  private async openHosted(): Promise<boolean> {
+    const name = new URLSearchParams(location.search).get('report');
+    if (name === null) return false;
+    try {
+      if (!HOSTED_REPORT.test(name)) throw new Error('That is not the name of a report on this site.');
+      const r = await fetch(`${import.meta.env.BASE_URL}${name}.json`);
+      if (!r.ok) throw new Error('This site has no report with that name.');
+      this.show(parseLabReport(await r.text()), 'A published blind test report. The verdict was worked out again from its flights.');
       this.q('#lab-result').scrollIntoView();
       return true;
     } catch (e) {

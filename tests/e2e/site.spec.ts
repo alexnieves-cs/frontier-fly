@@ -19,13 +19,13 @@ test('the homepage scrolls to its results and footer once the hero film has load
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
-test('the scoreboard is folded until someone asks, and the menu link opens it', async ({ page }) => {
+test('the scoreboard is folded until someone asks, and the link on the results page opens it', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('#app[data-ready="1"]')).toBeVisible();
   await expect(page.locator('#board-fold')).not.toHaveAttribute('open');
   await expect(page.locator('#bench-replay canvas')).toHaveCount(0);
-  await page.goto('/atlas.html');
-  await page.locator('.site-nav a[href="./index.html#scoreboard"]').click();
+  await page.goto('/results.html');
+  await page.locator('.res-more a[href="./index.html#scoreboard"]').click();
   await expect(page.locator('#board-fold')).toHaveAttribute('open');
   await expect(page.locator('#board-title')).toBeInViewport();
   // The recorded flights load when they come near the screen.

@@ -18,6 +18,8 @@ export interface LabWorkerData {
   drone: DroneConfig;
   plan?: PlanRecord;
   seconds: number;
+  /** The blind test's key, when the flights were drawn from one (src/lab/flight.ts LabSetup). */
+  key?: string;
   fly?: string;
   root?: string;
 }

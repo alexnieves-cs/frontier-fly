@@ -82,7 +82,7 @@ async function check(args: ParsedArgs, host: CommandHost, path: string): Promise
   if (given === undefined && r.subject.kind !== 'built-in') throw new UsageError(`the report is about ${r.subject.name}; name its file with --pilot to fly it again`);
   if (given !== undefined && r.subject.sha256 && existsSync(pilot) && pilotSubject(pilot, '').sha256 !== r.subject.sha256) host.progress(`Note: ${pilot} is not the file the report was made with (its SHA-256 differs).`);
   host.progress(`Flying ${r.flights.length} flights of ${path} again.`);
-  const run = await flying(flyUnits({ pilot, drone: r.drone, seconds: r.seconds, ...(r.building.kind === 'brought' ? { plan: r.building.plan } : {}) }, r.flights.map((f) => ({ condition: f.condition, seed: f.seed })), { jobs: args.int('jobs'), log: host.progress }));
+  const run = await flying(flyUnits({ pilot, drone: r.drone, seconds: r.seconds, ...(r.seeds.key ? { key: r.seeds.key } : {}), ...(r.building.kind === 'brought' ? { plan: r.building.plan } : {}) }, r.flights.map((f) => ({ condition: f.condition, seed: f.seed })), { jobs: args.int('jobs'), log: host.progress }));
   const want = new Map(r.flights.map((f) => [unitKey(f), JSON.stringify(f)]));
   const wrong = run.flown.filter((f) => want.get(unitKey(f.flight)) !== JSON.stringify(f.flight));
   if (run.stopped) return EXIT.failure;
