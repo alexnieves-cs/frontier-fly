@@ -1,7 +1,7 @@
 # Bring your own building
 
 Every FrontierBench score was flown in generated buildings or in the shipped set of real apartments. You can
-also fly the search drone through a floor plan of your own: a GIS or indoor-mapping export (GeoJSON), a CAD
+also [crash-test](CRASH_TEST.md) a pilot in a floor plan of your own: a GIS or indoor-mapping export (GeoJSON), a CAD
 drawing (ASCII DXF), the occupancy map a robot saved while mapping the building (ROS `map.yaml` with its PGM or
 PNG), or a plan you draw in the browser. The importer turns the file into the same plan record the shipped
 apartments use, checks that the drone can reach every room from the entrance, and the plan then flies under
@@ -20,6 +20,7 @@ simulated drone searches that layout; it does not make the building, or any dron
 - **Command line:**
 
   ```bash
+  frontier-fly crash-test plan.dxf --pilot my_pilot/pilot.py    # where and why your pilot fails in it
   frontier-fly import public/buildings/office-map.yaml          # what was read, and whether it can be flown
   frontier-fly import plan.dxf --out mine.json --geojson mine.geojson
   frontier-fly fly mine.json --pilot planner-view --flights 5 --out flights.json

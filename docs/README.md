@@ -27,7 +27,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | --- | --- |
 | [INTENDED_USE.md](INTENDED_USE.md) | What it is for and not for: simulation only, civilian only, not a certified tool, and how far the numbers go |
 | [FAQ.md](FAQ.md) | Short answers on setup, GPUs, PX4, Python, reproducibility, licences and citing |
-| [COMPARISON.md](COMPARISON.md) | An honest, sourced comparison with Gazebo, AirSim, Isaac Lab, Pegasus, Aerial Gym, gym-pybullet-drones, Flightmare and Webots |
+| [COMPARISON.md](COMPARISON.md) | The crash test beside the alternatives: PX4 failure injection, ArduPilot autotest, Aerialist, Surrealist, PGFuzz, Gazebo and other simulators, with sources and when each is the better choice |
 | [TEAM_BRIEF.md](TEAM_BRIEF.md) | One page to hand to a team: what it is, what it has shown, and a 30-minute evaluation |
 | [SUPPORT.md](SUPPORT.md) | What it runs on (browsers, Node.js, Python, platforms), which releases get fixes, deprecation, and response times |
 

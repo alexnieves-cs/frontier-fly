@@ -1,7 +1,8 @@
 # frontierfly: frontier-fly for Python
 
-A Gymnasium environment for frontier-fly's indoor task (a drone exploring an
-unknown building with lidar) and a scorer for **FrontierBench**, the benchmark
+A [crash test](#crash-test) for indoor drone pilots, which reports where and why yours fails, in simulation.
+With it come a Gymnasium environment for the same task (a drone exploring an unknown building
+with lidar) and a scorer for **FrontierBench**, the benchmark
 the [frontier-fly report](https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/REPORT.md)
 uses. The simulator is the same TypeScript code the [live demo](https://alexnieves-cs.github.io/frontier-fly/)
 runs. It is bundled into one Node script, so Python flies exactly the same physics,
@@ -42,6 +43,7 @@ It exits 3 if a check fails. Errors from the simulator process (`frontierfly.Bri
 ## From a terminal
 
 ```bash
+frontierfly crash-test office.dxf --pilot my_pilot/pilot.py   # where and why your pilot fails
 frontierfly check office.dxf                                  # read your floor plan: can it be flown?
 frontierfly drone --new my-drone.json                         # a complete drone file to edit
 frontierfly drone my-drone.json                               # check it
