@@ -93,6 +93,8 @@ jobs:
         run: |
           scripts/lab/autopilot/ros-check.sh test-results/crash-test
           cat test-results/crash-test/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Crash-test it with a map drawn from its own scans
+        run: scripts/lab/autopilot/ros-check.sh test-results/crash-test/map --map built --depth quick --only calm,own-position
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

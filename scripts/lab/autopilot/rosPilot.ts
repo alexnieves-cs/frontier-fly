@@ -7,7 +7,8 @@ import { MessageChannel, receiveMessageOnPort, Worker } from 'node:worker_thread
 import { buildSync } from 'esbuild';
 import type { BenchContext, BenchPilot } from '../../../src/bench/pilot';
 import { DRONE_RADIUS, LIDAR_MAX, POLICY_DT } from '../../../src/shared/constants';
-import { flightNotice, labTopics, limitsOf, RANS, RCTL, ROS_DEFAULTS, RPHASE, staticMessages, stepMessages, type RosPilotSettings, type RosStep } from '../../../src/lab/autopilot/rosProtocol';
+import { flightNotice, labTopics, limitsOf, MAP_EVERY, RANS, RCTL, ROS_DEFAULTS, RPHASE, staticMessages, stepMessages, type RosPilotSettings, type RosStep } from '../../../src/lab/autopilot/rosProtocol';
+import { SensedMap } from '../../../src/lab/autopilot/sensedMap';
 import { twistToAction } from '../../../src/ros/messages';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -74,6 +75,7 @@ export async function rosPilot(url: string, name: string, options: Partial<RosPi
   let clock = 1;
   let last: { z: number; yaw: number } | null = null;
   let silent = 0;
+  let map: SensedMap | null = null;
   let commands0 = 0;
   const action = new Float32Array(4);
   const notice = (state: 'start' | 'end') => ({ topic: topics.flight, msg: { data: JSON.stringify(flightNotice(ctx!, flight, state, DRONE_RADIUS)) } });
@@ -85,13 +87,19 @@ export async function rosPilot(url: string, name: string, options: Partial<RosPi
       steps = 0;
       silent = 0;
       last = null;
+      map = null;
       commands0 = answer[RANS.COMMANDS]!;
     },
     act(_obs, frame) {
       if (!ctx) throw new Error('rosPilot.act before reset');
       const t = clock + steps * POLICY_DT;
-      const publish = stepMessages(topics, t, frame, last, Math.min(LIDAR_MAX, ctx.drone?.lidarRangeM ?? LIDAR_MAX));
-      if (steps === 0) exchange({ kind: 'start', t, publish: [notice('start'), ...staticMessages(topics, t), ...publish] });
+      const range = Math.min(LIDAR_MAX, ctx.drone?.lidarRangeM ?? LIDAR_MAX);
+      if (settings.map === 'built') {
+        map ??= new SensedMap(frame.floorHeight);
+        map.integrate(frame.pos, frame.yaw, frame.lidar, range);
+      }
+      const publish = stepMessages(topics, t, frame, last, range, steps % MAP_EVERY === 0 ? map?.grid(frame.pos[2]) : undefined);
+      if (steps === 0) exchange({ kind: 'start', t, publish: [notice('start'), ...staticMessages(topics, t, map !== null), ...publish] });
       else exchange({ kind: 'step', t, publish });
       last = { z: frame.pos[2], yaw: frame.yaw };
       steps++;
