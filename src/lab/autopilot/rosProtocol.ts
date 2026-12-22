@@ -70,12 +70,27 @@ export interface RosPilotSettings {
   startTimeoutS: number;
   /** `built`: also publish /map, drawn from the scans so far, once a second. `none`: no map, as every other pilot. */
   map: 'none' | 'built';
+  /** Beams in /scan. Above the lidar's own LIDAR_H, each repeats the nearest real ray (spreadScan). */
+  scanBeams: number;
+}
+
+/** Most beams a /scan may be spread over. */
+export const MAX_SCAN_BEAMS = 1440;
+
+/**
+ * The lidar's rays spread over `beams` even angles, for nodes written for a 360-beam scanner: each beam repeats
+ * the nearest real ray. It adds no sensing: what falls between two real rays stays unseen, and a dead ray leaves
+ * a dead sector.
+ */
+export function spreadScan(rays: ArrayLike<number>, beams: number): ArrayLike<number> {
+  if (beams === rays.length) return rays;
+  return Float64Array.from({ length: beams }, (_, i) => rays[Math.round((i * rays.length) / beams) % rays.length]!);
 }
 
 /** Steps between two maps: one simulated second. */
 export const MAP_EVERY = Math.round(1 / POLICY_DT);
 
-export const ROS_DEFAULTS: RosPilotSettings = { namespace: '', rate: 1, lockstep: false, commandTimeoutS: 0.5, startTimeoutS: 60, map: 'none' };
+export const ROS_DEFAULTS: RosPilotSettings = { namespace: '', rate: 1, lockstep: false, commandTimeoutS: 0.5, startTimeoutS: 60, map: 'none', scanBeams: LIDAR_H };
 
 export class RosNamespaceError extends Error {}
 
@@ -124,7 +139,7 @@ export function flightNotice(ctx: BenchContext, flight: number, state: 'start' |
 }
 
 /** The messages of one step, built from the pilot's own frame and nothing else. */
-export function stepMessages(topics: Record<keyof typeof LAB_TOPICS, string>, t: number, f: SensorFrame, last: { z: number; yaw: number } | null, rangeMax: number, map?: SensedGrid): RosStep['publish'] {
+export function stepMessages(topics: Record<keyof typeof LAB_TOPICS, string>, t: number, f: SensorFrame, last: { z: number; yaw: number } | null, rangeMax: number, map?: SensedGrid, beams = LIDAR_H): RosStep['publish'] {
   const wrap = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
   const pose: BridgePose = {
     pos: f.pos,
@@ -134,7 +149,7 @@ export function stepMessages(topics: Record<keyof typeof LAB_TOPICS, string>, t:
     pitch: 0,
     yawRate: last ? wrap(f.yaw - last.yaw) / POLICY_DT : 0,
   };
-  const scan = laserScan(t, 'laser', f.lidar, { startAngle: 0, angleStep: (2 * Math.PI) / LIDAR_H, rangeMax, scanTime: POLICY_DT });
+  const scan = laserScan(t, 'laser', spreadScan(f.lidar, beams), { startAngle: 0, angleStep: (2 * Math.PI) / beams, rangeMax, scanTime: POLICY_DT });
   return [
     { topic: topics.clock, msg: { clock: rosTime(t) } },
     { topic: topics.tf, msg: tfMessage([transform(t, 'odom', 'base_link', pose.pos, quatOf(pose))]) },

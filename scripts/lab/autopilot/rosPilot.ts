@@ -98,7 +98,7 @@ export async function rosPilot(url: string, name: string, options: Partial<RosPi
         map ??= new SensedMap(frame.floorHeight);
         map.integrate(frame.pos, frame.yaw, frame.lidar, range);
       }
-      const publish = stepMessages(topics, t, frame, last, range, steps % MAP_EVERY === 0 ? map?.grid(frame.pos[2]) : undefined);
+      const publish = stepMessages(topics, t, frame, last, range, steps % MAP_EVERY === 0 ? map?.grid(frame.pos[2]) : undefined, settings.scanBeams);
       if (steps === 0) exchange({ kind: 'start', t, publish: [notice('start'), ...staticMessages(topics, t, map !== null), ...publish] });
       else exchange({ kind: 'step', t, publish });
       last = { z: frame.pos[2], yaw: frame.yaw };
