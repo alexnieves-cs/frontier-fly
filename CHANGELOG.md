@@ -7,7 +7,21 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ### The crash test from Python (2026-12-22)
 
-- New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` and `load_report` for the report file. `frontierfly crash-test --pilot pilot.py` does the same from a shell, with an exit code from the verdict. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.
+- New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` for the one-file HTML report or its JSON, `load_report` to open either. `frontierfly crash-test --pilot pilot.py` does the same from a shell, with the options and exit codes of `frontier-fly crash-test`. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.
+
+- Fixed: a pilot file flown in the sandbox (`crash-test`, `bench`, `fly` and `ros` with a `.py` pilot, and the leaderboard scorer) could now and then get a step twice, or have its previous action used again, when the machine was busy. The same command could then give slightly different flights from run to run. Each side now waits for the other's count to move instead of trusting a wake-up.
+
+### The crash test: page, command line and GitHub Action (2026-12-22)
+
+- New page `lab.html`, **Crash test**: choose or bring a pilot (TypeScript or JavaScript, or written on the page), a drone file and a floor plan, fly 30, 100 or 300 simulated flights in the browser, and get a report of where and why the pilot fails, with replays beside the calm twin and a verdict. Save it as one HTML file, share it as a link, open someone else's, and fly it again to check it. Nothing a person brings is uploaded.
+- New command `frontier-fly crash-test` (`npm run crash-test`): the same test and report from a terminal, Python pilots included, with `--compare`, `--require` and `--check`. New GitHub Action `alexnieves-cs/frontier-fly/crash-test`. Guide: [docs/CRASH_TEST.md](docs/CRASH_TEST.md).
+- A flight that did not come back now says why: it came home to the wrong place, was still out when time ran out, or was shut in by a door. Shut-in flights count against nothing. A crash into a wood or metal wall is no longer called furniture.
+
+### The simulator against real flights (2026-12-22)
+
+- New [docs/FIDELITY.md](docs/FIDELITY.md) and [docs/fidelity.json](docs/fidelity.json): how closely the simulator matches public logs of real drones, one row per thing compared, with what matches, what is off and by how much, who has it easier, and what no public data covers. Values were fitted on one part of each data set and scored on the other. Each row names the crash-test conditions it bears on, so a report can cite it (`rowsFor` in `src/fidelity`). `npm run fidelity:fetch` and `npm run fidelity` compute it again; the logs themselves are not in the repository.
+- `--drone crazyflie-21`: a 41 g drone whose thrust, motor lag, drag, battery sag and range sensors were fitted to real flights.
+- New optional drone-file fields, all off unless a file sets them: `airframe.inducedDrag`, `airframe.tunedController` (flight-controller gains scaled to the drone's inertia; without it a drone much heavier than the default leans back and forth in a hover), `battery.thrustLossAtEmpty`, `sensors.noise.lidarFalloff` and `sensors.noise.lidarLagTicks`. The localizer's sensors gain the same range loss and delay, and `MEASURED_TOF_FLOW` sets them to what was measured. Every published score and recorded flight is unchanged.
 
 ### Bring your own pilot, everywhere (2026-12-22)
 

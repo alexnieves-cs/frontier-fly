@@ -5,7 +5,7 @@
     python -m frontierfly drone --new my-drone.json                write a drone file to start from
     python -m frontierfly drone my-drone.json                      check a drone file
     python -m frontierfly fly office.dxf --pilot my_pilot/pilot.py --drone my-drone.json
-    python -m frontierfly crash-test --pilot my_pilot/pilot.py --drone my-drone.json --building office.dxf
+    python -m frontierfly crash-test office.dxf --pilot my_pilot/pilot.py --drone my-drone.json
     python -m frontierfly bench --track hard --pilot my_pilot/pilot.py --split dev
 
 ``frontierfly <command>`` is the same thing. Each command's ``--help`` lists its options.

@@ -37,7 +37,7 @@ def ram():
 def test_python_pilot_flies_its_typescript_twin_flight_for_flight(repo):
     """The Python port of the built-in waypoint pilot gets the same flights, replays and verdict."""
     path = repo / "bench" / "entries" / "example-python" / "pilot.py"
-    python = lab.crash_test(path, depth=1, workers=2).data
+    python = lab.crash_test(path, depth=1, jobs=2).data
     built_in = lab.crash_test("waypoint", depth=1).data
     assert python["subject"]["kind"] == "file" and python["subject"]["id"] == "pilot.py" and len(python["subject"]["sha256"]) == 64
     assert built_in["subject"]["kind"] == "built-in" and built_in["subject"]["name"] != "waypoint"
@@ -53,7 +53,7 @@ def test_a_pilot_object_flies_every_condition(ram):
     assert report.verdict == "not-ready" and report.exit_code == 1
     calm = report.conditions[0]
     assert calm["id"] == "calm" and calm["crashed"] == 1
-    assert report.causes[0]["crashes"] >= 1 and report.limits
+    assert report.causes[0]["outcome"] == "crashed" and report.causes[0]["flights"] >= 1 and report.limits
     assert "Not ready" in str(report) and "Calm" in str(report) and "not-ready" in repr(report)
     assert report.data["subject"]["id"] == "test_lab.py" and report.data["frontierFly"]
 
@@ -62,7 +62,9 @@ def test_save_and_load(ram, tmp_path):
     _, report = ram
     path = report.save(tmp_path / "report.json")
     again = lab.load_report(path)
-    assert again.data == report.data and again.exit_code == 1
+    assert again.data == report.data and again.exit_code == 1 and again.html == report.html
+    assert lab.load_report(report.save(tmp_path / "report.html")).data == report.data
+    assert report.save(tmp_path / "report.md").read_text(encoding="utf8") == str(report)
     # A verdict edited by hand does not survive being opened.
     edited = json.loads(path.read_text())
     edited["verdict"]["verdict"] = "passed"
@@ -74,14 +76,14 @@ def test_save_and_load(ram, tmp_path):
     with pytest.raises(ValueError, match="not JSON"):
         path.write_text("{")
         lab.load_report(path)
-    with pytest.raises(ValueError, match="saved as .json"):
+    with pytest.raises(ValueError, match="saved as .html"):
         report.save(tmp_path / "report.pdf")
 
 
 def test_your_drone_in_your_building_with_a_reference(repo):
     building = repo / "public" / "buildings" / "office.geojson"
     lines = []
-    report = lab.crash_test(Ram, drone="micro-whoop", building=building, depth=2, compare="waypoint", workers=2, log=lines.append)
+    report = lab.crash_test(Ram, drone="micro-whoop", building=building, depth=2, compare="waypoint", jobs=2, log=lines.append)
     data = report.data
     assert data["drone"]["id"] == "micro-whoop"
     assert data["building"]["kind"] == "brought" and data["building"]["name"] == "office.geojson" and data["building"]["plan"]["walls"]
@@ -112,7 +114,7 @@ def test_pilot_errors_reach_the_caller():
             return [0, 0]
 
     with pytest.raises(KeyError, match="my bug"):
-        lab.crash_test(Broken, depth=1, workers=2)
+        lab.crash_test(Broken, depth=1, jobs=2)
     with pytest.raises(BridgeError, match="not a number"):
         lab.crash_test(Nan(), depth=1)
     with pytest.raises(ValueError, match="four numbers"):
@@ -145,7 +147,7 @@ def test_refusals(repo, tmp_path):
     with pytest.raises(ValueError, match="compare with"):
         lab.crash_test("planner", compare="nobody")
     with pytest.raises(ValueError, match="pass a Pilot class"):
-        lab.crash_test(Ram(), workers=2)
+        lab.crash_test(Ram(), jobs=2)
     with pytest.raises(TypeError, match="a pilot needs"):
         lab.crash_test(lambda: 3)
     with pytest.raises(BridgeError, match="unknown drone"):
@@ -157,16 +159,19 @@ def test_refusals(repo, tmp_path):
 def test_command_line(repo, tmp_path, capsys):
     pilot = tmp_path / "pilot.py"
     pilot.write_text("from frontierfly.pilot import Pilot\n\nclass P(Pilot):\n    name = 'ahead'\n    def act(self, obs, frame):\n        return [1, 0, 0, 0]\n\ndef make_pilot():\n    return P()\n")
-    out = tmp_path / "report.json"
-    assert main(["crash-test", "--pilot", str(pilot), "--depth", "1", "--out", str(out)]) == 1
+    out = tmp_path / "out"
+    assert main(["crash-test", "--pilot", str(pilot), "--depth", "quick", "--out", str(out), "--replays", "2"]) == 1
     text = capsys.readouterr()
-    assert "ahead: Not ready" in text.out and "10/10" in text.err
-    assert lab.load_report(out).data["subject"]["name"] == "ahead"
+    assert "Crash test: Not ready" in text.out and "30/30" in text.err
+    assert lab.load_report(out / "report.json").data["subject"]["name"] == "ahead"
+    assert "python -m frontierfly crash-test --pilot" in (out / "report.html").read_text(encoding="utf8")
+    assert (out / "summary.md").is_file()
+    assert main(["crash-test", "--pilot", str(pilot), "--depth", "quick", "--out", str(out), "--require", "none"]) == 0
     assert load_pilot(pilot).name == "ahead"
-    assert main(["crash-test", "--pilot", "nobody"]) == 2
+    assert main(["crash-test", "--pilot", "nobody", "--out", str(out)]) == 2
     assert "no pilot 'nobody'" in capsys.readouterr().err
     pilot.write_text(pilot.read_text().replace("return [1, 0, 0, 0]", "return obs.nothing"))
-    assert main(["crash-test", "--pilot", str(pilot), "--depth", "1"]) == 1
+    assert main(["crash-test", "--pilot", str(pilot), "--depth", "quick", "--out", str(out)]) == 1
     err = capsys.readouterr().err
     assert "AttributeError" in err and "Nothing was scored" in err
 

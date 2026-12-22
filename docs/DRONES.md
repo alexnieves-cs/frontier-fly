@@ -12,6 +12,7 @@ The format is [drones/drone.schema.json](../drones/drone.schema.json). Three dro
 | `frontier-ducted` (default) | [drones/frontier-ducted.json](../drones/frontier-ducted.json) | The airframe every score was flown with. The simulator reads its own constants from this file |
 | `micro-whoop` | [drones/micro-whoop.json](../drones/micro-whoop.json) | A 45 g, 75 mm ducted micro quad on one cell, with a 4 m range ring instead of an 8 m lidar |
 | `heavy-inspector` | [drones/heavy-inspector.json](../drones/heavy-inspector.json) | A 1.4 kg prop-guarded inspection quad with 5-inch props, 0.24 m from centre to guard |
+| `crazyflie-21` | [drones/crazyflie-21.json](../drones/crazyflie-21.json) | A 41 g open-frame Crazyflie 2.1 whose thrust, motor lag, drag, battery sag and range sensors were fitted to public real flights ([FIDELITY.md](FIDELITY.md)) |
 
 The two examples are generic airframe classes, not models of any product.
 
@@ -68,9 +69,9 @@ console.log(episode.drone, episode.camera?.footprint, episode.crashed);
 `npm run drone:compare -- --drones frontier-ducted,my-drone.json --track hard` flies the same flights on each
 drone and prints a table ([scripts/drone/compare.ts](../scripts/drone/compare.ts)).
 
-What that looks like for the built-in view-first planner on the `hard` track (`npm run drone:compare -- --track
-hard --pilot planner-view --limit 10`, dev split, the first 10 flights of each of its five tasks; a comparison,
-not a score):
+What that looks like for the built-in view-first planner on the `hard` track (`npm run drone:compare -- --drones
+frontier-ducted,micro-whoop,heavy-inspector --track hard --pilot planner-view --limit 10`, dev split, the first
+10 flights of each of its five tasks; a comparison, not a score):
 
 | Drone | Flights | Camera score | Crashes | Energy per flight |
 | --- | --- | --- | --- | --- |
@@ -80,7 +81,12 @@ not a score):
 
 The micro whoop never crashes but its 1.5 m/s and 4 m range ring cover less in the time. The heavy inspector
 sees most of the building but crashes on 14 of 50 flights: its braking model and turn rates are still the
-default airframe's. A pilot tuned for it is what this table is for.
+default airframe's. A pilot tuned for it is what this table is for. Its flight controller is also
+tuned for the default drone, which leaves it leaning back and forth in a hover: with `tunedController` on, the
+same drone scores 82.1% with 10 crashes. The file leaves that off so results published on it stay reproducible.
+
+`crazyflie-21` flies the same table at 31.1% with 9 crashes on 0.12 Wh. It is 1 m/s fast, sees late and not far,
+and has little thrust to spare, and these pilots were not made for it.
 
 **Scores.** A flight on any drone but the default is a comparison, not a leaderboard score. Results and every
 episode carry the drone's `id`, and the CLI says so on its last line. The leaderboard stays on the default
@@ -103,6 +109,8 @@ All values are SI: kilograms, metres, seconds, watts. The schema gives every fie
 | `motorTauS` | 0.03 | First-order motor lag. Slower motors brake and turn later |
 | `thrustToWeight` | 2.469... | Full-throttle thrust over weight. The default's odd value is (1100 / 700)²: the model's rotors hover at 700 rad/s and top out at 1100 |
 | `dragLinear`, `dragQuadratic` | 0.12, 0.12, 0.18 and 0.05, 0.05, 0.06 | Body drag, N per m/s and N per (m/s)², body x, y, z |
+| `inducedDrag` | 0.02 | Rotor drag in hover, N per m/s of sideways speed, on top of body drag. It does not shrink with the drone: a real 41 g quad measured 0.016 for rotors and body together |
+| `tunedController` | false | Tunes the flight controller to this drone: rate gains scaled to its inertia, and a tenth of full thrust kept for staying level. Set it for any drone much lighter or heavier than the default; without it the drone flies with the default's tuning and may wobble or tumble |
 | `dragAreaM2` | 0.015 | Drag coefficient times frontal area. Prices forward flight in the energy model |
 | `crashSpeedMps` | 0.5 | A contact faster than this ends the flight as a crash. 0.5 m/s suits ducts; open props would want less |
 
@@ -111,7 +119,8 @@ All values are SI: kilograms, metres, seconds, watts. The schema gives every fie
 `cells`, `mAh`, `nominalV` and `capacityWh` describe the pack (`capacityWh` must be within 10% of
 mAh × V / 1000). `usableFraction` (0.85) is the share a flight may use, and `avionicsW` (8 W) the constant draw
 of the computer, sensors and radios. Energy per flight is priced on these, the mass, the props and the drag
-area (`mission/autonomy/battery.ts`).
+area (`mission/autonomy/battery.ts`). `thrustLossAtEmpty` (0) is the share of full thrust gone when the usable
+battery is spent; real single-cell quads lose about a fifth, because thrust follows the square of the voltage.
 
 ### `limits`
 
@@ -131,7 +140,8 @@ return, the way a short-range sensor reports it. It can be shorter than 8 m, not
 ranges by 8 m (`LIDAR_MAX`), and the ray count is part of the observation layout, so it is fixed.
 
 `noise` (optional) sets fixed sensor noise on every task: lidar range noise and dropout, gyro, accelerometer and
-barometer noise, and command latency. Left out, each task keeps its own (none, or randomized on the quadrotor
+barometer noise, and command latency. Two more describe small time-of-flight sensors: `lidarFalloff` (`fromM`,
+`perM`) loses more readings with distance, and `lidarLagTicks` delivers readings that many 50 ms steps late. Left out, each task keeps its own (none, or randomized on the quadrotor
 tasks).
 
 ### `faults` (optional)

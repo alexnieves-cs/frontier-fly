@@ -11,16 +11,16 @@
 //             {ask: 'reset', context}                       Python answers {}
 //             {ask: 'act', obsLen, ...frame head} + obs + frame   Python answers {} + 4 float32, or {abort: true}
 //          until {done: true, flight, trace, scene}
-//   report {subject, flown, date?, reference?, building?}   the report (buildLabReport)
-//   read   {report}                       a saved report, checked, its verdict worked out again
+//   report {subject, flown, date?, reference?, building?, replays?, command?}   the report, as JSON, HTML and Markdown
+//   read   + a saved report's text (its .json or .html)   the same, checked, its verdict worked out again
 //   close
 import { readSync, writeSync } from 'node:fs';
 import type { BenchContext, BenchPilot } from '../../src/bench/pilot';
 import type { DroneConfig } from '../../src/drone';
 import { DEFAULT_DRONE } from '../../src/drone';
 import {
-  CONDITIONS, CRASH_TEST_SEED, DEPTHS, DISCLAIMER, buildLabReport, buildingSeconds, conditionById, crashTestId, flightSeconds, flyLabFlight, labUnits, readLabReport,
-  verdictExitCode, type FlownFlight, type LabFlight, type LabSubject,
+  CONDITIONS, CRASH_TEST_SEED, DEPTHS, DISCLAIMER, buildLabReport, buildingSeconds, conditionById, crashTestId, flightSeconds, flyLabFlight, labUnits, parseLabReport,
+  reportDocument, reportMarkdown, reportText, verdictExitCode, type FlownFlight, type LabFlight, type LabReport, type LabSubject,
 } from '../../src/lab';
 import { checkBuilding } from '../../src/plans/import';
 import type { PlanRecord } from '../../src/plans/types';
@@ -121,7 +121,11 @@ export async function serveLab(deps: LabDeps): Promise<void> {
   };
   const subject = (s: LabSubject): LabSubject => (s.kind === 'built-in' ? { ...s, name: deps.makePilot(s.id).name } : s);
 
-  const handle = (h: Header): Record<string, unknown> => {
+  const answer = (report: LabReport, command?: string) => ({
+    report, html: reportDocument(report, command ? { command } : {}), markdown: reportMarkdown(report), exitCode: verdictExitCode(report.verdict.verdict),
+  });
+
+  const handle = (h: Header, payload: Buffer): Record<string, unknown> => {
     switch (h.cmd) {
       case 'hello':
         return { protocol: deps.protocol, ...deps.hello, test: crashTestId(), conditions: CONDITIONS, depths: DEPTHS, base: CRASH_TEST_SEED, disclaimer: DISCLAIMER };
@@ -153,24 +157,23 @@ export async function serveLab(deps: LabDeps): Promise<void> {
           frontierFly: String(h.version), subject: subject(h.subject as LabSubject), drone: t.drone, seconds: t.seconds, count: t.count, flown: h.flown as FlownFlight[],
           ...(typeof h.date === 'string' ? { date: h.date } : {}),
           ...(t.plan ? { building: { kind: 'brought' as const, name: String(h.building ?? t.plan.id), plan: t.plan } } : {}),
+          ...(typeof h.replays === 'number' ? { replays: h.replays } : {}),
           ...(reference ? { reference: { subject: subject(reference.subject), flights: reference.flights } } : {}),
         });
-        return { report, exitCode: verdictExitCode(report.verdict.verdict) };
+        return answer(report, typeof h.command === 'string' ? h.command : undefined);
       }
-      case 'read': {
-        const report = readLabReport(h.report);
-        return { report, exitCode: verdictExitCode(report.verdict.verdict) };
-      }
+      case 'read':
+        return answer(parseLabReport(reportText(payload.toString('utf8'))));
       default:
         throw new Error(`unknown lab command "${String(h.cmd)}"`);
     }
   };
 
   for (;;) {
-    const { head } = receive();
+    const { head, payload } = receive();
     if (head.cmd === 'close') process.exit(0);
     try {
-      send(handle(head));
+      send(handle(head, payload));
     } catch (e) {
       send({ ok: false, error: e instanceof Error ? e.message : String(e) });
     }

@@ -11,6 +11,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 
 | Page | What it covers |
 | --- | --- |
+| [CRASH_TEST.md](CRASH_TEST.md) | The crash test: put your pilot, drone and building through ten conditions and get a report of where and why it fails |
 | [GUIDE.md](GUIDE.md) | The missions and their recordings, each page of the site, how to run and train, and the honest limits |
 | [LEADERBOARD.md](LEADERBOARD.md) | FrontierBench: every track's full board against five published methods, the tasks, and how to submit a pilot. The summary is the [scoreboard](../README.md#frontierbench-scoreboard) |
 | [REPORT.md](REPORT.md) | The tech report: methods and every study, with 95% intervals. Also a [PDF](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) |
@@ -65,6 +66,7 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | --- | --- |
 | [REAL_PLANS.md](REAL_PLANS.md) | The pilots on 60 real apartment floor plans |
 | [MULTI_FLOOR.md](MULTI_FLOOR.md) | Multi-floor flight on generated buildings and 60 real multi-storey homes, under the 120 s budget and on a battery |
+| [FIDELITY.md](FIDELITY.md) | The simulator against public logs of real flights: what matches, what is off and by how much, and what no data covers |
 | [PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md) | The quadrotor model checked against PX4 and rotor measurements |
 | [JOINT_MISSION.md](JOINT_MISSION.md) | A joint mission with the Denied Signal Stack: a GPS-denied ingress handed to the indoor search |
 

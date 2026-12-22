@@ -19,8 +19,8 @@ import { main } from '../../scripts/cli/frontier-fly';
 const clone = (d: DroneConfig): DroneConfig => JSON.parse(JSON.stringify(d)) as DroneConfig;
 
 describe('drone files', () => {
-  it('ships the default and two examples, each valid against the schema and the physical rules', () => {
-    expect(Object.keys(DRONES)).toEqual(['frontier-ducted', 'micro-whoop', 'heavy-inspector']);
+  it('ships the default, two examples and a measured one, each valid against the schema and the physical rules', () => {
+    expect(Object.keys(DRONES)).toEqual(['frontier-ducted', 'micro-whoop', 'heavy-inspector', 'crazyflie-21']);
     for (const id of Object.keys(DRONES)) {
       const raw = JSON.parse(readFileSync(join('drones', `${id}.json`), 'utf8')) as unknown;
       expect(validateDrone(raw)).toMatchObject({ ok: true });

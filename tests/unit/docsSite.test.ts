@@ -74,7 +74,7 @@ describe('docs site', () => {
     expect(groups.slice(0, 5)).toEqual(['Overview', 'Start here', 'Tutorials', 'Deep dives', 'Reference']);
     expect(groups).toContain('API reference');
     const start = site.versions[0]!.sidebar.find((g) => g.title === 'Start here')!.items.map((i) => i.slug);
-    expect(start.slice(0, 3)).toEqual(['guide', 'leaderboard', 'report']);
+    expect(start.slice(0, 3)).toEqual(['crash_test', 'guide', 'leaderboard']);
     const listed = new Set(site.versions[0]!.sidebar.flatMap((g) => g.items.map((i) => i.slug)));
     for (const p of site.versions[0]!.pages) expect(listed, p.slug).toContain(p.slug);
   });

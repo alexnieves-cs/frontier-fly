@@ -7,6 +7,10 @@ import {
   CONDITIONS, CRASH_TEST_SEED, LabReportError, buildLabReport, conditionById, conditionDrone, conditionRun, conditionTask, crashInterval, flightSeconds, flyLabFlight,
   judge, labUnits, missingFlights, parseLabReport, pickReplays, readLabReport, verdictExitCode, type LabFlight, type LabReport,
 } from '../../src/lab';
+import { diagnoseCrash, shutIn, type Moment } from '../../src/lab/diagnose';
+import { CELL, SURFACE } from '../../src/shared/constants';
+import type { PhysicsWorld } from '../../src/sim/world';
+import type { BuildingSpec } from '../../src/shared/types';
 import { createEnv, type ExplorerEnv } from '../../src/sim/env';
 
 let env: ExplorerEnv;
@@ -92,6 +96,39 @@ describe('a crash-test flight', () => {
   });
 });
 
+describe('what a crash is put down to', () => {
+  // An empty 10 m room; `solid` is a box: its centre and half size.
+  const spec = { cellSize: 1, floorHeight: 3, floors: [{ w: 10, d: 10, cells: new Uint8Array(100).fill(CELL.EMPTY) }] } as unknown as BuildingSpec;
+  const put = (over: Partial<Parameters<typeof diagnoseCrash>[0]>, solid: { x: number; top: number }, moves: Partial<Moment> & { drop?: number } = {}) => {
+    const cast = (x: number, _y: number, z: number, dx: number) => (z <= solid.top && dx > 0.98 ? { dist: solid.x - x, surface: SURFACE.WOOD } : null);
+    const far = new Float64Array(32).fill(8);
+    const moments = Array.from({ length: 30 }, (_, k): Moment => ({
+      t: k * 0.05, pos: [5, 5, 1 + (moves.drop ?? 0) * (29 - k) / 20], vel: [1, 0, 0], yaw: 0, est: null, lidar: far, truth: far, command: [0.5, 0, 0, 0], ...moves,
+    }));
+    return diagnoseCrash({ moments, end: [5, 5, 1], world: { cast } as unknown as PhysicsWorld, spec, radius: 0.15, maxSpeed: 2, walkers: [], doors: [], ...over });
+  };
+
+  it('a table top just under the level lidar rays is something they do not look at', () => {
+    expect(put({}, { x: 5.14, top: 0.95 })).toMatchObject({ cause: 'unseen', hit: 'furniture' });
+    expect(put({}, { x: 5.14, top: 2 })).toMatchObject({ cause: 'steered-in', hit: 'furniture' });
+  });
+
+  it('a fall is a fall whatever it lands on, and so is a speed no pilot can ask for', () => {
+    expect(put({}, { x: 5.14, top: 2 }, { drop: 0.8 })).toMatchObject({ cause: 'vertical', hit: 'furniture' });
+    expect(put({}, { x: 5.14, top: 2 }, { vel: [9, 0, 0] })).toMatchObject({ cause: 'vertical' });
+    expect(put({ walkers: [[5.2, 5]] }, { x: 9, top: 2 }, { vel: [3.5, 0, 0] })).toMatchObject({ cause: 'person' });
+  });
+
+  it('a door on the only way home shuts it in, and one elsewhere does not', () => {
+    const cells = new Uint8Array(100).fill(CELL.WALL);
+    for (let x = 1; x < 9; x++) cells[50 + x] = x === 5 ? CELL.DOOR : CELL.EMPTY;
+    const hall = { ...spec, spawn: [2, 5.5, 1], floors: [{ w: 10, d: 10, cells }] } as unknown as BuildingSpec;
+    expect(shutIn(hall, [7.5, 5.5, 1], [{ c: [5.5, 5.5, 1] }])).toBe(true);
+    expect(shutIn(hall, [3.5, 5.5, 1], [{ c: [5.5, 5.5, 1] }])).toBe(false);
+    expect(shutIn(hall, [7.5, 5.5, 1], [])).toBe(false);
+  });
+});
+
 describe('the verdict', () => {
   it('passes only a clean test that is large enough', () => {
     expect(judge(all(10)).verdict).toBe('passed');
@@ -112,7 +149,19 @@ describe('the verdict', () => {
     const v = judge(all(10, { 'lidar-fault:1': crash('blind'), 'lidar-fault:4': crash('blind'), 'dark:3': { returned: false } }));
     expect(v.verdict).toBe('limits');
     expect(v.limits).toEqual([conditionById('dark')!.limit, conditionById('lidar-fault')!.limit]);
-    expect(v.causes[0]).toMatchObject({ cause: 'blind', crashes: 2, conditions: ['lidar-fault'] });
+    expect(v.causes[0]).toMatchObject({ cause: 'blind', flights: 2, conditions: ['lidar-fault'] });
+  });
+
+  it('holds nothing against a pilot that a door shut in', () => {
+    const shut = { returned: false, missed: { why: 'shut-in', evidence: '' } } as const;
+    const v = judge(all(10, { 'doors:0': shut, 'doors:1': shut, 'doors:2': shut, 'doors:3': shut }));
+    expect(v).toMatchObject({ verdict: 'passed', lost: 0, shutIn: 4, causes: [] });
+  });
+
+  it('says why flights did not come back, after why they crashed', () => {
+    const out = { returned: false, missed: { why: 'still-out', evidence: '' } } as const;
+    const v = judge(all(10, { 'dark:0': out, 'dark:1': out, 'weak-motor:3': crash() }));
+    expect(v.causes.map((c) => [c.cause, c.flights, c.outcome])).toEqual([['late-brake', 1, 'crashed'], ['still-out', 2, 'lost']]);
   });
 
   it('does not pass a pilot that is safe because it does nothing', () => {
@@ -153,6 +202,7 @@ describe('the report', () => {
   it('works the verdict out again, whatever the file claims', () => {
     const forged = structuredClone(real);
     forged.flights[0] = { ...forged.flights[0]!, crashed: true, returned: false };
+    delete forged.flights[0]!.missed;
     forged.verdict = { ...forged.verdict, verdict: 'passed', title: 'Certified safe' };
     expect(readLabReport(forged).verdict.verdict).toBe('not-ready');
   });

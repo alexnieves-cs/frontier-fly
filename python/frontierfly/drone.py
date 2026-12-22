@@ -1,7 +1,7 @@
 """Bring your own drone: drone files (``drones/drone.schema.json``) for the env and the scorer.
 
 A drone is a built-in id (``frontier-ducted``, the default every published score was
-flown with, ``micro-whoop`` and ``heavy-inspector``), the path of a drone file, or a
+flown with, ``micro-whoop``, ``heavy-inspector`` and ``crazyflie-21``), the path of a drone file, or a
 drone file already loaded as a dict. The simulator checks it and says which field is
 wrong; ``docs/DRONES.md`` explains every field.
 

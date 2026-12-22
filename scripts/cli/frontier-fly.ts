@@ -1,6 +1,7 @@
 // frontier-fly, headless: fly the search-and-rescue mission, score FrontierBench, or export a
 // QGroundControl plan from a terminal, a CI job or a container. No browser, no GPU.
 //
+//   npm run cli -- crash-test --pilot my-pilot.ts
 //   npm run cli -- mission --scenario cabin-day
 //   npm run cli -- bench --pilot guarded --split dev --tasks room,hard
 //   npm run cli -- bench --track hard --pilot planner-view --limit 3
@@ -53,6 +54,8 @@ import { RosSimBridge, type BridgeStatus } from '../../src/ros/bridge';
 import { summarize } from '../bench/lib';
 import { sandboxedPilot } from '../bench/sandbox';
 import { type OptionKind, parseArgs, type ParsedArgs, UsageError } from './args';
+import { CRASH_TEST_HELP, CRASH_TEST_OPTIONS, REQUIRE, crashTest } from '../lab/command';
+import { DEPTHS } from '../../src/lab';
 import { doctorText, PLAN_SET_FILE, runDoctor } from './doctor';
 import { CliError, classify, EXIT, formatError, nodeVersionError, wantsJsonErrors, writeError } from './errors';
 
@@ -67,6 +70,7 @@ const HELP = `frontier-fly ${VERSION}: a search-and-rescue drone autopilot, head
 Usage: frontier-fly <command> [options]
 
 Commands
+${CRASH_TEST_HELP}
   mission   Fly the woods-to-building mission and print the after-action report.
             --scenario <id>   ${BENCH_SCENARIOS.map((s) => s.id).join(', ')} (default cabin-day)
             --seed <n>        world seed (default: the scenario's own)
@@ -722,6 +726,12 @@ async function fly(args: ParsedArgs): Promise<number> {
   return 0;
 }
 
+/** The release this is, also from a checkout, where nothing is bundled in. */
+function releaseVersion(): string {
+  if (VERSION !== 'dev') return VERSION;
+  return (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
+}
+
 async function ros(args: ParsedArgs): Promise<number> {
   const url = args.string('url') ?? 'ws://localhost:9090';
   if (!/^wss?:\/\/[^\s]+$/.test(url)) throw new UsageError(`--url must be a ws:// or wss:// address, got "${url}"`);
@@ -841,6 +851,11 @@ async function doctor(args: ParsedArgs): Promise<number> {
 
 const GLOBAL: Record<string, OptionKind> = { assets: 'value', help: 'flag', 'json-errors': 'flag' };
 const COMMANDS: Record<string, { options: Record<string, OptionKind>; positional?: true; run: (args: ParsedArgs) => number | Promise<number> }> = {
+  'crash-test': {
+    options: CRASH_TEST_OPTIONS,
+    positional: true,
+    run: (args) => crashTest(args, { version: releaseVersion(), out, progress, write: writeOutput, mkdir: mkdirOutput, loadDrone, importFiles }),
+  },
   mission: { options: { scenario: 'value', seed: 'int', pilot: 'value', json: 'value', report: 'value', track: 'value', mcap: 'value', log: 'flag' }, run: mission },
   bench: {
     options: { track: 'value', pilot: 'value', split: 'value', tasks: 'value', limit: 'int', drone: 'value', out: 'value', csv: 'value', jsonl: 'value', junit: 'value', 'fail-below': 'value', mcap: 'value' },
@@ -879,6 +894,7 @@ export function cliSurface(): {
   env: readonly string[];
 } {
   const values: Record<string, Record<string, readonly string[]>> = {
+    'crash-test': { pilot: Object.keys(BASELINES), depth: Object.keys(DEPTHS), require: REQUIRE, format: BUILDING_FORMATS },
     mission: { scenario: BENCH_SCENARIOS.map((s) => s.id), pilot: MISSION_MODES },
     bench: {
       track: HARD_TRACKS,

@@ -247,7 +247,7 @@ is a complete entry; its test flights match its TypeScript twin's bit for bit.
 
 ### Your own drone
 
-Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`),
+Every env and scorer takes `drone=`: a built-in id (`micro-whoop`, `heavy-inspector`, `crazyflie-21`),
 the path of a drone file, or the file as a dict. Its size, limits, sensors, faults and
 quadrotor physics replace the default airframe's; flights on any drone but the default
 record its id and are comparisons, not leaderboard scores. The fields are explained in
@@ -299,21 +299,26 @@ class MyPilot(Pilot):
 report = lab.crash_test(MyPilot, drone="my-drone.json", building="office.dxf", log=print)
 print(report)                           # the verdict and the table behind it
 report.verdict                          # "not-ready", "limits", "passed" or "unproven" (too few flights)
-report.save("report.json")              # lab.load_report("report.json") opens it again
+report.save("report.html")              # one page with replays, to share; .json for CI
+lab.load_report("report.html")          # opens either again and checks it
 ```
 
 Leave out `drone` for the default airframe and `building` for a new generated building per seed. `depth` is `"quick"`
 (30 flights), `"standard"` (100) or `"thorough"` (300); a pass needs at least 60. `compare="planner-view"` flies a
 built-in pilot on the same flights, which tells a hard building from a weak pilot. Pass the class, not an object, and
 the flights run in parallel. The engine, the flights and the verdict rules are the ones the rest of frontier-fly
-uses: the tests fly a Python pilot and its built-in TypeScript twin and require the same report.
+uses: the tests fly a Python pilot and its built-in TypeScript twin and require the same report. What the conditions and
+the verdict mean is in [docs/CRASH_TEST.md](../docs/CRASH_TEST.md).
 
 From a shell or a CI job, with a `pilot.py` that defines `make_pilot()` (exit code 1 when it is not ready or
 raised an error, 2 for a usage error, 3 when this machine cannot run it):
 
 ```bash
-python -m frontierfly crash-test --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
+python -m frontierfly crash-test office.dxf --pilot pilot.py --drone my-drone.json
 ```
+
+It writes `report.html`, `report.json` and `summary.md` into `crash-test-report/`, and takes the same `--depth`,
+`--compare`, `--require` and `--jobs` as `frontier-fly crash-test`.
 
 Every flight is simulated. The verdict is about this test, not a safety certificate.
 

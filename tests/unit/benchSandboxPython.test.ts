@@ -9,6 +9,7 @@ import { runBenchEpisode } from '../../src/bench/run';
 import { BENCH_TASKS, benchRuns } from '../../src/bench/tasks';
 import { createEnv } from '../../src/sim/env';
 import type { SensorFrame } from '../../src/sim/sensorPlanner';
+import { strayWakes } from '../helpers/strayWakes';
 
 const hasPython = spawnSync(pythonCommand(), ['-c', 'import numpy, gymnasium'], { stdio: 'ignore' }).status === 0;
 if (!hasPython) {
@@ -48,6 +49,17 @@ describe.skipIf(!hasPython)('bench pilot sandbox, Python pilots', () => {
       expect(pilot.act(new Float32Array([0, 0]), frame())[0]).toBe(4.25);
     } finally {
       delete process.env.PILOT_TEST_SECRET;
+      await pilot.close();
+    }
+  }, 60_000);
+
+  it('takes each answer once, whatever else wakes either side', async () => {
+    const pilot = await sandboxedPilot('tests/fixtures/pilots/counter.py');
+    const wakes = await strayWakes(() => pilot.reset({ speedH: 1, maxSteps: 10, dynamics: 'quad' }));
+    try {
+      for (let i = 1; i <= 2000; i++) expect(Array.from(pilot.act(new Float32Array([i]), frame()))).toEqual([i, i, 0, 0]);
+    } finally {
+      await wakes.stop();
       await pilot.close();
     }
   }, 60_000);

@@ -4,7 +4,7 @@
 
     report = lab.crash_test(MyPilot, drone="my-drone.json", building="office.dxf")
     print(report)                    # the verdict, what breaks it, why, and what to fix first
-    report.save("report.json")       # the report file the site, the command line and CI read
+    report.save("report.html")       # one file to share, with replays; .json for CI
 
 Ten conditions (calm, lights off, a draught, people walking, doors closing, its own drifting position, a lidar
 sector failing, a dead flow sensor, a weak motor, and a bad day with several at once) are flown over the same
@@ -14,11 +14,11 @@ diagnosis, the verdict and the report come from the same engine as everywhere el
 ``pilot`` is what ``frontierfly.pilot`` describes: a :class:`~frontierfly.pilot.Pilot` class or a function that
 makes one, a ``Pilot`` object, a plain ``policy(obs)``, the path of a ``pilot.py`` that defines ``make_pilot()``, or a built-in pilot's id.
 
-    python -m frontierfly crash-test --pilot pilot.py --drone my-drone.json --building office.dxf --out report.json
+    python -m frontierfly crash-test office.dxf --pilot pilot.py --drone my-drone.json
 
 exits 1 when the pilot is not ready or raises an error (no report is written then), 2 on a usage error, 3 when
 this machine cannot run it, 0 otherwise. Everything is simulated: a verdict is about this test, not
-about any real flight.
+about any real flight. ``docs/CRASH_TEST.md`` explains the conditions, the verdict and the report.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ import hashlib
 import inspect
 import json
 import os
+import shlex
 import sys
 import threading
 import time
@@ -52,12 +53,16 @@ PilotSpec = Union[Pilot, Callable[..., Any], str, "os.PathLike[str]"]
 
 
 class Report:
-    """A crash-test report. ``data`` is the whole report as the JSON file holds it."""
+    """A crash-test report. ``data`` is the whole report as the JSON file holds it; ``print`` shows its summary."""
 
-    def __init__(self, data: dict[str, Any], exit_code: int) -> None:
-        self.data = data
+    def __init__(self, reply: dict[str, Any]) -> None:
+        self.data: dict[str, Any] = reply["report"]
+        #: The report as one HTML page that needs nothing else.
+        self.html = str(reply["html"])
+        #: The report's summary as Markdown, e.g. for a pull request.
+        self.markdown = str(reply["markdown"])
         #: 1 when the verdict is ``not-ready``, else 0: what a command that ran the test exits with.
-        self.exit_code = exit_code
+        self.exit_code = int(reply["exitCode"])
 
     @property
     def verdict(self) -> str:
@@ -76,12 +81,12 @@ class Report:
 
     @property
     def conditions(self) -> list[dict[str, Any]]:
-        """What each condition did: ``flights``, ``crashed``, ``lost``, ``seen``, ``grade``, ``onlyHere``."""
+        """What each condition did: ``flights``, ``crashed``, ``lost``, ``shutIn``, ``seen``, ``grade``, ``onlyHere``."""
         return list(self.data["verdict"]["conditions"])
 
     @property
     def causes(self) -> list[dict[str, Any]]:
-        """Why it crashed, most common first: ``title``, ``crashes``, ``fix``, ``conditions``."""
+        """Why it crashed or did not come back: ``title``, ``outcome``, ``flights``, ``fix``, ``conditions``."""
         return list(self.data["verdict"]["causes"])
 
     @property
@@ -91,15 +96,25 @@ class Report:
 
     @property
     def flights(self) -> list[dict[str, Any]]:
-        """Every flight: ``condition``, ``seed``, ``crashed``, ``returned``, ``seen``, ``seconds``, ``crash``."""
+        """Every flight: ``condition``, ``seed``, ``crashed``, ``returned``, ``seen``, ``seconds``, and ``crash`` or ``missed`` for why it failed."""
         return list(self.data["flights"])
 
     def save(self, path: str | os.PathLike[str]) -> Path:
-        """Write the report file (JSON). :func:`load_report` and the rest of frontier-fly open it."""
+        """Write the report: ``.html`` (one page with replays, to read and share), ``.json`` (for CI) or ``.md`` (the summary).
+
+        :func:`load_report` and the crash-test page open the HTML and the JSON.
+        """
         out = Path(path)
-        if out.suffix.lower() != ".json":
-            raise ValueError(f"a report is saved as .json, not {out.suffix or 'a file without an extension'}")
-        out.write_text(json.dumps(self.data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf8")
+        kind = out.suffix.lower()
+        if kind == ".html":
+            text = self.html
+        elif kind == ".json":
+            text = json.dumps(self.data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+        elif kind == ".md":
+            text = self.markdown
+        else:
+            raise ValueError(f"a report is saved as .html, .json or .md, not {kind or 'a file without an extension'}")
+        out.write_text(text, encoding="utf8")
         return out
 
     def __repr__(self) -> str:
@@ -107,41 +122,20 @@ class Report:
         return f"<Report {self.verdict}: {v['crashed']} of {v['flights']} flights crashed>"
 
     def __str__(self) -> str:
-        v = self.data["verdict"]
-        low, high = v["crashInterval"]
-        lines = [
-            f"{self.data['subject']['name']}: {self.title}",
-            self.summary,
-            "",
-            f"{v['crashed']} of {v['flights']} flights crashed ({100 * v['crashRate']:.0f}%, 95% interval {100 * low:.0f} to {100 * high:.0f}%); {v['lost']} more did not come back.",
-            "",
-            f"{'Condition':<20}{'Crashed':>9}{'Lost':>7}{'Seen':>7}  Result",
-        ]
-        for c in self.conditions:
-            lines.append(f"{c['label']:<20}{c['crashed']:>4} of {c['flights']:<2}{c['lost']:>6}{100 * c['seen']:>6.0f}%  {c['grade']}")
-        if self.causes:
-            lines += ["", "Why it crashed"]
-            lines += [f"  {c['crashes']}x {c['title']}. {c['fix']}" for c in self.causes]
-        if self.limits:
-            lines += ["", "Limits"] + [f"  {limit}" for limit in self.limits]
-        lines += ["", "Every flight here is simulated: this is not a safety certificate."]
-        return "\n".join(lines)
+        return self.markdown
 
 
 def load_report(path: str | os.PathLike[str]) -> Report:
-    """Open a report file from Python, the site or CI. It is checked, and its verdict worked out again from its flights."""
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf8"))
-    except ValueError as err:
-        raise ValueError(f"{os.fspath(path)} is not JSON: {err}") from None
+    """Open a report's ``.html`` or ``.json``, from Python, the site or CI. It is checked, and its verdict worked out again from its flights."""
+    text = Path(path).read_bytes()
     bridge = Bridge("--lab")
     try:
-        reply, _ = bridge.call("read", report=data)
+        reply, _ = bridge.call("read", text)
     except BridgeError as err:
         raise ValueError(f"{os.fspath(path)}: {err}") from None
     finally:
         bridge.close()
-    return Report(reply["report"], int(reply["exitCode"]))
+    return Report(reply)
 
 
 class _PolicyPilot(Pilot):
@@ -238,13 +232,15 @@ def crash_test(
     building: Any = None,
     depth: str | int = "standard",
     compare: str | None = None,
-    workers: int | None = None,
+    jobs: int | None = None,
+    replays: int | None = None,
+    command: str | None = None,
     log: Callable[[str], None] | None = None,
 ) -> Report:
     """Fly the crash test and return its :class:`Report`.
 
     Args:
-        pilot: your pilot. A class (or a function that makes one) gives every worker its own; a ``Pilot`` object
+        pilot: your pilot. A class (or a function that makes one) gives every process its own; a ``Pilot`` object
             flies every flight itself, one after another, and is ``reset`` before each.
         drone: a built-in drone's id, a drone file's path or its JSON (docs/DRONES.md). Default: ``frontier-ducted``.
         building: your floor plan's path (docs/BUILDINGS.md), or a map's ``.yaml`` and image as a list. Left out,
@@ -252,18 +248,22 @@ def crash_test(
         depth: ``quick`` (3), ``standard`` (10) or ``thorough`` (30) seeds per condition, or a number of your own.
             A pass needs at least 60 flights, so ``quick`` can find problems but never pass a pilot.
         compare: a built-in pilot to fly the same flights, to tell a hard building from a weak pilot.
-        workers: flights in the air at once, each in its own process. Default: 1 for a ``Pilot`` object
+        jobs: flights in the air at once, each in its own process. Default: 1 for a ``Pilot`` object
             or a policy, else one
             per CPU, at most 8. It changes how long the test takes, not what it finds.
+        replays: failed flights to keep replays of (default 24).
+        command: the command that repeats this test, shown in the HTML report.
         log: called with a line of progress after each flight, e.g. ``print``.
 
     An exception your pilot raises ends the test and reaches you unchanged.
     """
+    if replays is not None and not 0 <= replays <= 100:
+        raise ValueError("replays must be from 0 to 100")
     count = DEPTHS.get(depth) if isinstance(depth, str) else int(depth)
     if count is None:
         raise ValueError(f"depth must be {', '.join(DEPTHS)} or a number of seeds, not {depth!r}")
-    if workers is not None and workers < 1:
-        raise ValueError("workers must be at least 1")
+    if jobs is not None and jobs < 1:
+        raise ValueError("jobs must be at least 1")
     test: dict[str, Any] = {"count": count}
     spec = load_drone(drone)
     if spec is not None:
@@ -284,19 +284,19 @@ def crash_test(
             raise ValueError(f"unknown pilot to compare with, {compare!r}; built-in: {', '.join(known)}")
         built_in, make, many = _resolve(pilot, known)
         opened, _ = bridges[0].call("open", **test)
-        jobs = [(u, False) for u in opened["units"]] + ([(u, True) for u in opened["units"]] if compare else [])
+        units = [(u, False) for u in opened["units"]] + ([(u, True) for u in opened["units"]] if compare else [])
         if not many:
-            if workers is not None and workers > 1:
-                raise ValueError("one Pilot object or policy cannot fly several flights at once: pass a Pilot class, or a function that makes one, to use workers")
-            workers = 1
-        workers = min(workers or min(8, os.cpu_count() or 1), len(jobs))
+            if jobs is not None and jobs > 1:
+                raise ValueError("one Pilot object or policy cannot fly several flights at once: pass a Pilot class, or a function that makes one, to use jobs")
+            jobs = 1
+        jobs = min(jobs or min(8, os.cpu_count() or 1), len(units))
         flyer: Pilot | str = built_in or make()
         subject = {"kind": "built-in", "id": built_in, "name": built_in} if built_in else _source(flyer, os.fspath(pilot) if isinstance(pilot, (str, os.PathLike)) else None)  # type: ignore[arg-type]
 
         flown: list[dict[str, Any]] = []
         compared: list[dict[str, Any]] = []
         errors: list[BaseException] = []
-        todo = iter(jobs)
+        todo = iter(units)
         lock = threading.Lock()
         started = time.time()
 
@@ -315,7 +315,7 @@ def crash_test(
                         if log:
                             end = "crashed" if f["crashed"] else "came back" if f["returned"] else "did not come back"
                             who = f"{compare}, " if is_reference else ""
-                            log(f"{len(flown) + len(compared)}/{len(jobs)} {who}{f['condition']}, seed {f['seed']}: {end} ({time.time() - started:.0f} s)")
+                            log(f"{len(flown) + len(compared)}/{len(units)} {who}{f['condition']}, seed {f['seed']}: {end} ({time.time() - started:.0f} s)")
             except BaseException as err:  # noqa: BLE001 - raised again on the caller's thread
                 with lock:
                     errors.append(err)
@@ -334,7 +334,7 @@ def crash_test(
             work(bridge, mine)
 
         # The caller's thread flies too, so a single Pilot object stays on the thread that made it.
-        threads = [threading.Thread(target=helper, daemon=True) for _ in range(workers - 1)]
+        threads = [threading.Thread(target=helper, daemon=True) for _ in range(jobs - 1)]
         for t in threads:
             t.start()
         work(bridges[0], flyer)
@@ -346,12 +346,16 @@ def crash_test(
         from . import __version__
 
         fields: dict[str, Any] = {"version": __version__, "date": date.today().isoformat(), "subject": subject, "flown": flown}
+        if replays is not None:
+            fields["replays"] = int(replays)
+        if command:
+            fields["command"] = command
         if name:
             fields["building"] = name
         if compare:
             fields["reference"] = {"subject": {"kind": "built-in", "id": compare, "name": compare}, "flights": [f["flight"] for f in compared]}
         reply, _ = bridges[0].call("report", b"", **fields)
-        return Report(reply["report"], int(reply["exitCode"]))
+        return Report(reply)
     finally:
         for b in bridges:
             b.close()
@@ -359,28 +363,41 @@ def crash_test(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m frontierfly crash-test", description="Crash-test an indoor drone pilot in simulation: ten conditions, one verdict. Exits 1 when it is not ready.")
-    parser.add_argument("--pilot", required=True, help="your pilot.py (make_pilot() returning a frontierfly.pilot.Pilot), or a built-in pilot's id")
+    parser.add_argument("building", nargs="*", help="your floor plan: GeoJSON, ASCII DXF, a ROS map .yaml or a plan .json (default: generated buildings)")
+    parser.add_argument("--pilot", required=True, help="your pilot.py (make_pilot() returning a frontierfly.Pilot), or a built-in pilot's id")
     parser.add_argument("--drone", default=None, help="a built-in drone's id or a drone file (default: frontier-ducted)")
-    parser.add_argument("--building", default=None, nargs="+", help="your floor plan: GeoJSON, DXF, a ROS map .yaml or a plan .json (default: generated buildings)")
-    parser.add_argument("--depth", default="standard", help="quick (3), standard (10), thorough (30) or a number of seeds per condition")
-    parser.add_argument("--compare", default=None, help="a built-in pilot to fly the same flights, for comparison")
-    parser.add_argument("--workers", type=int, default=None, help="flights in the air at once (default: one per CPU, at most 8)")
-    parser.add_argument("--out", default="", help="write the report here (.json)")
+    parser.add_argument("--depth", default="standard", choices=list(DEPTHS), help="flights per condition: quick 3, standard 10, thorough 30 (default: standard)")
+    parser.add_argument("--compare", default=None, help="a built-in pilot to fly on the same flights too")
+    parser.add_argument("--out", default="crash-test-report", help="write report.html, report.json and summary.md in this folder (default: crash-test-report)")
+    parser.add_argument("--require", default="limits", choices=["limits", "passed", "none"], help="what exits 0: limits (default: anything but not ready), passed, or none (always)")
+    parser.add_argument("--replays", type=int, default=None, help="failed flights to keep replays of (default: 24)")
+    parser.add_argument("--jobs", type=int, default=None, help="flights at once (default: one per CPU, at most 8)")
     args = parser.parse_args(argv)
-    if args.out and not args.out.lower().endswith(".json"):
-        parser.error("--out must end in .json")
+    # Before the flights, not after them.
+    folder = Path(args.out)
+    folder.mkdir(parents=True, exist_ok=True)
+    again = ["python -m frontierfly crash-test", *map(shlex.quote, args.building), "--pilot", shlex.quote(args.pilot)]
+    if args.drone:
+        again += ["--drone", shlex.quote(args.drone)]
     report = crash_test(
         args.pilot,
         drone=args.drone,
-        building=args.building,
-        depth=int(args.depth) if args.depth.isdigit() else args.depth,
+        building=args.building or None,
+        depth=args.depth,
         compare=args.compare,
-        workers=args.workers,
+        jobs=args.jobs,
+        replays=args.replays,
+        command=" ".join([*again, "--depth", args.depth]),
         log=lambda line: print(line, file=sys.stderr, flush=True),
     )
     print(report)
-    if args.out:
-        print(f"\nReport: {report.save(args.out)}")
+    for file in ("report.html", "report.json", "summary.md"):
+        report.save(folder / file)
+    print(f"wrote {folder / 'report.html'} (open it in a browser), report.json and summary.md", file=sys.stderr)
+    if args.require == "none":
+        return 0
+    if args.require == "passed":
+        return 0 if report.verdict == "passed" else 1
     return report.exit_code
 
 
