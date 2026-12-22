@@ -87,6 +87,7 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | [SWEEPS.md](SWEEPS.md) | Sweeps: one experiment file runs every pilot on every config and seed in parallel, resumes after a stop, and writes a self-contained HTML report |
 | [GATE.md](GATE.md) | The CI gate: a GitHub Action that flies your planner on every pull request, compares it flight by flight with the base commit, and fails the build when it got worse |
 | [PACKS.md](PACKS.md) | Scenario packs: versioned acceptance tests (smoke, hazards, drift, faults) with pass ranges, for checking your own autonomy code |
+| [BREAKING_POINTS.md](BREAKING_POINTS.md) | Breaking points: how much draught, darkness, drift or motor loss a pilot takes before it starts to crash, and how sure that is |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [../python/README.md](../python/README.md) | The Python package: a Gymnasium env and the FrontierBench scorer |
 | [COOKBOOK.md](COOKBOOK.md) | Short recipes for training with Stable-Baselines3, PyTorch, PettingZoo, Minari and ONNX, plus notebooks; CI runs every one |

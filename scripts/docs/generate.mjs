@@ -1484,6 +1484,22 @@ function fill(template, values) {
   });
 }
 
+/** Each built-in pilot's breaking points: best guess, and the range between shown to hold and shown to break. */
+function breakingTable() {
+  const reports = readJson('docs/breaking-points.json');
+  const n = (v) => String(Number(v.toFixed(1)));
+  const cell = (p) => {
+    const u = p.unit === '%' ? '%' : p.unit === 'x' ? 'x' : ` ${p.unit}`;
+    if (p.status === 'already') return `crashes without it (${p.levels[0].crashed} of ${p.levels[0].flights})`;
+    if (p.status === 'no-limit') return `none found up to ${n(p.max)}${u}`;
+    if (p.status === 'unproven') return 'not shown either way';
+    const range = `${p.holdsTo === null ? 'not shown to hold' : `holds at ${n(p.holdsTo)}`}, ${p.breaksBy === null ? 'not shown to break' : `breaks by ${n(p.breaksBy)}`}`;
+    return `${p.estimate === null ? '' : `**about ${n(p.estimate)}${u}** `}(${range})`;
+  };
+  const rows = reports[0].points.map((p, i) => [p.label, `${n(p.standard)}${p.unit === '%' ? '%' : p.unit === 'x' ? 'x' : ` ${p.unit}`}`, ...reports.map((r) => cell(r.points[i]))]);
+  return table(['Condition', 'Standard', ...reports.map((r) => r.subject.name)], rows);
+}
+
 /** The shipped scenario packs as one table: each scenario's flights, pass range and reference scores. */
 function packsTable() {
   const names = ['smoke', 'hazards', 'drift', 'faults'];
@@ -1607,6 +1623,8 @@ multiFloor = replaceBlock(multiFloor, 'storeys-first', storeysFirstRunTable(stor
 outputs['docs/MULTI_FLOOR.md'] = multiFloor;
 // Scenario packs (docs/PACKS.md): one row per scenario, from the pack files themselves.
 outputs['docs/PACKS.md'] = replaceBlock(read('docs/PACKS.md'), 'packs', packsTable());
+// Breaking points (docs/BREAKING_POINTS.md), from the study's own file.
+outputs['docs/BREAKING_POINTS.md'] = replaceBlock(read('docs/BREAKING_POINTS.md'), 'breaking', breakingTable());
 // Model and data cards (docs/cards/), from docs/cards/manifest.json and the results JSON above.
 Object.assign(outputs, cardOutputs(ROOT));
 Object.assign(outputs, cookbookOutputs(ROOT));

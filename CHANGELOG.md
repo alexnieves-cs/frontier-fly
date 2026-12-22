@@ -5,6 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### Breaking points (2026-12-22)
+
+- New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md). Not wired into the site yet.
+
 ### Bring your own pilot, everywhere (2026-12-22)
 
 We used the published package as an outside team would, with our own pilot, drone file and building, and fixed what stopped us.
