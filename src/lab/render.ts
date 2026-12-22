@@ -177,7 +177,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
       <p>Each column is the same ${r.building.kind === 'brought' ? 'start and the same sensor noise' : 'building'}, so reading down a column shows what each condition changed.${anyReplay ? ' Select a mark to watch that flight.' : ''}</p>
       <div class="lab-scroll"><table class="lab-grid"><thead><tr><th scope="col">Condition</th><th scope="col">Flights 1 to ${esc(r.seeds.count)}</th><th scope="col">Result</th>${r.reference ? `<th scope="col">${esc(r.reference.subject.name)}, same flights</th>` : ''}</tr></thead><tbody>${rows.join('')}</tbody></table></div>
       <p class="lab-key"><span><i class="lab-dot" data-r="ok"></i> came back</span><span><i class="lab-dot" data-r="lost"></i> did not come back</span><span><i class="lab-dot" data-r="crash"></i> crashed</span>${v.shutIn ? '<span><i class="lab-dot" data-r="shut"></i> shut in by a door, not counted against it</span>' : ''}</p>
-      ${ref ? `<p>${esc(r.reference!.subject.name)} crashed on ${esc(ref.crashed)} of ${esc(ref.flights)} of the same flights. Where it came back and this pilot did not, the building is not the reason.</p>` : ''}
+      ${ref ? `<p>${esc(r.reference!.subject.name)} crashed on ${esc(ref.crashed)} of ${esc(ref.flights)} of the same flights, ${crashSpread({ flights: r.reference!.flights, building: r.building })}. Where it came back and this pilot did not, the building is not the reason.</p>` : ''}
     </section>
 
     ${anyReplay ? `<section class="lab-sec lab-player" data-player${r.replays.length ? '' : ' hidden'}><h3 data-heading>Replay</h3>

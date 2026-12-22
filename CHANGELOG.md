@@ -37,6 +37,7 @@ published as a GitHub release, so this one also brings everything listed under i
 
 - Breaking points from Python: `lab.crash_test(MyPilot, breaking=["draught", "weak-motor"])` and `report.breaking`, or `frontierfly crash-test --breaking draught,weak-motor`. Same flights and limits as `frontier-fly crash-test --breaking`.
 - The crash-test page and report show how much of a condition a pilot takes: under a report, *Find its limit* turns one condition up until the pilot crashes and adds the answer to the report, its link and its file. `frontier-fly crash-test --breaking weak-motor,draught` and the Action's `breaking` input do the same. The report file gains an optional `breaking` list; opening a report works its limits out again. The verdict does not use them.
+- *Find its limit* also works on a report from another version, such as the example and the blind rounds: it first flies one flight of each condition again and goes on only when all come out as the report has them.
 - New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md).
 
 - The homepage, the crash-test page and the guide point to the crash test for PX4, ArduPilot and ROS 2.

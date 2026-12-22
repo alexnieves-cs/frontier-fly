@@ -408,10 +408,6 @@ with:
     const r = this.report;
     if (!box || !r) return;
     box.className = 'lab-limit-tools';
-    if (r.frontierFly !== version) {
-      box.innerHTML = `<p>This report was made with frontier-fly ${esc(r.frontierFly)} and this is ${version}. Run the test again to find its limits here.</p>`;
-      return;
-    }
     const known = new Set(r.breaking?.map((p) => p.id));
     const first = (r.verdict.conditions.find((c) => c.grade !== 'pass' && dialById(c.id) && !known.has(c.id)) ?? DIALS.find((d) => !known.has(d.id)) ?? DIALS[0]!).id;
     box.innerHTML = `<label>Turn up <select id="lab-dial">${DIALS.map((d) => `<option value="${d.id}"${d.id === first ? ' selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
@@ -443,6 +439,9 @@ with:
       let before = 0;
       let t0 = performance.now();
       status.textContent = 'Starting the simulator…';
+      // A limit joins the report's own flights, so another version has to fly those the same way first.
+      if (r.frontierFly !== version && !await this.fliesTheSame(r, pilot)) throw new Error(`This report was made with frontier-fly ${r.frontierFly}, and ${version} flies it differently. Run the test again to find its limits here.`);
+      if (this.stopped) return void (said = 'Stopped before there was an answer.');
       this.run = flyAll(this.setupOf(r, pilot), batch, ({ flight }, landed, unit) => {
         landUnit(log, unit, flight);
         const done = landed - before;
@@ -475,6 +474,15 @@ with:
       const line = this.root.querySelector('#lab-dial-status');
       if (line && said) line.textContent = said;
     }
+  }
+
+  /** Whether this version flies one flight of each condition exactly as the report has it. */
+  private async fliesTheSame(r: LabReport, pilot: PilotSource): Promise<boolean> {
+    const sample = CONDITIONS.flatMap((c) => r.flights.find((f) => f.condition === c.id) ?? []);
+    this.run = flyAll(this.setupOf(r, pilot), sample.map((f) => ({ condition: f.condition, seed: f.seed })), () => {}, poolSize(sample.length));
+    const { flown } = await this.run.done;
+    const recorded = new Map(sample.map((f) => [unitKey(f), JSON.stringify(f)]));
+    return flown.every(({ flight }) => recorded.get(unitKey(flight)) === JSON.stringify(flight));
   }
 
   /** Put a limit into the report on show, in the test's order, and redraw only that part of it. */
@@ -560,7 +568,7 @@ with:
       const r = await fetch(`${import.meta.env.BASE_URL}lab/example.json`);
       if (!r.ok || this.report) return;
       const report = parseLabReport(await r.text());
-      if (!this.report) this.show(report, 'An example: a published pilot from 1997, put through the standard test. Run your own above.');
+      if (!this.report) this.show(report, 'An example: a published pilot from 1997, put through the standard test beside our view-first planner. Most of our planner’s crashes here are in one hard building; it does better in the 30 buildings of the blind test, under Results. Run your own above.');
     } catch {
       /* the page works without its example */
     }

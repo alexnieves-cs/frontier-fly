@@ -2,8 +2,9 @@
 // The crash test's page: choose, fly, read, share, check. Its flying workers are stood in for here; the e2e test
 // (tests/e2e/lab.spec.ts) runs the real ones.
 import { readFileSync } from 'node:fs';
+import { version } from '../../package.json';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FlownFlight, LabUnit } from '../../src/lab';
+import type { FlownFlight, LabReport, LabUnit } from '../../src/lab';
 import { parseLabReport } from '../../src/lab';
 import type { FlySetup, FromWorker, ToWorker } from '../../src/ui/lab/messages';
 import { startLab } from '../../src/ui/lab/page';
@@ -91,6 +92,8 @@ describe('the crash-test page', () => {
   });
 
   it('finds how much of a condition the pilot takes, and keeps it in the report and its link', async () => {
+    // The example as this version would have made it: a report from another version is checked first (next test).
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...example, frontierFly: version }))));
     await open();
     await vi.waitFor(() => expect($('#lab-dial-run')).not.toBeNull());
     pick('#lab-dial', 'weak-motor');
@@ -108,6 +111,27 @@ describe('the crash-test page', () => {
     await vi.waitFor(() => expect(location.hash).toMatch(/^#t=/));
     await open();
     expect(window.__lab!.report!.breaking).toEqual([p]);
+  });
+
+  it('finds limits of a report from another version only when this one flies it the same', async () => {
+    const old = (flights: LabReport['flights']) => JSON.stringify({ ...example, frontierFly: '1.0.0', flights });
+    const find = async () => {
+      await open();
+      await vi.waitFor(() => expect($('#lab-dial-run')).not.toBeNull());
+      pick('#lab-dial', 'weak-motor');
+      pick('#lab-dial-flights', '30');
+      $('#lab-dial-run').click();
+      await vi.waitFor(() => expect(window.__lab!.running).toBe(false), 20_000);
+    };
+    let text = old(example.flights.map((f) => canned(f).flight));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(text)));
+    await find();
+    expect(window.__lab!.report!.breaking).toHaveLength(1);
+    history.replaceState(null, '', '/lab.html');
+    text = old(example.flights);
+    await find();
+    expect($('#lab-dial-status').textContent).toContain('flies it differently');
+    expect($('[data-limits]').textContent).not.toContain('holds to about');
   });
 
   it('flies a pilot written on the page in the sample building', async () => {
