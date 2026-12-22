@@ -1,7 +1,7 @@
 # Intended use and limits
 
-frontier-fly is a simulator and a benchmark for research on autonomous indoor search: how a drone explores a
-building it has never seen, finds a person or confirms the place is clear, and gets home. This page says what
+frontier-fly is a crash test for indoor drone autopilots, and the simulator and benchmark behind it. It flies a
+pilot through a building it has never seen, in good conditions and bad, and reports where and why it fails. This page says what
 it is for, what it is not for, and how far its numbers can be trusted. Read it before you build on the project.
 
 **In one line:** simulation only, civilian use only, and not a certified tool.
@@ -10,6 +10,7 @@ it is for, what it is not for, and how far its numbers can be trusted. Read it b
 
 | Use | What you get | Start with |
 | --- | --- | --- |
+| **Finding where an autopilot fails** | A [crash test](CRASH_TEST.md) of your pilot, drone and building in ten conditions, with replays, likely causes and a verdict about the simulated flights only | [CRASH_TEST.md](CRASH_TEST.md) |
 | **Research on exploration and search** | A seeded simulator with lidar, range finders, a camera and two airframes, plus sensor faults, drifting pose, people who walk or hide, and doors that shut | [GUIDE.md](GUIDE.md) |
 | **Benchmarking a pilot** | FrontierBench: eight scored tracks with public dev and held-out test seeds, five reimplemented published methods to compare against, and CI that re-scores every entry from its code | [LEADERBOARD.md](LEADERBOARD.md#submit-an-entry) |
 | **Learning research** | A Gymnasium env and the FrontierBench scorer in Python, and PPO, behaviour cloning and DAgger in TypeScript | [python/README.md](../python/README.md) |
@@ -25,7 +26,8 @@ it is for, what it is not for, and how far its numbers can be trusted. Read it b
   load an exported plan or a trained policy onto a real drone and expect the simulated behaviour.
 - **Decisions about real people or real buildings.** It is not an emergency-response tool and not decision
   support for one. A simulated "clear" says nothing about a real building.
-- **Anything safety-critical.** It is not certified, qualified or approved by any aviation authority or standards
+- **Anything safety-critical.** A crash test verdict, "passed" included, is about simulated flights and is not a safety
+  certificate. The project is not certified, qualified or approved by any aviation authority or standards
   body, and it was not developed to an assurance process such as a software safety standard. The
   [safety case](SAFETY_CASE.md) is an argument about the simulated autonomy stack, not an airworthiness argument.
   The code is provided as is, without warranty, under the [MIT licence](../LICENSE).

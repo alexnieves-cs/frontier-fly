@@ -7,13 +7,14 @@ import { isWasmError, isWebglError } from '../ui/startError';
 import { atlasRates } from '../ui/tour/claims';
 import { pct, results, type PilotResult } from './results';
 import { mountBenchReplay } from './benchReplay';
-import { px4Swarm } from '../../docs/headline.json';
+import { crashTest, px4Swarm } from '../../docs/headline.json';
+import { CONDITIONS } from '../lab/conditions';
 import { compactScoreboard, scoreboard, scoreboardLeads, type ReplayEntry } from './scoreboard';
 
 const HERO_SCENARIO = 'cabin-day';
 
 /** The project in one line: the README, the GitHub description, the social card and this page all lead with it. */
-export const IDENTITY = 'A search-and-rescue drone autopilot that runs in your browser, measured against five published methods on held-out tests.';
+export const IDENTITY = 'A crash test for indoor drone autopilots: bring your pilot, drone and building, and see where and why it fails, in simulation.';
 
 const contacts = (n: number): string => (n === 0 ? 'no wall contacts' : `${n.toFixed(1)} wall contacts per flight`);
 /** "3 of 30 flights crashed · 0.4 wall contacts per flight", or just the contacts before the crash rule. */
@@ -21,6 +22,12 @@ function safety(p: PilotResult): string {
   if (p.crashes === null) return contacts(p.contacts);
   const crashed = p.crashes === 0 ? 'no crashes' : `${p.crashes} of ${p.episodes} flights crashed`;
   return `${crashed} · ${contacts(p.contacts)}`;
+}
+
+/** What the report picture shows, in words, from the report it was drawn from. */
+function reportAlt(): string {
+  const p = crashTest.pilot;
+  return `A crash test report. Verdict: ${p.title.toLowerCase()}. ${p.crashed} of ${p.flights} flights crashed. Below, a flight that hit a wall in a draught beside the same flight in calm air, which came back.`;
 }
 
 function markup(): string {
@@ -58,32 +65,41 @@ function markup(): string {
       <div class="top-copy">
         <p class="kicker">FRONTIER-FLY · BY ${AUTHOR.name.toUpperCase()}</p>
         <h1 id="top-title">${IDENTITY}</h1>
-        <ul class="proof" aria-label="Headline results">
-          ${learnedLeads ? `<li><strong>${learnedLeads} of ${ranked}</strong> benchmark tracks led by its learned explorer</li>` : ''}
-          <li><strong>${(falseClear.p * 100).toFixed(2)}%</strong> of flights call a building clear with someone inside</li>
-          ${px4Swarm ? `<li><strong>${pct(px4Swarm.coverage)}</strong> of unseen buildings searched by ${['', 'one', 'two', 'three', 'four'][px4Swarm.drones] ?? px4Swarm.drones} PX4-flown drones, ${px4Swarm.crashes === 0 ? 'no crashes' : `${px4Swarm.crashes} crashes`}</li>` : ''}
-        </ul>
         <p class="pitch">
-          It sweeps the woods, finds the building, flies in through an opening it fits and searches room by room on its own
-          lidar and camera, without the floor plan. Physics, sensors, learning and the 3D replay all run in this tab, with no server.
+          It flies your autopilot through ${CONDITIONS.length} conditions, from an ordinary day to a dead sensor, and writes a report you can
+          share: its crashes replayed next to the same flight in calm air, the likely cause, and a plain verdict. It runs in
+          this tab, and nothing you bring is uploaded.
         </p>
         <nav class="actions" aria-label="Start here">
-          <a class="btn primary" href="./film.html">Watch a full mission</a>
-          <a class="btn" href="./race.html">Try it: race the pilots</a>
-          <button type="button" class="btn tour-start" id="tour-start">Take the 90-second tour</button>
+          <a class="btn primary" href="./lab.html">Crash-test a pilot</a>
+          <a class="btn" href="./docs/crash_test.html">How the test works</a>
           <a class="btn" href="${REPO}" rel="noopener">Source on GitHub</a>
         </nav>
+        <p class="top-note">This project's own planner is not ready either: it crashed in ${crashTest.reference.crashed} of ${crashTest.reference.flights} test flights. Every flight is simulated, and no verdict here is a safety certificate.</p>
       </div>
-      <a class="board-shot" href="./film.html">
-        <img src="./hero/poster.webp" width="960" height="540" alt="The search drone flying through a cabin in the simulator, its lidar map drawn over the rooms it has searched" decoding="async" fetchpriority="high" />
-        <span class="board-shot-cap">The drone, mid-search · watch the mission</span>
+      <a class="board-shot report-shot" href="./lab.html">
+        <img src="./hero/report.webp" width="1120" height="980" alt="${reportAlt()}" decoding="async" fetchpriority="high" />
+        <span class="board-shot-cap">An example report · open it</span>
       </a>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-title">
+      <h2 id="steps-title">From your autopilot to a verdict</h2>
+      <ol>
+        <li><h3>Bring what you fly</h3>
+          <p>A pilot in <a href="./docs/pilots.html">TypeScript, JavaScript or Python</a>, a <a href="./docs/drones.html">drone file</a> and a <a href="./docs/buildings.html">floor plan</a> (GeoJSON, DXF or a robot's map). Missing one? Pick a built-in.</p></li>
+        <li><h3>Fly it through ${CONDITIONS.length} conditions</h3>
+          <p class="cond-list">${CONDITIONS.map((c) => `<span title="${c.what}">${c.label}</span>`).join(' ')}</p></li>
+        <li><h3>Read where it fails, and why</h3>
+          <p>Not ready, ready with limits, passed or not proven, with the measurement behind each crash. Send the report as one file; anyone can fly it again and get the same flights.</p></li>
+      </ol>
+      <p class="steps-foot">Also from the <a href="./docs/crash_test.html#run-it">command line</a> and as a <a href="./docs/crash_test.html#run-it">GitHub Action</a> that tests every pull request.</p>
     </section>
 
     <section class="board" id="scoreboard" aria-labelledby="board-title">
       <div class="board-copy">
-        <p class="kicker">FRONTIERBENCH · THE PROOF, ON HELD-OUT TESTS</p>
-        <h2 id="board-title">Can your planner search a building better?</h2>
+        <p class="kicker">FRONTIERBENCH · THE PILOTS THAT SHIP WITH IT</p>
+        <h2 id="board-title">How well do the built-in pilots search?</h2>
         <p class="board-pitch">
           Every pilot flies the same seeded buildings it has never seen. Each track scores what a search needs: how much the
           camera saw, whether the drone came home, held a lost person in view, or knew its position had gone bad. Every cell is
@@ -111,10 +127,26 @@ function markup(): string {
         : ''
     }
 
+    <section class="mission" aria-labelledby="mission-title">
+      <div class="mission-copy">
+        <h2 id="mission-title">A whole search-and-rescue mission, flown by the built-in autopilot</h2>
+        <p>
+          It sweeps the woods, finds the building, flies in through an opening it fits and searches room by room on its own
+          lidar and camera, without the floor plan. <a href="./film.html">Watch the full mission</a>
+        </p>
+        <button type="button" class="btn tour-start" id="tour-start">Take the 90-second tour</button>
+        <ul class="proof" aria-label="Headline results">
+          ${learnedLeads ? `<li><strong>${learnedLeads} of ${ranked}</strong> benchmark tracks led by its learned explorer</li>` : ''}
+          <li><strong>${(falseClear.p * 100).toFixed(2)}%</strong> of flights call a building clear with someone inside</li>
+          ${px4Swarm ? `<li><strong>${pct(px4Swarm.coverage)}</strong> of unseen buildings searched by ${['', 'one', 'two', 'three', 'four'][px4Swarm.drones] ?? px4Swarm.drones} PX4-flown drones, ${px4Swarm.crashes === 0 ? 'no crashes' : `${px4Swarm.crashes} crashes`}</li>` : ''}
+        </ul>
+      </div>
+    </section>
+
     <section class="hero" data-tour="hero" aria-label="Mission replay">
       <div class="hero-film" id="hero-film"></div>
       <div class="hero-poster" id="hero-poster">
-        <img class="hero-still" src="./hero/poster.webp" width="960" height="540" alt="" fetchpriority="high" decoding="async" />
+        <img class="hero-still" src="./hero/poster.webp" width="960" height="540" alt="" fetchpriority="low" decoding="async" />
         <video class="hero-loop" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" disablepictureinpicture>
           <source src="./hero/loop.webm" type="video/webm" />
           <source src="./hero/loop.mp4" type="video/mp4" />
@@ -157,8 +189,8 @@ function markup(): string {
         <p class="kicker">ABOUT THE BUILDER</p>
         <h2 id="about-title">Built by ${AUTHOR.name}</h2>
         <p>
-          frontier-fly is ${AUTHOR.name}'s project: a browser simulator, an autopilot that flies on its own sensors, and a benchmark for
-          drones that search buildings for people. It is built in the open, every number on this site regenerates
+          frontier-fly is ${AUTHOR.name}'s project: a crash test for indoor drone autopilots, the simulator it flies in, and an
+          autopilot and benchmark for drones that search buildings for people. It is built in the open, every number on this site regenerates
           from code in the repository, and the limits are written down next to the results.
         </p>
         <p class="about-links">

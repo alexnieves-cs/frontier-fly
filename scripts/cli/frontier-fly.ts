@@ -65,7 +65,7 @@ const VERSION = typeof __FF_VERSION__ === 'string' ? __FF_VERSION__ : 'dev';
 /** v3 tasks the ros command can fly by seed (the real-plan task needs a file: pass one instead). */
 const ROS_TASKS = BENCH_TASKS.filter((t) => !t.plans).map((t) => t.id);
 
-const HELP = `frontier-fly ${VERSION}: a search-and-rescue drone autopilot, headless.
+const HELP = `frontier-fly ${VERSION}: a crash test for indoor drone autopilots, and the simulator behind it, headless.
 
 Usage: frontier-fly <command> [options]
 
