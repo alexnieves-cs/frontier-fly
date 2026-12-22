@@ -13,6 +13,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - A crash-test report can carry `seeds.key`, 64 hexadecimal digits that change every building and random draw. A report without one is what it always was, and so are its flights.
 - Fixed: a sandboxed pilot that exits while loading or between two steps is reported with its reason, at once. It could be reported as `code 0`, or only after the step's time limit.
 
+### Brought buildings at their true widths (2026-12-22)
+
+- A floor plan you bring keeps its corridors and rooms at their real clear width, to the nearest metre. Before, a 2 m corridor could be flown 1 m wide, which made pilots look worse than they are: in our sample clinic the view-first planner went from 27 of 30 flights that did not come back to 3. Flights in your own building can differ from earlier versions; results in generated buildings, the shipped apartments and the scoreboard do not change.
+- The crash-test report and the guides say how a plan is redrawn before it is flown.
+- Fixed: the report could name the most common cause of a crash as the most common cause of failure, when more flights had failed to come back.
+
 ### A shorter README, homepage and docs index (2026-12-22)
 
 - The README is about the crash test: what it is, how to run it, how far to trust it. The results table, the scoreboard, the newer studies and what turned out to be hard moved to the new [docs/RESULTS.md](docs/RESULTS.md). Its section links still work.

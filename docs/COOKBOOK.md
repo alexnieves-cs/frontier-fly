@@ -610,8 +610,8 @@ writes (so slam_toolbox, Cartographer and GMapping maps work as they are); docs/
 recipe uses the sample office's occupancy map, checks it, collects planner demonstrations in it for fine-tuning,
 and scores a policy in it with the same flight rules as the benchmark's real apartments.
 
-Full run: 4,000 planner steps saved; over 5 scored quadrotor flights random actions cover 1.8% of the office and the
-view-first planner 34.4%.
+Full run: 4,000 planner steps saved; over 5 scored quadrotor flights random actions cover 0.9% of the office and the
+view-first planner 35.4%.
 
 ```python
 import os

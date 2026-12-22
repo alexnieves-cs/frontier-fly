@@ -73,6 +73,10 @@ the [CI gate](GATE.md).
 | Drone | A [drone file](DRONES.md): mass, thrust, size, sensors, battery | A ducted quad, a Crazyflie, a heavy inspector and others |
 | Building | A [floor plan](BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map | A new generated, furnished floor for every flight |
 
+Your building is redrawn on a 1 m grid before it is flown: walls come out 1 m thick, and corridors and rooms keep
+their clear width to the nearest metre ([what changes](BUILDINGS.md#how-your-plan-differs-from-what-is-flown)).
+The report says so too.
+
 A pilot sees what the drone senses and never the floor plan. It gets the published observation and sensor frame, 20
 times a second.
 

@@ -8,8 +8,8 @@ import type { LabFlight } from './flight';
 import { mountReplays } from './player';
 import { missingFlights, type LabReport, type LabSubject } from './report';
 import type { LabScene } from './scene';
-import { CRASH_SHARE, DISCLAIMER, LOST_SHARE, MIN_SEEN, PASS_FLIGHTS, causeOf, judge, type ConditionResult, type Grade } from './verdict';
-import { fidelityLine, kindnesses, RATES_NOTE } from './trust';
+import { CRASH_SHARE, DISCLAIMER, LOST_SHARE, MIN_SEEN, PASS_FLIGHTS, causeOf, judge, topCause, type ConditionResult, type Grade } from './verdict';
+import { fidelityLine, kindnesses, planLine, RATES_NOTE } from './trust';
 
 export const esc = (s: unknown): string => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pct = (v: number): string => `${Math.round(100 * v)}%`;
@@ -109,11 +109,12 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
   const interval = v.flights ? (v.crashed ? `likely between ${pct(v.crashInterval[0])} and ${pct(v.crashInterval[1])}` : `likely under ${Math.ceil(100 * v.crashInterval[1])}%`) : '';
 
   const kind = kindnesses(r.drone);
+  const top = topCause(v);
   return `<article class="lab-report" data-verdict="${v.verdict}">
     <header class="lab-head">
       <p class="lab-kicker">Crash test report${r.date ? ` · ${esc(r.date)}` : ''} · simulated flights</p>
       <h2>${esc(v.title)}</h2>
-      <p class="lab-summary">${esc(v.summary)}${v.causes[0] ? ` The most common cause: ${esc(v.causes[0].title[0]!.toLowerCase() + v.causes[0].title.slice(1))}.` : ''}</p>
+      <p class="lab-summary">${esc(v.summary)}${top ? ` The most common cause: ${esc(top.title[0]!.toLowerCase() + top.title.slice(1))}.` : ''}</p>
       ${missing ? `<p class="lab-partial">This test is not finished: ${missing} of its ${r.seeds.count * CONDITIONS.length} flights did not fly.</p>` : ''}
       <dl class="lab-facts">
         <div><dt>Flights</dt><dd>${v.flights}</dd></div>
@@ -151,6 +152,7 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
     <section class="lab-sec lab-method"><h3>How far to trust it</h3>
       <p>${esc(RATES_NOTE)}</p>
       <p>${esc(fidelityLine())} <a href="${esc((o.guideUrl ?? GUIDE).replace(/crash_test\.html$/, 'fidelity.html'))}">See the comparison</a></p>
+      ${r.building.kind === 'brought' ? `<p>${esc(planLine(r.building.plan))}</p>` : ''}
       ${kind.length ? `<details><summary>Where the simulator is easy on this drone</summary><ul>${kind.map((k) => `<li>${esc(k)}</li>`).join('')}</ul></details>` : ''}
     </section>
 

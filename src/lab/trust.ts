@@ -4,6 +4,7 @@
  */
 import { DEFAULT_DRONE, type DroneConfig } from '../drone';
 import { FIDELITY } from '../fidelity';
+import type { PlanRecord } from '../plans/types';
 
 /** What every report says about its own rates. */
 export const RATES_NOTE = 'Use these crash rates to compare pilots, drones and conditions. They do not predict how often a real drone would crash: no public data says that.';
@@ -11,6 +12,11 @@ export const RATES_NOTE = 'Use these crash rates to compare pilots, drones and c
 export function fidelityLine(): string {
   const s = FIDELITY.summary;
   return `Checked against public logs of real flights, the simulator agreed in ${s.matched} comparisons and differed in ${s.off}. In ${s.simKinder} of those ${s.off} it is easier to fly than reality, and ${s.noData} things could not be checked.`;
+}
+
+/** How a brought floor plan differs from the building that was flown. */
+export function planLine(plan: Pick<PlanRecord, 'fit'>): string {
+  return `The floor plan was flown on a 1 m grid with walls 1 m thick, so the simulated building is larger outside than the real one. ${plan.fit === 'widths' ? 'Corridors and rooms keep their clear width to the nearest metre, or come out wider where another wall crosses their line: a 1.4 m corridor is flown 1 m wide and a 1.6 m one 2 m wide.' : 'Corridors and rooms may be up to a metre narrower or wider than the real ones.'} Every doorway is 1 m wide, and the furniture is the simulator's own.`;
 }
 
 /** Ways the simulator is easier on this drone than reality would be, that its drone file could switch on. */
