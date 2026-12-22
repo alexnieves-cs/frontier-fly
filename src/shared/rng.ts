@@ -1,5 +1,6 @@
 /** sfc32 seeded PRNG. `fork(label)` is deterministic and does not consume the parent stream. */
 import * as fdlibm from './fdlibm';
+import { sha256Words } from './sha256';
 
 function xmur3(str: string): () => number {
   let h = 1779033703 ^ str.length;
@@ -32,6 +33,28 @@ function sfc32(a: number, b: number, c: number, d: number): () => number {
   };
 }
 
+/** What a seed key looks like: 256 bits, written as 64 hexadecimal digits. */
+export const SEED_KEY = /^[0-9a-f]{64}$/;
+
+let seedKey: string | null = null;
+
+/**
+ * Run `fn` with every new stream drawn from `key` as well as from its seed. A seed has only 32 bits, so whoever
+ * sees part of a building can try them all; nobody can try every key. The blind test's buildings are made this
+ * way (docs/BLIND_TEST.md). `null` switches back to plain seeds inside `fn`, which is what a pilot flies with.
+ * Without a key nothing changes: a seed gives the stream it always gave.
+ */
+export function withSeedKey<T>(key: string | null, fn: () => T): T {
+  if (key !== null && !SEED_KEY.test(key)) throw new Error('A seed key is 64 hexadecimal digits.');
+  const before = seedKey;
+  seedKey = key;
+  try {
+    return fn();
+  } finally {
+    seedKey = before;
+  }
+}
+
 export class RNG {
   readonly seed: number;
   readonly label: string;
@@ -41,6 +64,11 @@ export class RNG {
   constructor(seed: number, label = '') {
     this.seed = seed >>> 0;
     this.label = label;
+    if (seedKey !== null) {
+      const w = sha256Words(`${seedKey}::${this.seed}::${label}`);
+      this.nextFn = sfc32(w[0]!, w[1]!, w[2]!, w[3]!);
+      return;
+    }
     const mix = xmur3(`${this.seed}::${label}`);
     this.nextFn = sfc32(mix(), mix(), mix(), mix());
   }

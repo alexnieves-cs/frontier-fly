@@ -55,7 +55,8 @@ export interface LabReport {
   building: LabBuilding;
   /** Seconds each flight had. */
   seconds: number;
-  seeds: { base: number; count: number };
+  /** `key`: the flights were drawn from it as well as from their seeds (a blind test round). */
+  seeds: { base: number; count: number; key?: string };
   flights: LabFlight[];
   /** Another pilot on the same flights: is it the pilot, or the building? */
   reference?: { subject: LabSubject; flights: LabFlight[] };
@@ -80,6 +81,7 @@ export interface LabReportInput {
   /** Seeds planned per condition; flights that did not fly are reported as missing. */
   count: number;
   base?: number;
+  key?: string;
   date?: string;
   flown: readonly FlownFlight[];
   reference?: { subject: LabSubject; flights: readonly LabFlight[] };
@@ -127,7 +129,7 @@ export function buildLabReport(input: LabReportInput): LabReport {
     format: LAB_REPORT_FORMAT, schemaVersion: LAB_REPORT_VERSION, test: crashTestId(), frontierFly: input.frontierFly,
     ...(input.date ? { date: input.date } : {}),
     subject: input.subject, drone: input.drone, building, seconds: input.seconds,
-    seeds: { base: input.base ?? CRASH_TEST_SEED, count: input.count },
+    seeds: { base: input.base ?? CRASH_TEST_SEED, count: input.count, ...(input.key ? { key: input.key } : {}) },
     flights,
     ...(input.reference ? { reference: { subject: input.reference.subject, flights: [...input.reference.flights].sort(byTest) } } : {}),
     verdict: judge(flights), scenes: [...scenes.values()], replays,

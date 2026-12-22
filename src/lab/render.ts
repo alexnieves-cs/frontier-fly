@@ -155,14 +155,14 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
     </section>
 
     <section class="lab-sec lab-method"><h3>How this was tested</h3>
-      <p>${esc(r.test)}, frontier-fly ${esc(r.frontierFly)}. ${r.seeds.count} flights in each condition, ${r.seconds} seconds each, seeds ${r.seeds.base} to ${r.seeds.base + r.seeds.count - 1}. The pilot has to search the building and be back within 1.5 m of take-off when time runs out.</p>
+      <p>${esc(r.test)}, frontier-fly ${esc(r.frontierFly)}. ${r.seeds.count} flights in each condition, ${r.seconds} seconds each, seeds ${r.seeds.base} to ${r.seeds.base + r.seeds.count - 1}${r.seeds.key ? ' drawn with the key below' : ''}. The pilot has to search the building and be back within 1.5 m of take-off when time runs out.</p>
       <details><summary>The rules behind the verdict</summary><ul>
         <li>A condition fails when more than ${pct(CRASH_SHARE)} of its flights crash or more than ${pct(LOST_SHARE)} do not come back. A flight whose only way back was closed by a door counts for neither.</li>
         <li><b>Not ready:</b> any crash on a calm flight, any everyday condition failed, or less than ${pct(MIN_SEEN)} of the building seen on calm flights.</li>
         <li><b>Ready with limits:</b> none of that, but something else went wrong at least once.</li>
         <li><b>Passed:</b> every flight that could come back did, in all ${CONDITIONS.length} conditions, over at least ${PASS_FLIGHTS} flights. That bounds the crash rate in this test below 5%.</li></ul></details>
       <details><summary>What exactly was tested</summary><ul>
-        <li>${esc(describeDrone(r.drone))}</li>${r.subject.sha256 ? `<li>Pilot file SHA-256: <code>${esc(r.subject.sha256)}</code></li>` : ''}
+        <li>${esc(describeDrone(r.drone))}</li>${r.subject.sha256 ? `<li>Pilot file SHA-256: <code>${esc(r.subject.sha256)}</code></li>` : ''}${r.seeds.key ? `<li>Blind test key, which makes the buildings: <code>${esc(r.seeds.key)}</code></li>` : ''}
         ${o.command ? `<li>Repeat it: <code>${esc(o.command)}</code></li>` : ''}</ul></details>
       <p>The cause of a crash is worked out by rule from its last two seconds. Treat it as where to look first. <a href="${esc(o.guideUrl ?? GUIDE)}">How the crash test works</a></p>
     </section>

@@ -63,8 +63,23 @@ export interface SandboxedPilot extends BenchPilot {
   close(): Promise<void>;
 }
 
-export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {}): Promise<SandboxedPilot> {
+export interface SandboxOptions {
+  stepMs?: number;
+  loadMs?: number;
+  /** Seconds of thinking a pilot gets over all its steps, in ms; without it only single steps are limited. */
+  budgetMs?: number;
+  /**
+   * The command that runs the pilot instead of this machine's Python: anything that speaks the pilot's wire format
+   * (docs/PILOTS.md) on stdin and stdout, such as a container (scripts/blind/container.ts). `stop` must end it
+   * whatever state it is in; what it prints is dropped unless `show` is set.
+   */
+  host?: { command: string; args: string[]; stop: () => void; show?: boolean };
+}
+
+export async function sandboxedPilot(file: string, opts: SandboxOptions = {}): Promise<SandboxedPilot> {
   const stepMs = opts.stepMs ?? STEP_MS;
+  const loadMs = opts.loadMs ?? LOAD_MS;
+  let budget = opts.budgetMs ?? Infinity;
   const ctrlBuf = new SharedArrayBuffer(4 * Int32Array.BYTES_PER_ELEMENT);
   const metaBuf = new SharedArrayBuffer(META_LEN * Float64Array.BYTES_PER_ELEMENT);
   const textBuf = new SharedArrayBuffer(TEXT_CAP);
@@ -82,7 +97,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
   const action = new Float32Array(actionBuf);
   const { port1, port2 } = new MessageChannel();
   // A Python pilot (pilot.py) runs in a child process the worker drives (pilot-worker-py.mjs); a TypeScript one in the worker itself.
-  const python = file.endsWith('.py');
+  const python = file.endsWith('.py') || opts.host !== undefined;
   const workerFile = python ? './pilot-worker-py.mjs' : './pilot-worker.mjs';
   const worker = new Worker(fileURLToPath(new URL(workerFile, import.meta.url)), {
     workerData: {
@@ -96,7 +111,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
       action: actionBuf,
       text: textBuf,
       layout: { meta: META, metaLen: META_LEN, cmd: CMD, gridCap: GRID_CAP, healthStates: HEALTH_STATES },
-      ...(python ? { python: pythonCommand(), pythonPath: pythonPath() } : {}),
+      ...(opts.host ? { host: { command: opts.host.command, args: opts.host.args, show: opts.host.show === true } } : python ? { python: pythonCommand(), pythonPath: pythonPath() } : {}),
     },
     transferList: [port2],
     // No secrets, tokens or CI variables reach the pilot.
@@ -107,7 +122,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
   worker.on('error', (e) => (dead = e instanceof Error ? e : new Error(String(e))));
 
   const first = await new Promise<{ ready?: boolean; name?: string; error?: string; pid?: number }>((done) => {
-    const timer = setTimeout(() => done({ error: `the pilot did not load within ${LOAD_MS / 1000} s` }), LOAD_MS);
+    const timer = setTimeout(() => done({ error: `the pilot did not load within ${loadMs / 1000} s` }), loadMs);
     const settle = (m: { ready?: boolean; name?: string; error?: string; pid?: number }) => {
       clearTimeout(timer);
       done(m);
@@ -119,6 +134,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
   // A Python pilot's process: stopping the worker does not stop it, so a hang or a close kills it too.
   const childPid = first.pid;
   const killChild = (): void => {
+    opts.host?.stop();
     if (childPid === undefined) return;
     try {
       process.kill(childPid, 'SIGKILL');
@@ -127,6 +143,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     }
   };
   if (!first.ready) {
+    opts.host?.stop();
     await worker.terminate();
     const why = first.error ?? 'the pilot failed to load';
     throw new PilotError(`${file}: ${why}`, /^could not start |^the Python pilot exited|ModuleNotFoundError|^a TypeScript pilot/.test(why));
@@ -143,7 +160,8 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     Atomics.notify(ctrl, 0);
     // A wake alone does not mean an answer: the worker adds, then notifies, so the notify of its last answer can
     // land in this wait. Only the count moving on does.
-    const deadline = performance.now() + stepMs;
+    const asked = performance.now();
+    const deadline = asked + Math.min(stepMs, budget);
     while (Atomics.load(ctrl, 1) === before) {
       const left = deadline - performance.now();
       if (left > 0) {
@@ -152,9 +170,10 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
       }
       killChild();
       void worker.terminate();
-      dead = new PilotError(`${file}: the pilot took longer than ${stepMs / 1000} s on one step`);
+      dead = new PilotError(`${file}: the pilot took longer than ${budget < stepMs ? `the ${opts.budgetMs! / 1000} s it has for a whole flight` : `${stepMs / 1000} s on one step`}`);
       throw dead;
     }
+    budget -= performance.now() - asked;
     if (Atomics.load(ctrl, 2) !== 0) {
       const m = receiveMessageOnPort(port1)?.message as { error?: string } | undefined;
       void worker.terminate();
@@ -246,6 +265,7 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
         Atomics.notify(ctrl, 0);
       }
       await worker.terminate();
+      opts.host?.stop();
       // The child exits by itself on quit; this only stops one that did not.
       setTimeout(killChild, 2000).unref();
     },

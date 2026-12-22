@@ -38,7 +38,7 @@ async function prepare(s: FlySetup): Promise<void> {
     if (!converted) throw new Error('That building cannot be flown.');
     seconds = buildingSeconds(converted.spec);
   }
-  setup = { drone: s.drone, seconds, ...(s.plan ? { plan: s.plan } : {}) };
+  setup = { drone: s.drone, seconds, ...(s.key ? { key: s.key } : {}), ...(s.plan ? { plan: s.plan } : {}) };
   post({ type: 'ready', pilotName: pilot.name, seconds });
 }
 
