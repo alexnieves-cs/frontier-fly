@@ -262,7 +262,7 @@ flowchart LR
   ui -->|5| embed
   ui -->|4| eval
   ui -->|3| gen
-  ui -->|3| lab
+  ui -->|4| lab
   ui -->|1| landing
   ui -->|12| mission
   ui -->|6| plans

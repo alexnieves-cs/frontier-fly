@@ -11,6 +11,15 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - The homepage ends sooner. The scoreboard and the recorded bench flights are folded until you ask for them or follow the Scoreboard link; the coverage bars are gone from it (the numbers are in [docs/GUIDE.md](docs/GUIDE.md#benchmarks)). The tour's first step now points at the mission replay.
 - The docs index starts with what you need to test your own autopilot, and research comes after the reference pages.
 
+### The crash test, used from outside (2026-12-22)
+
+We ran the crash test as an outside team would, with a Python pilot, a drone file and a floor plan of our own.
+
+- A `pilot.py` that this machine cannot start says so once, with what to install, and exits 3. It used to print one traceback per core and blame the pilot.
+- The GitHub Action takes `requirements`, a `requirements.txt` for the packages a `pilot.py` imports. CI runs the Action on a sample team's repository (`tests/fixtures/crash-team`).
+- The Docker image builds again: it lacked the real-flight comparison the crash-test report reads.
+- The site deploy is no longer cancelled by the next merge, so a run of merges cannot keep the live site out of date.
+
 ### The site leads with the crash test (2026-12-22)
 
 - The homepage, README, link previews and descriptions now say what frontier-fly is for: a crash test for indoor drone autopilots. The homepage opens on an example report, says what to bring and what is flown, and moves the search-and-rescue mission and the scoreboard below it. No page or link moved.
@@ -27,6 +36,7 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - New page `lab.html`, **Crash test**: choose or bring a pilot (TypeScript or JavaScript, or written on the page), a drone file and a floor plan, fly 30, 100 or 300 simulated flights in the browser, and get a report of where and why the pilot fails, with replays beside the calm twin and a verdict. Save it as one HTML file, share it as a link, open someone else's, and fly it again to check it. Nothing a person brings is uploaded.
 - New command `frontier-fly crash-test` (`npm run crash-test`): the same test and report from a terminal, Python pilots included, with `--compare`, `--require` and `--check`. New GitHub Action `alexnieves-cs/frontier-fly/crash-test`. Guide: [docs/CRASH_TEST.md](docs/CRASH_TEST.md).
 - A flight that did not come back now says why: it came home to the wrong place, was still out when time ran out, or was shut in by a door. Shut-in flights count against nothing. A crash into a wood or metal wall is no longer called furniture.
+- The terminal and `summary.md` name the most common cause and, with `--compare`, how the other pilot did on the same flights.
 
 ### The simulator against real flights (2026-12-22)
 
