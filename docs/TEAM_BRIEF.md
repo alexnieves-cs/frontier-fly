@@ -12,7 +12,7 @@ want a robotics lab with nothing to install; engineering teams who want a regres
 All simulated, on held-out seeds, regenerated from the result files on every build:
 
 <!-- generated:proof:start -->
-- **Leads 6 of 8 benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk; Information gain and BA* coverage win the other two ([scoreboard](../README.md#frontierbench-scoreboard)).
+- **Leads 6 of 8 benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk; Information gain and BA* coverage win the other two ([scoreboard](LEADERBOARD.md#scoreboard)).
 - **0.25% of flights** call a building clear with someone inside, measured by a failure atlas over 2,000 sampled flights ([safety numbers](https://alexnieves-cs.github.io/frontier-fly/atlas.html)).
 - **95.0% of unseen buildings searched** by four drones, each flown by its own PX4 autopilot, with no crashes in 120 drone flights ([swarm replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).
 <!-- generated:proof:end -->

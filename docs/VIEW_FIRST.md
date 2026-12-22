@@ -4,7 +4,7 @@ The view-first planner (`planner-view` in [`src/bench/baselines.ts`](../src/benc
 `SensorPlannerOptions.view` in [`src/sim/sensorPlanner.ts`](../src/sim/sensorPlanner.ts)) is the sensor-only
 planner with one rule changed: it goes after what its sensors have not yet seen, not after space it has not yet
 flown through. It is the best hand-written pilot on most tracks of the
-[scoreboard](../README.md#frontierbench-scoreboard), and the [learned explorer](LEARNED_EXPLORER.md) is this planner
+[scoreboard](LEADERBOARD.md#scoreboard), and the [learned explorer](LEARNED_EXPLORER.md) is this planner
 with a trained network choosing its next goal.
 
 This page is how it works and why each rule is there. Its results are on the scoreboard and in

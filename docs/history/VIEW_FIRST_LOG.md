@@ -1,6 +1,6 @@
 # View-first planner: development log
 
-> **Status: historical.** Retired on 2026-12-10. This is the round-by-round log of how the view-first planner was built and tested, versions 1 to 4, with every seed block flown along the way. How the planner works now is in [VIEW_FIRST.md](../VIEW_FIRST.md), and its current results are on the [scoreboard](../../README.md#frontierbench-scoreboard) and in [LEADERBOARD.md](../LEADERBOARD.md). The tables below are as each round flew them and are not regenerated.
+> **Status: historical.** Retired on 2026-12-10. This is the round-by-round log of how the view-first planner was built and tested, versions 1 to 4, with every seed block flown along the way. How the planner works now is in [VIEW_FIRST.md](../VIEW_FIRST.md), and its current results are on the [scoreboard](../LEADERBOARD.md#scoreboard) and in [LEADERBOARD.md](../LEADERBOARD.md). The tables below are as each round flew them and are not regenerated.
 
 FrontierBench scores two kinds of coverage ([LEADERBOARD.md](../LEADERBOARD.md)). *Flown* counts the 0.5 m voxels the
 drone's center flew through. *Footprint* counts what came within 3 m of the sensor, the way exploration papers

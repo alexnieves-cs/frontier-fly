@@ -1,0 +1,64 @@
+# Results of the built-in autopilot
+
+frontier-fly ships with its own pilots, and an autopilot that flies whole search-and-rescue missions. They are the
+reference the [crash test](CRASH_TEST.md) compares yours with, and this page is how good they are. Every flight is
+simulated.
+
+The drone sweeps a geofenced patch of woods, finds the building, picks an opening it fits through, searches room by room for a missing person or confirms the place is clear, flies home and files a report. It flies on its own lidar and camera, without the floor plan. Physics, sensors, training and rendering all run in the tab, with no server, and a seed rebuilds the same world exactly. Civilian and defensive use only: it searches, inspects and confirms clear, and never pursues anyone.
+
+## FrontierBench in short
+
+FrontierBench is the benchmark behind the numbers: every pilot flies the same seeded buildings it has never seen, and every cell below is regenerated from the bench's result files on each build.
+
+<!-- generated:scoreboard:start -->
+| Track | Learned explorer (this repo) | View-first planner (this repo) | Best published method | Random walk |
+| --- | --- | --- | --- | --- |
+| **Hard** | **89.0%** | 87.9% | 74.1% (Information gain) | 51.7% |
+| **Return** | **76.6%** | 75.3% | 62.0% (Information gain) | 37.8% |
+| **Drift** | **80.1%** | 78.0% | 63.0% (Information gain) | 44.9% |
+| **Hard drift** | **62.1%** | 58.9% | 43.6% (Information gain) | 29.8% |
+| **Degraded sensors** | **80.7%** | 80.0% | 53.0% (NBVP) | 42.2% |
+| **Overwatch** | 57.1% | 56.3% | **61.8%** (Information gain) | 47.2% |
+| **Integrity** | 80.9% | 76.1% | **81.5%** (BA* coverage) | 66.2% |
+| **Dynamic hazards** | **77.2%** | 76.0% | 62.4% (Information gain) | 44.3% |
+
+Learned explorer leads 6 of 8 tracks; Information gain and BA* coverage lead the rest. Each cell is the track's mean score on its held-out test seeds, every pilot on the same flights; bold is the best of all 9 pilots in the row. The best published method is the strongest of the five reimplemented papers on that track. The [full scoreboard](LEADERBOARD.md#scoreboard), with every pilot, intervals, crashes and the seeds of each row, is in LEADERBOARD.md, and [docs/scoreboard.json](scoreboard.json) has the commit behind every cell.
+<!-- generated:scoreboard:end -->
+
+Score your own pilot on any track with `npm run bench:hard -- --pilot bench/entries/<you>/pilot.ts --track <track> --split dev`, then test once; [LEADERBOARD.md](LEADERBOARD.md#submit-an-entry) has the rules, every track's full board and how to submit. The [live scoreboard](https://alexnieves-cs.github.io/frontier-fly/) shows the same numbers with intervals, and replays recorded bench flights in the browser.
+
+## Search-and-rescue missions
+
+<!-- generated:headline:start -->
+| Question | Measured | On |
+| --- | --- | --- |
+| **Does learning make the search better?** | **Yes, as the goal picker:** the [learned explorer](LEARNED_EXPLORER.md) leads 6 of 8 scoreboard tracks and sees 89.0% of the Hard buildings, against 87.9% for the hand-built planner it steers and 74.1% for the best published method (Information gain). | 150 held-out Hard test flights per pilot, scored by a forward camera |
+| Do staged missions end the right way? | 98.3% (94.1–99.5%) find the target or correctly clear the site. | 120 quadrotor missions: four fixed scenarios, calm air, no faults |
+| **And over a realistic mix of conditions?** | **46.2%** (44.9–47.4%) end as expected, and most of the rest hand the job back to a person ([why](MISSION_MIX.md)). | 6,000 flights with wind, people who walk or hide, and a fault on 40% of them |
+| **How often does it call a building clear with someone inside?** | **0.25% of flights** (0.16–0.35%), down from 4.05% before an unconfirmed person could block a clear. | 2,000 importance-sampled flights over the same mix |
+| How often does it hit something? | 1.22% of flights (0.97–1.53%). | 6,000 flights drawn from the same mix |
+| Does it end safely when something breaks? | 96.8% (95.5–97.7%) of faulted flights finish, fly home or land, and 8 of 960 crash. | 960 flights with sensor, motor, battery, link, GNSS or wind faults |
+| Can a network fly the quadrotor itself? | It ties the planner: the [quad student](QUAD_STUDENT.md) covers 52.4% behind its braking shield (7 of 664 crashed), against 51.4% for the planner and 54.3% for the pilot that taught it. | 664 report-only quad flights, day and night |
+| Does it need light? | No: it flies on lidar and covers 77.0% with every room light off, though darkness here only adds 5% lidar dropout. | 30 hard buildings, flashlight on |
+<!-- generated:headline:end -->
+
+Every number comes from report-only seed blocks that no model or setting was tuned on, with 95% intervals, and is regenerated from the study's JSON by `npm run docs`; the blocks are re-flown when the code changes, so they are held out, not unseen. Read the two mission rows together: staged scenarios go well, and a realistic mix of conditions does not. The false-clear rate is why this is a research simulator and not a product. Learning earns its place by choosing where to look rather than by flying: the original learned policy loses to the planner on the quadrotor ([QUAD_STUDENT.md](QUAD_STUDENT.md#before-the-student-a-negative-result)). The built-in flight controller also stops the quadrotor in about a quarter of the distance PX4's default gains need on the same physics ([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)), so crash and braking numbers are optimistic next to a PX4-flown model. The [project guide](GUIDE.md#honest-limits) lists the other limits.
+
+## Newer studies
+
+<p align="center">
+  <img src="media/swarm-px4.jpg" alt="Four drones, each flown by its own PX4, search a 20 by 20 m building; the panels show each drone's share of the floor and the map relayed to the base station" width="720"><br>
+  <sub>The <a href="https://alexnieves-cs.github.io/frontier-fly/swarm.html">PX4 swarm replay</a>, 18 s in: four PX4 SITL drones search a 20 m building they never trained on, with no GNSS indoors. Simulation, not a flight test.</sub>
+</p>
+
+- **PX4 flying every drone.** PX4 v1.15.4 in software-in-the-loop flies the search itself, one copy per drone, on frontier-fly's physics, with GNSS cut indoors. Four PX4 drones search 95.0% of the 30 hard 20 m test buildings and 70.8% of the 30 large 40 m ones, with no crashes in 600 drone flights; frontier-fly's own quadrotor model reaches 95.1% and 81.5% on the same buildings ([report](REPORT.md#px4-flying-every-drone), [3D replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).
+- **Joint GPS-denied mission.** The Denied Signal Stack (a separate project, not public yet) flies a vision-only ingress over real aerial imagery and hands its position to the indoor search. Its 3.3 m median handoff error alone ends only 2.5% of missions as expected; re-referencing on the building's facade, which is modelled rather than simulated, brings that to 72.5% ([JOINT_MISSION.md](JOINT_MISSION.md)).
+- **Two ways in.** Two linked drones that split the outside survey and share what they measured find the person in a median 119 s, against 145 s for one drone, over 60 seeds, with one collision in 60 missions; two drones that share nothing are no faster ([page](https://alexnieves-cs.github.io/frontier-fly/duo.html), [data](two-ways-in.json)).
+
+## What turned out to be hard
+
+- **A good average hides rare failures.** The mission bench looked fine, but the failure atlas found the drone calling a building clear with a walking or hiding person inside on about 4% of flights. Tracking people across views and letting an unconfirmed person block a clear took that to 0.3% on the same seeds. The price is that many sweeps now end incomplete instead of clear.
+- **Free contacts teach bad habits.** The learned policy covered the most of any pilot, then a crash rule showed it was sliding along walls. Retraining under the rule cut the policy's own crashes from 19 of 30 flights to 7, and the lidar guard takes that to 1. The habit moved below the threshold more than it went away: alone, the retrained policy still touches a wall slowly in 16 of 30 flights, and under the guard in 5.
+- **Small fixed evaluations flatter.** The early 86% was partly seed luck. Every headline now comes from held-out seed blocks with 95% intervals, and the generated docs fail CI if a number drifts from its JSON.
+- **A learned pilot is not automatically the better pilot.** Behind a guard on a simple airframe the policy covers ten points more than the planner. On quadrotor dynamics it crashes in every flight, and nine training runs (planner imitation, braking labels, memory, quad-only training) closed only part of the gap ([QUAD_STUDENT.md](QUAD_STUDENT.md#before-the-student-a-negative-result)). A network trained on the quadrotor from scratch, by DAgger from the default quad pilot and then shielded RL, flies it end to end and edges past the hand-built planner, but it still trails its teacher and crashes in 15% of flights without its braking shield ([QUAD_STUDENT.md](QUAD_STUDENT.md)). Missions keep the planner as the pilot of last resort. A learned network does earn a place on the scoreboard when it makes one decision instead of flying: picking the view-first planner's next viewpoint, trained with RL on the camera score, it adds 2.4 points on fresh Hard seeds and 8.4 on overwatch, ties on the own-pose tracks and leads 6 of the 8 scoreboard tracks ([LEARNED_EXPLORER.md](LEARNED_EXPLORER.md)).
+- **Simulators lie in specific ways.** Kinematic drones stop instantly and quadrotors don't. A braking filter, a quad-aware tracker and PX4 SITL in CI keep the gap visible.

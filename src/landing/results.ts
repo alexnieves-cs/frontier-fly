@@ -1,10 +1,10 @@
-// Headline benchmark numbers shared by the homepage and the guided tour's closing card.
+// Headline benchmark numbers for the guided tour's closing card.
 // They come from the coverage study (docs/study.json: every pilot on the same 30 fresh buildings per
 // condition, bootstrap 95% intervals), the same cells the README, GUIDE and BENCHMARKS target tables quote.
 // The small fixed protocol in docs/benchmarks.json is a smoke check and is not shown here.
 // docs/headline.json is the small extract of those cells that scripts/docs/generate.mjs writes, so the page
 // does not ship the study's per-episode rows.
-import { cells as studyCells, commit, conditions, crashSpeed, missions, quad, seedsPerCondition } from '../../docs/headline.json';
+import { cells as studyCells, conditions, seedsPerCondition } from '../../docs/headline.json';
 
 interface StudyCell {
   condition: string;
@@ -64,19 +64,9 @@ export function results() {
       pilot('waypoint', 'Frontier follower (no learning)', 'base'),
       pilot('heuristic', 'Lidar heuristic', 'base'),
     ],
-    /** The policy alone crashes more than under its guard. */
-    guardSaves: policy.crashes !== null && guarded.crashes !== null && policy.crashes > guarded.crashes,
-    easy: cell('easy', 'day', 'guarded').coverage,
     /** The guarded policy on the same hard buildings with every light off. */
     night: cell('hard', 'night-dark', 'guarded').coverage,
     nightOverDay: cell('hard', 'night-dark', 'guarded').coverage / guarded.value,
-    /** Quadrotor dynamics: the quad-aware planner against the policy alone; null if the study has no quad cells. */
-    quad: quad.planner && quad.policy ? { planner: quad.planner, policy: quad.policy } : null,
-    /** Whole missions on the quadrotor (docs/mission-bench.json), the README's first row. */
-    missions,
-    commit: commit.slice(0, 7),
-    /** The crash speed the study ran under, m/s; null before the crash rule. */
-    crashSpeed: crashSpeed as number | null,
   };
 }
 
