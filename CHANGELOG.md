@@ -18,6 +18,7 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 - A floor plan you bring keeps its corridors and rooms at their real clear width, to the nearest metre. Before, a 2 m corridor could be flown 1 m wide, which made pilots look worse than they are: in our sample clinic the view-first planner went from 27 of 30 flights that did not come back to 3. Flights in your own building can differ from earlier versions; results in generated buildings, the shipped apartments and the scoreboard do not change.
 - The crash-test report and the guides say how a plan is redrawn before it is flown.
 - Fixed: the report could name the most common cause of a crash as the most common cause of failure, when more flights had failed to come back.
+- Fixed: a crash into a furniture edge just above or below the drone was put down to the floor or ceiling, and to losing height. It is now reported as furniture the level lidar rays do not see.
 
 ### A shorter README, homepage and docs index (2026-12-22)
 
