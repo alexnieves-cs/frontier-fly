@@ -83,6 +83,8 @@ export interface LabReportInput {
   date?: string;
   flown: readonly FlownFlight[];
   reference?: { subject: LabSubject; flights: readonly LabFlight[] };
+  /** Failed flights to keep replays of; each is about 20 kB (default MAX_FAILURE_REPLAYS). */
+  replays?: number;
 }
 
 /** Failed flights a report keeps replays of. */
@@ -98,7 +100,7 @@ const key = (f: { condition: string; seed: number }): string => `${f.condition}:
  */
 export function pickReplays(flights: readonly LabFlight[], max = MAX_FAILURE_REPLAYS): { condition: string; seed: number }[] {
   const sorted = [...flights].sort(byTest);
-  const failed = CONDITIONS.map((c) => sorted.filter((f) => f.condition === c.id && (f.crashed || !f.returned)));
+  const failed = CONDITIONS.map((c) => sorted.filter((f) => f.condition === c.id && (f.crashed || (!f.returned && f.missed?.why !== 'shut-in'))));
   const picked: LabFlight[] = [];
   for (let i = 0; picked.length < max && failed.some((q) => i < q.length); i++) for (const q of failed) if (q[i] && picked.length < max) picked.push(q[i]!);
   if (!picked.length) for (const id of ['calm', 'bad-day']) picked.push(...sorted.filter((f) => f.condition === id).slice(0, 1));
@@ -114,7 +116,7 @@ export function buildLabReport(input: LabReportInput): LabReport {
   const building: LabBuilding = input.building ?? { kind: 'generated' };
   const replays: LabReplay[] = [];
   const scenes = new Map<number, LabScene>();
-  for (const r of pickReplays(flights)) {
+  for (const r of pickReplays(flights, input.replays)) {
     const f = flown.get(key(r))!;
     if (!f.trace || !f.scene) continue;
     replays.push({ ...r, trace: f.trace });
@@ -155,6 +157,8 @@ function ruleIssues(r: LabReport): string[] {
       seen.add(key(f));
       if (f.seed < r.seeds.base || f.seed >= r.seeds.base + r.seeds.count) out.push(`${where} has seed ${f.seed}, which is not one of the test's.`);
       if (f.crashed && f.returned) out.push(`${where} says ${f.condition} on seed ${f.seed} both crashed and came back.`);
+      if (f.missed && (f.crashed || f.returned)) out.push(`${where} says why ${f.condition} on seed ${f.seed} did not come back, and it did not go missing.`);
+      if (f.missed?.why === 'shut-in' && !CONDITIONS.find((c) => c.id === f.condition)?.task?.dynamic?.doors) out.push(`${where} says a door shut in ${f.condition} on seed ${f.seed}, where no door shuts.`);
       if (!f.crashed && f.crash) out.push(`${where} gives a cause for a crash that did not happen (${f.condition}, seed ${f.seed}).`);
     }
   };

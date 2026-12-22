@@ -4,6 +4,7 @@
  * reader can disagree with it.
  */
 import { CELL, LIDAR_H, LIDAR_MAX, POLICY_DT, SURFACE } from '../shared/constants';
+import { reachableMasks } from '../gen/validate';
 import type { BuildingSpec } from '../shared/types';
 import type { PhysicsWorld } from '../sim/world';
 import * as fdlibm from '../shared/fdlibm';
@@ -25,7 +26,21 @@ export interface Moment {
 export type HitKind = 'wall' | 'doorway' | 'furniture' | 'person' | 'door' | 'glass' | 'floor or ceiling';
 
 /** The causes a crash is put down to, in the order the rules try them. */
-export type CauseId = 'blind' | 'lost' | 'person' | 'door' | 'vertical' | 'pushed' | 'late-brake' | 'steered-in';
+export type CauseId = 'unseen' | 'blind' | 'lost' | 'person' | 'door' | 'vertical' | 'pushed' | 'late-brake' | 'steered-in';
+
+/** Why a flight that did not crash did not come back either. `shut-in` is nobody's fault: a door closed on the only way home. */
+export type MissId = 'shut-in' | 'wrong-place' | 'still-out';
+
+export interface Miss {
+  why: MissId;
+  /** What was measured, one sentence. */
+  evidence: string;
+}
+
+export const MISSES: Readonly<Record<Exclude<MissId, 'shut-in'>, { title: string; fix: string }>> = {
+  'wrong-place': { title: 'It came home to the wrong place', fix: 'Correct the position before heading home: match the lidar to the map while passing places already seen, and plan the way back from the corrected position.' },
+  'still-out': { title: 'It was still out when time ran out', fix: 'Keep the way back to take-off planned at every moment, and turn for home while there is time to fly it with some to spare.' },
+};
 
 export interface Diagnosis {
   /** Where it hit, m. */
@@ -39,11 +54,12 @@ export interface Diagnosis {
 }
 
 export const CAUSES: Readonly<Record<CauseId, { title: string; fix: string }>> = {
+  unseen: { title: 'It clipped something its lidar does not look at', fix: 'The level lidar rays only see what stands at the drone\'s own height. Use the tilted rays as well, fly higher over furniture, or keep clear of anything seen earlier from another height.' },
   blind: { title: 'It could not see what it hit', fix: 'Treat a lidar ray that stops returning as unknown, not as open space. Slow down, turn so a working ray covers the direction of travel, or land.' },
   lost: { title: 'It had lost its position', fix: 'Watch the position estimate\'s own uncertainty, and slow down or land when it grows. Brake on the lidar, not on the map.' },
   person: { title: 'It hit someone walking', fix: 'Compare each lidar sweep with the last to notice what moves, keep at least a metre from it, and stop when it comes closer.' },
   door: { title: 'It hit a door that had shut', fix: 'Check the lidar along the planned path on every step, and plan again when a doorway in the map is no longer open.' },
-  vertical: { title: 'It lost its height', fix: 'Leave thrust in hand: limit speed and tilt so a weak motor or a gust cannot cost height, and hold altitude before anything else.' },
+  vertical: { title: 'It lost its height or control', fix: 'Leave thrust in hand: limit speed and tilt so a weak motor or a gust cannot cost height, and hold altitude and attitude before anything else.' },
   pushed: { title: 'It was carried off its path', fix: 'Close the loop on measured velocity, so wind, a weak motor or momentum is corrected, and leave more room beside walls and door frames.' },
   'late-brake': { title: 'It braked too late', fix: 'Limit speed to what can be stopped within the distance the lidar has seen clear, with the delay of the motors included.' },
   'steered-in': { title: 'It flew into something it could see', fix: 'Put a last check between the planner and the motors that refuses any command toward a lidar return closer than the stopping distance.' },
@@ -55,6 +71,8 @@ export interface CrashInput {
   world: PhysicsWorld;
   spec: BuildingSpec;
   radius: number;
+  /** The fastest the pilot can ask for, m/s. */
+  maxSpeed: number;
   walkers: readonly (readonly [number, number])[];
   doors: readonly { c: readonly number[]; h: readonly number[] }[];
 }
@@ -76,7 +94,7 @@ const wrap = (a: number): number => fdlibm.atan2(fdlibm.sin(a), fdlibm.cos(a));
 const deg = (a: number): string => `${Math.round((Math.abs(a) * 180) / Math.PI)}°`;
 
 /** What the drone is touching at `end`, where, and the horizontal bearing to it. */
-function whatItHit(i: CrashInput, heading: number): { hit: HitKind; at: [number, number, number]; bearing: number | null } {
+function whatItHit(i: CrashInput, heading: number): { hit: HitKind; at: [number, number, number]; bearing: number | null; offLevel?: number } {
   const [x, y, z] = i.end;
   const near = i.radius + REACH;
   for (const [px, py] of i.walkers) {
@@ -89,25 +107,48 @@ function whatItHit(i: CrashInput, heading: number): { hit: HitKind; at: [number,
     }
   }
   // The nearest solid around the drone, with ties broken toward where it was heading.
-  let best: { d: number; score: number; a: number; surface: number } | null = null;
-  const n = 48;
-  for (let k = 0; k < n; k++) {
-    const a = heading + (k / n) * 2 * Math.PI;
-    const h = i.world.cast(x, y, z, fdlibm.cos(a), fdlibm.sin(a), 0, near + 0.2);
-    if (!h) continue;
-    const score = h.dist - 0.03 * fdlibm.cos(a - heading);
-    if (!best || score < best.score) best = { d: h.dist, score, a, surface: h.surface };
+  // Level with its centre first, then over the rest of its height: a table top can end just under the lidar's plane.
+  type Solid = { d: number; score: number; a: number; surface: number };
+  const ring = (dz: number, reach: number): Solid | null => {
+    let best: Solid | null = null;
+    const n = 48;
+    for (let k = 0; k < n; k++) {
+      const a = heading + (k / n) * 2 * Math.PI;
+      const h = i.world.cast(x, y, z + dz, fdlibm.cos(a), fdlibm.sin(a), 0, reach);
+      if (!h) continue;
+      const score = h.dist - 0.03 * fdlibm.cos(a - heading);
+      if (!best || score < best.score) best = { d: h.dist, score, a, surface: h.surface };
+    }
+    return best;
+  };
+  let best = ring(0, near + 0.2);
+  let offLevel = 0;
+  if (!best || best.d > near) {
+    for (const part of [-0.5, 0.5, -0.95, 0.95]) {
+      const other = ring(part * i.radius, near);
+      if (other && (!best || other.d < best.d - 0.05)) {
+        best = other;
+        offLevel = part * i.radius;
+      }
+    }
   }
   const up = i.world.cast(x, y, z, 0, 0, 1, near)?.dist ?? Infinity;
   const down = i.world.cast(x, y, z, 0, 0, -1, near)?.dist ?? Infinity;
   const lid = Math.min(up, down, z);
-  if (!best || lid < best.d - 0.02) return { hit: 'floor or ceiling', at: [x, y, z], bearing: null };
-  const at: [number, number, number] = [x + fdlibm.cos(best.a) * best.d, y + fdlibm.sin(best.a) * best.d, z];
-  const hit: HitKind = best.surface === SURFACE.WOOD || best.surface === SURFACE.METAL ? 'furniture' : best.surface === SURFACE.GLASS || best.surface === SURFACE.MIRROR ? 'glass' : best.surface === SURFACE.DOOR ? 'door' : besideDoorway(i.spec, at) ? 'doorway' : 'wall';
-  return { hit, at, bearing: best.a };
+  if (!best || (lid <= near && lid < best.d - 0.02)) return { hit: 'floor or ceiling', at: [x, y, z], bearing: null };
+  const at: [number, number, number] = [x + fdlibm.cos(best.a) * best.d, y + fdlibm.sin(best.a) * best.d, z + offLevel];
+  const hit: HitKind = (best.surface === SURFACE.WOOD || best.surface === SURFACE.METAL) && !insideWall(i.spec, at, best.a) ? 'furniture' : best.surface === SURFACE.GLASS || best.surface === SURFACE.MIRROR ? 'glass' : best.surface === SURFACE.DOOR ? 'door' : besideDoorway(i.spec, at) ? 'doorway' : 'wall';
+  return { hit, at, bearing: best.a, ...(offLevel ? { offLevel } : {}) };
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+
+/** True when the point just past `at` is in a wall of the floor plan: a wall can be panelled in wood or metal too. */
+function insideWall(spec: BuildingSpec, at: readonly number[], a: number): boolean {
+  const f = spec.floors[clamp(Math.floor(at[2]! / spec.floorHeight), 0, spec.floors.length - 1)]!;
+  const x = Math.floor((at[0]! + 0.05 * fdlibm.cos(a)) / spec.cellSize), y = Math.floor((at[1]! + 0.05 * fdlibm.sin(a)) / spec.cellSize);
+  return x < 0 || y < 0 || x >= f.w || y >= f.d || f.cells[y * f.w + x] === CELL.WALL;
+}
 
 /** True within 0.6 m of a doorway's cells: the drone clipped the frame. */
 function besideDoorway(spec: BuildingSpec, at: readonly number[]): boolean {
@@ -122,6 +163,28 @@ function besideDoorway(spec: BuildingSpec, at: readonly number[]): boolean {
   return false;
 }
 
+/** True when, with these doors shut, no way leads over the floor plan from take-off to `end`. */
+export function shutIn(spec: BuildingSpec, end: readonly number[], doors: readonly { c: readonly number[] }[]): boolean {
+  if (!doors.length) return false;
+  const cs = spec.cellSize;
+  const f = clamp(Math.floor(end[2]! / spec.floorHeight), 0, spec.floors.length - 1);
+  const floors = spec.floors.map((x) => ({ ...x, cells: x.cells.slice() }));
+  const w = floors[f]!.w;
+  for (const d of doors) closeDoorway(floors[clamp(Math.floor(d.c[2]! / spec.floorHeight), 0, floors.length - 1)]!, Math.floor(d.c[0]! / cs), Math.floor(d.c[1]! / cs));
+  const mask = reachableMasks({ ...spec, floors })[f]!;
+  return mask[Math.floor(end[1]! / cs) * w + Math.floor(end[0]! / cs)] !== 1;
+}
+
+/** Close the doorway a door leaf stands in: every door cell joined to the leaf's own. */
+function closeDoorway(floor: { w: number; d: number; cells: Uint8Array }, x: number, y: number): void {
+  if (x < 0 || y < 0 || x >= floor.w || y >= floor.d || floor.cells[y * floor.w + x] !== CELL.DOOR) return;
+  floor.cells[y * floor.w + x] = CELL.WALL;
+  closeDoorway(floor, x + 1, y);
+  closeDoorway(floor, x - 1, y);
+  closeDoorway(floor, x, y + 1);
+  closeDoorway(floor, x, y - 1);
+}
+
 export function diagnoseCrash(i: CrashInput): Diagnosis {
   const last = i.moments[i.moments.length - 1];
   if (!last) return { at: i.end, hit: 'wall', speed: 0, cause: 'steered-in', evidence: 'It crashed on its first step.' };
@@ -130,15 +193,22 @@ export function diagnoseCrash(i: CrashInput): Diagnosis {
   const speed = Math.hypot(v[0], v[1], v[2]);
   const flat = Math.hypot(v[0], v[1]);
   const heading = flat > 0.05 ? fdlibm.atan2(v[1], v[0]) : last.yaw;
-  const { hit, at, bearing } = whatItHit(i, heading);
+  const { hit, at, bearing, offLevel } = whatItHit(i, heading);
   const base = { at: at.map((q) => Math.round(q * 100) / 100) as [number, number, number], hit, speed: Math.round(speed * 100) / 100 };
   const say = (cause: CauseId, evidence: string): Diagnosis => ({ ...base, cause, evidence });
   const v1 = `${speed.toFixed(1)} m/s`;
 
+  // Out of control before it met anything: height it was not asked to change, or a speed it cannot be asked for.
+  const second = i.moments.slice(-21);
+  const then = second[0]!;
+  const rose = last.pos[2] - then.pos[2];
+  const askedUp = second.reduce((a, m) => a + m.command[2], 0) / second.length;
+  if (Math.abs(rose) >= 0.4 && Math.sign(rose) * askedUp < 0.2) return say('vertical', `It ${rose < 0 ? 'dropped' : 'climbed'} ${Math.abs(rose).toFixed(1)} m in the last second without being asked to, and met the ${hit} at ${v1}.`);
+  if (flat > 1.5 * i.maxSpeed && hit !== 'person' && hit !== 'door') return say('vertical', `It was moving at ${v1}, more than the ${i.maxSpeed.toFixed(1)} m/s it can be asked for.`);
   if (hit === 'floor or ceiling') {
-    const then = i.moments[Math.max(0, i.moments.length - 21)]!;
     return say('vertical', `It was moving ${v[2] < 0 ? 'down' : 'up'} at ${Math.abs(v[2]).toFixed(1)} m/s, from ${then.pos[2].toFixed(1)} m a second earlier.`);
   }
+  if (offLevel) return say('unseen', `It touched the ${hit} at ${at[2].toFixed(2)} m while flying at ${i.end[2].toFixed(2)} m, with nothing at the height its level lidar rays look.`);
   // Rays the pilot was given toward what it hit, over the last half second, against a healthy lidar's.
   if (bearing !== null) {
     const recent = i.moments.slice(-10);
