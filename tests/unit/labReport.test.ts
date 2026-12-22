@@ -32,6 +32,14 @@ describe('the report page', () => {
     }
   });
 
+  it('escapes the counts too, for a caller who hands over a report nobody checked', () => {
+    const bad = '<img src=x>' as unknown as number;
+    const v = report.verdict;
+    const html = reportHtml({ ...report, verdict: { ...v, flights: bad, crashed: bad, lost: bad, conditions: v.conditions.map((c) => ({ ...c, crashed: bad, lost: bad })), causes: v.causes.map((c) => ({ ...c, flights: bad })) } });
+    expect(html).toContain('&#60;img src=x&#62;');
+    expect(html).not.toContain('<img');
+  });
+
   it('says it is a simulation and not a certificate, everywhere it can be read', () => {
     for (const text of [reportHtml(report), reportDocument(report), reportMarkdown(report)]) {
       expect(text).toMatch(/simulated/);
