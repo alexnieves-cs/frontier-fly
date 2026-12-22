@@ -137,7 +137,7 @@ class LabPage {
         <div><h3>Open a report</h3><p>Someone sent you a report file? Open it here to read it, watch its flights and fly them again.</p>
           <label class="lab-file"><input type="file" id="lab-open" accept=".html,.json" /><span><b>Choose a report</b> or drop it here<small>.html or .json</small></span></label><p id="lab-open-error" class="lab-error" role="alert"></p></div>
         <div><h3>Test on every change</h3><p>The same test runs from the command line and in GitHub Actions, where a pilot that is not ready fails the check. <a href="./docs/crash_test_autopilots.html">PX4, ArduPilot and ROS 2</a> fly it too.</p>
-          <pre><code>uses: alexnieves-cs/frontier-fly/crash-test@main
+          <pre><code>uses: alexnieves-cs/frontier-fly/crash-test@v2.0.0
 with:
   pilot: pilot.ts</code></pre><p><a href="${GUIDE}">How the crash test works</a> · <a href="${REPO_URL}">Source</a></p></div>
       </section>

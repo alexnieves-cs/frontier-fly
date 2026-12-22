@@ -16,15 +16,12 @@ flight. Work goes into bringing your own pilot, drone and building, into the rep
 simulator matches real flights. The [blind test](docs/BLIND_TEST.md) flies pilots, yours too, in buildings nobody had
 seen. New built-in planners, benchmark tracks and pages are not planned.
 
-## Now: 2.0.0, the stable release
+## Now: 2.0.0 is out
 
-The crash test ships in a release for the first time, and from 2.0.0 the [API contract](docs/API.md) applies in
-full: stable names, commands, file formats and scores keep working for the whole major version. The code is done;
-what is left is the release itself ([releases](https://github.com/alexnieves-cs/frontier-fly/releases)).
-
-| Item | What it gives you | Done when |
-| --- | --- | --- |
-| Release 2.0.0 | Release notes and every artifact, signed | the release is published |
+[2.0.0](https://github.com/alexnieves-cs/frontier-fly/releases/tag/v2.0.0) is the first release with the crash test,
+and from it on the [API contract](docs/API.md) applies in full: stable names, commands, file formats and scores keep
+working for the whole major version. What comes first now is whatever stops someone from testing their own autopilot:
+[open an issue](https://github.com/alexnieves-cs/frontier-fly/issues) if something stopped you.
 
 ## Next: 2.1.0, connecting to other tools
 
