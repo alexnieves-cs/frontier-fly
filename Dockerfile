@@ -26,7 +26,7 @@ COPY public/plans ./public/plans
 COPY bench/results/planner.json ./bench/results/planner.json
 # The data cards' attributions go into dist-cli/THIRD_PARTY_NOTICES.txt (scripts/security/notices.mjs).
 COPY docs/cards/manifest.json ./docs/cards/manifest.json
-# The crash-test report quotes the comparison with real flights.
+# What the simulator matches in real flights, for the crash-test report (src/fidelity).
 COPY docs/fidelity.json ./docs/fidelity.json
 RUN npm run build:cli && node dist-cli/frontier-fly.mjs list > /dev/null && mkdir /work
 
@@ -34,7 +34,7 @@ FROM ${NODE_IMAGE}
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="frontier-fly" \
-      org.opencontainers.image.description="Headless frontier-fly: a search-and-rescue drone autopilot sim, FrontierBench scorer and QGroundControl plan export" \
+      org.opencontainers.image.description="Headless frontier-fly: a crash test for indoor drone autopilots in simulation, FrontierBench scorer and QGroundControl plan export" \
       org.opencontainers.image.source="https://github.com/alexnieves-cs/frontier-fly" \
       org.opencontainers.image.url="https://alexnieves-cs.github.io/frontier-fly/" \
       org.opencontainers.image.documentation="https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/CLI.md" \

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Renders docs/media/social-preview.png (1280x640), the image GitHub shows when the repo link is shared.
-// Uses screenshots already in docs/media/. Run after `npm run media` or `npm run test:e2e`.
+// Uses the homepage's report picture (public/hero/report.webp). Run after scripts/media/report-card.mjs.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,15 +17,7 @@ function img(path, crop) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path, '-vf', f, out]);
   return `data:image/png;base64,${readFileSync(out).toString('base64')}`;
 }
-// The sim page screenshots include the side rails. VIEW is the 3D viewport as a fraction of the page.
-const VIEW = { x: 0.194, y: 0.058, w: 0.556, h: 0.594 };
-const shots = {
-  // The homepage hero's first frame: the drone mid-search inside the cabin, with its lidar map.
-  main: img(process.env.SOCIAL_MAIN ?? 'public/hero/poster.webp', { x: 0.2, y: 0, w: 0.6, h: 1 }),
-  top: img(process.env.SOCIAL_TOP ?? 'docs/media/outdoor-chase.png', { x: 0, y: 0.06, w: 1, h: 0.94 }),
-  bottom: img(process.env.SOCIAL_BOTTOM ?? 'docs/media/targets-fpv.png', VIEW),
-};
-const tile = (src, cls = '') => `<img class="tile ${cls}" src="${src}">`;
+const report = img('public/hero/report.webp', { x: 0, y: 0, w: 1, h: 1 });
 
 const html = `<!doctype html>
 <html><head><meta charset="utf-8"><style>
@@ -39,24 +31,19 @@ const html = `<!doctype html>
   p { font-size: 27px; line-height: 1.32; color: #b9c6d0; margin-top: 26px; }
   .chips { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
   .chip { font-size: 17px; padding: 8px 14px; border-radius: 999px; background: #15212b; border: 1px solid #24343f; color: #cfdbe3; }
-  .shots { position: relative; padding: 40px 40px 40px 0; display: grid; grid-template-rows: 1fr 1fr; grid-template-columns: 1.45fr 1fr; gap: 14px; }
-  .tile { width: 100%; height: 100%; border-radius: 14px; border: 1px solid #24343f; object-fit: cover; }
-  .main { grid-row: 1 / span 2; }
+  .shot { padding: 34px 44px 34px 0; display: flex; align-items: center; }
+  .shot img { width: 100%; border-radius: 14px; border: 1px solid #24343f; }
 </style></head><body><div class="wrap">
   <div class="text">
     <div class="kicker">By Alex Nieves</div>
     <h1>frontier-fly</h1>
-    <p>A search-and-rescue drone autopilot that runs in your browser, measured against five published methods on held-out tests.</p>
+    <p>A crash test for indoor drone autopilots: bring your pilot, drone and building, and see where and why it fails, in simulation.</p>
     <div class="chips">
-      <span class="chip">Learned explorer (PPO)</span><span class="chip">PX4 SITL</span>
-      <span class="chip">Lidar + camera</span><span class="chip">Three.js</span><span class="chip">Open benchmark</span>
+      <span class="chip">Ten conditions</span><span class="chip">Crash replays</span>
+      <span class="chip">TypeScript or Python</span><span class="chip">Open source</span>
     </div>
   </div>
-  <div class="shots">
-    ${tile(shots.main, 'main')}
-    ${tile(shots.top)}
-    ${tile(shots.bottom)}
-  </div>
+  <div class="shot"><img src="${report}"></div>
 </div></body></html>`;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });

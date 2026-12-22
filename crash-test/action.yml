@@ -30,6 +30,9 @@ inputs:
   compare:
     description: Another pilot to fly on the same flights and show beside yours, as pilot is given.
     default: ''
+  requirements:
+    description: "For a pilot.py: a requirements.txt of the packages it imports, relative to working-directory. numpy and gymnasium are always there."
+    default: ''
   require:
     description: "What passes the step: limits (anything but not ready), passed, or none (only report)."
     default: limits
@@ -107,9 +110,14 @@ runs:
       working-directory: ${{ steps.prep.outputs.root }}
       env:
         PYTHON: ${{ steps.prep.outputs.python }}
+        TEAM: ${{ inputs.working-directory }}
+        REQUIREMENTS: ${{ inputs.requirements }}
       run: |
         npm ci --no-audit --no-fund
-        if [ "$PYTHON" = true ]; then python -m pip install --quiet numpy gymnasium; fi
+        if [ "$PYTHON" = true ]; then
+          python -m pip install --quiet numpy gymnasium
+          if [ -n "$REQUIREMENTS" ]; then cd -- "$TEAM" && python -m pip install --quiet --requirement "$REQUIREMENTS"; fi
+        fi
 
     - name: Fly the crash test
       id: test

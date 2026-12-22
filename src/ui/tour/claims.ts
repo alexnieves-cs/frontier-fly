@@ -1,4 +1,4 @@
-// The closing card's numbers. None is typed in: coverage comes from the same code as the homepage
+// The closing card's numbers. None is typed in: coverage comes from the coverage study
 // (src/landing/results.ts), failure rates from the failure atlas (docs/atlas.json, by way of the small extract
 // in docs/headline.json that npm run docs writes), each with the conditions it was measured under.
 import { atlas } from '../../../docs/headline.json';

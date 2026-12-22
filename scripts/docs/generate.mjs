@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Regenerates docs/ARCHITECTURE.md, docs/BENCHMARKS.md, the results table in README.md, the benchmark blocks in docs/GUIDE.md
+// Regenerates docs/ARCHITECTURE.md, docs/BENCHMARKS.md, the proof lines in README.md, the tables in docs/RESULTS.md, the benchmark blocks in docs/GUIDE.md
 // and the model and data cards in docs/cards/ (scripts/docs/cards.mjs).
 //
 //   node scripts/docs/generate.mjs           write the files
@@ -776,8 +776,18 @@ function benchmarks() {
 }
 
 
+/** Flights, crashes and conditions of the example crash-test report, and of the pilot it is compared with. */
+function exampleCrashTest(lab) {
+  const count = (flights) => ({ flights: flights.length, crashed: flights.filter((f) => f.crashed).length });
+  return {
+    conditions: new Set(lab.flights.map((f) => f.condition)).size,
+    pilot: { name: lab.subject.name, title: lab.verdict.title, ...count(lab.flights) },
+    reference: { name: lab.reference.subject.name, ...count(lab.reference.flights) },
+  };
+}
+
 /** The coverage-study cells the homepage shows (src/landing/results.ts reads docs/headline.json). */
-function studyHeadline(study, mb, atlas, px4) {
+function studyHeadline(study, mb, atlas, px4, lab) {
   if (!study) return null;
   const swarm = px4?.rows.find((r) => r.cond === 'hard' && r.arm === 'px4' && r.drones === 4);
   const quadCell = (pilot) => {
@@ -803,6 +813,8 @@ function studyHeadline(study, mb, atlas, px4) {
       : null,
     // The homepage's third proof number: four drones, each flown by its own PX4 SITL, on the 30 hard test buildings.
     px4Swarm: swarm ? { drones: swarm.drones, coverage: swarm.coverage, crashes: swarm.crashes, flights: swarm.flights, buildings: swarm.buildings } : null,
+    // The example crash-test report the homepage shows (public/lab/example.json, which the crash test page opens with).
+    crashTest: lab ? exampleCrashTest(lab) : null,
     cells: study.cells
       .filter((c) => (c.condition === 'easy' || c.condition === 'hard') && keep.includes(c.pilot))
       .map((c) => ({
@@ -943,12 +955,12 @@ function readmeMissions(mb, control) {
 }
 
 /**
- * The README's results table: one line per question a reader asks first, each from its own study, one sentence
+ * The results table in docs/RESULTS.md: one line per question a reader asks first, each from its own study, one sentence
  * a cell. The false-clear and collision rates come from the failure atlas, which samples a declared mix of
  * missions, light, wind and faults; the mission bench beside it uses fixed scenarios. The learned explorer's row
  * reads the scoreboard, so it cannot disagree with the board above it.
  */
-function readmeHeadline(study, mb, atlas, faults, tracking, mc, mcControl, board) {
+function resultsHeadline(study, mb, atlas, faults, tracking, mc, mcControl, board) {
   const qs = quadStudentValues();
   if (!study || !mb || !atlas || !faults) return '_Not measured yet. Run the studies behind docs/REPORT.md._';
   const ci1 = ([lo, hi]) => `${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}%`;
@@ -1026,7 +1038,7 @@ function readmeHeadline(study, mb, atlas, faults, tracking, mc, mcControl, board
 }
 
 /**
- * The three numbers under the README's title, each from its own result file: who leads the scoreboard, the
+ * The three proof lines in the README, each from its own result file: who leads the scoreboard, the
  * failure atlas's false-clear rate, and the PX4 swarm on unseen buildings.
  */
 function readmeProof(board, atlas, px4) {
@@ -1038,7 +1050,7 @@ function readmeProof(board, atlas, px4) {
   const rest = leads.filter((w) => w.id !== 'learned-view').map((w) => w.short);
   if (learned)
     lines.push(
-      `- **Leads ${learned.n} of ${tracks} benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk${rest.length ? `; ${rest.join(' and ')} ${rest.length === 1 ? 'wins' : 'win'} the other ${['none', 'one', 'two', 'three', 'four'][tracks - learned.n] ?? tracks - learned.n}` : ''} ([scoreboard](#frontierbench-scoreboard)).`,
+      `- **Leads ${learned.n} of ${tracks} benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk${rest.length ? `; ${rest.join(' and ')} ${rest.length === 1 ? 'wins' : 'win'} the other ${['none', 'one', 'two', 'three', 'four'][tracks - learned.n] ?? tracks - learned.n}` : ''} ([scoreboard](docs/LEADERBOARD.md#scoreboard)).`,
     );
   if (fc) lines.push(`- **${(fc.p * 100).toFixed(2)}% of flights** call a building clear with someone inside, measured by a failure atlas over ${fmt(fc.flights)} sampled flights ([safety numbers](https://alexnieves-cs.github.io/frontier-fly/atlas.html)).`);
   if (swarm) lines.push(`- **${pct(swarm.coverage)} of unseen buildings searched** by four drones, each flown by its own PX4 autopilot, with ${swarm.crashes === 0 ? 'no crashes' : `${swarm.crashes} crashes`} in ${fmt(swarm.flights)} drone flights ([swarm replay](https://alexnieves-cs.github.io/frontier-fly/swarm.html)).`);
@@ -1577,16 +1589,19 @@ const outputs = {
 };
 // The homepage and the tour quote the coverage study through this small extract, so the page does not ship
 // the study's per-episode rows (docs/study.json is ~700 KB).
-const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/px4-team.json'));
+const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/px4-team.json'), readJson('public/lab/example.json'));
 if (headline) outputs['docs/headline.json'] = `${JSON.stringify(headline, null, 2)}\n`;
 outputs['docs/scoreboard.json'] = `${JSON.stringify(board, null, 2)}\n`;
 let readme = read('README.md');
 readme = replaceBlock(readme, 'proof', readmeProof(board, readJson('docs/atlas.json'), readJson('docs/px4-team.json')));
-readme = replaceBlock(readme, 'scoreboard', scoreboardCompactMarkdown(board));
-readme = replaceBlock(readme, 'headline', readmeHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/fault-bench.json'), trackingRuns(), readJson('docs/atlas/mc-mix.json') ?? readJson('docs/atlas/mc.json'), readJson('docs/atlas/mc-mix-control.json'), board));
 outputs['README.md'] = readme;
 // The full tables live in the project guide, one directory down, so their links drop the docs/ prefix.
 const fromDocs = (text) => text.replaceAll('](docs/', '](');
+// The built-in autopilot's results, moved out of the README so that it can stay short.
+let resultsPage = read('docs/RESULTS.md');
+resultsPage = replaceBlock(resultsPage, 'scoreboard', fromDocs(scoreboardCompactMarkdown(board)));
+resultsPage = replaceBlock(resultsPage, 'headline', fromDocs(resultsHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/fault-bench.json'), trackingRuns(), readJson('docs/atlas/mc-mix.json') ?? readJson('docs/atlas/mc.json'), readJson('docs/atlas/mc-mix-control.json'), board)));
+outputs['docs/RESULTS.md'] = resultsPage;
 let guide = read('docs/GUIDE.md');
 guide = replaceBlock(guide, 'benchmarks', fromDocs(values.README_SUMMARY));
 guide = replaceBlock(guide, 'missions', fromDocs(values.README_MISSIONS));
@@ -1594,8 +1609,7 @@ guide = replaceBlock(guide, 'limits', guideLimits(values, readJson('docs/study.j
 outputs['docs/GUIDE.md'] = guide;
 // The team brief quotes the README's three proof lines, so a brief handed to a team never shows an old number.
 const proof = readmeProof(board, readJson('docs/atlas.json'), readJson('docs/px4-team.json'));
-const proofFromDocs = fromDocs(proof).replaceAll('](#frontierbench-scoreboard)', '](../README.md#frontierbench-scoreboard)');
-outputs['docs/TEAM_BRIEF.md'] = replaceBlock(read('docs/TEAM_BRIEF.md'), 'proof', proofFromDocs);
+outputs['docs/TEAM_BRIEF.md'] = replaceBlock(read('docs/TEAM_BRIEF.md'), 'proof', fromDocs(proof));
 const storeys = readJson('docs/storeys-study.json');
 let multiFloor = read('docs/MULTI_FLOOR.md');
 multiFloor = replaceBlock(multiFloor, 'storeys', storeysTables(storeys));

@@ -226,7 +226,10 @@ def main(argv: list[str] | None = None) -> int:
     channel = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
     src = sys.stdin.buffer
-    return serve(args[0], src, channel)
+    try:
+        return serve(args[0], src, channel)
+    except BrokenPipeError:
+        return 0  # the scorer stopped first; there is nobody left to tell
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 # FrontierBench leaderboard
 
-FrontierBench is this repository's indoor exploration benchmark. Every pilot flies the same seeded test buildings on eight tracks, and each track scores one thing a search drone needs: what its camera saw, whether it came home, whether it kept a lost person in view, whether it knew its position had gone bad. The scoreboard below is the whole board; the homepage and the README show a compact version of it. Each track's own table, and the rules for entering, follow it.
+FrontierBench is this repository's indoor exploration benchmark. Every pilot flies the same seeded test buildings on eight tracks, and each track scores one thing a search drone needs: what its camera saw, whether it came home, whether it kept a lost person in view, whether it knew its position had gone bad. The scoreboard below is the whole board; the homepage and [RESULTS.md](RESULTS.md) show a compact version of it. Each track's own table, and the rules for entering, follow it.
 
 ## Scoreboard
 

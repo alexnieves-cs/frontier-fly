@@ -41,7 +41,7 @@ test.describe('guided tour', () => {
     await expectCardSoon(page, 'It all runs in this tab');
     expect(tourParam(page)).toBe('home-results');
     await expect(page.locator('.ff-tour-count')).toHaveText('Step 1 of 3');
-    await expect(page.locator('[data-tour="results"]')).toHaveClass(/ff-tour-target/);
+    await expect(page.locator('[data-tour="hero"]')).toHaveClass(/ff-tour-target/);
 
     await pressNext(page, 'Enter');
     await page.waitForURL(/film\.html\?tour=film-stage/);

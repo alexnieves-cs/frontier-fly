@@ -189,6 +189,7 @@ flowchart LR
   lab -->|13| shared
   lab -->|7| sim
   landing -->|2| film
+  landing -->|1| lab
   landing -->|6| ui
   loc -->|13| shared
   mission -->|4| gen
@@ -264,7 +265,7 @@ flowchart LR
   ui -->|5| embed
   ui -->|4| eval
   ui -->|3| gen
-  ui -->|3| lab
+  ui -->|4| lab
   ui -->|1| landing
   ui -->|12| mission
   ui -->|6| plans
@@ -319,7 +320,7 @@ flowchart LR
 | `src/formats` | 4 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | `shared` | — | — |
 | `src/lab` | 20 | `api`, `app`, `autopilot`, `bench`, `formats`, `gen`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
-| `src/landing` | 4 | `film`, `ui` | — | — |
+| `src/landing` | 4 | `film`, `lab`, `ui` | — | — |
 | `src/loc` | 12 | `shared` | — | — |
 | `src/mission` | 65 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
 | `src/packs` | 1 | `mission`, `sweep` | — | — |

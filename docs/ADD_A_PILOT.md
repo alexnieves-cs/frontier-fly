@@ -59,4 +59,4 @@ from its code in the sandbox and fails if any number differs from `result.json`.
 code before merging: the test seeds are public, so an entry built around answers worked out offline is refused.
 
 Want a harder test? The FrontierBench Hard tracks (`npm run bench:hard`, or `--track` in Python) are where the
-built-in pilots are weakest; the [scoreboard](../README.md#frontierbench-scoreboard) shows where.
+built-in pilots are weakest; the [scoreboard](LEADERBOARD.md#scoreboard) shows where.
