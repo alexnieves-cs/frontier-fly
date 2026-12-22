@@ -26,6 +26,8 @@ COPY public/plans ./public/plans
 COPY bench/results/planner.json ./bench/results/planner.json
 # The data cards' attributions go into dist-cli/THIRD_PARTY_NOTICES.txt (scripts/security/notices.mjs).
 COPY docs/cards/manifest.json ./docs/cards/manifest.json
+# What the simulator matches in real flights, for the crash-test report (src/fidelity).
+COPY docs/fidelity.json ./docs/fidelity.json
 RUN npm run build:cli && node dist-cli/frontier-fly.mjs list > /dev/null && mkdir /work
 
 FROM ${NODE_IMAGE}

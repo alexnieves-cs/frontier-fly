@@ -11,6 +11,7 @@ We ran the crash test as an outside team would, with a Python pilot, a drone fil
 
 - A `pilot.py` that this machine cannot start says so once, with what to install, and exits 3. It used to print one traceback per core and blame the pilot.
 - The GitHub Action takes `requirements`, a `requirements.txt` for the packages a `pilot.py` imports. CI runs the Action on a sample team's repository (`tests/fixtures/crash-team`).
+- The Docker image builds again: it lacked the real-flight comparison the crash-test report reads.
 - The site deploy is no longer cancelled by the next merge, so a run of merges cannot keep the live site out of date.
 
 ### The crash test from Python (2026-12-22)

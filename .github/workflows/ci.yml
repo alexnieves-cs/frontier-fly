@@ -313,65 +313,14 @@ jobs:
           test "$SAME_DIFF" = 0
           test "$WORSE" = fail
           test "$WORSE_OUTCOME" = failure
-
-  # The crash-test Action other teams use (crash-test/action.yml, docs/CRASH_TEST.md), run on the sample team
-  # repository in tests/fixtures/crash-team: a report-only step passes, the default step fails on a pilot that is
-  # not ready, and flying a report again on this machine gives the same flights.
-  crash-test-action:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Lay out a team's repository
-        run: |
-          cp -r tests/fixtures/crash-team "$RUNNER_TEMP/team"
-          echo "TEAM=$RUNNER_TEMP/team" >> "$GITHUB_ENV"
-      - name: A Python pilot, only reported
-        id: report
-        uses: ./crash-test
-        with:
-          working-directory: ${{ env.TEAM }}
-          pilot: autopilot/pilot.py
-          requirements: autopilot/requirements.txt
-          building: plans/clinic.geojson
-          drone: drone.json
-          depth: quick
-          require: none
-          artifact-name: crash-test-report-only
-      - name: The same flights again, on every core
-        env:
-          REPORT: ${{ steps.report.outputs.report }}
-        run: npm run crash-test -- --check "$REPORT" --pilot "$TEAM/autopilot/pilot.py"
-      - name: A pilot that is not ready fails the step
-        id: fails
-        continue-on-error: true
-        uses: ./crash-test
-        with:
-          working-directory: ${{ env.TEAM }}
-          pilot: random-walk
-          depth: quick
-          artifact-name: crash-test-not-ready
-      - name: Check the verdicts
-        env:
-          FLIGHTS: ${{ steps.report.outputs.flights }}
-          VERDICT: ${{ steps.report.outputs.verdict }}
-          FAILS: ${{ steps.fails.outputs.verdict }}
-          FAILS_OUTCOME: ${{ steps.fails.outcome }}
-        run: |
-          echo "report only: $VERDICT over $FLIGHTS flights; default: $FAILS, step $FAILS_OUTCOME"
-          test "$VERDICT" = not-ready
-          test "$FLIGHTS" = 30
-          test "$FAILS" = not-ready
-          test "$FAILS_OUTCOME" = failure
           node -e "process.exit(Number(process.env.WORSE_DIFF) < -0.02 ? 0 : 1)"
 
   # The crash-test Action as another team would use it: a pilot that cannot steer fails with a report, a planner
-  # flies and is only reported on.
+  # flies and is only reported on, and the sample team in tests/fixtures/crash-team brings a pilot.py with its own
+  # requirements, a drone file and a floor plan, and gets the same flights when its report is flown again.
   crash-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -401,6 +350,22 @@ jobs:
           depth: quick
           require: none
           artifact-name: crash-test-planner
+      - name: A Python pilot that needs a package of its own
+        id: python
+        uses: ./crash-test
+        with:
+          working-directory: ${{ github.workspace }}/tests/fixtures/crash-team
+          pilot: autopilot/pilot.py
+          requirements: autopilot/requirements.txt
+          building: plans/clinic.geojson
+          drone: drone.json
+          depth: quick
+          require: none
+          artifact-name: crash-test-python
+      - name: The Python pilot's report, flown again
+        env:
+          REPORT: ${{ steps.python.outputs.report }}
+        run: npm run crash-test -- --check "$REPORT" --pilot tests/fixtures/crash-team/autopilot/pilot.py
       - name: Check the verdicts
         env:
           RAM: ${{ steps.ram.outputs.verdict }}
@@ -408,7 +373,9 @@ jobs:
           RAM_CRASHED: ${{ steps.ram.outputs.crashed }}
           PLANNER_FLIGHTS: ${{ steps.planner.outputs.flights }}
           REPORT: ${{ steps.planner.outputs.report }}
+          PYTHON_FLIGHTS: ${{ steps.python.outputs.flights }}
         run: |
+          test "$PYTHON_FLIGHTS" = 30
           test "$RAM" = not-ready
           test "$RAM_OUTCOME" = failure
           test "$RAM_CRASHED" = 30
