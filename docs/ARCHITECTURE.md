@@ -190,7 +190,7 @@ flowchart LR
   lab -->|5| plans
   lab -->|8| px4
   lab -->|3| ros
-  lab -->|16| shared
+  lab -->|17| shared
   lab -->|8| sim
   landing -->|2| film
   landing -->|1| lab

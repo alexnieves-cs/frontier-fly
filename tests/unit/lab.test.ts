@@ -188,6 +188,8 @@ describe('the verdict', () => {
   });
 
   it('bounds the crash rate', () => {
+    // To the last digit, on every Node: Math.pow rounds differently in 22 and 24, and Python brings its own.
+    expect(crashInterval(0, 30)).toEqual([0, 0.09503385285530408]);
     expect(crashInterval(0, 60)[1]).toBeLessThan(0.05);
     const [lo, hi] = crashInterval(10, 100);
     expect(lo).toBeCloseTo(0.055, 2);
