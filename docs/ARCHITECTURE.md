@@ -179,7 +179,7 @@ flowchart LR
   lab -->|2| api
   lab -->|7| app
   lab -->|1| autopilot
-  lab -->|9| bench
+  lab -->|10| bench
   lab -->|1| formats
   lab -->|1| gen
   lab -->|1| loc
@@ -188,7 +188,7 @@ flowchart LR
   lab -->|8| px4
   lab -->|3| ros
   lab -->|15| shared
-  lab -->|7| sim
+  lab -->|8| sim
   landing -->|2| film
   landing -->|1| lab
   landing -->|6| ui

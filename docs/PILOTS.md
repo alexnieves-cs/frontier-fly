@@ -40,7 +40,7 @@ lidar, attitude, velocity, the local map and the frontier waypoint. Index it by 
 | occupied | `occupied?` | `occupied` (None when absent) | Voxels a lidar return landed in, on tasks that provide it |
 | grid size | `vw`, `vd`, `floors`, `floorHeight` | `vw`, `vd`, `floors`, `floor_height` | Voxel grid width, depth and floors; floor height in metres. Python's `frame.grid("seen")` reshapes to `floors x vd x vw` |
 | pose | `pos`, `yaw` | `pos`, `yaw` | Metres and radians, world frame; on drift tasks, the onboard estimate |
-| lidar | `lidar` | `lidar` (float64) | Horizontal ranges in metres, ray i at yaw + i * 2π / n; the maximum range means no return |
+| lidar | `lidar` | `lidar` (float64) | Horizontal ranges in metres, ray i at yaw + i * 2π / n; the maximum range means no return. Sensor noise can bring a ray that met nothing a little under it, so treat the last 0.15 m of the range as "nothing there", not as a wall |
 | alt | `alt` | `alt` | Distance to whatever is below, metres |
 | vel | `vel?` | `vel` (None when absent) | Measured horizontal velocity, world frame, m/s |
 | person | `person?` (absent, `null` or a sighting) | `person`, `has_person` | Overwatch tasks: the sighting this step (`pos`, `range`, `bearing`) or none in view |

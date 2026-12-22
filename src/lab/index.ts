@@ -21,5 +21,7 @@ export type { FlownFlight, LabBuilding, LabReplay, LabReport, LabReportInput, La
 export type { LabScene } from './scene';
 export { REPORT_CSS, reportDocument, reportHtml, reportText } from './render';
 export type { RenderOptions } from './render';
+export { DIALS, asLabUnits, breakingPoint, dialById, flyLabUnit, landUnit, measuredLevels, nextFlights } from './breaking';
+export type { BreakingOptions, BreakingPoint, Dial } from './breaking';
 export { reportMarkdown } from './markdown';
 export { reportFromHash, reportToHash } from './share';

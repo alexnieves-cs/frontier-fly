@@ -1,7 +1,7 @@
 /** The report in a screenful of Markdown: a pull request comment, a job summary, a terminal. */
 import { CONDITIONS } from './conditions';
 import { missingFlights, type LabReport } from './report';
-import { resultWords } from './render';
+import { levelWords, limitWords, resultWords } from './render';
 import { RATES_NOTE } from './trust';
 import { DISCLAIMER, judge, topCause, type Grade } from './verdict';
 
@@ -25,6 +25,11 @@ export function reportMarkdown(r: LabReport): string {
   if (v.causes.length) {
     lines.push('Why it failed:', '');
     for (const c of v.causes) lines.push(`- ${c.title} (${c.flights}). ${c.fix}`);
+    lines.push('');
+  }
+  if (r.breaking?.length) {
+    lines.push('How much it takes before it crashes:', '', '| Condition | Limit | The test flies it at |', '| --- | --- | --- |');
+    for (const p of r.breaking) lines.push(`| ${p.label} | ${limitWords(p)} | ${levelWords(p, p.standard)} |`);
     lines.push('');
   }
   lines.push(`${DISCLAIMER} ${RATES_NOTE}`, '');
