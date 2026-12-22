@@ -36,6 +36,8 @@
 // `drone` is a built-in drone id or a drone file's JSON (drones/drone.schema.json, src/drone); left out, the
 // default airframe flies.
 //
+// `--lab` starts the crash test's own server instead (scripts/py/lab.ts).
+//
 // A scoreboard track's flight runs the loop runBenchEpisode runs (src/bench/run.ts): on drift tasks the
 // pilot's frame comes from the pose estimator, which takes one sensor update per step whether or not
 // anyone reads the frame, and integrity tasks meter the protection level the pilot reports each step.
@@ -64,6 +66,8 @@ import { sensorFrame, type SensorFrame } from '../../src/sim/sensorPlanner';
 import { PhysicsWorld } from '../../src/sim/world';
 import { voxelCount, voxelLayout } from '../../src/shared/voxels';
 import { summarize } from '../bench/lib';
+import { exactFrame } from './frame';
+import { serveLab } from './lab';
 
 /** Bumped when the wire protocol changes; the Python side refuses a mismatch. */
 const PROTOCOL = 6;
@@ -91,6 +95,9 @@ function loadShippedPolicy(path: string): (obs: Float32Array) => Float32Array {
   return (obs) => policy.actWith(obs, 1, rng, true).action.slice();
 }
 
+/** Every built-in pilot id. */
+const PILOT_IDS = [...Object.keys(BASELINES), 'policy', 'guarded'];
+
 let shippedPolicy: ((obs: Float32Array) => Float32Array) | null = null;
 function makePilot(id: string): BenchPilot {
   if (id === 'policy' || id === 'guarded') {
@@ -98,7 +105,7 @@ function makePilot(id: string): BenchPilot {
     return policyPilot(id === 'policy' ? 'Shipped policy (DAgger + PPO)' : 'Shipped policy under the lidar guard', shippedPolicy, id === 'guarded');
   }
   const make = BASELINES[id];
-  if (!make) throw new Error(`unknown pilot "${id}"; known: ${[...Object.keys(BASELINES), 'policy', 'guarded'].join(', ')}`);
+  if (!make) throw new Error(`unknown pilot "${id}"; known: ${PILOT_IDS.join(', ')}`);
   return make();
 }
 
@@ -378,7 +385,7 @@ class Session {
             tracks: trackInfo(),
             seeds: BENCH_SEEDS,
             lighting: LIGHTING_PRESETS,
-            pilots: [...Object.keys(BASELINES), 'policy', 'guarded'],
+            pilots: PILOT_IDS,
             drones: Object.keys(DRONES),
           },
         ];
@@ -432,31 +439,7 @@ class Session {
         // exact: the frame as a bench pilot gets it (frontierfly.pilot.SensorFrame): lidar in float64, the
         // occupied grid, and which optional fields the task provides. Without it, the older sensor_frame() layout.
         if (h.exact) {
-          const lidar64 = Float64Array.from(f.lidar);
-          const grids = [f.seen, f.visited, ...(f.occupied ? [f.occupied] : [])];
-          const out = new Uint8Array(lidar64.byteLength + grids.reduce((a, g) => a + g.byteLength, 0));
-          out.set(new Uint8Array(lidar64.buffer), 0);
-          let at = lidar64.byteLength;
-          for (const g of grids) {
-            out.set(g, at);
-            at += g.byteLength;
-          }
-          const head = {
-            vw: f.vw,
-            vd: f.vd,
-            floors: f.floors,
-            floorHeight: f.floorHeight,
-            pos: Array.from(f.pos),
-            yaw: f.yaw,
-            alt: f.alt,
-            lidarRays: lidar64.length,
-            occupied: f.occupied !== undefined,
-            ...(f.vel ? { vel: Array.from(f.vel) } : {}),
-            ...(f.person !== undefined ? { person: f.person } : {}),
-            // JSON has no Infinity: the sigmas go as strings when they are not finite.
-            ...(f.health ? { health: { ok: f.health.ok, state: f.health.state, sigmaM: String(f.health.sigmaM), sigmaMapM: String(f.health.sigmaMapM), sigmaYawRad: String(f.health.sigmaYawRad) } } : {}),
-          };
-          return [head, out];
+          return exactFrame(f);
         }
         const lidar = Float32Array.from(f.lidar);
         const head = {
@@ -844,6 +827,10 @@ class Server {
 async function main(): Promise<void> {
   // Anything the sim logs must not corrupt the protocol stream.
   console.log = console.info = console.warn = console.debug = (...args: unknown[]) => process.stderr.write(`${args.join(' ')}\n`);
+  if (process.argv.includes('--lab')) {
+    await serveLab({ protocol: PROTOCOL, hello: { pilots: PILOT_IDS, drones: Object.keys(DRONES) }, makePilot, droneFrom });
+    return;
+  }
   const server = new Server();
   await server.init();
   let buf: Buffer = Buffer.alloc(0);

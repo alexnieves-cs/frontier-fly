@@ -1,7 +1,7 @@
-import { Worker } from 'node:worker_threads';
 import { describe, expect, it } from 'vitest';
-import { sandboxedPilot, waitForChange } from '../../scripts/bench/sandbox';
+import { sandboxedPilot } from '../../scripts/bench/sandbox';
 import type { SensorFrame } from '../../src/sim/sensorPlanner';
+import { strayWakes } from '../helpers/strayWakes';
 
 const frame = (): SensorFrame => ({
   seen: new Uint8Array([0, 0, 0, 7, 0, 0, 0, 0]),
@@ -17,28 +17,6 @@ const frame = (): SensorFrame => ({
   vel: [0.5, 0],
 });
 
-describe('waiting for the pilot to answer', () => {
-  it('sleeps through a notify that comes without an answer', async () => {
-    const ctrl = new Int32Array(new SharedArrayBuffer(8));
-    // Notifies until it has woken a waiter three times, and only then counts an answer.
-    const w = new Worker(
-      `const { workerData: c } = require('node:worker_threads');
-       for (let woken = 0; woken < 3; ) woken += Atomics.notify(c, 0);
-       Atomics.store(c, 1, 42);
-       Atomics.add(c, 0, 1);
-       Atomics.notify(c, 0);`,
-      { eval: true, workerData: ctrl },
-    );
-    expect(waitForChange(ctrl, 0, 0, 10_000)).toBe(true);
-    expect(ctrl[1]).toBe(42);
-    await w.terminate();
-  });
-
-  it('gives up after its time', () => {
-    expect(waitForChange(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)).toBe(false);
-  });
-});
-
 describe('bench pilot sandbox', () => {
   it('hands the pilot the step and nothing of the scorer', async () => {
     (globalThis as { __scorerSecret?: number }).__scorerSecret = 1;
@@ -52,6 +30,17 @@ describe('bench pilot sandbox', () => {
       expect(Array.from(a)).toEqual([0, 0, 0.25 + 0.5 + 7 + 0.125, 1.5]);
     } finally {
       delete process.env.PILOT_TEST_SECRET;
+      await pilot.close();
+    }
+  }, 60_000);
+
+  it('takes each answer once, whatever else wakes either side', async () => {
+    const pilot = await sandboxedPilot('tests/fixtures/pilots/counter.ts');
+    const wakes = await strayWakes(() => pilot.reset({ speedH: 1, maxSteps: 10, dynamics: 'quad' }));
+    try {
+      for (let i = 1; i <= 2000; i++) expect(Array.from(pilot.act(new Float32Array([i]), frame()))).toEqual([i, i, 0, 0]);
+    } finally {
+      await wakes.stop();
       await pilot.close();
     }
   }, 60_000);

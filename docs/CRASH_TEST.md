@@ -28,6 +28,18 @@ better than not ready, 1 when it is not, and 2 when nothing could be flown. The 
 A `pilot.py` runs in your own Python (3.10 or later) and needs `numpy`, `gymnasium` and whatever it imports. When
 that is a virtual environment, name it: `FRONTIER_FLY_PYTHON=.venv/bin/python npm run crash-test -- --pilot pilot.py`.
 
+**From Python.** With the [Python package](../python/README.md#crash-test), which needs no clone and no separate Node.js:
+
+```python
+from frontierfly import lab
+
+report = lab.crash_test(MyPilot, drone="my-drone.json", building="office.geojson")
+print(report)
+report.save("report.html")
+```
+
+`python -m frontierfly crash-test office.geojson --pilot my-pilot.py` does the same from a shell.
+
 **In GitHub Actions.** The report is an artifact of the run and the verdict is in its summary:
 
 ```yaml
