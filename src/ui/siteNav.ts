@@ -16,27 +16,26 @@ export const AUTHOR = {
 export type SitePage = 'home' | 'lab' | 'results' | 'how' | 'film' | 'demo' | 'race' | 'team' | 'duo' | 'atlas' | 'sim' | 'build' | 'outdoor' | 'mission' | 'px4' | 'swarm' | 'docs';
 
 /**
- * Named for what a visitor does there. The bar leads with the crash test, then its results and the docs, and has two menus:
- * pages with `group: 'try'` sit in the "Try it" menu and pages with `group: 'more'` in "More"; `gap` starts the
- * tools inside the "Try it" menu after a divider.
+ * Named for what a visitor does there. The bar leads with the crash test, then its results and the docs. Everything
+ * that shows the built-in autopilot sits in one "Demos" menu (`group: 'demos'`); `gap` puts a divider above a page.
  */
-const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: string; group?: 'try' | 'more'; gap?: boolean }> = [
+const PAGES: ReadonlyArray<{ id: SitePage; href: string; label: string; title: string; group?: 'demos'; gap?: boolean }> = [
   { id: 'home', href: './index.html', label: 'Home', title: 'What frontier-fly is, and its results' },
   { id: 'lab', href: './lab.html', label: 'Crash test', title: 'Test a pilot, a drone and a building, and get a report of where it fails' },
   { id: 'results', href: './results.html', label: 'Results', title: 'How each pilot did in buildings nobody had seen' },
-  { id: 'film', href: './film.html', label: 'Watch a mission', title: 'A full mission, replayed in 3D', group: 'try' },
-  { id: 'race', href: './race.html', label: 'Race', title: 'Four pilots search the same building live', group: 'try' },
-  { id: 'demo', href: './demo.html', label: 'Missions', title: 'Run a woods-to-building rescue mission', group: 'try' },
-  { id: 'team', href: './team.html', label: 'Team', title: 'Several drones search one building together', group: 'try' },
-  { id: 'duo', href: './duo.html', label: 'Two ways in', title: 'Two drones search a cabin, each taking its own way in', group: 'try' },
-  { id: 'sim', href: './sim.html', label: 'Fly indoors', title: 'Fly or train the indoor drone yourself', group: 'try', gap: true },
-  { id: 'build', href: './build.html', label: 'Your building', title: 'Load or draw a floor plan and fly the drone through it', group: 'try' },
-  { id: 'outdoor', href: './outdoor.html', label: 'Fly outdoors', title: 'Fly the procedural forest site', group: 'try' },
-  { id: 'mission', href: './mission.html', label: 'Plan', title: 'Plan a mission and export it', group: 'try' },
-  { id: 'px4', href: './px4.html', label: 'PX4', title: 'PX4 SITL flies this simulator', group: 'try' },
-  { id: 'swarm', href: './swarm.html', label: 'Swarm', title: 'Four PX4 drones search one building, replayed in 3D', group: 'try' },
-  { id: 'how', href: './how.html', label: 'How it works', title: 'The autopilot explained in seven steps', group: 'more' },
-  { id: 'atlas', href: './atlas.html', label: 'Safety', title: 'How often it fails, how, and the flights to prove it', group: 'more' },
+  { id: 'film', href: './film.html', label: 'Watch a mission', title: 'A full mission, replayed in 3D', group: 'demos' },
+  { id: 'race', href: './race.html', label: 'Race', title: 'Four pilots search the same building live', group: 'demos' },
+  { id: 'demo', href: './demo.html', label: 'Missions', title: 'Run a woods-to-building rescue mission', group: 'demos' },
+  { id: 'team', href: './team.html', label: 'Team', title: 'Several drones search one building together', group: 'demos' },
+  { id: 'duo', href: './duo.html', label: 'Two ways in', title: 'Two drones search a cabin, each taking its own way in', group: 'demos' },
+  { id: 'sim', href: './sim.html', label: 'Fly indoors', title: 'Fly or train the indoor drone yourself', group: 'demos', gap: true },
+  { id: 'build', href: './build.html', label: 'Your building', title: 'Load or draw a floor plan and fly the drone through it', group: 'demos' },
+  { id: 'outdoor', href: './outdoor.html', label: 'Fly outdoors', title: 'Fly the procedural forest site', group: 'demos' },
+  { id: 'mission', href: './mission.html', label: 'Plan', title: 'Plan a mission and export it', group: 'demos' },
+  { id: 'px4', href: './px4.html', label: 'PX4', title: 'PX4 SITL flies this simulator', group: 'demos' },
+  { id: 'swarm', href: './swarm.html', label: 'Swarm', title: 'Four PX4 drones search one building, replayed in 3D', group: 'demos' },
+  { id: 'how', href: './how.html', label: 'How it works', title: 'The built-in autopilot explained in seven steps', group: 'demos', gap: true },
+  { id: 'atlas', href: './atlas.html', label: 'Safety', title: 'How often the built-in autopilot fails, how, and the flights to prove it', group: 'demos' },
   { id: 'docs', href: './docs.html', label: 'Docs', title: 'Guides, results, and the TypeScript and Python API reference' },
 ];
 
@@ -51,35 +50,26 @@ let menuIds = 0;
 type Page = (typeof PAGES)[number];
 
 /**
- * Home, Crash test, Results, Docs, Try it and More, with `aria-current` on the page being shown. On narrow screens
- * (theme.css) both menus open inline in the folded page list, each under its own small label.
+ * Home, Crash test, Results, Docs, GitHub and Demos, with `aria-current` on the page being shown. On narrow screens
+ * (theme.css) the Demos pages are listed inline in the folded page list, under their own small label.
  */
 export function siteNavLinks(current: SitePage): string {
   const link = (p: Page) =>
     `${p.gap ? '<span class="site-nav-gap" aria-hidden="true"></span>' : ''}` +
     `<a href="${p.href}" title="${p.title}"${p.id === current ? ' aria-current="page"' : ''}>${p.label}</a>`;
-  const group = (name: 'try' | 'more', label: string, extra: string[] = []) => {
-    const pages = PAGES.filter((p) => p.group === name);
-    const id = `site-${name}-${++menuIds}`;
-    const has = pages.some((p) => p.id === current);
-    return (
-      `<span class="site-group site-group-${name}">` +
-      `<button type="button" class="site-group-toggle${has ? ' has-current' : ''}" aria-expanded="false" aria-controls="${id}" data-site-group>${label}</button>` +
-      `<span class="site-group-menu" id="${id}"><span class="site-group-label" aria-hidden="true">${label}</span>${pages.map(link).join('')}${extra.join('')}</span>` +
-      `</span>`
-    );
-  };
+  const demos = PAGES.filter((p) => p.group === 'demos');
+  const id = `site-demos-${++menuIds}`;
   const page = (id: SitePage) => link(PAGES.find((p) => p.id === id)!);
   return [
     page('home'),
     page('lab'),
     page('results'),
     page('docs'),
-    group('try', 'Try it'),
-    group('more', 'More', [
-      `<a href="./index.html#about" title="Who built frontier-fly">About</a>`,
-      `<a href="${REPO_URL}" rel="noopener" title="The source code">GitHub</a>`,
-    ]),
+    `<a href="${REPO_URL}" rel="noopener" title="The source code">GitHub</a>`,
+    `<span class="site-group">` +
+      `<button type="button" class="site-group-toggle${demos.some((p) => p.id === current) ? ' has-current' : ''}" aria-expanded="false" aria-controls="${id}" data-site-group>Demos</button>` +
+      `<span class="site-group-menu" id="${id}"><span class="site-group-label" aria-hidden="true">Demos</span>${demos.map(link).join('')}</span>` +
+      `</span>`,
   ].join('');
 }
 
@@ -123,6 +113,7 @@ export function siteFooter(): string {
   return `<footer class="site-footer">
     <span>frontier-fly · built by <a href="${AUTHOR.site}" rel="noopener">${AUTHOR.name}</a> · civilian search, inspection and confirm-clear only · MIT</span>
     <span class="site-footer-links">
+      <a href="./index.html#about">About</a>
       <a href="./docs/report.html">Research report</a>
       <a href="./docs.html">Docs</a>
       <a href="${REPO_URL}" rel="noopener">Source</a>

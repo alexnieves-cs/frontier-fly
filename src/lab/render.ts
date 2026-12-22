@@ -56,7 +56,7 @@ function limitItem(p: BreakingPoint): string {
   const holds = p.status === 'already' ? 0 : x(p.holdsTo ?? 0);
   const breaks = p.breaksBy === null ? 1000 : x(p.breaksBy);
   const said = `${p.label}: ${limitWords(p)}`;
-  const rows = p.levels.map((l) => `<tr><th scope="row">${esc(levelWords(p, l.level))}</th><td>${l.crashed} of ${l.flights}</td><td>${l.lost}</td><td>${pct(l.seen)}</td></tr>`);
+  const rows = p.levels.map((l) => `<tr><th scope="row">${esc(levelWords(p, l.level))}</th><td>${esc(l.crashed)} of ${esc(l.flights)}</td><td>${esc(l.lost)}</td><td>${pct(l.seen)}</td></tr>`);
   return `<li><h4>${esc(said)}</h4>
     <svg class="lab-limit" viewBox="0 0 1000 24" preserveAspectRatio="none" role="img" aria-label="${esc(said)}. The crash test flies it at ${esc(levelWords(p, p.standard))}">
       <rect class="u" width="1000" height="24"/>${holds ? `<rect class="h" width="${holds}" height="24"/>` : ''}${breaks < 1000 || p.breaksBy !== null ? `<rect class="b" x="${breaks}" width="${Math.max(6, 1000 - breaks)}" height="24"/>` : ''}<path class="e" d="M${x(p.standard)} 0V24"/><path d="M${x(p.standard)} 0V24"/></svg>
