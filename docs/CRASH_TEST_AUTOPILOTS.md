@@ -67,7 +67,8 @@ the same pilot in the ordinary crash test, on the simulator's own flight control
 | | Built-in | PX4 1.15.4 | ArduCopter 4.5.7 |
 | --- | --- | --- | --- |
 | Crashed | 12 | 0 | 5 |
-| Did not come back (shut in by a door) | 7 (2) | 5 (2) | 6 (3) |
+| Did not come back | 5 | 3 | 3 |
+| Shut in by a door (not counted against it) | 2 | 2 | 3 |
 | Failed conditions | lidar sector, flow sensor, weak motor | flow sensor | calm, people |
 | Verdict | Not ready | Ready with limits | Not ready |
 
