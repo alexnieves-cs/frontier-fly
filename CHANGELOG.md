@@ -8,6 +8,7 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 ### Breaking points (2026-12-22)
 
 - New `npm run breaking -- <pilot>` and `src/lab/breaking.ts`: turns each of the nine crash-test conditions up until the pilot starts to crash, and reports where, with the strongest level shown to hold and the weakest shown to break (exact tests, 95% each). The built-in pilots' limits are in [docs/BREAKING_POINTS.md](docs/BREAKING_POINTS.md). Not wired into the site yet.
+
 - The homepage, the crash-test page and the guide point to the crash test for PX4, ArduPilot and ROS 2.
 - `npm run crash-test:autopilot -- ros2 --map built` gives a ROS 2 node a `/map`, for explorers that need one. It is drawn only from the node's own scans and position, never from the floor plan, and the report says it was used. `--scan-beams 360` suits nodes written for a 360-beam scanner: it repeats the lidar's 32 rays and adds no sensing.
 - `frontier-fly ros` reports how much of the building the drone has seen (`footprint` in the status, *saw* in the terminal) beside how much air it flew through. An explorer that had been through most of a building was shown as 13%.
@@ -47,6 +48,7 @@ We ran the crash test as an outside team would, with a Python pilot, a drone fil
 ### The crash test from Python (2026-12-22)
 
 - New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` for the one-file HTML report or its JSON, `load_report` to open either. `frontierfly crash-test --pilot pilot.py` does the same from a shell, with the options and exit codes of `frontier-fly crash-test`. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.
+
 - Fixed: a pilot file flown in the sandbox (`crash-test`, `bench`, `fly` and `ros` with a `.py` pilot, and the leaderboard scorer) could now and then get a step twice, or have its previous action used again, when the machine was busy. The same command could then give slightly different flights from run to run. Each side now waits for the other's count to move instead of trusting a wake-up.
 
 ### The crash test: page, command line and GitHub Action (2026-12-22)

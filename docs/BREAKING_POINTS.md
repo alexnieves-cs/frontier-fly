@@ -22,7 +22,29 @@ a real aircraft ([INTENDED_USE.md](INTENDED_USE.md)).
 hold to the weakest level shown to break. The standard column is where the crash test itself flies.
 
 <!-- generated:breaking:start -->
+| Condition | Standard | Sensor-only planner, view first | Greedy information gain (Gonzalez-Banos & Latombe 2002) | Nearest frontier (Yamauchi 1997) | Lidar wall-follower |
+| --- | --- | --- | --- | --- | --- |
+| Lights off | 5% | **about 76.8%** (holds at 75, breaks by 85) | **about 7%** (not shown to hold, breaks by 15) | **about 5%** (not shown to hold, breaks by 10) | **about 54.7%** (holds at 40, breaks by 65) |
+| Draught | 1.5 m/s | **about 4.5 m/s** (holds at 2.8, breaks by 6.5) | **about 1.6 m/s** (holds at 1, breaks by 3.5) | at the limit without it (11 of 100), breaks by 2.8 m/s | **about 10.3 m/s** (holds at 7.5, breaks by 12) |
+| People walking | 3 people | (holds at 5, not shown to break) | **about 7.1 people** (holds at 3, breaks by 16) | at the limit without it (11 of 100) | (holds at 7, not shown to break) |
+| Doors closing | 3 doors | none found up to 8 doors | not shown either way | at the limit without it (11 of 100) | none found up to 8 doors |
+| Own position | 1x | **about 3.2x** (holds at 1, breaks by 4.5) | **about 0.9x** (not shown to hold, breaks by 3.5) | at the limit without it (11 of 100), breaks by 3.5x | none found up to 10x |
+| Lidar sector fails | 90 deg | **about 115 deg** (holds at 90, breaks by 140) | at the limit without it (12 of 100), breaks by 35 deg | at the limit without it (11 of 100), breaks by 80 deg | **about 50 deg** (not shown to hold, breaks by 90) |
+| Flow sensor fails | 90 s | none found up to 120 s | at the limit without it (12 of 100), breaks by 120 s | at the limit without it (11 of 100) | none found up to 120 s |
+| Weak motor | 25% | **about 14.2%** (holds at 7.5, breaks by 25) | **about 4.7%** (not shown to hold, breaks by 15) | at the limit without it (11 of 100), breaks by 20% | **about 22.8%** (holds at 15, breaks by 32.5) |
+| Bad day | 1x | **about 2.4x** (holds at 1, breaks by 3.3) | crashes without it (17 of 100) | at the limit without it (13 of 100), breaks by 0.3x | **about 3.4x** (holds at 1, breaks by 4) |
 <!-- generated:breaking:end -->
+
+How to read it:
+
+- The view-first planner holds at the standard strength everywhere except the weak motor. It breaks at about 14% of one motor's
+  thrust lost, well short of the test's 25%.
+- "None found" is about crashes only. After optical flow is lost the view-first planner does not crash, but more than 20% of its
+  flights end away from take-off.
+- The wall-follower rarely crashes because it does little: it fails to come back from 96 of 100 flights with nothing wrong. A high
+  limit means nothing for a pilot that does not do the job, so read the limits beside the [crash test](CRASH_TEST.md) report.
+- Greedy information gain and nearest frontier already crash in 5% and 11% of flights with nothing wrong, so most of their limits
+  sit at or near zero.
 
 ## How a limit is found
 

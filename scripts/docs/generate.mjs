@@ -1501,7 +1501,7 @@ function breakingTable() {
     const u = p.unit === '%' ? '%' : p.unit === 'x' ? 'x' : ` ${p.unit}`;
     if (p.status === 'already') return `crashes without it (${p.levels[0].crashed} of ${p.levels[0].flights})`;
     if (p.status === 'no-limit') return `none found up to ${n(p.max)}${u}`;
-    if (p.estimate === 0) return `close to it without the condition (${p.levels[0].crashed} of ${p.levels[0].flights})${p.breaksBy === null ? '' : `, breaks by ${n(p.breaksBy)}${u}`}`;
+    if (p.estimate === 0) return `at the limit without it (${p.levels[0].crashed} of ${p.levels[0].flights})${p.breaksBy === null ? '' : `, breaks by ${n(p.breaksBy)}${u}`}`;
     if (p.status === 'unproven' && p.estimate === null) return 'not shown either way';
     const range = `${p.holdsTo === null ? 'not shown to hold' : `holds at ${n(p.holdsTo)}`}, ${p.breaksBy === null ? 'not shown to break' : `breaks by ${n(p.breaksBy)}`}`;
     return `${p.estimate === null ? '' : `**about ${n(p.estimate)}${u}** `}(${range})`;
