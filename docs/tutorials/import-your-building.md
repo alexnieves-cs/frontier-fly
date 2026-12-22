@@ -148,8 +148,11 @@ Two numbers, because they answer different questions. **Flown** is the share of 
 body passed through; **swept** is the share of the floor its 3 m sensor footprint covered, which is closer to
 "was every room looked into". Yamauchi's method stops as soon as its map has no frontier left, so it has seen
 92% of the floor while flying through very little of the air: in a small flat, that is the efficient answer.
-Each seed changes the furniture and the sensor noise, not the walls. `flights=` more seeds narrows the spread;
-`lighting="night-dark"` and `quad=True` fly it in the dark and on the randomized quadrotor.
+
+The walls and the furniture are the same on every flight. Without `quad=True` the drone has no noise either, so a
+planner flies the same flight on every seed and five flights are one result (only the random walk draws its own).
+Pass `quad=True` to fly the quadrotor, where each seed draws its own sensor noise and dynamics, before you read
+anything into a crash count. `lighting="night-dark"` flies it in the dark.
 
 ## 5. Use a robot's map instead
 
@@ -190,8 +193,7 @@ A DXF drawing works the same: export ASCII DXF from your CAD tool with walls on 
 
 ## 6. Train on it
 
-Any environment can fly your building: pass `building=` and every reset flies it, with a new seed's furniture
-and noise. It is the same Gymnasium environment as the benchmark tasks, so everything in
+Any environment can fly your building: pass `building=` and every reset flies it. It is the same Gymnasium environment as the benchmark tasks, so everything in
 [Train a policy](train-a-policy.md) works on it. Save this as `env.py`:
 
 ```python file=env.py
@@ -225,5 +227,6 @@ planner-view in your flat: 2400 steps, reward 255, coverage 87%
 - **From the command line,** without Python: `frontier-fly import flat.geojson` and
   `frontier-fly fly flat.geojson --pilot planner-view --flights 5`, from the Docker image or a checkout
   ([CLI.md](../CLI.md)).
-- **Fly your own pilot in it.** Flights in your building are comparisons, not leaderboard scores; a pilot from
-  [Evaluate your planner](evaluate-your-planner.md) flies it through the env above.
+- **Fly your own pilot in it.** Write one in [Evaluate your planner](evaluate-your-planner.md), then
+  `python -m frontierfly fly flat.geojson --pilot my_pilot/pilot.py --quad`, or pass it to `building.fly` as the
+  second argument. Flights in your building are comparisons, not leaderboard scores.

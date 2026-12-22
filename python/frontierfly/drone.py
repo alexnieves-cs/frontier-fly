@@ -7,6 +7,9 @@ wrong; ``docs/DRONES.md`` explains every field.
 
     env = frontierfly.make("hard", drone="micro-whoop")
     env = frontierfly.make("hard", drone="my-drone.json")
+
+``python -m frontierfly drone --new my-drone.json`` writes the default airframe's file to start from,
+and ``python -m frontierfly drone my-drone.json`` checks yours (``check_drone`` from Python).
 """
 
 from __future__ import annotations
@@ -42,3 +45,18 @@ def load_drone(drone: DroneSpec | None) -> str | dict[str, Any] | None:
             raise ValueError(f"drone file {path!r} must hold a JSON object")
         return data
     return path
+
+
+def check_drone(drone: DroneSpec) -> dict[str, Any]:
+    """Check a drone without flying it: ``id``, a one-line ``description`` and its full file as ``spec``.
+
+    Raises ``BridgeError`` naming every field that is missing or out of range.
+    """
+    from ._bridge import Bridge
+
+    bridge = Bridge()
+    try:
+        reply, _ = bridge.call("drone", drone=load_drone(drone))
+    finally:
+        bridge.close()
+    return reply
