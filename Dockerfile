@@ -34,7 +34,7 @@ FROM ${NODE_IMAGE}
 ARG VERSION=dev
 ARG REVISION=unknown
 LABEL org.opencontainers.image.title="frontier-fly" \
-      org.opencontainers.image.description="Headless frontier-fly: a search-and-rescue drone autopilot sim, FrontierBench scorer and QGroundControl plan export" \
+      org.opencontainers.image.description="Headless frontier-fly: a crash test for indoor drone autopilots in simulation, FrontierBench scorer and QGroundControl plan export" \
       org.opencontainers.image.source="https://github.com/alexnieves-cs/frontier-fly" \
       org.opencontainers.image.url="https://alexnieves-cs.github.io/frontier-fly/" \
       org.opencontainers.image.documentation="https://github.com/alexnieves-cs/frontier-fly/blob/main/docs/CLI.md" \

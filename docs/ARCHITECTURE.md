@@ -186,6 +186,7 @@ flowchart LR
   lab -->|7| shared
   lab -->|2| sim
   landing -->|2| film
+  landing -->|1| lab
   landing -->|6| ui
   loc -->|13| shared
   mission -->|4| gen
@@ -316,7 +317,7 @@ flowchart LR
 | `src/formats` | 4 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | `shared` | — | — |
 | `src/lab` | 14 | `api`, `app`, `bench`, `formats`, `gen`, `mission`, `plans`, `shared`, `sim` | — | — |
-| `src/landing` | 4 | `film`, `ui` | — | — |
+| `src/landing` | 4 | `film`, `lab`, `ui` | — | — |
 | `src/loc` | 12 | `shared` | — | — |
 | `src/mission` | 65 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
 | `src/packs` | 1 | `mission`, `sweep` | — | — |

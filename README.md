@@ -1,6 +1,6 @@
 # frontier-fly
 
-**A search-and-rescue drone autopilot that runs in your browser, measured against five published methods on held-out tests.**
+**A crash test for indoor drone autopilots: bring your pilot, drone and building, and see where and why it fails, in simulation.**
 
 [![ci](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/ci.yml/badge.svg)](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/ci.yml)
 [![pages](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/pages.yml/badge.svg)](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/pages.yml)
@@ -9,12 +9,31 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23717793.svg)](https://doi.org/10.5281/zenodo.23717793)
 
 <p align="center">
-  <img src="docs/media/film-hero.gif" alt="Mission film: the drone crosses the roof of the cabin and lines up on the garage gap it will fly through" width="720">
+  <a href="https://alexnieves-cs.github.io/frontier-fly/lab.html"><img src="public/hero/report.webp" alt="A crash test report: not ready, 15 of 100 flights crashed, with a flight that hit a wall in a draught beside the same flight in calm air" width="640"></a>
 </p>
 
-### [▶ Try it live](https://alexnieves-cs.github.io/frontier-fly/) · [Watch a mission](https://alexnieves-cs.github.io/frontier-fly/film.html) · [Scoreboard](#frontierbench-scoreboard) · [How it works](https://alexnieves-cs.github.io/frontier-fly/how.html) · [Tech report (PDF)](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) · [Docs](https://alexnieves-cs.github.io/frontier-fly/docs.html)
+### [▶ Crash-test a pilot](https://alexnieves-cs.github.io/frontier-fly/lab.html) · [How the test works](docs/CRASH_TEST.md) · [Scoreboard](#frontierbench-scoreboard) · [Watch a mission](https://alexnieves-cs.github.io/frontier-fly/film.html) · [Docs](https://alexnieves-cs.github.io/frontier-fly/docs.html)
 
 Built by **Alex Nieves** · [portfolio](https://alexnieves.me) · [GitHub](https://github.com/alexnieves-cs) · [about the project](#about-the-project)
+
+## The crash test
+
+Bring what you fly, or pick a built-in for any of the three:
+
+- **A pilot** in [TypeScript, JavaScript or Python](docs/PILOTS.md), called 20 times a second with what the drone senses.
+- **A drone** as a [drone file](docs/DRONES.md): mass, thrust, size, sensors, battery.
+- **A building** as a [floor plan](docs/BUILDINGS.md): GeoJSON, DXF or a robot's occupancy map.
+
+It flies them through [ten conditions](docs/CRASH_TEST.md#the-ten-conditions), from an ordinary day to a draught, people walking, closing doors, a drifting position and dead sensors. The report replays its crashes beside the same flight in calm air, names the likely cause with the measurement behind it, and gives a verdict: not ready, ready with limits, passed or not proven. The rules are strict: this project's own planner is not ready either.
+
+```bash
+npm ci
+npm run crash-test -- office.geojson --pilot my-pilot.py --drone my-drone.json
+```
+
+The [page](https://alexnieves-cs.github.io/frontier-fly/lab.html) does the same in your browser with nothing uploaded, and a [GitHub Action](docs/CRASH_TEST.md#run-it) does it on every pull request. **Every flight is simulated.** A pass is a reason to go on to careful real tests, never a safety certificate; [FIDELITY.md](docs/FIDELITY.md) compares the simulator with public logs of real flights.
+
+## The autopilot that ships with it
 
 <!-- generated:proof:start -->
 - **Leads 6 of 8 benchmark tracks.** The learned explorer flies held-out test buildings against five published exploration methods and a random walk; Information gain and BA* coverage win the other two ([scoreboard](#frontierbench-scoreboard)).
@@ -75,7 +94,7 @@ Newer studies, outside the table above:
 
 ## Run it
 
-Everything runs in a browser tab, on desktop or phone. Pick the way that suits you:
+Besides the crash test, the whole simulator runs in a browser tab, on desktop or phone. Pick the way that suits you:
 
 | Way | What you get | Needs |
 | --- | --- | --- |
@@ -100,11 +119,11 @@ The [project guide](docs/GUIDE.md) covers the pages, every benchmark table, the 
 
 ## Project status
 
-frontier-fly is a simulation project, by design: every flight on this page is simulated, and flying on real hardware is not planned. The simulator is at a stable point (see the [latest release](https://github.com/alexnieves-cs/frontier-fly/releases/latest) and the [changelog](CHANGELOG.md)): the site, the CLI and Docker image and the Python package are complete and tested in CI. New work goes into FrontierBench, under one rule: no capability lands without a scored track and a number attached ([CONTRIBUTING.md](CONTRIBUTING.md#the-benchmark-rule)). The limits above stay as measured: fewer than half of missions end as expected over a realistic mix of conditions, the false-clear rate is not zero, and on the quadrotor the original learned policy loses to the planner, while the quad student trained there ties the planner (52.4% against 51.4%) and trails the default quad pilot that taught it (54.3%). The built-in flight controller also stops the quadrotor in about a quarter of the distance PX4's default gains need on the same physics ([PHYSICS_VALIDATION.md](docs/PHYSICS_VALIDATION.md)), so crash and braking numbers are optimistic next to a PX4-flown model.
+frontier-fly is a simulation project, by design: every flight on this page is simulated, and flying on real hardware is not planned. The simulator is at a stable point (see the [latest release](https://github.com/alexnieves-cs/frontier-fly/releases/latest) and the [changelog](CHANGELOG.md)): the site, the CLI and Docker image and the Python package are complete and tested in CI. New work goes into the crash test: easier ways to bring a pilot, clearer reports and a simulator that is closer to real flight. The scoreboard stays as it is, and no capability lands without a number attached ([CONTRIBUTING.md](CONTRIBUTING.md#the-benchmark-rule)). The limits above stay as measured: fewer than half of missions end as expected over a realistic mix of conditions, the false-clear rate is not zero, and on the quadrotor the original learned policy loses to the planner, while the quad student trained there ties the planner (52.4% against 51.4%) and trails the default quad pilot that taught it (54.3%). The built-in flight controller also stops the quadrotor in about a quarter of the distance PX4's default gains need on the same physics ([PHYSICS_VALIDATION.md](docs/PHYSICS_VALIDATION.md)), so crash and braking numbers are optimistic next to a PX4-flown model.
 
 ## About the project
 
-frontier-fly is built by [Alex Nieves](https://alexnieves.me) ([GitHub](https://github.com/alexnieves-cs)). It started as a browser drone demo and grew into a research-style simulator: a sensor-only planner, a failure atlas, a learned pilot measured against both, PX4 in the loop, a Python package, and a benchmark anyone can enter.
+frontier-fly is built by [Alex Nieves](https://alexnieves.me) ([GitHub](https://github.com/alexnieves-cs)). It started as a browser drone demo, grew into a research-style simulator, and is now a crash test other people's autopilots can take. Along the way it gained a sensor-only planner, a failure atlas, a learned pilot measured against both, PX4 in the loop, a Python package, and a benchmark anyone can enter.
 
 What turned out to be hard, and what the repository does about it:
 

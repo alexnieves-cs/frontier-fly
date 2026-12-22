@@ -14,6 +14,11 @@ We ran the crash test as an outside team would, with a Python pilot, a drone fil
 - The Docker image builds again: it lacked the real-flight comparison the crash-test report reads.
 - The site deploy is no longer cancelled by the next merge, so a run of merges cannot keep the live site out of date.
 
+### The site leads with the crash test (2026-12-22)
+
+- The homepage, README, link previews and descriptions now say what frontier-fly is for: a crash test for indoor drone autopilots. The homepage opens on an example report, says what to bring and what is flown, and moves the search-and-rescue mission and the scoreboard below it. No page or link moved.
+- The menu bar is Home, Crash test, Scoreboard, Docs, Try it and More. **Watch** is now **Watch a mission** under Try it.
+
 ### The crash test from Python (2026-12-22)
 
 - New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` for the one-file HTML report or its JSON, `load_report` to open either. `frontierfly crash-test --pilot pilot.py` does the same from a shell, with the options and exit codes of `frontier-fly crash-test`. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.
