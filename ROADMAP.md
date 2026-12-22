@@ -47,8 +47,8 @@ the [support promise](docs/SUPPORT.md) and this contributor on-ramp.
 
 ## Not planned
 
-- **Flying real hardware.** frontier-fly is a simulator and a benchmark. Its numbers say how simulated pilots
-  compare; they do not make any drone safe to fly ([INTENDED_USE.md](docs/INTENDED_USE.md)).
+- **Flying real hardware.** frontier-fly is a crash test in simulation. Its reports say where simulated pilots
+  fail and how they compare; they do not make any drone safe to fly ([INTENDED_USE.md](docs/INTENDED_USE.md)).
 - **Pursuit, targeting, weapons, payload release or surveillance of people.** Closed on sight.
 - **Moving a published score.** A change that would is a new track version, and the old results stay published.
 - **Paid support or guaranteed fix times** ([SUPPORT.md](docs/SUPPORT.md)).

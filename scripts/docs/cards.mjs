@@ -553,8 +553,8 @@ model-index:
 
 # frontier-fly policy
 
-The indoor exploration policy of [frontier-fly](${GH}), a browser simulator of a search-and-rescue drone
-that sweeps woods, finds a building, enters through an opening and searches it room by room. This small
+The indoor exploration policy of [frontier-fly](${GH}), a crash test for indoor drone
+autopilots. It is part of the built-in search-and-rescue autopilot, which sweeps woods, finds a building, enters through an opening and searches it room by room. This small
 network flies the indoor part on lidar alone: it was learned by imitation (DAgger) from a teacher that
 sees the true floor plan, then fine-tuned with PPO on its own flights.
 
@@ -635,7 +635,7 @@ ablations, what failed, and the seed blocks used for tuning and for scoring.
 \`\`\`bibtex
 @software{nieves_frontier_fly,
   author = {Nieves, Alex},
-  title = {frontier-fly: a browser search-and-rescue drone autopilot and the FrontierBench exploration benchmark},
+  title = {frontier-fly: a crash test for indoor drone autopilots, and the FrontierBench exploration benchmark},
   doi = {10.5281/zenodo.23717793},
   url = {${GH}},
   license = {MIT}

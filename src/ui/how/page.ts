@@ -78,7 +78,7 @@ function markup(): string {
   <div class="how">
     ${siteHeader('how', { page: 'How it works' })}
     <main class="how-main">
-      <p class="how-kicker">A search-and-rescue autopilot, explained</p>
+      <p class="how-kicker">The built-in autopilot, explained</p>
       <h2 class="how-title">How a drone searches a building it has never seen</h2>
       <p class="how-lede">
         frontier-fly flies a simulated drone from the treeline into a building and through it, room by room, looking for
