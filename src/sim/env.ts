@@ -211,6 +211,12 @@ export class ExplorerEnv implements Env {
     this.held[2] = delayed[2] ?? 0;
     this.held[3] = delayed[3] ?? 0;
 
+    const v = this.cfg.vehicle;
+    if (v?.thrustLossAtEmpty && this.dyn instanceof QuadrotorDynamics) {
+      const b = this.cfg.energyModel ?? DEFAULT_BATTERY;
+      const spent = Math.min(1, this.energyWh / (b.capacityWh * b.usableFraction));
+      for (let i = 0; i < 4; i++) this.dyn.thrustScale[i] = v.motorThrust[i]! * (1 - v.thrustLossAtEmpty * spent);
+    }
     const wind = this.cfg.wind;
     let hit = false;
     // Fastest approach into a solid this step: the velocity component along each blocked axis before it is zeroed.

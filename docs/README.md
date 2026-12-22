@@ -65,6 +65,7 @@ request, so they keep working ([tutorials/](tutorials/README.md)).
 | --- | --- |
 | [REAL_PLANS.md](REAL_PLANS.md) | The pilots on 60 real apartment floor plans |
 | [MULTI_FLOOR.md](MULTI_FLOOR.md) | Multi-floor flight on generated buildings and 60 real multi-storey homes, under the 120 s budget and on a battery |
+| [FIDELITY.md](FIDELITY.md) | The simulator against public logs of real flights: what matches, what is off and by how much, and what no data covers |
 | [PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md) | The quadrotor model checked against PX4 and rotor measurements |
 | [JOINT_MISSION.md](JOINT_MISSION.md) | A joint mission with the Denied Signal Stack: a GPS-denied ingress handed to the indoor search |
 

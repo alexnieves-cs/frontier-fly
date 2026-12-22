@@ -169,6 +169,19 @@ export interface DynParams {
   motorTau: number;
   dragLin: [number, number, number];
   dragQuad: [number, number, number];
+  /** Rotor (induced) drag at hover rotor speed, N per m/s of body x/y velocity. Default 0.02. */
+  inducedDrag?: number;
+  /**
+   * Scale on the flight controller's rate-loop gains, which are tuned for the default airframe's inertia. Set, a
+   * climb also leaves a tenth of full thrust for keeping level. Default 1, and none left.
+   */
+  rateGain?: number;
+}
+
+/** A range sensor that stops returning readings with distance: dropout grows by `perM` a metre beyond `fromM`. */
+export interface RangeFalloff {
+  fromM: number;
+  perM: number;
 }
 
 export interface NoiseParams {
@@ -179,6 +192,10 @@ export interface NoiseParams {
   lidarSigma: number;
   lidarDropout: number;
   latencyTicks: number;
+  /** Extra lidar dropout with range: `perM` more for every metre beyond `fromM`. Off when absent. */
+  lidarFalloff?: RangeFalloff;
+  /** Lidar readings reach the pilot this many 50 ms policy steps late. 0 when absent. */
+  lidarLagTicks?: number;
   /** Multiplier on IMU bias random walk. 1.5 in low light when the stretch flag is on. */
   lowLightImu: number;
 }
@@ -247,6 +264,8 @@ export interface VehicleConfig {
   motorThrust: readonly [number, number, number, number];
   /** Horizontal ring rays that never return (0 = ahead). */
   deadLidarRays: readonly number[];
+  /** Share of full thrust gone when the usable battery is spent (quadrotor only). None when absent. */
+  thrustLossAtEmpty?: number;
 }
 
 export interface Env {

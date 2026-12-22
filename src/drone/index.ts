@@ -8,6 +8,7 @@
  * the value the env used before drone files existed, bit for bit (tests/unit/drone.test.ts and the
  * determinism check). docs/DRONES.md has the field guide.
  */
+import crazyflieJson from '../../drones/crazyflie-21.json';
 import defaultJson from '../../drones/frontier-ducted.json';
 import heavyJson from '../../drones/heavy-inspector.json';
 import microJson from '../../drones/micro-whoop.json';
@@ -17,7 +18,7 @@ import { LIDAR_H, LIDAR_MAX } from '../shared/constants';
 import { RNG } from '../shared/rng';
 import * as fdlibm from '../shared/fdlibm';
 import { DEFAULT_BATTERY, type BatteryConfig } from '../mission/autonomy/battery';
-import type { DynParams, EpisodeConfig, NoiseParams } from '../shared/types';
+import type { DynParams, EpisodeConfig, NoiseParams, RangeFalloff } from '../shared/types';
 import { dynParamsFor } from '../sim/dynamics/dr';
 import { lightingPreset, type LightingPreset } from '../sim/lighting';
 
@@ -35,6 +36,9 @@ export interface DroneAirframe {
   thrustToWeight: number;
   dragLinear: [number, number, number];
   dragQuadratic: [number, number, number];
+  inducedDrag?: number;
+  /** Tune the flight controller to this drone: rate gains to its inertia, and a tenth of full thrust kept for staying level. Off, it keeps the default drone's. */
+  tunedController?: boolean;
   dragAreaM2: number;
   crashSpeedMps: number;
 }
@@ -46,6 +50,7 @@ export interface DroneBattery {
   capacityWh: number;
   usableFraction?: number;
   avionicsW?: number;
+  thrustLossAtEmpty?: number;
 }
 
 export interface DroneLimits {
@@ -61,6 +66,8 @@ export interface DroneNoise {
   accelSigma?: number;
   baroSigmaM?: number;
   latencyTicks?: number;
+  lidarFalloff?: RangeFalloff;
+  lidarLagTicks?: number;
 }
 
 export interface DroneSensors {
@@ -106,6 +113,8 @@ export interface VehicleConfig {
   motorThrust: [number, number, number, number];
   /** Ring rays that never return. */
   deadLidarRays: number[];
+  /** Share of full thrust gone when the usable battery is spent; thrust falls in step with the energy used. */
+  thrustLossAtEmpty?: number;
 }
 
 export interface DroneIssue {
@@ -181,9 +190,9 @@ export function parseDrone(input: string | unknown, source?: string): DroneConfi
   return v.drone;
 }
 
-/** The drones that ship with frontier-fly, by id: the default and two examples (drones/*.json). */
+/** The drones that ship with frontier-fly, by id: the default, two examples and one measured from real flights (drones/*.json). */
 export const DRONES: Readonly<Record<string, DroneConfig>> = Object.freeze(
-  Object.fromEntries([defaultJson, microJson, heavyJson].map((j) => {
+  Object.fromEntries([defaultJson, microJson, heavyJson, crazyflieJson].map((j) => {
     const d = parseDrone(j, `drones/${(j as { id: string }).id}.json`);
     return [d.id, d];
   })),
@@ -219,6 +228,7 @@ export function droneVehicle(d: DroneConfig): VehicleConfig {
     yawRate: d.limits.maxYawRate,
     motorThrust: [t[0], t[1], t[2], t[3]],
     deadLidarRays: [...(d.faults?.deadLidarRays ?? [])].filter((r) => r >= 0 && r < LIDAR_H).sort((x, y) => x - y),
+    ...(d.battery.thrustLossAtEmpty ? { thrustLossAtEmpty: d.battery.thrustLossAtEmpty } : {}),
   };
 }
 
@@ -231,6 +241,8 @@ function droneNoise(n: DroneNoise, lowLightImu: number): NoiseParams {
     lidarSigma: n.lidarSigmaM ?? 0,
     lidarDropout: n.lidarDropout ?? 0,
     latencyTicks: n.latencyTicks ?? 0,
+    ...(n.lidarFalloff ? { lidarFalloff: { ...n.lidarFalloff } } : {}),
+    ...(n.lidarLagTicks ? { lidarLagTicks: n.lidarLagTicks } : {}),
     lowLightImu,
   };
 }

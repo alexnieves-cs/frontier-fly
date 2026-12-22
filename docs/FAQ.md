@@ -65,7 +65,9 @@ as honest as the tuning behind it ([LEADERBOARD.md](LEADERBOARD.md)).
 **How realistic is the physics?**
 The quadrotor model was flown against PX4's own simulator and published rotor measurements. It agrees at cruise
 speed and in climbs, and stops later than PX4's simulator, which the page explains
-([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)). The sensors are models, not recorded data.
+([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)). It was also compared with public logs of real 41 g drones,
+which shows where the simulator is too kind: sensor delay, lost range readings and a sagging battery
+([FIDELITY.md](FIDELITY.md)).
 
 **Does the learned pilot beat the hand-written one?**
 On most scoreboard tracks the learned explorer leads by a small margin, and it steers the hand-written planner

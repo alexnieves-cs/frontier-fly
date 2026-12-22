@@ -177,6 +177,7 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
       v = 1;
       lastSurface = -1;
     }
+    v = noise.lagRay(i, v);
     out[OBS.lidar + i] = v;
     ringMeters[i] = v * LIDAR_MAX;
     ringSurface[i] = lastSurface;
@@ -186,7 +187,7 @@ export function sense(ctx: SenseContext, out: Float32Array): Float32Array {
     const elev = i % 2 === 0 ? 0.45 : -0.45;
     const ch = fdlibm.cos(elev);
     const sh = fdlibm.sin(elev);
-    out[OBS.tilt + i] = castNorm(fdlibm.cos(ang) * ch, fdlibm.sin(ang) * ch, sh);
+    out[OBS.tilt + i] = noise.lagRay(LIDAR_H + i, castNorm(fdlibm.cos(ang) * ch, fdlibm.sin(ang) * ch, sh));
   }
 
   const cy = fdlibm.cos(yaw);
