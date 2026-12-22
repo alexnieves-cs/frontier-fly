@@ -7,13 +7,13 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## 2.0.0 (2026-12-22)
 
-The crash test, and the stable release. frontier-fly is now a crash test for indoor drone autopilots: bring a
-pilot, a drone and a building, on the site, from the command line, from Python or in GitHub Actions, and get a
-report that says where and why it fails and at what point it breaks. PX4, ArduPilot and ROS 2 autopilots can take
-it too, and the blind test flies pilots in buildings nobody had seen. All of it is simulation: a verdict is never
-a safety certificate. From this release the [API contract](docs/API.md) applies in full, and nothing saved by
-1.4.0 needs changing ([UPGRADING.md](docs/UPGRADING.md)). No published score moved. 1.5.0 was staged but never
-published as a GitHub release, so this one also brings everything listed under it below.
+The crash test, and the stable release. frontier-fly is now a crash test for indoor drone autopilots: bring a pilot,
+a drone and a building, on the site, from the command line, from Python or in GitHub Actions, and get a report that
+says where and why it fails and at what point it breaks. PX4, ArduPilot and ROS 2 autopilots can take it too, and
+the blind test flies pilots in buildings nobody had seen. All of it is simulation: a verdict is never a safety
+certificate. From this release the [API contract](docs/API.md) applies in full, and nothing saved by 1.4.0 needs
+changing ([UPGRADING.md](docs/UPGRADING.md)). No published score moved. 1.5.0 was staged but never published as a
+GitHub release, so this one also brings everything listed under 1.5.0 in the [changelog](CHANGELOG.md).
 
 ### Buildings, not only flights (2026-12-22)
 
