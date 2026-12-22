@@ -85,7 +85,7 @@ files and processes, reach the network, find the key, remember an earlier flight
 - **Us.** We start the rounds and merge the entries. We could start a round, dislike it and draw again. The list of
   [every run](https://github.com/alexnieves-cs/frontier-fly/actions/workflows/blind-round.yml), with failed ones and repeated
   attempts, is public, and a finished round that never appears on the results page is a fair thing to ask about.
-- **A lucky round.** 300 flights leave a margin of several points on a crash rate. The page shows the 95% interval.
+- **A lucky round.** 300 flights leave a margin of several points on a crash rate. The page shows the 95% interval. That interval treats flights as independent, and they are not quite: ten flights share each building. Drawing whole buildings at random instead made most of round 1's ranges wider, by up to five points.
 - **A flight that depends on the clock.** A pilot that thinks for as long as it is given, or runs out of time, can fly a little
   differently on a slower machine. Every other flight comes out the same each time.
 
