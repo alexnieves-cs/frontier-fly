@@ -128,8 +128,7 @@ A plan record as `frontier-fly import --out` writes it and the shipped apartment
 
 The importer's plan has `split: "eval"` and `source.dataset: "imported <format>"`, its id is `mine-<file name>`,
 and coordinates are metres from the plan's corner, rounded to the millimetre. The same bytes always give the
-same plan. `checkBuilding` converts it with the shipped apartments' converter (`planToBuilding`, unchanged:
-the scoreboard is not affected) and reports the rooms kept, the doors, the plan and grid size, whether the
+same plan. `checkBuilding` converts it (`planToBuilding`) and reports the rooms kept, the doors, the plan and grid size, whether the
 entrance was found, and the reachable air. A flight is the apartments task's: stage 3 limits, 120 s, and the
 same scoring, with `--quad` for the randomized quadrotor and `--lighting` for the light.
 
@@ -139,10 +138,24 @@ every seed draws its own sensor noise and dynamics.
 
 Flights in your building are not leaderboard scores: they say how a pilot does in that one layout.
 
+### How your plan differs from what is flown
+
+The simulator builds with 1 m cells, so a brought plan is redrawn before it is flown:
+
+- **Walls come out 1 m thick.** The simulated building is larger outside than yours: an 18 × 12 m clinic with
+  0.2 m walls is flown as 24 × 16 m.
+- **Open floor keeps its clear width, to the nearest metre.** A 2 m corridor is 2 m wide, a 1.4 m one is flown
+  1 m wide (harder than yours) and a 1.6 m one 2 m wide (easier). A room is stretched where a wall of another
+  room crosses its line.
+- **Every doorway is 1 m wide.**
+
+The plan's `fit: "widths"` asks for this. The shipped apartments have no `fit`: they keep the older cut that
+the scoreboard was flown with, which may squeeze a corridor to keep the whole plan nearer its real size.
+
 ## Limits
 
 - One floor. Stairs, lifts and floor levels in the file are ignored.
 - Furniture is not read from the file; the simulator places its own.
 - Curved walls become short straight pieces, and walls thinner than about 0.1 m are thickened to the grid.
-- A room the converter cannot fit on its 0.5 m grid (narrower than about a metre) is dropped and counted.
+- A room the converter cannot fit on its 1 m grid (narrower than about a metre) is dropped and counted.
 - Files are read whole, up to 64 MB each, and map images up to 4 million pixels after scaling.

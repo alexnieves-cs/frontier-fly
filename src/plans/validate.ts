@@ -5,6 +5,8 @@
  * of failing (or eating memory) inside the converter. Every shipped plan passes unchanged.
  */
 
+import type { PlanRecord } from './types';
+
 /** Widest plan, in metres (the shipped plans are under 30 m). The sim grid grows with the square of it. */
 export const MAX_PLAN_EXTENT_M = 200;
 /** Most vertices in one ring (the shipped plans use at most 68). */
@@ -88,8 +90,14 @@ export function planRecordIssues(raw: unknown): string[] {
   const box = emptyBox();
   checkHeader(raw, issues);
   checkStorey(raw, '', issues, box);
+  if (raw.fit !== undefined && raw.fit !== 'widths') issues.push('fit is not "widths"');
   if (issues.length === 0) checkExtent(box, issues);
   return issues;
+}
+
+/** A plan the importer wrote before it kept widths true (PlanRecord.fit), brought up to date; any other plan unchanged. */
+export function withTrueWidths(plan: PlanRecord): PlanRecord {
+  return plan.fit === undefined && String(plan.source.dataset).startsWith('imported ') ? { ...plan, fit: 'widths' } : plan;
 }
 
 /** What is wrong with a multi-storey home record, or an empty list. */

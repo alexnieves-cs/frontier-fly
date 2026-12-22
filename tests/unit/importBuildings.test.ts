@@ -135,6 +135,24 @@ describe('plans that leave things out', () => {
     expect(check.summary!.entrance).toBe(true);
   });
 
+  it('keeps a 2 m corridor and hall 2 m wide, and the shipped cut of a plan without `fit`', async () => {
+    const { plan } = await importBuilding(textFile('clinic.geojson', readFileSync('tests/fixtures/crash-team/plans/clinic.geojson', 'utf8')));
+    expect(plan.fit).toBe('widths');
+    // Runs of open cells down one column: the rooms and the corridor between them.
+    const runs = (p: typeof plan, col: number) => {
+      const g = planToBuilding(p, { furniture: false })!.spec.floors[0]!;
+      return Array.from({ length: g.d }, (_, z) => (g.cells[z * g.w + col] === 1 ? '#' : '.')).join('').split('#').filter(Boolean).map((s) => s.length);
+    };
+    expect(runs(plan, 2)).toEqual([5, 2, 5]);
+    expect(runs({ ...plan, fit: undefined }, 2)).toEqual([5, 1, 5]);
+    expect(checkBuilding(plan).summary!.rooms).toBe(6);
+    // A plan file saved before `fit` existed is brought up to date; a shipped apartment is not.
+    const old = await importBuilding(textFile('old.json', JSON.stringify({ ...plan, fit: undefined })));
+    expect(old.plan.fit).toBe('widths');
+    const shipped = parsePlanSet(JSON.parse(readFileSync(PLAN_SET_PATH, 'utf8'))).plans[0]!;
+    expect((await importBuilding(textFile('home.json', JSON.stringify(shipped)))).plan.fit).toBeUndefined();
+  });
+
   it('longitude and latitude are projected to metres', async () => {
     // The office, placed in Zurich: 1 m is about 1/78 600 degree of longitude there.
     const k = 1 / 111_195;
@@ -154,7 +172,7 @@ describe('plans that leave things out', () => {
     for (const original of tried) {
       const { plan } = await importBuilding(textFile(`${original.id}.geojson`, planToGeoJson(original)), { id: original.id });
       const a = planToBuilding(original, { furniture: false });
-      const b = planToBuilding(plan, { furniture: false });
+      const b = planToBuilding({ ...plan, fit: undefined }, { furniture: false });
       if (a && b && Buffer.from(a.spec.floors[0]!.cells).equals(Buffer.from(b.spec.floors[0]!.cells))) same += 1;
     }
     // Coordinates are rounded to millimetres on the way, which may move a cut by one 5 cm step on a rare plan.
