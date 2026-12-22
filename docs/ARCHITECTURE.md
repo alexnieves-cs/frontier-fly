@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (433 files) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (434 files) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -186,7 +186,7 @@ flowchart LR
   lab -->|5| plans
   lab -->|8| px4
   lab -->|2| ros
-  lab -->|13| shared
+  lab -->|15| shared
   lab -->|7| sim
   landing -->|2| film
   landing -->|1| lab
@@ -320,7 +320,7 @@ flowchart LR
 | `src/film` | 8 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
 | `src/formats` | 4 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | `shared` | — | — |
-| `src/lab` | 20 | `api`, `app`, `autopilot`, `bench`, `formats`, `gen`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
+| `src/lab` | 21 | `api`, `app`, `autopilot`, `bench`, `formats`, `gen`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
 | `src/landing` | 4 | `film`, `lab`, `ui` | — | — |
 | `src/loc` | 12 | `shared` | — | — |
 | `src/mission` | 65 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |

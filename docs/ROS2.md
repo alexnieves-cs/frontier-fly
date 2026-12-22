@@ -151,6 +151,10 @@ In 7 minutes at its own 0.18 m/s it entered every room and touched nothing: it h
 of its air.
 This was our own test. Its author had no part in it.
 
+To put a node through the crash test's ten conditions instead, see
+[CRASH_TEST_AUTOPILOTS.md](CRASH_TEST_AUTOPILOTS.md#ros-2). It has a `--map built` too, drawn on the drone's own drifting
+position.
+
 ## Limits
 
 - **True pose.** `/odom` and TF are the simulator's truth, not an estimate: add your own noise or localisation
