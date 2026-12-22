@@ -808,7 +808,7 @@ async function ros(args: ParsedArgs): Promise<number> {
       onStep: (s) => {
         if (s.t - lastReport >= 10 || s.t < lastReport) {
           lastReport = s.t;
-          progress(`t ${s.t.toFixed(0)} s: ${s.control}, at (${s.pos.map((v) => v.toFixed(1)).join(', ')}), flew ${(s.coverage * 100).toFixed(1)}%, ${s.collisions} contacts${s.crashed ? ', crashed (call the reset service)' : ''}`);
+          progress(`t ${s.t.toFixed(0)} s: ${s.control}, at (${s.pos.map((v) => v.toFixed(1)).join(', ')}), flew ${(s.coverage * 100).toFixed(1)}%, saw ${(s.footprint * 100).toFixed(1)}%, ${s.collisions} contacts${s.crashed ? ', crashed (call the reset service)' : ''}`);
         }
       },
     });
