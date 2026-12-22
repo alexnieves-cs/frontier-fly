@@ -10,6 +10,9 @@ before it crashes*. The limit goes into the report, its link and its file. The c
 npm run crash-test -- --pilot my-pilot.ts --breaking weak-motor,draught   # a crash test report with two limits in it
 ```
 
+From Python, `lab.crash_test(MyPilot, breaking=["weak-motor", "draught"])` finds the same limits and `report.breaking` holds them
+([python/README.md](../python/README.md#crash-test)).
+
 To find limits on their own, without a crash test:
 
 ```bash
