@@ -30,6 +30,7 @@ We ran the crash test as an outside team would, with a Python pilot, a drone fil
 - New page `lab.html`, **Crash test**: choose or bring a pilot (TypeScript or JavaScript, or written on the page), a drone file and a floor plan, fly 30, 100 or 300 simulated flights in the browser, and get a report of where and why the pilot fails, with replays beside the calm twin and a verdict. Save it as one HTML file, share it as a link, open someone else's, and fly it again to check it. Nothing a person brings is uploaded.
 - New command `frontier-fly crash-test` (`npm run crash-test`): the same test and report from a terminal, Python pilots included, with `--compare`, `--require` and `--check`. New GitHub Action `alexnieves-cs/frontier-fly/crash-test`. Guide: [docs/CRASH_TEST.md](docs/CRASH_TEST.md).
 - A flight that did not come back now says why: it came home to the wrong place, was still out when time ran out, or was shut in by a door. Shut-in flights count against nothing. A crash into a wood or metal wall is no longer called furniture.
+- The terminal and `summary.md` name the most common cause and, with `--compare`, how the other pilot did on the same flights.
 
 ### The simulator against real flights (2026-12-22)
 

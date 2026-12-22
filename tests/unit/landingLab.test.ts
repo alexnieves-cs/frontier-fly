@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { crashTest } from '../../docs/headline.json';
 import { CONDITIONS } from '../../src/lab/conditions';
+import { reportMarkdown } from '../../src/lab/markdown';
 import { parseLabReport } from '../../src/lab/report';
 import { judge } from '../../src/lab/verdict';
 
@@ -19,6 +20,9 @@ describe('the example crash test on the homepage', () => {
     expect(example.reference!.subject.id).toBe('planner-view');
     expect(own.verdict).toBe('not-ready');
     expect(crashTest.reference).toMatchObject({ flights: own.flights, crashed: own.crashed });
+    // The terminal and pull-request summary say it too, and name the most common cause.
+    expect(reportMarkdown(example)).toContain(`on the same flights: ${own.crashed} of ${own.flights} crashed`);
+    expect(reportMarkdown(example)).toMatch(/The most common cause: it braked too late\./);
   });
 
   it('says what it is in the same words on the page, the README, the link preview and the package', () => {
