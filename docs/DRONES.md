@@ -68,8 +68,8 @@ console.log(episode.drone, episode.camera?.footprint, episode.crashed);
 drone and prints a table ([scripts/drone/compare.ts](../scripts/drone/compare.ts)).
 
 What that looks like for the built-in view-first planner on the `hard` track (`npm run drone:compare -- --drones
-frontier-ducted,micro-whoop,heavy-inspector --track hard --pilot planner-view --limit 10`, dev split, the first 10 flights of each of its five tasks; a comparison,
-not a score):
+frontier-ducted,micro-whoop,heavy-inspector --track hard --pilot planner-view --limit 10`, dev split, the first
+10 flights of each of its five tasks; a comparison, not a score):
 
 | Drone | Flights | Camera score | Crashes | Energy per flight |
 | --- | --- | --- | --- | --- |
@@ -79,9 +79,9 @@ not a score):
 
 The micro whoop never crashes but its 1.5 m/s and 4 m range ring cover less in the time. The heavy inspector
 sees most of the building but crashes on 14 of 50 flights: its braking model and turn rates are still the
-default airframe's. A pilot tuned for it is what this table is for. So is its flight controller's tuning, which
-leaves it leaning back and forth in a hover: the same drone with `tunedController` on scores 82.1% with 10
-crashes. The file leaves it off so results published on it stay reproducible.
+default airframe's. A pilot tuned for it is what this table is for. Its flight controller is also
+tuned for the default drone, which leaves it leaning back and forth in a hover: with `tunedController` on, the
+same drone scores 82.1% with 10 crashes. The file leaves that off so results published on it stay reproducible.
 
 `crazyflie-21` flies the same table at 31.1% with 9 crashes on 0.12 Wh. It is 1 m/s fast, sees late and not far,
 and has little thrust to spare, and these pilots were not made for it.
