@@ -227,7 +227,7 @@ python -m frontierfly.bench --pilot planner --split dev --tasks room
 
 ```text output
 My learned pilot: score 26.6%, 90% of flights touched nothing
-function: score 11.6%, 20% of flights touched nothing
+random_actions: score 11.6%, 20% of flights touched nothing
 planner: score 95.1%, 100% of flights touched nothing
 ```
 

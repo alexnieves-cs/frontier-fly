@@ -54,8 +54,8 @@ planner-view: score 78.7%, 100% of flights touched nothing
 ```
 
 A task's number is its **flown coverage**: the share of the building's reachable air the drone flew through
-before time ran out, averaged over the task's flights. A flight **crashed** if the drone touched anything at
-all. The score is the mean over tasks. It takes about a minute (the numbers on your machine are the same to the
+before time ran out, averaged over the task's flights. A flight **crashed** if the drone hit something
+at more than 0.5 m/s. The score is the mean over tasks. It takes about a minute (the numbers on your machine are the same to the
 last digit: every flight is deterministic).
 
 ## 3. Write your planner as a pilot
@@ -147,7 +147,7 @@ hard          20.2%         62.3%   20 vs 0
 where yours trails most:
 ```
 
-Every one of your flights touched something. The waypoint is the next step of a shortest path to the nearest
+Every one of your flights crashed. The waypoint is the next step of a shortest path to the nearest
 unexplored space, and a shortest path cuts corners and runs along walls: a drone that flies it at speed clips
 them. On the [scoreboard](../LEADERBOARD.md) a pilot that touches walls is not a pilot anyone would fly, so this
 is the first thing to fix.

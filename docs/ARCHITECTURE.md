@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (414 files, 85,338 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (415 files, 85,433 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -218,7 +218,7 @@ flowchart LR
   ros -->|1| bench
   ros -->|2| formats
   ros -->|1| perception
-  ros -->|6| shared
+  ros -->|7| shared
   ros -->|2| sim
   ros -->|1| vision
   shared -->|1| mission
@@ -320,7 +320,7 @@ flowchart LR
 | `src/plans` | 13 | 3,012 | `gen`, `shared`, `sim` | — | — |
 | `src/px4` | 11 | 2,440 | `mission`, `shared`, `sim`, `ui`, `world/outdoor/viz`, `world/outdoor` | — | `src/px4/bridge.worker.ts`, `src/px4/missionLink.worker.ts` |
 | `src/rl` | 15 | 3,807 | `eval`, `gen`, `shared`, `sim`, `workers` | TF.js | — |
-| `src/ros` | 4 | 1,017 | `bench`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
+| `src/ros` | 5 | 1,112 | `bench`, `formats`, `perception`, `shared`, `sim`, `vision` | — | — |
 | `src/shared` | 9 | 2,147 | `mission` | — | — |
 | `src/sim` | 39 | 8,656 | `bench`, `eval`, `gen`, `loc`, `mission`, `rl`, `shared` | Rapier | — |
 | `src/swarm` | 7 | 1,932 | `shared`, `team`, `ui`, `viz` | Three.js | — |

@@ -24,8 +24,10 @@ behave more like yours; it does not make frontier-fly fit to fly it.
 Start from the default file, change what differs, and check it:
 
 ```bash
-cp drones/frontier-ducted.json my-drone.json   # then edit id, name and the numbers
-frontier-fly drone --check my-drone.json       # every problem, with the field it is about
+python -m frontierfly drone --new my-drone.json   # with pip; in a checkout: cp drones/frontier-ducted.json my-drone.json
+# edit id, name and the numbers, then check it:
+python -m frontierfly drone my-drone.json      # with pip: every problem, with the field it is about
+frontier-fly drone --check my-drone.json       # the same from the CLI
 frontier-fly drone                             # the built-in drones
 ```
 

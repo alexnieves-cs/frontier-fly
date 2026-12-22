@@ -3,11 +3,12 @@
 //
 //   npm run build:cli   ->  dist-cli/frontier-fly.mjs
 //                           dist-cli/assets/{checkpoints/policy.bin, plans/swiss-dwellings.json, reference-flight.json}
+//                           dist-cli/{pilot-worker.mjs, pilot-worker-py.mjs, python/frontierfly/} (run a pilot file: bench, fly and ros --pilot)
 //                           dist-cli/LICENSE.* (this repo's MIT, and the Apache-2.0 of Rapier and TensorFlow.js if bundled)
 //                           dist-cli/sbom.spdx.json (SPDX bill of materials: every npm package in the bundle)
 //                           THIRD_PARTY_NOTICES.txt (licence and NOTICE text of every npm package in the bundle, and data attributions)
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { bundledPackages, spdxJson } from '../security/sbom.mjs';
 import { noticesText } from '../security/notices.mjs';
@@ -36,6 +37,10 @@ for (const file of ['checkpoints/policy.bin', 'plans/swiss-dwellings.json']) {
   mkdirSync(dirname(dest), { recursive: true });
   copyFileSync(join('public', file), dest);
 }
+// The sandbox a pilot file runs in: its two workers and the Python side of the pilot interface.
+for (const worker of ['pilot-worker.mjs', 'pilot-worker-py.mjs']) copyFileSync(join('scripts/bench', worker), join(out, worker));
+mkdirSync(join(out, 'python/frontierfly'), { recursive: true });
+for (const file of readdirSync('python/frontierfly').filter((f) => f.endsWith('.py'))) copyFileSync(join('python/frontierfly', file), join(out, 'python/frontierfly', file));
 // License files for every npm package in the bundle, plus this repo's.
 const pkgs = new Set();
 for (const input of Object.keys(result.metafile.inputs)) {
