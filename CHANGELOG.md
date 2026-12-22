@@ -5,6 +5,10 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test: engine (2026-12-22)
+
+- New `src/lab` (in `frontier-fly/experimental`): the standard crash test, `crash-test@1`. Ten conditions (calm, lights off, a draught, people walking, doors closing, its own drifting position, a lidar sector failing, a dead flow sensor, a weak motor, and several at once) flown on the same buildings with the same seeds, so a calm twin shows what each condition changed. `flyLabFlight` flies one with any pilot, drone file and building, and says what a crash hit and the likely cause with the measurement behind it; `judge` turns the flights into one of four verdicts; `buildLabReport` and `parseLabReport` write and check the report file. FrontierBench's tracks and scores are untouched.
+
 ### Support promise and contributor on-ramp (2026-12-11)
 
 - [docs/SUPPORT.md](docs/SUPPORT.md): what frontier-fly runs on and how CI tests each one (seven browser targets, Node.js 22, 24 and 26, Python 3.10 to 3.15, six operating-system and processor pairs, both Docker architectures, the PX4 and ArduPilot versions), which releases get fixes (the newest; high and critical security fixes for the previous major for 90 days after a new one), how platforms are deprecated, and response times (security: a first reply within a week; everything else: aim for two weeks). `tests/unit/supportTable.test.ts` reads the workflows and fails when the page and CI disagree. SECURITY.md gains the supported-versions table and the five steps after a report.

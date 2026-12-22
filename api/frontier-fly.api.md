@@ -613,6 +613,40 @@ interface BuildingSummary
 interface BuildingTaskOptions
   dynamics?: 'kinematic' | 'quad'
   lighting?: LightingPreset
+const CAUSES: Readonly<Record<CauseId, { title: string; fix: string; }>>
+const CONDITIONS: readonly Condition[]
+const CRASH_TEST_SEED: 360001
+interface CauseCount
+  cause: CauseId
+  conditions: string[]
+  crashes: number
+  fix: string
+  hits: { hit: HitKind; n: number; }[]
+  title: string
+type CauseId = 'blind' | 'lost' | 'person' | 'door' | 'vertical' | 'pushed' | 'late-brake' | 'steered-in'
+interface Condition
+  group: ConditionGroup
+  id: string
+  label: string
+  limit: string
+  task?: Partial<Pick<BenchTask, 'lighting' | 'drift' | 'faults' | 'dynamic'>>
+  weakMotor?: number
+  what: string
+  windMps?: number
+type ConditionGroup = 'everyday' | 'fault'
+interface ConditionResult
+  crashed: number
+  flights: number
+  grade: Grade
+  group: ConditionGroup
+  id: string
+  label: string
+  limit?: string
+  lost: number
+  onlyHere: number
+  seen: number
+  touched: number
+  what: string
 interface ConvertedPlan
   doors: number
   droppedAreas: number
@@ -626,8 +660,20 @@ interface ConvertedPlan
   walkableCells: number
 const DEFAULT_DRONE: DroneConfig
 const DEFAULT_FRAMES: RosFrames
+const DEPTHS: {
+  quick: 3
+  standard: 10
+  thorough: 30
+const DISCLAIMER: 'Every flight here is simulated. This verdict is about this test only: it is not a safety certificate and says nothing certain about a real flight.'
 const DRONES: Readonly<Record<string, DroneConfig>>
 const DRONE_SCHEMA_VERSION: 1
+type Depth = keyof typeof DEPTHS
+interface Diagnosis
+  at: [number, number, number]
+  cause: CauseId
+  evidence: string
+  hit: HitKind
+  speed: number
 interface DriftProfile
   estimator?: Partial<EstimatorOptions>
   lidarRange?: number
@@ -759,12 +805,17 @@ interface FlightLogMessage
   logTime: bigint
   schema: string
   topic: string
+interface FlownFlight
+  flight: LabFlight
+  scene?: LabScene
+  trace?: Trace
 interface GenParams
   d: number
   floors: number
   seed: number
   stage: number
   w: number
+type HitKind = 'wall' | 'doorway' | 'furniture' | 'person' | 'door' | 'glass' | 'floor or ceiling'
 class ImportError extends Error
   constructor(message: string, issues?: string[])
   readonly issues: string[]
@@ -785,10 +836,91 @@ interface JsonState
   quaternion: [number, number, number, number]
   timestamp: number
   velocity: Vec3
+const LAB_REPORT_FORMAT: 'frontier-fly/crash-test'
+const LAB_REPORT_VERSION: 1
 const LIDAR_SCAN: {
   angleStep: number
   maxRange: 8
   startAngle: 0
+type LabBuilding = { kind: 'generated'; } | { kind: 'brought'; name: string; plan: PlanRecord; attribution?: string; }
+interface LabFlight
+  condition: string
+  crash?: Diagnosis
+  crashed: boolean
+  end: [number, number, number]
+  energyWh: number
+  homeM: number
+  positionErrorM?: number
+  returned: boolean
+  seconds: number
+  seed: number
+  seen: number
+  touched: boolean
+interface LabReplay
+  condition: string
+  seed: number
+  trace: Trace
+interface LabReport
+  building: LabBuilding
+  date?: string
+  drone: DroneConfig
+  flights: LabFlight[]
+  format: typeof LAB_REPORT_FORMAT
+  frontierFly: string
+  reference?: { subject: LabSubject; flights: LabFlight[]; }
+  replays: LabReplay[]
+  scenes: LabScene[]
+  schemaVersion: typeof LAB_REPORT_VERSION
+  seconds: number
+  seeds: { base: number; count: number; }
+  subject: LabSubject
+  test: string
+  verdict: LabVerdict
+class LabReportError extends Error
+  constructor(issues: string[])
+  readonly issues: string[]
+interface LabReportInput
+  base?: number
+  building?: LabBuilding
+  count: number
+  date?: string
+  drone: DroneConfig
+  flown: readonly FlownFlight[]
+  frontierFly: string
+  reference?: { subject: LabSubject; flights: readonly LabFlight[]; }
+  seconds: number
+  subject: LabSubject
+interface LabScene
+  boxes: number[][]
+  d: number
+  seed?: number
+  w: number
+interface LabSetup
+  drone: DroneConfig
+  plan?: PlanRecord
+  seconds: number
+interface LabSubject
+  id: string
+  kind: 'built-in' | 'file' | 'autopilot'
+  name: string
+  note?: string
+  sha256?: string
+interface LabUnit
+  condition: string
+  seed: number
+interface LabVerdict
+  causes: CauseCount[]
+  conditions: ConditionResult[]
+  crashInterval: [number, number]
+  crashRate: number
+  crashed: number
+  flights: number
+  limits: string[]
+  lost: number
+  seen: number
+  summary: string
+  title: string
+  verdict: VerdictId
 interface LiveDetectionSource
   readonly id: string
   observe(pose: DronePose, tSec: number): Observation
@@ -1023,6 +1155,16 @@ interface ServoPacket
   frameCount: number
   frameRate: number
   pwm: Uint16Array
+interface Trace
+  d?: number[][]
+  dt: number
+  e?: number[]
+  end: number
+  fault?: number
+  p: number[]
+  w?: number[]
+  walkers?: number
+const VERDICT_TITLES: Readonly<Record<VerdictId, string>>
 interface VehicleConfig
   deadLidarRays: readonly number[]
   lidarRangeM: number
@@ -1030,20 +1172,25 @@ interface VehicleConfig
   radiusM: number
   speedV: number
   yawRate: number
+type VerdictId = 'not-ready' | 'limits' | 'passed' | 'unproven'
 function applyDrone(cfg: EpisodeConfig, d: DroneConfig, task: DroneTaskContext): EpisodeConfig
 function applyDroneNoise(cfg: EpisodeConfig, d: DroneConfig): EpisodeConfig
 function base64(bytes: Uint8Array): string
 function benchEpisodeSetup(task: BenchTask, run: BenchRun): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function benchRuns(split: BenchSplit, taskIndex: number, plans?: PlanSet): BenchRun[]
+function buildLabReport(input: LabReportInput): LabReport
 function buildMissionWorld(options: MissionWorldOptions): MissionWorld
 function buildReport(run: RunRecord, source: LiveDetectionSource, world?: MissionWorld): AutonomyReport
 function buildingBoxes(spec: BuildingSpec, origin?: readonly [number, number, number]): FlightLogBox[]
 function buildingEpisodeSetup(spec: BuildingSpec, seed: number, lighting?: LightingPreset): { spec: BuildingSpec; envSeed: number; cfg: EpisodeConfig & { maxSteps: number; }; }
 function buildingFromJson(raw: BuildingJson): BuildingSpec
 function buildingRuns(plan: PlanRecord, flights: number, seed?: number): BenchRun[]
+function buildingSeconds(spec: BuildingSpec): number
 function buildingTask(opts?: BuildingTaskOptions): BenchTask
 function buildingToJson(spec: BuildingSpec): BuildingJson
 function checkBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): BuildingCheck
+const conditionById: (id: string) => Condition | undefined
+const crashTestId: () => string
 function createEnv(): Promise<ExplorerEnv>
 function createMissionRunner(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<MissionRunner>
 function createPerceptionSource(world: MissionWorld, opts?: PerceptionOptions): LiveDetectionSource
@@ -1056,14 +1203,20 @@ const droneSchema: JsonSchema
 function droneVehicle(d: DroneConfig): VehicleConfig
 function encodeJsonState(s: JsonState): string
 function encodeServoPacket(packet: ServoPacket): Uint8Array
+function flyLabFlight(env: ExplorerEnv, c: Condition, seed: number, pilot: BenchPilot, setup: LabSetup): { flight: LabFlight; trace: Trace; scene: LabScene; }
 function fromBase64(text: string): Uint8Array
 function generateBuilding(p: GenParams): BuildingSpec
 function importBuilding(files: BuildingFile | BuildingFile[], opts?: ImportOptions): Promise<ImportedBuilding>
+function judge(flights: readonly LabFlight[], conditions?: readonly Condition[]): LabVerdict
+const labReportSchema: JsonSchema
+function labUnits(count: number, base?: number, conditions?: readonly Condition[]): LabUnit[]
 function loadScenario(id: string): LoadedScenario
+function missingFlights(r: LabReport): number
 function missionFlightLog(run: RunRecord, world: MissionWorld, metadata?: Record<string, string>): FlightLog
 function missionForWorld(world: MissionWorld, options: MissionForWorldOptions): Mission
 function missionModeOptions(mode: MissionMode, policy: RunnerOptions['policy']): RunnerOptions
 function parseDrone(input: string | unknown, source?: string): DroneConfig
+function parseLabReport(text: string): LabReport
 function parsePlanSet(raw: unknown): PlanSet
 function planBuilding(plan: PlanRecord): ConvertedPlan | null
 function planToBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): ConvertedPlan | null
