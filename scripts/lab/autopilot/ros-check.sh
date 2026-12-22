@@ -26,8 +26,8 @@ trap cleanup EXIT
 docker run -d --name "$name" --network host -v "$here:/lab:ro" "$image" \
   bash -c ". $setup && (python3 /lab/example_node.py &) && exec ros2 launch rosbridge_server rosbridge_websocket_launch.xml" >/dev/null
 [ $# -gt 0 ] || set -- --depth quick
-report=$(cd "$out" && pwd)/ros2.json
+dir=$(cd "$out" && pwd)
 status=0
-(cd "$root" && npm run -s crash-test:autopilot -- ros2 --lockstep --name "Example ROS 2 node" --fresh --out "$report" "$@") || status=$?
+(cd "$root" && npm run -s crash-test:autopilot -- ros2 --lockstep --name "Example ROS 2 node" --fresh --out "$dir" "$@") || status=$?
 [ "$status" -le 1 ] || exit "$status"
-jq -e '(.flights | length) > 0 and (.subject.note | contains("kept up with every flight"))' "$report" >/dev/null || { echo "the node did not answer every scan" >&2; exit 1; }
+jq -e '(.flights | length) > 0 and (.subject.note | contains("kept up with every flight"))' "$dir/report.json" >/dev/null || { echo "the node did not answer every scan" >&2; exit 1; }

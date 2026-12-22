@@ -8,7 +8,7 @@ import { benchEpisodeSetup } from '../../../src/bench/run';
 import { DRONE_RADIUS } from '../../../src/shared/constants';
 import { droneDynParams, type DroneConfig } from '../../../src/drone';
 import { conditionById, conditionRun, conditionTask, flyLabFlight, type FlownFlight, type LabUnit } from '../../../src/lab';
-import { AutopilotEnv, PilotVision, steeredPilot } from '../../../src/lab/autopilot/airframe';
+import { airborneDyn, AutopilotEnv, PilotVision, steeredPilot } from '../../../src/lab/autopilot/airframe';
 import type { TeamParams } from '../../../src/lab/autopilot/params';
 import type { RosPilotSettings } from '../../../src/lab/autopilot/rosProtocol';
 import type { PlanRecord } from '../../../src/plans/types';
@@ -61,7 +61,7 @@ export async function flyWithAutopilot(t: AutopilotTest, unit: LabUnit, instance
   const firmware = t.system as Firmware;
   const c = conditionById(unit.condition)!;
   const { spec, cfg } = benchEpisodeSetup(conditionTask(c, t.seconds), conditionRun(c, t.drone, unit.seed, t.plan));
-  const airframe = { spec, dyn: cfg.dyn, nominal: droneDynParams(t.drone), radiusM: t.drone.airframe.collisionRadiusM ?? DRONE_RADIUS, speedH: cfg.speedH ?? 2, seed: unit.seed };
+  const airframe = { spec, dyn: airborneDyn(cfg.dyn), nominal: droneDynParams(t.drone), radiusM: t.drone.airframe.collisionRadiusM ?? DRONE_RADIUS, speedH: cfg.speedH ?? 2, seed: unit.seed };
   for (let tries = 1; ; tries++) {
     const { flight, vision } = await bootSitl({ firmware, build: t.build!, instance, log, ...(t.speed ? { speed: t.speed } : {}), ...(t.team ? { team: t.team } : {}) }, airframe, () => new PilotVision(unit.seed));
     const pilot: BenchPilot & { close?: () => Promise<void> } = await (await loadPilot(t.pilot!)).make();

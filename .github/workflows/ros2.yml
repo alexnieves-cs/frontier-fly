@@ -91,8 +91,8 @@ jobs:
         run: docker build -t frontier-fly-ros2 scripts/ros
       - name: Crash-test the example node
         run: |
-          scripts/lab/autopilot/ros-check.sh test-results/crash-test > verdict.txt
-          { echo '```'; cat verdict.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          scripts/lab/autopilot/ros-check.sh test-results/crash-test
+          cat test-results/crash-test/summary.md >> "$GITHUB_STEP_SUMMARY"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

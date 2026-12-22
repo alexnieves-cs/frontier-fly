@@ -4,7 +4,7 @@
 
 frontier-fly is a static site. Physics, sensors, training, and rendering all run in the browser tab, and the same simulator code runs headless in Node for tests, pretraining, and benchmarks. There is no server.
 
-The tables and the module graph below are generated from the import graph under `src/` (421 files, 86,457 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
+The tables and the module graph below are generated from the import graph under `src/` (433 files, 88,088 lines) by `npm run docs`. The prose is the template in `scripts/docs/ARCHITECTURE.template.md`.
 
 ## Runtime data flow
 
@@ -176,10 +176,12 @@ flowchart LR
   formats -->|3| shared
   formats -->|1| sim
   gen -->|21| shared
-  lab -->|3| app
+  lab -->|2| api
+  lab -->|6| app
   lab -->|1| autopilot
-  lab -->|6| bench
+  lab -->|7| bench
   lab -->|1| formats
+  lab -->|1| gen
   lab -->|3| mission
   lab -->|4| plans
   lab -->|8| px4
@@ -257,16 +259,18 @@ flowchart LR
   ui_mission -->|29| mission
   ui_mission -->|1| rl
   ui_mission -->|3| ui
-  ui -->|4| app
+  ui -->|11| app
+  ui -->|1| bench
   ui -->|5| embed
   ui -->|4| eval
   ui -->|3| gen
+  ui -->|3| lab
   ui -->|1| landing
   ui -->|12| mission
-  ui -->|3| plans
+  ui -->|6| plans
   ui -->|11| rl
   ui -->|39| shared
-  ui -->|14| sim
+  ui -->|15| sim
   ui -->|3| targets
   ui -->|4| team
   ui -->|5| vision
@@ -302,7 +306,7 @@ flowchart LR
 
 | Module | Files | Lines | Imports from | Libraries | Workers |
 | --- | --- | --- | --- | --- | --- |
-| `src/api` | 4 | 278 | `app`, `autopilot`, `bench`, `embed`, `eval`, `formats`, `gen`, `loc`, `mission`, `plans`, `rl`, `ros`, `shared`, `sim`, `viewer` | — | — |
+| `src/api` | 4 | 279 | `app`, `autopilot`, `bench`, `embed`, `eval`, `formats`, `gen`, `loc`, `mission`, `plans`, `rl`, `ros`, `shared`, `sim`, `viewer` | — | — |
 | `src/` | 1 | 7 | `ui` | — | — |
 | `src/autopilot` | 2 | 403 | `mission`, `px4` | — | — |
 | `src/bench` | 13 | 2,302 | `app`, `eval`, `gen`, `loc`, `perception`, `plans`, `shared`, `sim`, `targets`, `team` | — | — |
@@ -314,7 +318,7 @@ flowchart LR
 | `src/film` | 8 | 2,388 | `eval`, `mission`, `rl`, `shared`, `targets`, `ui`, `viz` | Three.js | — |
 | `src/formats` | 4 | 1,023 | `bench`, `mission`, `shared`, `sim` | — | — |
 | `src/gen` | 8 | 1,661 | `shared` | — | — |
-| `src/lab` | 14 | 1,941 | `app`, `autopilot`, `bench`, `formats`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
+| `src/lab` | 20 | 2,889 | `api`, `app`, `autopilot`, `bench`, `formats`, `gen`, `mission`, `plans`, `px4`, `ros`, `shared`, `sim` | — | `src/lab/autopilot/ardupilotLink.worker.ts`, `src/lab/autopilot/rosPilot.worker.ts` |
 | `src/landing` | 4 | 995 | `film`, `ui` | — | — |
 | `src/loc` | 12 | 3,102 | `shared` | — | — |
 | `src/mission` | 65 | 16,300 | `gen`, `loc`, `perception`, `rl`, `shared`, `sim`, `targets`, `team`, `world/outdoor` | — | — |
@@ -331,7 +335,7 @@ flowchart LR
 | `src/targets` | 10 | 1,325 | `gen`, `shared` | Three.js | — |
 | `src/team` | 6 | 1,199 | `eval`, `gen`, `mission`, `shared`, `sim` | — | — |
 | `src/train` | 10 | 2,565 | `bench`, `eval`, `gen`, `rl`, `shared`, `sim`, `workers` | — | — |
-| `src/ui` | 56 | 8,859 | `app`, `embed`, `eval`, `gen`, `landing`, `mission`, `plans`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/race/race.worker.ts` |
+| `src/ui` | 62 | 9,541 | `app`, `bench`, `embed`, `eval`, `gen`, `lab`, `landing`, `mission`, `plans`, `rl`, `shared`, `sim`, `targets`, `team`, `vision`, `viz`, `workers`, `world/outdoor/viz`, `world/outdoor` | Three.js, uPlot | `src/ui/lab/fly.worker.ts`, `src/ui/race/race.worker.ts` |
 | `src/ui/mission` | 6 | 2,267 | `mission`, `rl`, `ui` | — | — |
 | `src/viewer` | 1 | 179 | `bench`, `shared`, `sim` | — | — |
 | `src/vision` | 9 | 1,879 | `mission`, `perception`, `shared`, `sim`, `targets`, `world/outdoor` | TF.js | — |
@@ -372,6 +376,7 @@ Each page is its own Vite entry. The production build also loads `coi-servicewor
 | `film.html` | `src/film/main.ts` | `film` |
 | `how.html` | `src/ui/how/main.ts` | `ui` |
 | `index.html` | `src/landing/main.ts` | `landing` |
+| `lab.html` | `src/ui/lab/main.ts` | `ui` |
 | `mission.html` | `src/ui/mission/main.ts` | `ui/mission` |
 | `outdoor.html` | `src/world/outdoor/viz/page.ts` | `world/outdoor/viz` |
 | `px4.html` | `src/px4/page.ts` | `px4` |

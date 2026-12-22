@@ -1,6 +1,6 @@
 # Crash-test PX4, ArduPilot or a ROS 2 node
 
-The crash test flies a pilot through the same buildings under ten conditions (calm, lights off, a draught,
+The [crash test](CRASH_TEST.md) flies a pilot through the same buildings under ten conditions (calm, lights off, a draught,
 people, closing doors, its own drifting position, a failed lidar sector, a failed flow sensor, a weak motor,
 and a bad day) and reports where it fails and why. This page is for teams whose drone does not fly on a pilot
 file but on **PX4**, **ArduPilot** or **ROS 2**. They fly the same conditions on the same seeds, and get the
@@ -18,9 +18,10 @@ this test, not a safety certificate ([INTENDED_USE.md](INTENDED_USE.md)).
 
 ## What you get
 
-The verdict, a table of the ten conditions, the causes of the crashes and the limits print in the terminal. The
-whole report goes to `crash-test-<system>.json` (`--out` changes that) in the format every crash test writes,
-replays included. The exit status is 1 when the verdict is *Not ready*, so a script or a CI job can stop on it.
+The verdict, a table of the ten conditions, the causes and the limits print in the terminal. The folder
+`crash-test-<system>` (`--out` changes it) holds `report.html`, one page with replays that opens in any browser and
+needs no network, `report.json` and `summary.md`. The [lab page](https://alexnieves-cs.github.io/frontier-fly/lab.html)
+opens them like any other crash-test report. The exit status is 1 when the verdict is *Not ready*, so a script or a CI job can stop on it.
 
 A test is long: 30 (`--depth quick`), 100 (`standard`) or 300 flights (`thorough`) of two minutes each. Every
 flight is saved as it lands. Stop it with Ctrl-C and run the same command again to carry on; `--fresh` starts over.

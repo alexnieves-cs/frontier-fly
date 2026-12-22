@@ -34,16 +34,32 @@ export const VISION_VEL_SIGMA = 0.05;
 /** A pose that jumps further than this in one tick is flagged to the autopilot as a reset, m. */
 const VISION_JUMP = 0.5;
 
+/** Rotor drag when a drone file names none, N per m/s (QuadrotorDynamics). */
+const ROTOR_DRAG = 0.02;
+/** The least drag a drone feels, 1/s: with none at all no draught could push it. */
+const MIN_DRAG = 0.05;
+
+/**
+ * The airframe an autopilot flies: `dyn` with its rotor drag counted against the air instead of the
+ * ground. The rigid body applies rotor drag to ground speed, and a drone such as crazyflie-21, whose drag
+ * is all from its rotors, would feel no draught. In still air the two are the same near hover.
+ */
+export function airborneDyn(dyn: DynParams): DynParams {
+  const rotor = dyn.inducedDrag ?? ROTOR_DRAG;
+  const lin = (d: number) => Math.max(d + rotor, MIN_DRAG * dyn.mass);
+  return { ...dyn, dragLin: [lin(dyn.dragLin[0]), lin(dyn.dragLin[1]), dyn.dragLin[2]], inducedDrag: 0 };
+}
+
 /**
  * The air speed whose drag on a hovering drone equals the push `wind` gives the built-in pilots
  * (WIND_PUSH · wind, m/s²), world frame. The rigid body then feels a force, as in a real draught, where
- * the env's own shortcut nudges the velocity and no accelerometer would notice.
+ * the env's own shortcut nudges the velocity and no accelerometer would notice. `dyn` is the airframe flown (`airborneDyn`).
  */
 export function draughtAir(wind: readonly [number, number], dyn: DynParams): V3 {
   const axis = (w: number, lin: number, quad: number): number => {
     const force = Math.abs(w) * WIND_PUSH * dyn.mass;
     if (force === 0) return 0;
-    const v = quad > 1e-9 ? (-lin + Math.sqrt(lin * lin + 4 * quad * force)) / (2 * quad) : force / Math.max(lin, 1e-9);
+    const v = quad > 1e-9 ? (-lin + Math.sqrt(lin * lin + 4 * quad * force)) / (2 * quad) : force / lin;
     return w < 0 ? -v : v;
   };
   return [axis(wind[0], dyn.dragLin[0], dyn.dragQuad[0]), axis(wind[1], dyn.dragLin[1], dyn.dragQuad[1]), 0];
@@ -135,7 +151,7 @@ export class AutopilotEnv extends ExplorerEnv {
     // One env step per command: the rigid body's own small steps happen in the link. The draught and the
     // motors act there too, on the body itself, so the env must not apply its own.
     super.reset(spec, seed, { ...cfg, dynamics: 'kinematic', wind: [0, 0] }, physics);
-    const link = disturbedLink(ap.link, draughtAir(cfg.wind, cfg.dyn), cfg.vehicle?.motorThrust ?? [1, 1, 1, 1]);
+    const link = disturbedLink(ap.link, draughtAir(cfg.wind, airborneDyn(cfg.dyn)), cfg.vehicle?.motorThrust ?? [1, 1, 1, 1]);
     this.airframe = new Px4Dynamics(link, ap.state, { origin: ap.origin, vision: vision.source });
     return this.useDynamics(this.airframe);
   }

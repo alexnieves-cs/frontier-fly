@@ -10,14 +10,14 @@
  */
 import { fork, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pkg from '../../../package.json';
 import { BASELINES } from '../../../src/bench/baselines';
 import { DEFAULT_DRONE, DRONES, validateDrone, type DroneConfig } from '../../../src/drone';
-import { buildingSeconds, buildLabReport, conditionById, conditionRun, CONDITIONS, conditionTask, CRASH_TEST_SEED, DEPTHS, DISCLAIMER, labUnits, missingFlights, unitKey, verdictExitCode, type LabReport, type LabSubject, type LabUnit } from '../../../src/lab';
+import { buildingSeconds, buildLabReport, conditionById, conditionRun, CONDITIONS, conditionTask, CRASH_TEST_SEED, DEPTHS, labUnits, reportDocument, reportMarkdown, unitKey, verdictExitCode, type LabSubject, type LabUnit } from '../../../src/lab';
 import { benchEpisodeSetup } from '../../../src/bench/run';
 import { ParamFileError, readTeamParams } from '../../../src/lab/autopilot/params';
 import { checkBuilding, importBuilding, ImportError, type BuildingFile } from '../../../src/plans/import';
@@ -62,7 +62,8 @@ Every system
   --only <ids>       some conditions, comma separated: ${CONDITIONS.map((c) => c.id).join(', ')}
   --seed <n>         the first building's seed (default ${CRASH_TEST_SEED}, the standard test's)
   --jobs <n>         autopilots flying at once (default: half the processor cores; always 1 for ros2)
-  --out <file>       the report (default crash-test-<system>.json); a stopped test carries on from there
+  --out <dir>        write report.html, report.json and summary.md here (default crash-test-<system>); a stopped
+                     test carries on from there
   --fresh            fly everything again instead of carrying on
   --json-errors      print an error as one JSON line
 
@@ -146,7 +147,7 @@ export async function planRun(argv: readonly string[]): Promise<RunPlan> {
   if (base < 1 || base > 0xffffff00) throw new UsageError('--seed must be from 1 to 4294967040');
   const test: AutopilotTest = { system, drone, seconds, ...(building ? { plan: building.plan } : {}) };
   const out: RunPlan = {
-    test, base, count, units: labUnits(count, base, conditions), out: resolve(args.string('out') ?? `crash-test-${system}.json`), fresh: args.flag('fresh'),
+    test, base, count, units: labUnits(count, base, conditions), out: resolve(args.string('out') ?? `crash-test-${system}`), fresh: args.flag('fresh'),
     jobs: 1, ...(args.string('name') ? { name: args.string('name')! } : {}), ...(building ? { building } : {}),
   };
   if (system === 'ros2') {
@@ -272,36 +273,18 @@ function flyAll(p: RunPlan, units: readonly LabUnit[], land: (l: LandedFlight) =
   });
 }
 
-/** The verdict as text, for a terminal. */
-export function reportText(r: LabReport): string {
-  const v = r.verdict;
-  const pct = (x: number) => `${Math.round(100 * x)}%`;
-  const wide = Math.max(...v.conditions.map((c) => c.label.length));
-  const lines = [
-    '', `${r.subject.name}: ${v.title}`, v.summary, '',
-    `  ${'Condition'.padEnd(wide)}  flights  crashed  not back  seen`,
-    ...v.conditions.map((c) => `  ${c.label.padEnd(wide)}  ${String(c.flights).padStart(7)}  ${String(c.crashed).padStart(7)}  ${String(c.lost).padStart(8)}  ${pct(c.seen).padStart(4)}  ${c.grade}`),
-  ];
-  if (v.causes.length) lines.push('', 'Why it crashed', ...v.causes.map((c) => `  ${c.title} (${c.crashes}): ${c.fix}`));
-  if (v.limits.length) lines.push('', 'Limits', ...v.limits.map((l) => `  ${l}`));
-  if (r.subject.note) lines.push('', r.subject.note);
-  const missing = missingFlights(r);
-  if (missing) lines.push('', `${missing} of the test's flights were not flown.`);
-  lines.push('', DISCLAIMER);
-  return lines.join('\n');
-}
-
 export async function main(argv: readonly string[]): Promise<number> {
   if (argv.length === 0 || argv.includes('--help')) {
     say(USAGE);
     return argv.length ? EXIT.ok : EXIT.usage;
   }
   const p = await planRun(argv);
-  // Flights land in a journal beside the report, so a stopped test carries on. Its first line ties it to this test.
-  const journal = `${p.out}.flights.jsonl`;
+  // Flights land in a journal in the report's folder, so a stopped test carries on. Its first line ties it to this test.
+  const journal = join(p.out, 'flights.jsonl');
   const id = createHash('sha256').update(JSON.stringify([pkg.version, p.base, p.test, p.sha256 ?? null])).digest('hex');
   const landed = new Map<string, LandedFlight>();
   try {
+    mkdirSync(p.out, { recursive: true });
     if (!p.fresh && existsSync(journal)) {
       const [head, ...rest] = readFileSync(journal, 'utf8').split('\n');
       if (head !== JSON.stringify({ test: id })) throw new CliError('usage', `${journal} holds the flights of a different test.`, 'Add --fresh to throw them away, or choose another --out.');
@@ -343,15 +326,17 @@ export async function main(argv: readonly string[]): Promise<number> {
     frontierFly: pkg.version, date: new Date().toISOString().slice(0, 10), subject: subjectOf(p, flown), drone: p.test.drone, seconds: p.test.seconds, base: p.base, count: p.count, flown: flown.map((l) => l.flown),
     ...(p.building ? { building: { kind: 'brought', name: p.building.name, plan: p.building.plan } } : {}),
   });
-  try {
-    writeFileSync(`${p.out}.tmp`, `${JSON.stringify(report)}\n`);
-    renameSync(`${p.out}.tmp`, p.out);
-  } catch (e) {
-    throw writeError(p.out, e) ?? e;
+  const files = { 'report.html': reportDocument(report), 'report.json': `${JSON.stringify(report)}\n`, 'summary.md': reportMarkdown(report) };
+  for (const [name, data] of Object.entries(files)) {
+    try {
+      writeFileSync(join(p.out, name), data);
+    } catch (e) {
+      throw writeError(join(p.out, name), e) ?? e;
+    }
   }
   rmSync(journal);
-  say(reportText(report));
-  note(`\nwrote ${p.out}`);
+  say(files['summary.md']);
+  note(`wrote ${join(p.out, 'report.html')}, with report.json and summary.md beside it`);
   return verdictExitCode(report.verdict.verdict);
 }
 

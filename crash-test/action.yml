@@ -1,0 +1,171 @@
+# FrontierFly crash test: fly your drone autopilot through ten conditions in simulation, and get a report of
+# where and why it fails, with replays and a verdict. docs/CRASH_TEST.md is the guide.
+#
+#   - uses: actions/checkout@v4
+#   - uses: alexnieves-cs/frontier-fly/crash-test@main
+#     with:
+#       pilot: autopilot/pilot.ts
+#
+# Simulation only, civilian use only: see docs/INTENDED_USE.md.
+name: FrontierFly crash test
+description: Fly your drone autopilot through ten conditions in simulation and get a report of where and why it fails.
+author: alexnieves-cs
+branding:
+  icon: alert-triangle
+  color: orange
+
+inputs:
+  pilot:
+    description: Your pilot file (pilot.ts, pilot.js or pilot.py, docs/PILOTS.md) relative to working-directory, or a built-in pilot's id.
+    required: true
+  building:
+    description: "A floor plan to fly in (docs/BUILDINGS.md), relative to working-directory. Default: a generated building per seed."
+    default: ''
+  drone:
+    description: "A drone file (docs/DRONES.md) or a built-in drone's id. Default: frontier-ducted."
+    default: ''
+  depth:
+    description: quick (30 flights), standard (100) or thorough (300).
+    default: standard
+  compare:
+    description: Another pilot to fly on the same flights and show beside yours, as pilot is given.
+    default: ''
+  require:
+    description: "What passes the step: limits (anything but not ready), passed, or none (only report)."
+    default: limits
+  jobs:
+    description: Flights at once. Default one per core.
+    default: ''
+  working-directory:
+    description: Root of the repository that holds your files.
+    default: ${{ github.workspace }}
+  upload-artifact:
+    description: Upload the report as a job artifact (true or false).
+    default: 'true'
+  artifact-name:
+    description: Name of that artifact.
+    default: crash-test
+
+outputs:
+  verdict:
+    description: passed, limits, unproven or not-ready.
+    value: ${{ steps.test.outputs.verdict }}
+  crashed:
+    description: How many flights crashed.
+    value: ${{ steps.test.outputs.crashed }}
+  flights:
+    description: How many flights were flown.
+    value: ${{ steps.test.outputs.flights }}
+  report:
+    description: Path of report.html.
+    value: ${{ steps.test.outputs.report }}
+  out:
+    description: Folder with report.html, report.json and summary.md.
+    value: ${{ steps.test.outputs.out }}
+
+runs:
+  using: composite
+  steps:
+    # Inputs reach the shell as environment variables only, never pasted into the script.
+    - name: Prepare
+      id: prep
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        PILOT: ${{ inputs.pilot }}
+        COMPARE: ${{ inputs.compare }}
+      run: |
+        set -euo pipefail
+        root="$(cd -- "$ACTION_PATH/.." && pwd)"
+        python=false
+        case "$PILOT|$COMPARE" in *.py\|*|*.py) python=true ;; esac
+        {
+          echo "root=$root"
+          echo "python=$python"
+          echo "lock=$(sha256sum "$root/package-lock.json" | cut -c1-16)"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Cache npm downloads
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.npm
+        key: frontier-fly-crash-test-npm-${{ runner.os }}-${{ steps.prep.outputs.lock }}
+
+    - name: Set up Node
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 22
+
+    - name: Set up Python
+      if: steps.prep.outputs.python == 'true'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+
+    - name: Install frontier-fly
+      shell: bash
+      working-directory: ${{ steps.prep.outputs.root }}
+      env:
+        PYTHON: ${{ steps.prep.outputs.python }}
+      run: |
+        npm ci --no-audit --no-fund
+        if [ "$PYTHON" = true ]; then python -m pip install --quiet numpy gymnasium; fi
+
+    - name: Fly the crash test
+      id: test
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        ROOT: ${{ steps.prep.outputs.root }}
+        PILOT: ${{ inputs.pilot }}
+        BUILDING: ${{ inputs.building }}
+        DRONE: ${{ inputs.drone }}
+        DEPTH: ${{ inputs.depth }}
+        COMPARE: ${{ inputs.compare }}
+        REQUIRE: ${{ inputs.require }}
+        JOBS: ${{ inputs.jobs }}
+      run: |
+        set -uo pipefail
+        out="$RUNNER_TEMP/frontier-fly-crash-test"
+        rm -rf -- "$out"
+        args=(crash-test)
+        if [ -n "$BUILDING" ]; then args+=("$BUILDING"); fi
+        add() { if [ -n "$2" ]; then args+=("$1=$2"); fi; }
+        add --pilot "$PILOT"
+        add --drone "$DRONE"
+        add --depth "$DEPTH"
+        add --compare "$COMPARE"
+        add --require "$REQUIRE"
+        add --jobs "$JOBS"
+        add --out "$out"
+        code=0
+        node "$ROOT/node_modules/vite-node/dist/cli.mjs" --root "$ROOT" "$ROOT/scripts/cli/bin.ts" -- "${args[@]}" || code=$?
+        {
+          echo "code=$code"
+          echo "out=$out"
+          echo "report=$out/report.html"
+          if [ -f "$out/report.json" ]; then
+            node -e 'const v = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")).verdict; console.log(`verdict=${v.verdict}\ncrashed=${v.crashed}\nflights=${v.flights}`)' "$out/report.json"
+          fi
+        } >> "$GITHUB_OUTPUT"
+        if [ -f "$out/summary.md" ]; then cat "$out/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+        if [ "$code" != 0 ] && [ ! -f "$out/report.json" ]; then echo "::error title=FrontierFly crash test::The crash test could not run (exit $code); the log above says why."; fi
+        exit 0
+
+    - name: Upload the report
+      if: always() && inputs.upload-artifact == 'true' && steps.test.outputs.out != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ steps.test.outputs.out }}
+        if-no-files-found: ignore
+
+    - name: Verdict
+      shell: bash
+      env:
+        CODE: ${{ steps.test.outputs.code }}
+        VERDICT: ${{ steps.test.outputs.verdict }}
+        REQUIRE: ${{ inputs.require }}
+      run: |
+        if [ "${CODE:-2}" = 1 ] && [ -n "$VERDICT" ]; then echo "::error title=FrontierFly crash test::The verdict is $VERDICT and this step requires $REQUIRE. The job summary says where and why it fails."; fi
+        exit "${CODE:-2}"

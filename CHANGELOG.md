@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test: page, command line and GitHub Action (2026-12-22)
+
+- New page `lab.html`, **Crash test**: choose or bring a pilot (TypeScript or JavaScript, or written on the page), a drone file and a floor plan, fly 30, 100 or 300 simulated flights in the browser, and get a report of where and why the pilot fails, with replays beside the calm twin and a verdict. Save it as one HTML file, share it as a link, open someone else's, and fly it again to check it. Nothing a person brings is uploaded.
+- New command `frontier-fly crash-test` (`npm run crash-test`): the same test and report from a terminal, Python pilots included, with `--compare`, `--require` and `--check`. New GitHub Action `alexnieves-cs/frontier-fly/crash-test`. Guide: [docs/CRASH_TEST.md](docs/CRASH_TEST.md).
+- A flight that did not come back now says why: it came home to the wrong place, was still out when time ran out, or was shut in by a door. Shut-in flights count against nothing. A crash into a wood or metal wall is no longer called furniture.
+
 ### The simulator against real flights (2026-12-22)
 
 - New [docs/FIDELITY.md](docs/FIDELITY.md) and [docs/fidelity.json](docs/fidelity.json): how closely the simulator matches public logs of real drones, one row per thing compared, with what matches, what is off and by how much, who has it easier, and what no public data covers. Values were fitted on one part of each data set and scored on the other. Each row names the crash-test conditions it bears on, so a report can cite it (`rowsFor` in `src/fidelity`). `npm run fidelity:fetch` and `npm run fidelity` compute it again; the logs themselves are not in the repository.

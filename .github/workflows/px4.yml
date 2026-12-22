@@ -224,11 +224,10 @@ jobs:
         run: sudo setcap cap_sys_nice+ep sitl/bin/px4
       - name: Crash-test ${{ matrix.firmware }}
         run: |
-          mkdir -p test-results/crash-test
-          npm run -s crash-test:autopilot -- ${{ matrix.firmware }} --build sitl --depth quick --only calm,draught,weak-motor --out test-results/crash-test/${{ matrix.firmware }}.json > verdict.txt || [ $? -eq 1 ]
-          { echo '```'; cat verdict.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          npm run -s crash-test:autopilot -- ${{ matrix.firmware }} --build sitl --depth quick --only calm,draught,weak-motor --out test-results/crash-test || [ $? -eq 1 ]
+          cat test-results/crash-test/summary.md >> "$GITHUB_STEP_SUMMARY"
           # Nine flights, each of which really flew.
-          jq -e '(.flights | length) == 9 and all(.flights[]; .seen > 0.2)' test-results/crash-test/${{ matrix.firmware }}.json
+          jq -e '(.flights | length) == 9 and all(.flights[]; .seen > 0.2)' test-results/crash-test/report.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

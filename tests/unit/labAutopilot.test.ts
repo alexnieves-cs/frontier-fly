@@ -1,6 +1,6 @@
 // The crash test for PX4, ArduPilot and ROS 2 (src/lab/autopilot, scripts/lab/autopilot) without an autopilot
 // or ROS: the lab's flight on a stand-in link, the parameter files, the messages, a stand-in node
-// behind a small WebSocket server, and the command line. .github/workflows/crash-test-autopilots.yml flies the real ones.
+// behind a small WebSocket server, and the command line. The crash-test jobs in .github/workflows/px4.yml and ros2.yml fly the real ones.
 import { fork } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -11,12 +11,13 @@ import type { BenchPilot } from '../../src/bench/pilot';
 import { benchEpisodeSetup } from '../../src/bench/run';
 import { DEFAULT_DRONE, DRONES, droneDynParams } from '../../src/drone';
 import { buildLabReport, conditionById, conditionRun, conditionTask, flyLabFlight, readLabReport, type LabFlight } from '../../src/lab';
-import { AutopilotEnv, disturbedLink, draughtAir, PilotVision, steeredPilot, WIND_PUSH } from '../../src/lab/autopilot/airframe';
+import { airborneDyn, AutopilotEnv, disturbedLink, draughtAir, PilotVision, steeredPilot, WIND_PUSH } from '../../src/lab/autopilot/airframe';
 import { setGpsOrigin, visionPosition, visionSpeed } from '../../src/lab/autopilot/ardupilotMavlink';
 import { arduPilotLabParams, arduPilotParamFile, hoverThrust, ParamFileError, px4LabParams, readTeamParams, withPx4Tuning, yawAuthority } from '../../src/lab/autopilot/params';
 import { labTopics, RosNamespaceError } from '../../src/lab/autopilot/rosProtocol';
 import type { V3 } from '../../src/mission/autonomy/contracts';
 import type { Px4Link, Px4LinkCommand, Px4LinkState } from '../../src/mission/autonomy/px4Vehicle';
+import { FrontierPlant, MOTOR_MAX } from '../../src/px4/frontierPlant';
 import { createEnv } from '../../src/sim/env';
 import { initPhysics } from '../../src/sim/world';
 import { UsageError } from '../../scripts/cli/args';
@@ -24,7 +25,7 @@ import { CliError } from '../../scripts/cli/errors';
 import { parseVersion } from '../../scripts/lab/autopilot/build';
 import type { LandedFlight } from '../../scripts/lab/autopilot/flight';
 import { rosPilot, RosPilotError } from '../../scripts/lab/autopilot/rosPilot';
-import { planRun, reportText, subjectOf } from '../../scripts/lab/autopilot/run';
+import { planRun, subjectOf } from '../../scripts/lab/autopilot/run';
 
 beforeAll(async () => {
   await initPhysics();
@@ -100,12 +101,21 @@ describe('the lab with an autopilot in the drone', () => {
   });
 
   it('turns a draught into the air speed that pushes as hard as the built-in pilots feel', () => {
-    for (const drone of Object.values(DRONES)) {
-      const d = droneDynParams(drone);
-      const air = draughtAir([1.5, -0.7], d);
-      const push = (v: number, i: number) => (d.dragLin[i]! * v + d.dragQuad[i]! * v * Math.abs(v)) / d.mass;
-      expect(push(air[0], 0), drone.id).toBeCloseTo(1.5 * WIND_PUSH, 4);
-      expect(push(air[1], 1), drone.id).toBeCloseTo(-0.7 * WIND_PUSH, 4);
+    const noDrag = { ...droneDynParams(DEFAULT_DRONE), dragLin: [0, 0, 0] as V3, dragQuad: [0, 0, 0] as V3, inducedDrag: 0 };
+    for (const d of [...Object.values(DRONES).map(droneDynParams), noDrag]) {
+      // The rigid body itself, level at hover thrust in that air: what its accelerometers read.
+      const flown = airborneDyn(d);
+      const air = draughtAir([1.5, -0.7], flown);
+      const plant = new FrontierPlant(flown);
+      const u = hoverThrust(d) ** 0.5;
+      plant.teleport([0, 0, -5], [0, 0, 0]);
+      plant.wind = [air[1], air[0], 0];
+      plant.state.motors.fill(u * MOTOR_MAX);
+      plant.step([u, u, u, u], 0.001);
+      const [ax, ay] = [plant.s.vel[1]! / 0.001, plant.s.vel[0]! / 0.001];
+      expect(ax, `${d.mass} kg`).toBeCloseTo(1.5 * WIND_PUSH, 2);
+      expect(ay, `${d.mass} kg`).toBeCloseTo(-0.7 * WIND_PUSH, 2);
+      expect(Math.hypot(air[0], air[1])).toBeLessThan(15);
     }
     const link = new PerfectAutopilot();
     disturbedLink(link, [1, 2, 0], [1, 0.5, 1, 1]).advance({ dt: 0.05, velNed: [0, 0, 0], yawRateDown: 0, windNed: [9, 9, 9], thrust: [1, 1, 1, 1], teleport: null, gpsFix: false, ev: null });
@@ -223,8 +233,8 @@ describe('the command line', () => {
     expect(p.test.seconds).toBeGreaterThanOrEqual(120);
   });
 
-  const flight = (condition: string, over: Partial<LabFlight> = {}): LabFlight => ({ condition, seed: 360001, crashed: false, returned: true, touched: false, seen: 0.9, seconds: 100, energyWh: 3, end: [0, 0, 1], homeM: 0.1, ...over });
-  const landed = (over: Partial<LandedFlight> = {}, f = flight('calm')): LandedFlight => ({ flown: { flight: f }, tries: 1, late: false, ...over });
+  const flight = (condition: string): LabFlight => ({ condition, seed: 360001, crashed: false, returned: true, touched: false, seen: 0.9, seconds: 100, energyWh: 3, end: [0, 0, 1], homeM: 0.1 });
+  const landed = (over: Partial<LandedFlight> = {}): LandedFlight => ({ flown: { flight: flight('calm') }, tries: 1, late: false, ...over });
 
   it('names what was in the loop and says what a reader must know', async () => {
     const ros = await planRun(['ros2']);
@@ -236,14 +246,5 @@ describe('the command line', () => {
     expect(s.note).toMatch(/left its guided mode or disarmed in 1 flight\. 1 flight was flown again/);
     expect(parseVersion('ardupilot', 'ArduCopter V4.5.7 (2a3dc4b7)')).toBe('4.5.7');
     expect(parseVersion('px4', 'HW arch: PX4_SITL\nPX4 version: Release 1.15.4 (17761535)')).toBe('1.15.4');
-  });
-
-  it('prints the verdict, the conditions, the causes and what was not flown', () => {
-    const crash = flight('dark', { crashed: true, returned: false, crash: { at: [1, 1, 1], hit: 'wall', speed: 1, cause: 'late-brake', evidence: 'x' } });
-    const text = reportText(buildLabReport({ frontierFly: '0', subject: { kind: 'autopilot', id: 'px4', name: 'PX4' }, drone: DEFAULT_DRONE, seconds: 120, count: 1, flown: [flight('calm'), crash].map((f) => ({ flight: f })) }));
-    expect(text).toMatch(/PX4: Not ready/);
-    expect(text).toMatch(/Lights off +1 +1/);
-    expect(text).toMatch(/8 of the test's flights were not flown/);
-    expect(text).toMatch(/not a safety certificate/);
   });
 });
