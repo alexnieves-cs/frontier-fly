@@ -141,7 +141,15 @@ export async function sandboxedPilot(file: string, opts: { stepMs?: number } = {
     Atomics.store(ctrl, 3, cmd);
     Atomics.add(ctrl, 0, 1);
     Atomics.notify(ctrl, 0);
-    if (Atomics.wait(ctrl, 1, before, stepMs) === 'timed-out') {
+    // A wake alone does not mean an answer: the worker adds, then notifies, so the notify of its last answer can
+    // land in this wait. Only the count moving on does.
+    const deadline = performance.now() + stepMs;
+    while (Atomics.load(ctrl, 1) === before) {
+      const left = deadline - performance.now();
+      if (left > 0) {
+        Atomics.wait(ctrl, 1, before, left);
+        continue;
+      }
       killChild();
       void worker.terminate();
       dead = new PilotError(`${file}: the pilot took longer than ${stepMs / 1000} s on one step`);
