@@ -8,7 +8,7 @@ import { vi } from 'vitest';
 export async function strayWakes(firstCall: () => void): Promise<{ stop(): Promise<unknown> }> {
   const notify = vi.spyOn(Atomics, 'notify');
   firstCall();
-  const ctrl = notify.mock.calls[0]![0] as Int32Array;
+  const ctrl = notify.mock.calls[0]![0] as unknown as Int32Array;
   notify.mockRestore();
   const worker = new Worker(
     `const { workerData: c, parentPort } = require('node:worker_threads');

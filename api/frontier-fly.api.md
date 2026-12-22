@@ -1816,7 +1816,7 @@ module frontierfly.lab
   export load_report
 const frontierfly.lab.DEPTHS = {'quick': 3, 'standard': 10, 'thorough': 30}
 class frontierfly.lab.Report
-  def __init__(data: dict[str, Any], exit_code: int) -> None
+  def __init__(reply: dict[str, Any]) -> None
   def verdict() -> str
   def title() -> str
   def summary() -> str
@@ -1826,16 +1826,18 @@ class frontierfly.lab.Report
   def flights() -> list[dict[str, Any]]
   def save(path: str | os.PathLike[str]) -> Path
 def frontierfly.lab.load_report(path: str | os.PathLike[str]) -> Report
-def frontierfly.lab.crash_test(pilot: PilotSpec, *, drone: DroneSpec | None = None, building: Any = None, depth: str | int = 'standard', compare: str | None = None, workers: int | None = None, log: Callable[[str], None] | None = None) -> Report
+def frontierfly.lab.crash_test(pilot: PilotSpec, *, drone: DroneSpec | None = None, building: Any = None, depth: str | int = 'standard', compare: str | None = None, jobs: int | None = None, replays: int | None = None, command: str | None = None, log: Callable[[str], None] | None = None) -> Report
 def frontierfly.lab.main(argv: list[str] | None = None) -> int
 cli frontierfly.lab
+  building
   --pilot
   --drone
-  --building
-  --depth
+  --depth (choices=list(DEPTHS))
   --compare
-  --workers (type=int)
   --out
+  --require (choices=['limits', 'passed', 'none'])
+  --replays (type=int)
+  --jobs (type=int)
 def frontierfly.doctor.run() -> dict[str, Any]
 def frontierfly.doctor.text(report: dict[str, Any]) -> str
 module frontierfly.building
