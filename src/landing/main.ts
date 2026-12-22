@@ -74,7 +74,7 @@ function markup(): string {
         <li><h3>Read where it fails, and why</h3>
           <p>Not ready, ready with limits, passed or not proven, with the measurement behind each crash. Send the report as one file; anyone can fly it again and get the same flights.</p></li>
       </ol>
-      <p class="steps-foot">Also from the <a href="./docs/crash_test.html#run-it">command line</a> and as a <a href="./docs/crash_test.html#run-it">GitHub Action</a> that tests every pull request.</p>
+      <p class="steps-foot">Also from the <a href="./docs/crash_test.html#run-it">command line</a> and as a <a href="./docs/crash_test.html#run-it">GitHub Action</a> that tests every pull request. Flying <a href="./docs/crash_test_autopilots.html">PX4, ArduPilot or ROS 2</a>? The same test puts your own autopilot in the loop.</p>
     </section>
 
     <section class="mission" aria-labelledby="mission-title">
