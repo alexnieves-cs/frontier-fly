@@ -268,6 +268,13 @@ describe('the map drawn from the scans', () => {
     expect(cell(m, 5.05, 5.05, 4)).toBe(-1); // another storey
   });
 
+  it('draws no wall where a beam met nothing and noise made it read just short of full range', () => {
+    const m = new SensedMap(3);
+    for (let k = 0; k < 40; k++) m.integrate([5.05, 5.05, 1], 0, ring(2, { 0: k % 2 ? 7.95 : 8 }));
+    expect([...m.grid(1).data].filter((v) => v === 100).length).toBeGreaterThan(0);
+    for (let x = 12.5; x < 13.3; x += 0.1) expect(cell(m, x, 5.05)).not.toBe(100);
+  });
+
   it('forgets a person who walked on, and sees a door that shut', () => {
     const m = new SensedMap(3);
     for (let k = 0; k < 40; k++) m.integrate([5.05, 5.05, 1], 0, ring(1.5));

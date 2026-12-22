@@ -127,7 +127,8 @@ npm run crash-test:autopilot -- ros2 --lockstep
 - **`--map built`** is for a node that needs a map, such as a frontier explorer, and brings no mapping of its own. Once
   a second of flight time it publishes `/map`, drawn from the same `/scan` and `/odom` your node gets, with 10 cm cells:
   0 free, 100 occupied, -1 not seen yet. It never holds the floor plan. It starts small and grows, so read its size and
-  origin every time. It shows what stands at the drone's height, it smears when the position drifts, and a ray that
+  origin every time. It shows what stands at the drone's height, it smears when the position drifts, a person who walked by can stay on
+  it until a ray crosses that spot again (they can seem to block the way home), and a ray that
   does not return leaves it unknown. TF then also has `map` → `odom`, which is fixed: nothing corrects the drift. The
   report says that the map was used. If your stack does its own mapping, leave this off and test that too.
 - **`--scan-beams 360`** is for a node written for a 360-beam scanner, which may read beams by number. Each beam repeats
