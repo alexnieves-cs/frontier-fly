@@ -776,8 +776,18 @@ function benchmarks() {
 }
 
 
+/** Flights, crashes and conditions of the example crash-test report, and of the pilot it is compared with. */
+function exampleCrashTest(lab) {
+  const count = (flights) => ({ flights: flights.length, crashed: flights.filter((f) => f.crashed).length });
+  return {
+    conditions: new Set(lab.flights.map((f) => f.condition)).size,
+    pilot: { name: lab.subject.name, title: lab.verdict.title, ...count(lab.flights) },
+    reference: { name: lab.reference.subject.name, ...count(lab.reference.flights) },
+  };
+}
+
 /** The coverage-study cells the homepage shows (src/landing/results.ts reads docs/headline.json). */
-function studyHeadline(study, mb, atlas, px4) {
+function studyHeadline(study, mb, atlas, px4, lab) {
   if (!study) return null;
   const swarm = px4?.rows.find((r) => r.cond === 'hard' && r.arm === 'px4' && r.drones === 4);
   const quadCell = (pilot) => {
@@ -803,6 +813,8 @@ function studyHeadline(study, mb, atlas, px4) {
       : null,
     // The homepage's third proof number: four drones, each flown by its own PX4 SITL, on the 30 hard test buildings.
     px4Swarm: swarm ? { drones: swarm.drones, coverage: swarm.coverage, crashes: swarm.crashes, flights: swarm.flights, buildings: swarm.buildings } : null,
+    // The example crash-test report the homepage shows (public/lab/example.json, which the crash test page opens with).
+    crashTest: lab ? exampleCrashTest(lab) : null,
     cells: study.cells
       .filter((c) => (c.condition === 'easy' || c.condition === 'hard') && keep.includes(c.pilot))
       .map((c) => ({
@@ -1577,7 +1589,7 @@ const outputs = {
 };
 // The homepage and the tour quote the coverage study through this small extract, so the page does not ship
 // the study's per-episode rows (docs/study.json is ~700 KB).
-const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/px4-team.json'));
+const headline = studyHeadline(readJson('docs/study.json'), readJson('docs/mission-bench.json'), readJson('docs/atlas.json'), readJson('docs/px4-team.json'), readJson('public/lab/example.json'));
 if (headline) outputs['docs/headline.json'] = `${JSON.stringify(headline, null, 2)}\n`;
 outputs['docs/scoreboard.json'] = `${JSON.stringify(board, null, 2)}\n`;
 let readme = read('README.md');

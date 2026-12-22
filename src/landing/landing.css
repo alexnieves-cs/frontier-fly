@@ -8,16 +8,35 @@ body { background: var(--ff-bg); }
 .landing .site-header { position: sticky; top: 0; z-index: 20; background: rgba(5, 8, 11, 0.88); backdrop-filter: blur(8px); }
 .landing a { color: inherit; }
 
-/* The first screen: what it is in one line, three numbers, the ways in, and the drone mid-search. */
+/* The first screen: what it is in one line, the ways in, and an example report. */
 .top {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 460px); gap: 18px 36px; align-items: center;
   width: 100%; max-width: 1280px; margin: 0 auto; padding: 30px 32px 24px;
 }
 .top h1 { margin: 8px 0 0; max-width: 760px; font: 750 clamp(26px, 3.3vw, 40px)/1.15 var(--film-font); letter-spacing: -0.025em; text-wrap: balance; }
-.top .proof { margin-top: 16px; }
 .top .pitch { margin-top: 14px; }
-.top .actions { margin-top: 18px; grid-template-columns: repeat(2, minmax(0, max-content)); }
+.top .actions { margin-top: 18px; grid-template-columns: repeat(3, minmax(0, max-content)); }
 .top .btn.primary { grid-column: auto; }
+
+.top-note { margin: 14px 0 0; max-width: 640px; font: 450 13px/1.5 var(--film-font); color: var(--film-muted); }
+
+/* The three steps of a crash test. */
+.steps { width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 32px 24px; border-top: 1px solid var(--film-line); }
+.steps h2 { margin: 0 0 14px; font: 750 clamp(22px, 2.6vw, 30px) var(--film-font); letter-spacing: -0.02em; }
+.steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 32px; margin: 0; padding: 0; list-style: none; }
+.steps li { padding-top: 12px; border-top: 2px solid var(--film-cyan); }
+.steps h3 { margin: 0 0 6px; font: 700 17px var(--film-font); }
+.steps p { margin: 0; font: 450 14.5px/1.55 var(--film-font); color: var(--ff-text-2); }
+.landing .steps p a, .landing .mission-copy a { color: var(--film-cyan); font-weight: 600; }
+.steps a:focus-visible, .mission-copy a:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
+.cond-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.cond-list span { padding: 3px 10px; border: 1px solid var(--film-line); border-radius: 999px; font: 500 12.5px var(--film-font); color: var(--film-ink); }
+.steps .steps-foot { margin-top: 14px; }
+
+.mission { width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 32px 18px; border-top: 1px solid var(--film-line); }
+.mission h2 { margin: 0 0 6px; font: 750 clamp(20px, 2.2vw, 26px) var(--film-font); letter-spacing: -0.02em; }
+.mission .btn { margin-top: 12px; }
+.mission-copy > p { margin: 0; max-width: 820px; font: 450 15px/1.55 var(--film-font); color: var(--ff-text-2); }
 
 /* FrontierBench scoreboard: four pilots per track, the full board one click away. */
 .board { width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 32px 18px; border-top: 1px solid var(--film-line); scroll-margin-top: 64px; }
@@ -25,6 +44,7 @@ body { background: var(--ff-bg); }
 .board-copy h2 { margin: 6px 0 6px; font: 750 clamp(22px, 2.6vw, 30px) var(--film-font); letter-spacing: -0.02em; }
 .board-shot { position: relative; display: block; border-radius: 12px; overflow: hidden; border: 1px solid var(--film-line); background: #05080b; text-decoration: none; }
 .board-shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.board-shot.report-shot img { aspect-ratio: 8 / 7; }
 .board-shot-cap { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(5, 8, 11, 0.8); font: 550 12px var(--film-font); color: var(--film-ink); }
 .board-shot:hover .board-shot-cap { color: var(--film-cyan); }
 .board-shot:focus-visible { outline: 2px solid var(--film-cyan); outline-offset: 2px; }
@@ -240,8 +260,8 @@ button.btn { cursor: pointer; }
 
 @media (max-width: 1000px) {
   .top { grid-template-columns: minmax(0, 1fr); }
-  /* One column: the drone comes first, so a phone's first screen shows it above the line that names it. */
-  .top .board-shot { order: -1; max-width: 560px; }
+  .top .board-shot { max-width: 560px; }
+  .steps ol { grid-template-columns: minmax(0, 1fr); }
   .results-body { grid-template-columns: minmax(0, 1fr); }
   .about { grid-template-columns: minmax(0, 1fr); }
 }
@@ -250,7 +270,7 @@ button.btn { cursor: pointer; }
   .landing { --hero-h: 56.25vw; }
   .pitch { font-size: 15.5px; }
   .proof { flex-direction: column; gap: 4px; }
-  .top, .results, .about, .board, .replay { padding: 18px 16px 20px; }
+  .top, .steps, .mission, .results, .about, .board, .replay { padding: 18px 16px 20px; }
   .top .actions { grid-template-columns: minmax(0, 1fr); }
   /* Eight pilot columns do not fit a phone: the same cells as one card per track instead. */
   .sb-scroll { display: none; }

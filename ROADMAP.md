@@ -9,6 +9,12 @@ Every item stays inside the project's rules: **simulation only** (no hardware fl
 
 Want something here sooner, or something that is not here? Open an issue saying what you would use it for.
 
+## The direction: the crash test
+
+frontier-fly is becoming one thing: the [crash test](docs/CRASH_TEST.md) an indoor drone autopilot takes before a real
+flight. Work goes into bringing your own pilot, drone and building, into the report, and into how closely the
+simulator matches real flights. New built-in planners, benchmark tracks and pages are not planned.
+
 ## Now: 2.0.0, the stable release
 
 From 2.0.0 the [API contract](docs/API.md) applies in full: stable names, commands, file formats and scores keep
