@@ -25,6 +25,18 @@ It writes `report.html`, `report.json` and `summary.md` into `crash-test-report/
 better than not ready, 1 when it is not, and 2 when nothing could be flown. The [bundled command](CLI.md)
 `frontier-fly crash-test` takes the same options. `--help` lists them.
 
+**From Python.** With the [Python package](../python/README.md#crash-test), which needs no clone and no separate Node.js:
+
+```python
+from frontierfly import lab
+
+report = lab.crash_test(MyPilot, drone="my-drone.json", building="office.geojson")
+print(report)
+report.save("report.html")
+```
+
+`python -m frontierfly crash-test office.geojson --pilot my-pilot.py` does the same from a shell.
+
 **In GitHub Actions.** The report is an artifact of the run and the verdict is in its summary:
 
 ```yaml

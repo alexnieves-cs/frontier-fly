@@ -1777,6 +1777,7 @@ Defined in `python/frontierfly/`.
 module frontierfly
   export FrontierFlyTeamEnv
   export FrontierFlyVectorEnv
+  export lab
   export make_team
   export make_vec
 class frontierfly.env.FrontierFlyEnv(gym.Env[Obs, NDArray[np.float32]])
@@ -1808,6 +1809,35 @@ class frontierfly.team.FrontierFlyTeamEnv
   def step_pilot(pilot: str | dict[AgentID, str | None] = 'planner-view') -> tuple[dict[AgentID, NDArray[np.float32]], dict[AgentID, float], dict[AgentID, bool], dict[AgentID, bool], dict[AgentID, dict[str, Any]]]
   def pilot_actions(pilot: str = 'planner-view') -> dict[AgentID, NDArray[np.float32]]
 def frontierfly.team.make_team(task: str | None = 'hard', drones: int = 3, **kwargs: Any) -> FrontierFlyTeamEnv
+module frontierfly.lab
+  export DEPTHS
+  export Report
+  export crash_test
+  export load_report
+const frontierfly.lab.DEPTHS = {'quick': 3, 'standard': 10, 'thorough': 30}
+class frontierfly.lab.Report
+  def __init__(reply: dict[str, Any]) -> None
+  def verdict() -> str
+  def title() -> str
+  def summary() -> str
+  def conditions() -> list[dict[str, Any]]
+  def causes() -> list[dict[str, Any]]
+  def limits() -> list[str]
+  def flights() -> list[dict[str, Any]]
+  def save(path: str | os.PathLike[str]) -> Path
+def frontierfly.lab.load_report(path: str | os.PathLike[str]) -> Report
+def frontierfly.lab.crash_test(pilot: PilotSpec, *, drone: DroneSpec | None = None, building: Any = None, depth: str | int = 'standard', compare: str | None = None, jobs: int | None = None, replays: int | None = None, command: str | None = None, log: Callable[[str], None] | None = None) -> Report
+def frontierfly.lab.main(argv: list[str] | None = None) -> int
+cli frontierfly.lab
+  building
+  --pilot
+  --drone
+  --depth (choices=list(DEPTHS))
+  --compare
+  --out
+  --require (choices=['limits', 'passed', 'none'])
+  --replays (type=int)
+  --jobs (type=int)
 def frontierfly.doctor.run() -> dict[str, Any]
 def frontierfly.doctor.text(report: dict[str, Any]) -> str
 module frontierfly.building

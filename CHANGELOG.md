@@ -5,6 +5,12 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test from Python (2026-12-22)
+
+- New `frontierfly.lab` (experimental): `lab.crash_test(MyPilot, drone=..., building=...)` flies your own Python pilot, drone file and floor plan through the crash test and returns the engine's report: verdict, conditions, causes and limits, `print(report)` for a summary, `save` for the one-file HTML report or its JSON, `load_report` to open either. `frontierfly crash-test --pilot pilot.py` does the same from a shell, with the options and exit codes of `frontier-fly crash-test`. A Python pilot and its built-in TypeScript twin get the same flights, replays and verdict (tested). Pilot classes fly in parallel.
+
+- Fixed: a pilot file flown in the sandbox (`crash-test`, `bench`, `fly` and `ros` with a `.py` pilot, and the leaderboard scorer) could now and then get a step twice, or have its previous action used again, when the machine was busy. The same command could then give slightly different flights from run to run. Each side now waits for the other's count to move instead of trusting a wake-up.
+
 ### The crash test: page, command line and GitHub Action (2026-12-22)
 
 - New page `lab.html`, **Crash test**: choose or bring a pilot (TypeScript or JavaScript, or written on the page), a drone file and a floor plan, fly 30, 100 or 300 simulated flights in the browser, and get a report of where and why the pilot fails, with replays beside the calm twin and a verdict. Save it as one HTML file, share it as a link, open someone else's, and fly it again to check it. Nothing a person brings is uploaded.
