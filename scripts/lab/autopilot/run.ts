@@ -10,8 +10,8 @@
  */
 import { fork, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpus, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pkg from '../../../package.json';
@@ -226,28 +226,51 @@ export function subjectOf(p: RunPlan, landed: readonly LandedFlight[]): LabSubje
   };
 }
 
-/** Fly `units` on `jobs` processes, handing each flight to `land` as it ends. */
+/**
+ * Fly `units` on `jobs` processes, handing each flight to `land` as it ends. A flight blocks its process, so a
+ * stopped test (Ctrl-C, an error) cannot ask it to clean up: each has a process group of its own, which is
+ * killed whole, autopilot included. The same goes for the groups of the nodes it started, and its scratch files.
+ */
 function flyAll(p: RunPlan, units: readonly LabUnit[], land: (l: LandedFlight) => void): Promise<{ stopped: boolean }> {
   return new Promise((done, fail) => {
     const flyers: ChildProcess[] = [];
+    const nodes = new Map<ChildProcess, number>();
+    const scratch = mkdtempSync(join(tmpdir(), 'ff-lab-'));
+    const gone: Promise<void>[] = [];
+    const killAll = () => {
+      for (const pid of [...flyers.map((f) => f.pid), ...nodes.values()]) {
+        try {
+          if (pid) process.kill(-pid, 'SIGKILL');
+        } catch {
+          /* already gone */
+        }
+      }
+    };
+    const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
     let next = 0;
     let open = 0;
     let over = false;
     const end = (error?: Error) => {
       if (over) return;
       over = true;
-      process.off('SIGINT', stop);
-      process.off('SIGTERM', stop);
-      for (const f of flyers) if (f.connected) f.disconnect();
-      if (error) fail(error);
-      else done({ stopped: next < units.length || open > 0 });
+      const stopped = next < units.length || open > 0;
+      if (error || stopped) killAll();
+      else for (const f of flyers) if (f.connected) f.disconnect();
+      void Promise.all(gone).then(() => {
+        for (const s of signals) process.off(s, stop);
+        process.off('exit', killAll);
+        rmSync(scratch, { recursive: true, force: true });
+        if (error) fail(error);
+        else done({ stopped });
+      });
     };
     const stop = () => end();
-    process.on('SIGINT', stop);
-    process.on('SIGTERM', stop);
+    for (const s of signals) process.on(s, stop);
+    process.on('exit', killAll);
     for (let i = 0; i < Math.min(p.jobs, units.length); i++) {
-      const f = fork(join(HERE, 'flight.ts'), [], { cwd: ROOT, execPath: process.execPath, execArgv: [join(ROOT, 'node_modules/vite-node/dist/cli.mjs')], env: { ...process.env, FF_LAB_FLYER: '1' }, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+      const f = fork(join(HERE, 'flight.ts'), [], { cwd: ROOT, execPath: process.execPath, execArgv: [join(ROOT, 'node_modules/vite-node/dist/cli.mjs')], env: { ...process.env, FF_LAB_FLYER: '1', TMPDIR: scratch }, stdio: ['ignore', 'ignore', 'inherit', 'ipc'], detached: true });
       flyers.push(f);
+      gone.push(new Promise((r) => (f.once('exit', () => r()), f.once('error', () => r()))));
       const give = () => {
         if (next < units.length) {
           open++;
@@ -256,7 +279,8 @@ function flyAll(p: RunPlan, units: readonly LabUnit[], land: (l: LandedFlight) =
       };
       f.on('message', (m: FromFlyer) => {
         if (over) return;
-        if (m.type === 'log') note(`  ${m.line}`);
+        if (m.type === 'node') nodes.set(f, m.pid);
+        else if (m.type === 'log') note(`  ${m.line}`);
         else if (m.type === 'error') end(new CliError('failure', `${m.message.replace(/\.$/u, '')}.`, 'The flights that ended are saved; the same command carries on from there. docs/CRASH_TEST_AUTOPILOTS.md lists common causes.'));
         else {
           if (m.type === 'landed') {

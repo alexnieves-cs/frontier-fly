@@ -95,8 +95,9 @@ export async function flyWithAutopilot(t: AutopilotTest, unit: LabUnit, instance
 }
 
 /** Start `command` in its own process group; the returned function stops all of it. */
-function startNode(command: string, log: (line: string) => void): () => Promise<void> {
+function startNode(command: string, log: (line: string) => void, started: (pid: number) => void): () => Promise<void> {
   const child: ChildProcess = spawn(command, { shell: true, detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  if (child.pid) started(child.pid);
   let gone = false;
   let said = '';
   child.stderr!.on('data', (b: Buffer) => (said = (said + b.toString()).slice(-2000)));
@@ -121,8 +122,8 @@ function startNode(command: string, log: (line: string) => void): () => Promise<
   };
 }
 
-export async function flyWithNode(t: AutopilotTest, unit: LabUnit, env: ExplorerEnv, pilot: RosPilot, log: (line: string) => void): Promise<LandedFlight> {
-  const stop = t.node ? startNode(t.node, log) : null;
+export async function flyWithNode(t: AutopilotTest, unit: LabUnit, env: ExplorerEnv, pilot: RosPilot, log: (line: string) => void, started: (pid: number) => void = () => {}): Promise<LandedFlight> {
+  const stop = t.node ? startNode(t.node, log, started) : null;
   try {
     const flown = flyLabFlight(env, conditionById(unit.condition)!, unit.seed, pilot, { drone: t.drone, seconds: t.seconds, ...(t.plan ? { plan: t.plan } : {}) });
     const stats = pilot.stats();
@@ -134,7 +135,7 @@ export async function flyWithNode(t: AutopilotTest, unit: LabUnit, env: Explorer
 }
 
 type FromRunner = { type: 'test'; test: AutopilotTest; instance: number } | { type: 'fly'; unit: LabUnit };
-export type FromFlyer = { type: 'ready' } | { type: 'landed'; landed: LandedFlight } | { type: 'log'; line: string } | { type: 'error'; message: string };
+export type FromFlyer = { type: 'ready' } | { type: 'landed'; landed: LandedFlight } | { type: 'log'; line: string } | { type: 'node'; pid: number } | { type: 'error'; message: string };
 
 /** The process's loop. */
 function serve(): void {
@@ -144,6 +145,7 @@ function serve(): void {
   let instance = 0;
   let env: ExplorerEnv | null = null;
   let node: RosPilot | null = null;
+  // The runner was killed outright: go too, and take the autopilot along.
   process.on('disconnect', () => process.exit(0));
   process.on('message', (m: FromRunner) => {
     void (async () => {
@@ -156,7 +158,7 @@ function serve(): void {
         }
         say({ type: 'ready' });
       } else {
-        const landed = test.system === 'ros2' ? await flyWithNode(test, m.unit, env!, node!, log) : await flyWithAutopilot(test, m.unit, instance, log);
+        const landed = test.system === 'ros2' ? await flyWithNode(test, m.unit, env!, node!, log, (pid) => say({ type: 'node', pid })) : await flyWithAutopilot(test, m.unit, instance, log);
         say({ type: 'landed', landed });
       }
     })().catch((e: unknown) => say({ type: 'error', message: e instanceof Error ? e.message : String(e) }));

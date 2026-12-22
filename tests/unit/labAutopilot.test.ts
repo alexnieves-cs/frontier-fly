@@ -1,11 +1,11 @@
 // The crash test for PX4, ArduPilot and ROS 2 (src/lab/autopilot, scripts/lab/autopilot) without an autopilot
 // or ROS: the lab's flight on a stand-in link, the parameter files, the messages, a stand-in node
 // behind a small WebSocket server, and the command line. The crash-test jobs in .github/workflows/px4.yml and ros2.yml fly the real ones.
-import { fork } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { fork, spawn } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { BASELINES } from '../../src/bench/baselines';
 import type { BenchPilot } from '../../src/bench/pilot';
 import { benchEpisodeSetup } from '../../src/bench/run';
@@ -207,6 +207,25 @@ describe('a ROS 2 node as the pilot', () => {
 });
 
 describe('the command line', () => {
+  it.runIf(process.platform !== 'win32')('leaves no autopilot running and no scratch files when it is stopped mid-flight', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'lab-stop-'));
+    const tmp = join(dir, 'tmp');
+    for (const d of ['build/bin', 'build/etc', 'tmp']) mkdirSync(join(dir, d), { recursive: true });
+    // A stand-in PX4 that never answers and ignores a polite stop.
+    writeFileSync(join(dir, 'build/bin/px4'), `#!/bin/sh\ntrap '' TERM INT\necho $$ > '${dir}/pid'\nwhile :; do sleep 0.2; done\n`);
+    chmodSync(join(dir, 'build/bin/px4'), 0o755);
+    const root = join(import.meta.dirname, '../..');
+    const run = spawn(process.execPath, [join(root, 'node_modules/vite-node/dist/cli.mjs'), 'scripts/lab/autopilot/run.ts', '--', 'px4', '--build', join(dir, 'build'), '--depth', 'quick', '--only', 'calm', '--jobs', '1', '--out', join(dir, 'out')], { cwd: root, env: { ...process.env, VITEST: undefined, TMPDIR: tmp }, stdio: 'ignore', detached: true });
+    onTestFinished(() => void run.kill('SIGTERM'));
+    const exited = new Promise<number | null>((r) => run.once('exit', r));
+    await vi.waitFor(() => expect(existsSync(join(dir, 'pid')) && readFileSync(join(dir, 'pid'), 'utf8').trim()).toBeTruthy(), { timeout: 40_000, interval: 50 });
+    const pid = Number(readFileSync(join(dir, 'pid'), 'utf8'));
+    process.kill(-run.pid!, 'SIGINT'); // as Ctrl-C does: to the command and everything in its group
+    expect(await exited).toBe(1);
+    await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 5000 });
+    expect(readdirSync(tmp).filter((f) => f.startsWith('ff-lab-'))).toEqual([]);
+  }, 60_000);
+
   const dir = mkdtempSync(join(tmpdir(), 'ff-lab-'));
   it.each([
     [[], /say what to test/],
