@@ -47,6 +47,9 @@ export interface CommandHost {
   importFiles(args: ParsedArgs): Promise<ImportedBuilding>;
 }
 
+/** Quoted for a shell when it has to be. */
+const shellWord = (word: string) => (/^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`);
+
 function pilotSubject(pilot: string, name: string): LabSubject {
   if (Object.hasOwn(BASELINES, pilot)) return { kind: 'built-in', id: pilot, name };
   return { kind: 'file', id: basename(pilot).slice(0, 120), name: name.slice(0, 160), sha256: createHash('sha256').update(readFileSync(pilot)).digest('hex') };
@@ -167,7 +170,12 @@ export async function crashTest(args: ParsedArgs, host: CommandHost): Promise<nu
     ...(other?.flown.length ? { reference: { subject: pilotSubject(compare!, other.pilotName), flights: other.flown.map((f) => f.flight) } } : {}),
   });
   const markdown = reportMarkdown(report);
-  const command = ['frontier-fly crash-test', ...args.positional, '--pilot', pilot, ...(args.string('drone') ? ['--drone', args.string('drone')!] : []), '--depth', depth, ...(dials.length ? ['--breaking', args.string('breaking')!] : [])].join(' ');
+  const given = (name: string) => (args.string(name) === undefined ? [] : [`--${name}`, args.string(name)!]);
+  // Everything that changes the flights, so that the command in the report flies the same test again.
+  const command = ['frontier-fly crash-test', ...[
+    ...args.positional, ...['format', 'resolution', 'door-width'].flatMap(given), '--pilot', pilot, ...given('drone'), '--depth', depth, ...given('compare'), ...given('breaking'),
+    ...(args.int('breaking-flights') === undefined ? [] : ['--breaking-flights', String(perLevel)]),
+  ].map(shellWord)].join(' ');
   host.write(join(dir, 'report.json'), JSON.stringify(report));
   host.write(join(dir, 'report.html'), reportDocument(report, { command }));
   host.write(join(dir, 'summary.md'), markdown);

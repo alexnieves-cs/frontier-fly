@@ -49,6 +49,7 @@ describe('frontier-fly crash-test', () => {
     expect(r.breaking).toMatchObject([{ id: 'weak-motor', status: 'already', levels: [{ level: 0, flights: 30, crashed: 30 }] }]);
     expect(r.flights).toHaveLength(30);
     expect(readFileSync(join(at, 'summary.md'), 'utf8')).toContain('| Weak motor | crashes too often without it | 25% |');
+    expect(readFileSync(join(at, 'report.html'), 'utf8')).toContain('--depth quick --breaking weak-motor --breaking-flights 30');
   });
 
   it('says what is wrong before it flies anything', async () => {
