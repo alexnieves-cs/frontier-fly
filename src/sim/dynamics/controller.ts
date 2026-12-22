@@ -21,6 +21,11 @@ const MAX_TILT = 0.4;
 const MAX_RATE = 4;
 const MOTOR_MAX = 1100;
 const AZ_LIM = 8;
+/**
+ * What a controller tuned to its drone (DynParams.rateGain) leaves for tilting: at full collective this mixer
+ * has nothing left to level the drone with, and one with little spare thrust tumbles.
+ */
+const TUNED_LIFT = 0.9;
 
 function clamp(x: number, lo: number, hi: number): number {
   return x < lo ? lo : x > hi ? hi : x;
@@ -51,6 +56,10 @@ export class AngleController {
   private speedV = MAX_SPEED_V;
   private yawRateMax = MAX_YAW_RATE;
   private gain = 1;
+  /** DynParams.rateGain: the same scale, set by a drone file for its own tuned controller. */
+  private paramGain = 1;
+  /** Share of full thrust the climb loop may ask for. */
+  private liftShare = 1;
   private maxTilt = MAX_TILT;
   /** A tilt limit was set: clamp the tilt vector. The default keeps the per-axis clamp every checkpoint was trained on. */
   private tiltNorm = false;
@@ -68,6 +77,8 @@ export class AngleController {
     const ratio = p.km / this.kf;
     this.b = Math.abs(ratio) > 1e-6 ? ratio : ratio < 0 ? -1e-6 : 1e-6;
     this.fMax = this.kf * MOTOR_MAX * MOTOR_MAX;
+    this.paramGain = p.rateGain ?? 1;
+    this.liftShare = p.rateGain === undefined ? 1 : TUNED_LIFT;
   }
 
   reset(): void {
@@ -189,7 +200,7 @@ export class AngleController {
 
     const cosTilt = fdlibm.cos(roll) * fdlibm.cos(pitch);
     const denom = cosTilt > 0.5 ? cosTilt : 0.5;
-    const thrustMax = 4 * this.fMax;
+    const thrustMax = 4 * this.fMax * this.liftShare;
     let thrust = (this.mass * (GRAVITY + az)) / denom;
     let thrustSat = false;
     if (thrust > thrustMax) {
@@ -208,7 +219,7 @@ export class AngleController {
 
     const pSp = clamp(ATT_KP * wrapPi(rollDes - roll), -MAX_RATE, MAX_RATE);
     const qSp = clamp(ATT_KP * wrapPi(pitchDes - pitch), -MAX_RATE, MAX_RATE);
-    const g = this.gain;
+    const g = this.gain * this.paramGain;
     const tx = g * (RATE_KP * (pSp - wx) - RATE_KD * wx);
     const ty = g * (RATE_KP * (qSp - wy) - RATE_KD * wy);
     const tz = g * (YAW_RATE_KP * (yawCmd - wz) - RATE_KD * wz);

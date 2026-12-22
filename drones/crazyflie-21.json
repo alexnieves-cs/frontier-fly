@@ -1,0 +1,49 @@
+{
+  "$schema": "./drone.schema.json",
+  "schemaVersion": 1,
+  "id": "crazyflie-21",
+  "name": "Crazyflie 2.1 (measured)",
+  "description": "A 41 g open-frame Crazyflie 2.1 with a ring of small time-of-flight range sensors. Thrust, motor lag, drag, battery sag, range noise, range loss and range delay were fitted to public real flights (docs/FIDELITY.md); inertia is Foerster's 2015 measurement. Limits, avionics power and the crash speed are assumptions. Not made or endorsed by Bitcraze.",
+  "airframe": {
+    "massKg": 0.04085,
+    "inertiaKgM2": [0.00001657, 0.00001666, 0.00002926],
+    "armM": 0.046,
+    "propDiameterM": 0.047,
+    "collisionRadiusM": 0.07,
+    "motorTauS": 0.055,
+    "thrustToWeight": 1.41,
+    "dragLinear": [0, 0, 0],
+    "dragQuadratic": [0, 0, 0],
+    "inducedDrag": 0.0162,
+    "tunedController": true,
+    "dragAreaM2": 0.002,
+    "crashSpeedMps": 0.4
+  },
+  "battery": {
+    "cells": 1,
+    "mAh": 250,
+    "nominalV": 3.7,
+    "capacityWh": 0.925,
+    "usableFraction": 0.8,
+    "avionicsW": 1,
+    "thrustLossAtEmpty": 0.2
+  },
+  "limits": {
+    "maxSpeedH": 1,
+    "maxSpeedV": 0.5,
+    "maxYawRate": 1.5
+  },
+  "sensors": {
+    "lidarRangeM": 4,
+    "noise": {
+      "lidarSigmaM": 0.01,
+      "lidarDropout": 0.01,
+      "lidarFalloff": { "fromM": 1.8, "perM": 0.5 },
+      "lidarLagTicks": 2,
+      "gyroSigma": 0.0065,
+      "accelSigma": 0.022
+    }
+  },
+  "faults": {},
+  "world": {}
+}

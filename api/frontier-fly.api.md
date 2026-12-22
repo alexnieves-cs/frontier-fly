@@ -688,17 +688,20 @@ interface DroneAirframe
   dragLinear: [number, number, number]
   dragQuadratic: [number, number, number]
   ductWallM?: number
+  inducedDrag?: number
   inertiaKgM2: [number, number, number]
   massKg: number
   motorTauS: number
   propDiameterM: number
   thrustToWeight: number
+  tunedController?: boolean
 interface DroneBattery
   avionicsW?: number
   capacityWh: number
   cells: number
   mAh: number
   nominalV: number
+  thrustLossAtEmpty?: number
   usableFraction?: number
 interface DroneConfig
   airframe: DroneAirframe
@@ -731,6 +734,8 @@ interface DroneNoise
   gyroSigma?: number
   latencyTicks?: number
   lidarDropout?: number
+  lidarFalloff?: RangeFalloff
+  lidarLagTicks?: number
   lidarSigmaM?: number
 interface DroneSensors
   lidarRangeM: number
@@ -1173,6 +1178,7 @@ interface VehicleConfig
   motorThrust: readonly [number, number, number, number]
   radiusM: number
   speedV: number
+  thrustLossAtEmpty?: number
   yawRate: number
 type VerdictId = 'not-ready' | 'limits' | 'passed' | 'unproven'
 function applyDrone(cfg: EpisodeConfig, d: DroneConfig, task: DroneTaskContext): EpisodeConfig
@@ -2070,17 +2076,20 @@ format drone-file
   $.airframe.dragLinear: $ref #/$defs/nonNegativeVec3 (required)
   $.airframe.dragQuadratic: $ref #/$defs/nonNegativeVec3 (required)
   $.airframe.ductWallM: number minimum 0 maximum 0.1
+  $.airframe.inducedDrag: number minimum 0 maximum 2
   $.airframe.inertiaKgM2: $ref #/$defs/positiveVec3 (required)
   $.airframe.massKg: number exclusiveMinimum 0.005 maximum 25 (required)
   $.airframe.motorTauS: number minimum 0.002 maximum 0.5 (required)
   $.airframe.propDiameterM: number exclusiveMinimum 0 maximum 1 (required)
   $.airframe.thrustToWeight: number minimum 1.2 maximum 10 (required)
+  $.airframe.tunedController: boolean
   $.battery: object closed (required)
   $.battery.avionicsW: number minimum 0 maximum 500
   $.battery.capacityWh: number exclusiveMinimum 0 maximum 2000 (required)
   $.battery.cells: integer minimum 1 maximum 14 (required)
   $.battery.mAh: number exclusiveMinimum 0 maximum 100000 (required)
   $.battery.nominalV: number exclusiveMinimum 0 maximum 60 (required)
+  $.battery.thrustLossAtEmpty: number minimum 0 maximum 0.7
   $.battery.usableFraction: number exclusiveMinimum 0 maximum 1
   $.description: string maxLength 1000
   $.faults: object closed
@@ -2103,6 +2112,10 @@ format drone-file
   $.sensors.noise.gyroSigma: number minimum 0 maximum 1
   $.sensors.noise.latencyTicks: integer minimum 0 maximum 10
   $.sensors.noise.lidarDropout: number minimum 0 maximum 0.9
+  $.sensors.noise.lidarFalloff: object closed
+  $.sensors.noise.lidarFalloff.fromM: number minimum 0 maximum 8 (required)
+  $.sensors.noise.lidarFalloff.perM: number minimum 0 maximum 10 (required)
+  $.sensors.noise.lidarLagTicks: integer minimum 0 maximum 10
   $.sensors.noise.lidarSigmaM: number minimum 0 maximum 1
   $.world: object closed
   $.world.lighting: string
@@ -2116,7 +2129,7 @@ format drone-file
   #/$defs/nonNegativeVec3[]: number minimum 0 maximum 100
   #/$defs/positiveVec3: array minItems 3 maxItems 3
   #/$defs/positiveVec3[]: number exclusiveMinimum 0 maximum 10
-  built-in frontier-ducted, micro-whoop, heavy-inspector
+  built-in frontier-ducted, micro-whoop, heavy-inspector, crazyflie-21
 format flight-log (MCAP)
   version 1
   channel /tf foxglove.FrameTransform json

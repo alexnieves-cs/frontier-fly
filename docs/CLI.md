@@ -97,7 +97,7 @@ frontier-fly bench --track drift --pilot nbvp --split test --out nbvp-drift.json
 | `--split` | `dev` | `dev` (20 flights a task) or `test` (30; on v3 also the 60 eval plans on `apartments`) |
 | `--tasks` | all | Comma list of the track's tasks (`frontier-fly list` names them) |
 | `--limit` | | First n flights of each task: a smoke run, marked `partial` and not comparable to the leaderboard |
-| `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
+| `--drone` | the default airframe | A built-in drone (`micro-whoop`, `heavy-inspector`, `crazyflie-21`) or a drone file ([DRONES.md](DRONES.md)). The result records the drone; anything but the default is not comparable to the leaderboard |
 | `--out` | | The result JSON, in the leaderboard's shape ([bench-result.schema.json](../src/formats/bench-result.schema.json)) |
 | `--csv` | | One row per flight as CSV ([FORMATS.md](FORMATS.md#flights-as-csv-and-json-lines)) |
 | `--jsonl` | | One line per flight as JSON Lines |

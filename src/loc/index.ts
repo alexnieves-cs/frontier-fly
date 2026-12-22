@@ -1,5 +1,6 @@
 export * from './types';
 export { LocSensors, locNoise, type Caster, type LocNoise, type TruthSample } from './sensors';
+export { MEASURED_TOF_FLOW } from './measured';
 export { LikelihoodGrid } from './grid';
 export { DEFAULT_MATCH, matchScan, searchScan, type MatchOptions, type MatchResult } from './match';
 export { PoseEstimator, defaultEstimatorOptions, type EstimatorMode, type EstimatorOptions, type EstimatorStats } from './estimator';
