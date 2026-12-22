@@ -41,7 +41,8 @@ const child = spawn(host ? host.command : python, host ? host.args : ['-I', '-c'
   windowsHide: true,
 });
 
-child.stdin.on('error', (e) => onGone(`${WHO} stopped reading: ${e.message}`));
+// A process that is gone breaks this pipe before its exit is announced, and the exit says why: give it a moment.
+child.stdin.on('error', (e) => setTimeout(() => onGone(`${WHO} stopped reading: ${e.message}`), 1000));
 
 // Messages from the child: u32 byte count, then a u8 kind and the body.
 let pending = Buffer.alloc(0);
