@@ -16,8 +16,9 @@ public data covers. A crash-test report can cite it line by line: the same table
   predict a real one.
 - **Be careful with pilots that lean on range readings.** Real small range sensors are late, and beyond about
   2.5 m they often return nothing. The default simulated sensors do neither.
-- **Be careful with the end of a battery.** Real thrust falls with the square of the voltage. The default drone
-  keeps all of it.
+- **Do not lean on a pass with a weak motor.** Real thrust falls with the square of the battery voltage and real
+  motors answer late. The default simulated drone has neither problem, and with both added a pilot that never
+  crashed on a weak motor crashed in 12 of 30 flights ([below](#what-the-gaps-change-in-a-crash-test)).
 - **Every measured drone here is a 41 g Crazyflie.** The default 0.45 kg ducted drone has been checked against
   PX4's simulator ([PHYSICS_VALIDATION.md](PHYSICS_VALIDATION.md)), not against real flights.
 
@@ -28,7 +29,7 @@ public data covers. A crash-test report can cite it line by line: the same table
 <!-- fidelity-off:start -->
 | Compared | Real | Simulator as shipped | With measured settings | Easier to fly in | Held-out flights | Reading it |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Sideways speed half a second after real motor commands** (share of the speed change explained) | 100% | 61% | 63% | Neither | 89 | Given the real motor commands and attitude, the simulated body predicts 61% of how the sideways speed changes over the next half second. *A one-degree misalignment between the motion-capture frame and the drone would explain about a third of the miss, and the logs cannot rule it out.* |
+| **Sideways speed half a second after real motor commands** (share of the speed change explained) | 100% | 61% | 63% | Neither | 89 | Given the real motor commands and attitude, the simulated body predicts 61% of how the sideways speed changes over the next half second. *The typical miss is 0.11 m/s. A one-degree misalignment between the motion-capture frame and the drone would cause 0.09 m/s on its own, and the logs cannot rule it out.* |
 | **How fast motors answer** (first-order motor lag) | 65 ms (55 ms to 65 ms) | 15 ms | 55 ms | The simulator | 89 | Small brushed motors took about 65 ms to answer; the simulator's example drone of the same weight assumes 15 ms, and its default (a larger brushless drone) 30 ms. *Includes any delay in logging, so the motors themselves may be faster. Measured on brushed motors; no log covers the default drone's.* |
 | **Thrust as the battery runs down** (n in thrust ~ voltage^n at a fixed motor command) | 2.28 (2.2 to 2.38) | 0 | 2 | The simulator | 83 | Real thrust falls with about the square of battery voltage: 10% less voltage costs roughly 20% of the thrust. The default simulated drone keeps full thrust to the end. *Voltages from 3.1 to 3.7 V under load. An autopilot that corrects for voltage hides the loss until the motors reach full command.* |
 | **Range sensor noise up to 2.4 m** (spread of the range error) | 1.2 cm | 2.5 cm | 1.4 cm | Reality | 5 | Up to 2.4 m a real time-of-flight sensor is steadier than the simulated one, once its delay is taken out. *A wooden panel, seen by the mean of the four centre zones. Readings also ran 21 mm short.* |
@@ -38,7 +39,7 @@ public data covers. A crash-test report can cite it line by line: the same table
 | **Position error at landing on optical flow alone** (median over flights of the final error) | 9.9 cm (2.5 cm to 23 cm) | 17 cm | 36 cm | Reality | 7 | Real flights that flew out and back ended 10 cm out against 17 cm simulated: part of the real error cancels on the way back, and the simulated error does not. *On the fitting flights the real error at landing was larger than the simulated one (27 against 20 cm), so the direction of this gap is not settled.* |
 | **Gyro noise** (noise per sample) | 0.006 rad/s | 0.01 rad/s | 0.0065 rad/s | Reality | 89 | The simulated gyro is noisier than the real one. *The published logs are smoothed when they are resampled to 100 Hz, which lowers the real figure.* |
 | **Accelerometer noise** (noise per sample) | 0.0192 m/s² | 0.08 m/s² | 0.022 m/s² | Reality | 89 | The simulated accelerometer is noisier than the real one. *The published logs are smoothed when they are resampled to 100 Hz, which lowers the real figure.* |
-| **How long a position source misbehaves** (length that one disturbance in ten exceeds) | 58.8 s (37.091 s to 92.067 s) | 40 s | – | The simulator | 91 | In logs where the outside position source went wrong, half of the disturbances lasted over 9 s and one in ten over 59 s. The simulator's position-loss faults last 3 and 40 s. *Labelled by hand by the data set's authors, on larger drones, indoors and out; 91 of 693 logs had one, but the logs were collected to study faults, so that is not a failure rate.* |
+| **How long a position source misbehaves** (length that one disturbance in ten exceeds) | 58.8 s (37.1 s to 92.1 s) | 40 s | – | The simulator | 91 | In logs where the outside position source went wrong, half of the disturbances lasted over 9 s and one in ten over 59 s. The simulator's position-loss faults last 3 and 40 s. *Labelled by hand by the data set's authors, on larger drones, indoors and out; 91 of 693 logs had one, but the logs were collected to study faults, so that is not a failure rate.* |
 | **What a slow bump does to an open-frame drone** (contact speed that ended the flight, against the speed the crash rule forgives) | 0.45 m/s | 0.5 m/s | 0.4 m/s | The simulator | 1 | One real flight ran into a panel at 0.45 m/s and fell to the floor. The default crash rule forgives contacts up to 0.5 m/s, which was set for a ducted frame. *A single flight of an unguarded 41 g drone. It says an open frame needs a lower limit; it does not say what the limit is for ducts.* |
 <!-- fidelity-off:end -->
 
@@ -90,7 +91,28 @@ Range loss and flow drift changed so much between real flights that the values f
 the other half. For those two, treat the shipped settings as the good day and the measured ones as the bad day:
 the real sensor fell between them.
 
-<!-- fidelity-study -->
+## What the gaps change in a crash test
+
+The same pilot (view-first) flew the same 30 buildings in four crash-test conditions, on a 45 g micro quad with a
+controller tuned to it. Only the drone file changes between columns: as shipped, with the measured range loss and
+delay, with the measured motor lag and battery sag, and with both.
+
+| Condition | As shipped | Measured range sensors | Measured motors and battery | Both |
+| --- | --- | --- | --- | --- |
+| Calm | 0 crashes, 87% seen | 0, 70% | 0, 84% | 0, 70% |
+| People walking | 0, 88% | 0, 70% | 0, 87% | 0, 70% |
+| Own position | 0, 82% | 0, 68% | 0, 81% | 0, 65% |
+| Weak motor | 0, 90% | 0, 70% | **12 of 30**, 75% | **8 of 30**, 61% |
+
+- **A weak motor is where the simulator is most flattering.** As shipped it caused no crash. With real motor lag
+  and a real battery it brought down 12 of 30 flights (95% interval 25% to 58%).
+- **Real range sensors cost coverage, not crashes**, for this pilot: it saw 14 to 20 points less of each building.
+  The range loss used here is the bad-day value, so the true cost is probably smaller.
+- **The other conditions kept their result**: no crashes with either set.
+
+The measured `crazyflie-21` has little thrust to spare and no ducts, and the pilot was never tuned for it. It
+crashed in 7 of 30 calm flights and 29 of 30 with a weak motor. Seeds 291201 to 291230; run it again with
+`npx vite-node scripts/fidelity/study.ts -- --seed 291201 --flights 30 --condition weak-motor`.
 
 ## How it was measured
 
