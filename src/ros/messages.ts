@@ -154,15 +154,22 @@ export function transform(t: number, parent: string, child: string, translation:
 export const tfMessage = (transforms: RosTransform[]) => ({ transforms });
 
 /**
+ * A reading this close to the sensor's full range is no return, m. The simulator adds its range noise to beams that
+ * met nothing as well, so half of them read a few centimetres short: taken as hits, they draw walls in open space.
+ */
+export const RANGE_MARGIN = 0.15;
+
+/**
  * sensor_msgs/msg/LaserScan from the drone's horizontal lidar ring: `ranges` in metres, beam i at
- * startAngle + i * angleStep (counter-clockwise from the nose). A beam that read the sensor's full range had
+ * startAngle + i * angleStep (counter-clockwise from the nose). A beam that read the sensor's full range, give or
+ * take the sensor's noise (RANGE_MARGIN), had
  * no return; it is reported beyond range_max, which ROS consumers (slam_toolbox, costmaps) treat as free.
  */
 export function laserScan(t: number, frame: string, ranges: ArrayLike<number>, geometry: { startAngle: number; angleStep: number; rangeMax: number; scanTime: number }) {
   const out: number[] = new Array<number>(ranges.length);
   for (let i = 0; i < ranges.length; i++) {
     const r = ranges[i]!;
-    out[i] = r >= geometry.rangeMax - 1e-4 ? geometry.rangeMax + 1 : r;
+    out[i] = r >= geometry.rangeMax - RANGE_MARGIN ? geometry.rangeMax + 1 : r;
   }
   return {
     header: header(t, frame),

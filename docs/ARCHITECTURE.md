@@ -185,7 +185,7 @@ flowchart LR
   lab -->|3| mission
   lab -->|5| plans
   lab -->|8| px4
-  lab -->|2| ros
+  lab -->|3| ros
   lab -->|15| shared
   lab -->|7| sim
   landing -->|2| film

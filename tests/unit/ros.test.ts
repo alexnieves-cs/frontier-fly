@@ -96,6 +96,8 @@ describe('ROS messages', () => {
   it('reports a beam with no return beyond range_max', () => {
     const scan = laserScan(1, 'laser', [1, 8, 3], { startAngle: 0, angleStep: 0.5, rangeMax: 8, scanTime: 0.05 });
     expect(scan.ranges).toEqual([1, 9, 3]);
+    // Range noise makes a beam that met nothing read a little short of the full range.
+    expect(laserScan(1, 'laser', [7.95, 7.8], { startAngle: 0, angleStep: 0.5, rangeMax: 8, scanTime: 0.05 }).ranges).toEqual([9, 7.8]);
     expect(scan.angle_max).toBe(1);
   });
 
