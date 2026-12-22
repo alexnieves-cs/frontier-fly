@@ -20,6 +20,8 @@ import { DEFAULT_DRONE, DRONES, validateDrone, type DroneConfig } from '../../..
 import { buildingSeconds, buildLabReport, conditionById, conditionRun, CONDITIONS, conditionTask, CRASH_TEST_SEED, DEPTHS, labUnits, reportDocument, reportMarkdown, unitKey, verdictExitCode, type LabSubject, type LabUnit } from '../../../src/lab';
 import { benchEpisodeSetup } from '../../../src/bench/run';
 import { ParamFileError, readTeamParams } from '../../../src/lab/autopilot/params';
+import { MAX_SCAN_BEAMS } from '../../../src/lab/autopilot/rosProtocol';
+import { LIDAR_H } from '../../../src/shared/constants';
 import { checkBuilding, importBuilding, ImportError, type BuildingFile } from '../../../src/plans/import';
 import { parseMapYaml } from '../../../src/plans/import/occupancy';
 import type { PlanRecord } from '../../../src/plans/types';
@@ -34,7 +36,7 @@ const SYSTEMS = ['px4', 'ardupilot', 'ros2'] as const;
 
 export const OPTIONS: Readonly<Record<string, OptionKind>> = {
   build: 'value', params: 'value', pilot: 'value', speed: 'int',
-  url: 'value', namespace: 'value', rate: 'value', lockstep: 'flag', node: 'value',
+  url: 'value', namespace: 'value', rate: 'value', lockstep: 'flag', node: 'value', map: 'value', 'scan-beams': 'int',
   name: 'value', drone: 'value', building: 'value', depth: 'value', only: 'value', seed: 'int', jobs: 'int', out: 'value', fresh: 'flag', 'json-errors': 'flag', help: 'flag',
 };
 
@@ -52,6 +54,10 @@ ROS 2: your node is the pilot, over rosbridge
   --namespace <ns>   prefix of /odom, /scan and /cmd_vel
   --lockstep         wait for one /cmd_vel after every /scan (for nodes that answer every scan)
   --rate <x>         simulated seconds per second (default 1; ignored with --lockstep)
+  --map built        also publish /map, drawn from what the lidar has seen so far, for a node that needs a map;
+                     never the floor plan. The report says it was used (default none)
+  --scan-beams <n>   beams in /scan, ${LIDAR_H} to ${MAX_SCAN_BEAMS} (default ${LIDAR_H}, the lidar's own rays). For a node that expects
+                     360: each beam repeats the nearest real ray, so it sees no more. The report says so
   --node <command>   start your node with this command before each flight and stop it after
 
 Every system
@@ -130,7 +136,7 @@ export async function planRun(argv: readonly string[]): Promise<RunPlan> {
   const system = argv[0] as (typeof SYSTEMS)[number] | undefined;
   if (!system || !SYSTEMS.includes(system)) throw new UsageError(`say what to test: ${SYSTEMS.join(', ')}${system ? `; got "${system}"` : ''}`);
   const args = parseArgs(argv.slice(1), OPTIONS);
-  const other = system === 'ros2' ? ['build', 'params', 'pilot', 'speed'] : ['url', 'namespace', 'rate', 'node'];
+  const other = system === 'ros2' ? ['build', 'params', 'pilot', 'speed'] : ['url', 'namespace', 'rate', 'node', 'map', 'scan-beams'];
   for (const o of other) if (args.string(o) !== undefined) throw new UsageError(`--${o} does not go with ${system}`);
   if (system !== 'ros2' && args.flag('lockstep')) throw new UsageError(`--lockstep does not go with ${system}, which always flies in lockstep`);
   const depth = args.string('depth') ?? 'standard';
@@ -156,7 +162,11 @@ export async function planRun(argv: readonly string[]): Promise<RunPlan> {
     const rate = Number(args.string('rate') ?? 1);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100) throw new UsageError(`--rate must be a number above 0, at most 100, got "${args.string('rate')}"`);
     if ((args.int('jobs') ?? 1) !== 1) throw new UsageError('--jobs must be 1 for ros2: one node flies one drone');
-    Object.assign(test, { url, ros: { rate: args.flag('lockstep') ? 0 : rate, lockstep: args.flag('lockstep'), namespace: args.string('namespace') ?? '' }, ...(args.string('node') ? { node: args.string('node')! } : {}) });
+    const map = args.string('map') ?? 'none';
+    if (map !== 'none' && map !== 'built') throw new UsageError(`--map must be built or none, got "${map}": the crash test never publishes the floor plan`);
+    const scanBeams = args.int('scan-beams') ?? LIDAR_H;
+    if (scanBeams < LIDAR_H || scanBeams > MAX_SCAN_BEAMS) throw new UsageError(`--scan-beams must be from ${LIDAR_H} to ${MAX_SCAN_BEAMS}, got ${scanBeams}`);
+    Object.assign(test, { url, ros: { rate: args.flag('lockstep') ? 0 : rate, lockstep: args.flag('lockstep'), namespace: args.string('namespace') ?? '', map, scanBeams }, ...(args.string('node') ? { node: args.string('node')! } : {}) });
     return out;
   }
   try {
@@ -207,7 +217,7 @@ export function subjectOf(p: RunPlan, landed: readonly LandedFlight[]): LabSubje
     const share = steps ? silent / steps : 0;
     return {
       kind: 'autopilot', id: 'ros2', name: p.name ?? 'ROS 2 node',
-      note: `The node flew over rosbridge, ${ros?.lockstep ? 'one command per scan' : `at ${ros?.rate ?? 1} times real time`}, on /scan, /odom and TF${node ? ', and was started again for each flight' : ''}. ${share >= 0.005 ? `It sent no fresh command for ${Math.round(100 * share)}% of the flying time, and the drone hovered.` : 'It kept up with every flight.'}`,
+      note: `The node flew over rosbridge, ${ros?.lockstep ? 'one command per scan' : `at ${ros?.rate ?? 1} times real time`}, on /scan, /odom and TF${(ros?.scanBeams ?? LIDAR_H) > LIDAR_H ? `, with the lidar's ${LIDAR_H} rays spread over ${ros!.scanBeams} beams` : ''}${ros?.map === 'built' ? ', with a /map drawn from its own scans (other pilots draw their own)' : ''}${node ? ', and was started again for each flight' : ''}. ${share >= 0.005 ? `It sent no fresh command for ${Math.round(100 * share)}% of the flying time, and the drone hovered.` : 'It kept up with every flight.'}`,
     };
   }
   const label = FIRMWARE_NAME[system];

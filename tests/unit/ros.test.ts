@@ -309,6 +309,26 @@ describe('RosSimBridge', () => {
     expect(() => newBridge(new FakeLink(), { scanBeams: 4 })).toThrow(/scanBeams/);
   });
 
+  it('reports what was seen as well as the air flown through, and starts both again on reset', () => {
+    const link = new FakeLink();
+    const bridge = newBridge(link, { camera: false });
+    bridge.start();
+    const start = bridge.state.footprint;
+    // From take-off the drone already sees more than the spot it is in.
+    expect(start).toBeGreaterThan(bridge.state.coverage);
+    // Fly along the longest beam: what was out of reach comes within 3 m.
+    const ranges = (link.last.get('/scan') as { ranges: number[] }).ranges;
+    const a = (ranges.indexOf(Math.max(...ranges)) / LIDAR_H) * 2 * Math.PI;
+    for (let i = 0; i < 40; i++) {
+      link.cmd('/cmd_vel', { linear: { x: 0.8 * Math.cos(a), y: 0.8 * Math.sin(a) } });
+      bridge.step();
+    }
+    expect(bridge.state.footprint).toBeGreaterThan(start);
+    expect(bridge.state.footprint).toBeLessThanOrEqual(1);
+    bridge.reset();
+    expect(bridge.state.footprint).toBe(start);
+  });
+
   it('keeps flying past full coverage, stops on a crash until reset', () => {
     const link = new FakeLink();
     const bridge = newBridge(link, { camera: false });

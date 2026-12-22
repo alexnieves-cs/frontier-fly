@@ -14,7 +14,7 @@ import { buildLabReport, conditionById, conditionRun, conditionTask, flyLabFligh
 import { airborneDyn, AutopilotEnv, disturbedLink, draughtAir, PilotVision, steeredPilot, WIND_PUSH } from '../../src/lab/autopilot/airframe';
 import { setGpsOrigin, visionPosition, visionSpeed } from '../../src/lab/autopilot/ardupilotMavlink';
 import { arduPilotLabParams, arduPilotParamFile, hoverThrust, ParamFileError, px4LabParams, readTeamParams, withPx4Tuning, yawAuthority } from '../../src/lab/autopilot/params';
-import { labTopics, RosNamespaceError } from '../../src/lab/autopilot/rosProtocol';
+import { labTopics, RosNamespaceError, spreadScan } from '../../src/lab/autopilot/rosProtocol';
 import type { V3 } from '../../src/mission/autonomy/contracts';
 import type { Px4Link, Px4LinkCommand, Px4LinkState } from '../../src/mission/autonomy/px4Vehicle';
 import { FrontierPlant, MOTOR_MAX } from '../../src/px4/frontierPlant';
@@ -24,6 +24,7 @@ import { UsageError } from '../../scripts/cli/args';
 import { CliError } from '../../scripts/cli/errors';
 import { claimInstances, parseVersion } from '../../scripts/lab/autopilot/build';
 import type { LandedFlight } from '../../scripts/lab/autopilot/flight';
+import { SensedMap } from '../../src/lab/autopilot/sensedMap';
 import { rosPilot, RosPilotError } from '../../scripts/lab/autopilot/rosPilot';
 import { planRun, subjectOf } from '../../scripts/lab/autopilot/run';
 
@@ -200,9 +201,93 @@ describe('a ROS 2 node as the pilot', () => {
     expect(JSON.stringify(sent)).not.toMatch(/own-position|365001/);
   });
 
+  it('publishes a map only when asked, drawn from its own scans and never the floor plan', async () => {
+    const child = fork(join(import.meta.dirname, '../fixtures/lab-ros-node.mjs'), [], { execArgv: [] });
+    stop.push(async () => void child.kill('SIGKILL'));
+    const next = <T>() => new Promise<T>((r) => child.once('message', (m) => r(m as T)));
+    const { url } = await next<{ url: string }>();
+    const pilot = await rosPilot(url, 'node', { lockstep: true, rate: 0, startTimeoutS: 5, map: 'built', scanBeams: 360 });
+    stop.push(() => pilot.close());
+    const env = await createEnv();
+    flyLabFlight(env, conditionById('calm')!, 365901, pilot, { drone: DEFAULT_DRONE, seconds: 3 });
+    pilot.endFlight();
+    child.send('report');
+    type Grid = { header: { frame_id: string }; info: { width: number; height: number; origin: { position: { x: number; y: number } } }; data: number[] };
+    const { got } = await next<{ got: { op: string; topic: string; msg: unknown; latch?: boolean }[] }>();
+    const maps = got.filter((m) => m.op === 'publish' && m.topic === '/map').map((m) => m.msg as Grid);
+    expect(maps).toHaveLength(3); // one a second
+    expect(got.find((m) => m.op === 'advertise' && m.topic === '/map')).toMatchObject({ latch: true });
+    // Each comes just before the scan it already holds.
+    const order = got.filter((m) => m.op === 'publish').map((m) => m.topic);
+    expect(order[order.indexOf('/map') + 1]).toBe('/scan');
+    const scan = got.find((m) => m.op === 'publish' && m.topic === '/scan')!.msg as { ranges: number[]; angle_increment: number };
+    expect(scan.ranges).toHaveLength(360);
+    expect(scan.angle_increment).toBeCloseTo(Math.PI / 180);
+    expect(new Set(scan.ranges).size).toBeLessThanOrEqual(32); // nothing a 32-ray lidar did not see
+    const { info, data, header } = maps[2]!;
+    expect(header.frame_id).toBe('map');
+    expect(JSON.stringify(got.find((m) => m.topic === '/tf_static' && m.op === 'publish')!.msg)).toContain('"map"');
+    expect(data).toHaveLength(info.width * info.height);
+    const count = (v: number) => data.filter((d) => d === v).length;
+    expect(count(0)).toBeGreaterThan(1000);
+    expect(count(100)).toBeGreaterThan(20);
+    expect(count(-1)).toBeGreaterThan(data.length / 2);
+  });
+
+  it('spreads the rays over more beams without moving or adding any', () => {
+    const rays = Array.from({ length: 32 }, (_, i) => i);
+    expect(spreadScan(rays, 32)).toBe(rays);
+    const many = spreadScan(rays, 360);
+    for (const deg of [0, 45, 90, 180, 270]) expect(many[deg]).toBe((deg / 360) * 32);
+    expect(many[359]).toBe(0);
+    expect(many[354]).toBe(31);
+  });
+
   it('says so when no rosbridge answers, or the node never steers', async () => {
     await expect(rosPilot('ws://127.0.0.1:9', 'node', { startTimeoutS: 0.1 })).rejects.toThrow(RosPilotError);
     expect(() => labTopics('drone 1')).toThrow(RosNamespaceError);
+  });
+});
+
+describe('the map drawn from the scans', () => {
+  const cell = (m: SensedMap, x: number, y: number, z = 1): number => {
+    const g = m.grid(z);
+    const i = Math.floor((x - g.origin[0]) / g.resolution + 1e-6);
+    const j = Math.floor((y - g.origin[1]) / g.resolution + 1e-6);
+    return i < 0 || j < 0 || i >= g.width || j >= g.height ? -1 : g.data[j * g.width + i]!;
+  };
+  const ring = (r: number, over: Record<number, number> = {}) => Array.from({ length: 32 }, (_, i) => over[i] ?? r);
+
+  it('is free along a beam, solid where it ended, and unknown behind it or where a ray did not return', () => {
+    const m = new SensedMap(3);
+    m.integrate([5.05, 5.05, 1], 0, ring(2, { 8: 8 })); // ray 8 looks along +y and never returned
+    expect(cell(m, 6.05, 5.05)).toBe(0);
+    expect(cell(m, 7.05, 5.05)).toBe(100);
+    expect(cell(m, 7.55, 5.05)).toBe(-1);
+    expect(cell(m, 5.05, 6.85)).toBe(-1);
+    expect(cell(m, 5.05, 5.05, 4)).toBe(-1); // another storey
+  });
+
+  it('forgets a person who walked on, and sees a door that shut', () => {
+    const m = new SensedMap(3);
+    for (let k = 0; k < 40; k++) m.integrate([5.05, 5.05, 1], 0, ring(1.5));
+    expect(cell(m, 6.55, 5.05)).toBe(100);
+    for (let k = 0; k < 20; k++) m.integrate([5.05, 5.05, 1], 0, ring(3));
+    expect(cell(m, 6.55, 5.05)).toBe(0);
+    for (let k = 0; k < 10; k++) m.integrate([5.05, 5.05, 1], 0, ring(1.5));
+    expect(cell(m, 6.55, 5.05)).toBe(100);
+  });
+
+  it('grows with what was sensed and keeps what it had', () => {
+    const m = new SensedMap(3);
+    m.integrate([5.05, 5.05, 1], 0, ring(2));
+    const small = m.grid(1);
+    m.integrate([-9.95, 17.05, 1], 0, ring(6));
+    const big = m.grid(1);
+    expect(big.width).toBeGreaterThan(small.width);
+    expect(big.origin[0]).toBeLessThan(-15);
+    expect(cell(m, 7.05, 5.05)).toBe(100);
+    expect(cell(m, -3.95, 17.05)).toBe(100);
   });
 });
 
@@ -244,6 +329,9 @@ describe('the command line', () => {
     [['ros2', '--depth', 'deep'], /--depth must be/],
     [['ros2', '--only', 'calm,fog'], /no condition "fog"/],
     [['ros2', '--rate', '0'], /--rate/],
+    [['ros2', '--map', 'true'], /never publishes the floor plan/],
+    [['ros2', '--scan-beams', '16'], /--scan-beams must be from 32/],
+    [['px4', '--map', 'built'], /--map does not go with px4/],
     [['ros2', '--jobs', '2'], /one node flies one drone/],
     [['ros2', '--url', 'http://x'], /ws:\/\//],
   ])('stops before flying on %j', async (argv, why) => {
@@ -268,6 +356,9 @@ describe('the command line', () => {
     const ros = await planRun(['ros2']);
     expect(subjectOf(ros, [landed({ commands: 2000, silentSteps: 0 })]).note).toMatch(/kept up with every flight/);
     expect(subjectOf(ros, [landed({ silentSteps: 1000 })]).note).toMatch(/no fresh command for 50%/);
+    expect(subjectOf(ros, [landed()]).note).not.toMatch(/\/map/);
+    expect(subjectOf(await planRun(['ros2', '--map', 'built']), [landed()]).note).toMatch(/with a \/map drawn from its own scans/);
+    expect(subjectOf(await planRun(['ros2', '--scan-beams', '360']), [landed()]).note).toMatch(/the lidar's 32 rays spread over 360 beams/);
     const px4 = { ...ros, pilotName: 'planner-view', test: { ...ros.test, system: 'px4' as const } };
     const s = subjectOf(px4, [landed({ version: '1.15.4', drops: 1, tries: 2 })]);
     expect(s).toMatchObject({ kind: 'autopilot', id: 'px4', name: 'PX4 1.15.4 with the reference pilot' });
