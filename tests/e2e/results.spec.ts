@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { rowOf } from '../../src/blind/round';
-import { parseLabReport } from '../../src/lab/report';
+import type { LabReport } from '../../src/lab/report';
 
 const KEY = '5e'.repeat(32);
 
@@ -9,7 +9,7 @@ const KEY = '5e'.repeat(32);
 test('a round of the blind test reads on any screen, and its report opens', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const example = parseLabReport(readFileSync('public/lab/example.json', 'utf8'));
+  const example = JSON.parse(readFileSync('public/lab/example.json', 'utf8')) as LabReport;
   const report = { ...example, seeds: { ...example.seeds, key: KEY } };
   const row = rowOf({ id: 'one', name: report.subject.name, team: 'frontier-fly', about: 'A pilot.', pilot: 'builtin:yamauchi', sha256: '0'.repeat(64) }, report, []);
   const files: Record<string, unknown> = {
