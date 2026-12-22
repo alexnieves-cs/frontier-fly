@@ -17,6 +17,8 @@ name: px4
 on:
   # Pull requests only: see ci.yml for why there is no push trigger.
   pull_request:
+    # Closing replaces the run in this group and starts no job, so a merged pull request frees its runners for main.
+    types: [opened, synchronize, reopened, closed]
   # Also on main, so the PX4 build cache is saved where every pull request can read it
   # (a cache saved on a pull request is visible to that pull request only).
   push:
@@ -30,8 +32,8 @@ permissions:
 
 concurrency:
   # github.workflow is the caller's name when health.yml calls this, so the two never cancel each other.
-  group: px4-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: px4-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   PX4_VERSION: v1.15.4
@@ -41,6 +43,7 @@ env:
 
 jobs:
   build-px4:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -126,6 +129,7 @@ jobs:
           retention-days: 14
 
   build-ardupilot:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

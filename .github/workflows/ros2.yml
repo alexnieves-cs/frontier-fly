@@ -7,6 +7,8 @@ name: ros2
 on:
   # Pull requests only: see ci.yml for why there is no push trigger.
   pull_request:
+    # Closing replaces the run in this group and starts no job, so a merged pull request frees its runners for main.
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
   # So health.yml (or anything else) can run it on a schedule.
   workflow_call:
@@ -15,11 +17,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ros2-${{ github.workflow }}-${{ github.ref }}
+  group: ros2-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   bridge:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -78,6 +81,7 @@ jobs:
 
   # A ROS 2 node as the pilot of the crash test (docs/CRASH_TEST_AUTOPILOTS.md): one building, every condition.
   crash-test:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

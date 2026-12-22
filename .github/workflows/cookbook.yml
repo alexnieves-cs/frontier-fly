@@ -8,6 +8,8 @@ name: cookbook
 # those pins, and weekly, so a change on the outside (a new Node.js, a pip resolver) shows up too.
 on:
   pull_request:
+    # Closing replaces the run in this group and starts no job, so a merged pull request frees its runners for main.
+    types: [opened, synchronize, reopened, closed]
     paths:
       - 'python/**'
       - 'scripts/py/**'
@@ -32,11 +34,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: cookbook-${{ github.ref }}
+  group: cookbook-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   recipes:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
