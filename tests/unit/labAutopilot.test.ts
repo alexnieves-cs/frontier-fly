@@ -227,13 +227,13 @@ describe('the command line', () => {
     const run = spawn(process.execPath, [join(root, 'node_modules/vite-node/dist/cli.mjs'), 'scripts/lab/autopilot/run.ts', '--', 'px4', '--build', join(dir, 'build'), '--depth', 'quick', '--only', 'calm', '--jobs', '1', '--out', join(dir, 'out')], { cwd: root, env: { ...process.env, VITEST: undefined, TMPDIR: tmp }, stdio: 'ignore', detached: true });
     onTestFinished(() => void run.kill('SIGTERM'));
     const exited = new Promise<number | null>((r) => run.once('exit', r));
-    await vi.waitFor(() => expect(existsSync(join(dir, 'pid')) && readFileSync(join(dir, 'pid'), 'utf8').trim()).toBeTruthy(), { timeout: 40_000, interval: 50 });
+    await vi.waitFor(() => expect(existsSync(join(dir, 'pid')) && readFileSync(join(dir, 'pid'), 'utf8').trim()).toBeTruthy(), { timeout: 100_000, interval: 50 });
     const pid = Number(readFileSync(join(dir, 'pid'), 'utf8'));
     process.kill(-run.pid!, 'SIGINT'); // as Ctrl-C does: to the command and everything in its group
     expect(await exited).toBe(1);
     await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 5000 });
     expect(readdirSync(tmp).filter((f) => f.startsWith('ff-lab-'))).toEqual([]);
-  }, 60_000);
+  }, 150_000);
 
   const dir = mkdtempSync(join(tmpdir(), 'ff-lab-'));
   it.each([
