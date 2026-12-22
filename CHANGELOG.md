@@ -5,6 +5,15 @@ Zenodo archives it under the concept DOI [10.5281/zenodo.23717793](https://doi.o
 
 ## Unreleased
 
+### The crash test, used from outside (2026-12-22)
+
+We ran the crash test as an outside team would, with a Python pilot, a drone file and a floor plan of our own.
+
+- A `pilot.py` that this machine cannot start says so once, with what to install, and exits 3. It used to print one traceback per core and blame the pilot.
+- The GitHub Action takes `requirements`, a `requirements.txt` for the packages a `pilot.py` imports. CI runs the Action on a sample team's repository (`tests/fixtures/crash-team`).
+- The Docker image builds again: it lacked the real-flight comparison the crash-test report reads.
+- The site deploy is no longer cancelled by the next merge, so a run of merges cannot keep the live site out of date.
+
 ### The site leads with the crash test (2026-12-22)
 
 - The homepage, README, link previews and descriptions now say what frontier-fly is for: a crash test for indoor drone autopilots. The homepage opens on an example report, says what to bring and what is flown, and moves the search-and-rescue mission and the scoreboard below it. No page or link moved.

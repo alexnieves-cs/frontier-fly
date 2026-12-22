@@ -9,7 +9,7 @@ import { conditionById, flyLabFlight, type FlownFlight, type LabUnit } from '../
 import { loadPilotFile, type LoadedPilot } from '../../src/lab/pilotFile';
 import type { PlanRecord } from '../../src/plans/types';
 import { createEnv } from '../../src/sim/env';
-import { sandboxedPilot } from '../bench/sandbox';
+import { PilotError, sandboxedPilot } from '../bench/sandbox';
 
 export interface LabWorkerData {
   labWorker: true;
@@ -22,7 +22,7 @@ export interface LabWorkerData {
   root?: string;
 }
 
-export type LabWorkerMessage = { type: 'ready'; name: string } | { type: 'flown'; flown: Required<FlownFlight> } | { type: 'error'; message: string; unit?: LabUnit };
+export type LabWorkerMessage = { type: 'ready'; name: string } | { type: 'flown'; flown: Required<FlownFlight> } | { type: 'error'; message: string; unit?: LabUnit; setup?: boolean };
 
 /** A file a pilot imports by relative path, with the endings TypeScript lets it leave out. */
 function relative(path: string, from: string): { name: string; code: string } | null {
@@ -58,6 +58,6 @@ export async function serve(port: MessagePort, setup: LabWorkerData): Promise<vo
     });
     post({ type: 'ready', name: pilot.name });
   } catch (e) {
-    post({ type: 'error', message: e instanceof Error ? e.message : String(e) });
+    post({ type: 'error', message: e instanceof Error ? e.message : String(e), ...(e instanceof PilotError && e.setup ? { setup: true } : {}) });
   }
 }

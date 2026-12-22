@@ -10,8 +10,9 @@ declare const __FF_VERSION__: string | undefined;
 /** Wall time after which a flight counts as hung: a slow Python pilot may need minutes, never this. */
 const FLIGHT_LIMIT_MS = 15 * 60_000;
 
+/** The pilot stopped the test. `setup` when this machine could not start it, so the pilot is not to blame. */
 export class LabRunError extends Error {
-  constructor(message: string, readonly unit?: LabUnit) {
+  constructor(message: string, readonly unit?: LabUnit, readonly setup = false) {
     super(message);
     this.name = 'LabRunError';
   }
@@ -65,7 +66,7 @@ export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonl
       timers.set(w, setTimeout(() => void close(new LabRunError(`one flight took longer than ${FLIGHT_LIMIT_MS / 60_000} minutes; the pilot is probably in an endless loop`, unit)), FLIGHT_LIMIT_MS));
       w.postMessage(unit);
     };
-    for (let i = 0; i < jobs; i++) {
+    const start = () => {
       const w = spawn(setup);
       workers.push(w);
       w.on('error', (e) => void close(e instanceof Error ? e : new Error(String(e))));
@@ -74,8 +75,11 @@ export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonl
       });
       w.on('message', (m: LabWorkerMessage) => {
         if (over) return;
-        if (m.type === 'error') return void close(new LabRunError(m.message, m.unit));
-        if (m.type === 'ready') pilotName = m.name;
+        if (m.type === 'error') return void close(new LabRunError(m.message, m.unit, m.setup));
+        if (m.type === 'ready') {
+          pilotName = m.name;
+          while (workers.length < jobs) start();
+        }
         else {
           flown.push(m.flown);
           const now = performance.now();
@@ -89,6 +93,8 @@ export function flyUnits(setup: Omit<LabWorkerData, 'labWorker'>, units: readonl
         }
         dispatch(w);
       });
-    }
+    };
+    // The first worker loads the pilot alone, so a pilot that cannot load says so once and not once a worker.
+    start();
   });
 }
