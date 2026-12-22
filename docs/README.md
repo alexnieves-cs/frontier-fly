@@ -11,6 +11,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 
 | Page | What it covers |
 | --- | --- |
+| [CRASH_TEST.md](CRASH_TEST.md) | The crash test: put your pilot, drone and building through ten conditions and get a report of where and why it fails |
 | [GUIDE.md](GUIDE.md) | The missions and their recordings, each page of the site, how to run and train, and the honest limits |
 | [LEADERBOARD.md](LEADERBOARD.md) | FrontierBench: every track's full board against five published methods, the tasks, and how to submit a pilot. The summary is the [scoreboard](../README.md#frontierbench-scoreboard) |
 | [REPORT.md](REPORT.md) | The tech report: methods and every study, with 95% intervals. Also a [PDF](https://alexnieves-cs.github.io/frontier-fly/frontier-fly-report.pdf) |

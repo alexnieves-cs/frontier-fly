@@ -315,6 +315,54 @@ jobs:
           test "$WORSE_OUTCOME" = failure
           node -e "process.exit(Number(process.env.WORSE_DIFF) < -0.02 ? 0 : 1)"
 
+  # The crash-test Action as another team would use it: a pilot that cannot steer fails with a report, a planner
+  # flies and is only reported on.
+  crash-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lay out a team's repository
+        run: |
+          team="$RUNNER_TEMP/team"
+          mkdir -p "$team/plans"
+          cp public/buildings/office.geojson "$team/plans/"
+          echo "export default () => ({ name: 'Ram', reset() {}, act: () => Float32Array.of(1, 0, 0, 0) });" > "$team/ram.ts"
+          echo "TEAM=$team" >> "$GITHUB_ENV"
+      - name: A pilot that cannot steer
+        id: ram
+        continue-on-error: true
+        uses: ./crash-test
+        with:
+          working-directory: ${{ env.TEAM }}
+          pilot: ram.ts
+          building: plans/office.geojson
+          depth: quick
+          artifact-name: crash-test-ram
+      - name: A planner, only reported on
+        id: planner
+        uses: ./crash-test
+        with:
+          pilot: planner-view
+          depth: quick
+          require: none
+          artifact-name: crash-test-planner
+      - name: Check the verdicts
+        env:
+          RAM: ${{ steps.ram.outputs.verdict }}
+          RAM_OUTCOME: ${{ steps.ram.outcome }}
+          RAM_CRASHED: ${{ steps.ram.outputs.crashed }}
+          PLANNER_FLIGHTS: ${{ steps.planner.outputs.flights }}
+          REPORT: ${{ steps.planner.outputs.report }}
+        run: |
+          test "$RAM" = not-ready
+          test "$RAM_OUTCOME" = failure
+          test "$RAM_CRASHED" = 30
+          test "$PLANNER_FLIGHTS" = 30
+          test -s "$REPORT"
+
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -617,13 +617,14 @@ const CAUSES: Readonly<Record<CauseId, { title: string; fix: string; }>>
 const CONDITIONS: readonly Condition[]
 const CRASH_TEST_SEED: 360001
 interface CauseCount
-  cause: CauseId
+  cause: CauseId | Exclude<MissId, 'shut-in'>
   conditions: string[]
-  crashes: number
   fix: string
+  flights: number
   hits: { hit: HitKind; n: number; }[]
+  outcome: 'crashed' | 'lost'
   title: string
-type CauseId = 'blind' | 'lost' | 'person' | 'door' | 'vertical' | 'pushed' | 'late-brake' | 'steered-in'
+type CauseId = 'unseen' | 'blind' | 'lost' | 'person' | 'door' | 'vertical' | 'pushed' | 'late-brake' | 'steered-in'
 interface Condition
   group: ConditionGroup
   id: string
@@ -645,6 +646,7 @@ interface ConditionResult
   lost: number
   onlyHere: number
   seen: number
+  shutIn: number
   touched: number
   what: string
 interface ConvertedPlan
@@ -855,6 +857,7 @@ interface LabFlight
   end: [number, number, number]
   energyWh: number
   homeM: number
+  missed?: Miss
   positionErrorM?: number
   returned: boolean
   seconds: number
@@ -893,6 +896,7 @@ interface LabReportInput
   flown: readonly FlownFlight[]
   frontierFly: string
   reference?: { subject: LabSubject; flights: readonly LabFlight[]; }
+  replays?: number
   seconds: number
   subject: LabSubject
 interface LabScene
@@ -923,6 +927,7 @@ interface LabVerdict
   limits: string[]
   lost: number
   seen: number
+  shutIn: number
   summary: string
   title: string
   verdict: VerdictId
@@ -931,8 +936,13 @@ interface LiveDetectionSource
   observe(pose: DronePose, tSec: number): Observation
   truthClearStatus(scope: ClearScope, category: 'person' | 'object'): ClearReport
   truthTargets(): TruthTarget[]
+const MISSES: Readonly<Record<'wrong-place' | 'still-out', { title: string; fix: string; }>>
 const MISSION_MODES: readonly ['policy', 'sensor', 'oracle', 'policyQuad', 'sensorQuad', 'policyLoc', 'sensorLoc', 'sensorQuadLoc']
 const MISSION_MODE_SPECS: Readonly<Record<'sensor' | 'policy' | 'oracle' | 'policyQuad' | 'sensorQuad' | 'policyLoc' | 'sensorLoc' | 'sensorQuadLoc', MissionModeSpec>>
+interface Miss
+  evidence: string
+  why: MissId
+type MissId = 'shut-in' | 'wrong-place' | 'still-out'
 interface MissionForWorldOptions
   budgets?: Mission['budgets']
   entryPolicy?: Mission['entryPolicy']
@@ -999,6 +1009,7 @@ interface PlanRecord
 interface PlanSet
   dataset: { name: string; version: string; license: string; url: string; doi: string; attribution: string; changes: string; }
   plans: PlanRecord[]
+const REPORT_CSS: '\n.lab-report{--b:var(--ff-bg,#05080b);--s:var(--ff-surface,#0a1219);--s2:var(--ff-surface-2,#0e1821);--l:var(--ff-line,rgba(255,255,255,.12));--ls:var(--ff-line-strong,rgba(255,255,255,.24));--t:var(--ff-text,#eef4f7);--t2:var(--ff-text-2,#c9d6de);--m:var(--ff-muted,#9db0bc);--a:var(--ff-accent,#56e0ff);--ok:var(--ff-ok,#3dff9a);--w:var(--ff-warn,#ffd166);--d:var(--ff-danger,#ff5d73);color:var(--t);font:400 16px/1.55 var(--ff-font,"Inter","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif)}\n.lab-report *{box-sizing:border-box}\n.lab-report small{color:var(--m);font-size:13.5px;font-weight:400}\n.lab-report a{color:var(--a)}\n.lab-report code{font:500 .88em var(--ff-mono,ui-monospace,Menlo,Consolas,monospace);background:var(--s2);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}\n.lab-report :focus-visible{outline:2px solid var(--a);outline-offset:2px}\n.lab-head{padding:26px 28px;border:1px solid var(--l);border-top:5px solid var(--m);border-radius:14px;background:var(--s)}\n[data-verdict=not-ready] .lab-head{border-top-color:var(--d)}[data-verdict=limits] .lab-head{border-top-color:var(--w)}[data-verdict=passed] .lab-head{border-top-color:var(--ok)}\n.lab-kicker{margin:0 0 6px;color:var(--m);font-size:14px}\n.lab-head h2{margin:0;font-size:clamp(28px,5vw,46px);line-height:1.08;font-weight:750;letter-spacing:-.02em}\n.lab-summary{max-width:68ch;margin:12px 0 0;font-size:18px;color:var(--t2)}\n.lab-partial{margin:12px 0 0;color:var(--w)}\n.lab-facts,.lab-setup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin:24px 0 0}\n.lab-setup{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:18px;border-top:1px solid var(--l)}\n.lab-report dt{color:var(--m);font-size:14px}.lab-report dd{margin:2px 0 0}\n.lab-facts dd{font-size:30px;line-height:1.15;font-weight:700}.lab-facts small,.lab-setup small{display:block;line-height:1.35}\n.lab-setup dd{font-weight:600;overflow-wrap:anywhere}\n.lab-note{margin:16px 0 0;color:var(--t2)}\n.lab-disclaimer{margin:18px 0 0;max-width:80ch;color:var(--m);font-size:14px}\n.lab-sec{margin:36px 0 0}\n.lab-sec h3{margin:0 0 8px;font-size:23px;line-height:1.2;font-weight:700;letter-spacing:-.01em}\n.lab-sec>p{max-width:75ch;margin:0 0 14px;color:var(--t2)}\n.lab-scroll{overflow-x:auto}\n.lab-grid{width:100%;border-collapse:collapse}\n.lab-grid th,.lab-grid td{padding:10px 14px 10px 0;border-bottom:1px solid var(--l);text-align:left;vertical-align:middle}\n.lab-grid thead th{color:var(--m);font-size:14px;font-weight:500}\n.lab-grid tbody th{font-weight:400;width:34%}.lab-grid tbody th small{display:block;line-height:1.35}\n.lab-dots>div{display:flex;flex-wrap:wrap;gap:2px;max-width:300px}\n.lab-dot{position:relative;display:inline-block;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:7px;background:none;color:inherit;vertical-align:middle}\nbutton.lab-dot{cursor:pointer}button.lab-dot:hover{background:var(--s2)}\n.lab-dot[aria-current]{background:var(--s2);box-shadow:inset 0 0 0 1.5px var(--a)}\n.lab-dot::before,.lab-dot::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}\n.lab-dot[data-r=ok]::before{width:8px;height:8px;border-radius:50%;background:var(--ok)}\n.lab-dot[data-r=lost]::before{width:14px;height:14px;border-radius:50%;border:2.5px solid var(--w)}\n.lab-dot[data-r=shut]::before{width:12px;height:12px;border:2px solid var(--m);border-radius:2px}\n.lab-dot[data-r=none]::before{width:6px;height:2px;background:var(--m)}\n.lab-dot[data-r=crash]::before,.lab-dot[data-r=crash]::after{width:18px;height:3.5px;border-radius:2px;background:var(--d);transform:translate(-50%,-50%) rotate(45deg)}\n.lab-dot[data-r=crash]::after{transform:translate(-50%,-50%) rotate(-45deg)}\n.lab-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:12px 0 0!important;color:var(--m)!important;font-size:14px}\n.lab-key span{display:inline-flex;align-items:center;gap:4px}.lab-key .lab-dot{width:22px;height:22px}\n.lab-res{min-width:150px}.lab-res small{display:block}\n.lab-grade{display:inline-flex;align-items:center;gap:7px;font-weight:600}\n.lab-grade i{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;font:800 12px/1 sans-serif;color:#05080b;background:var(--ok)}\n.lab-grade[data-g=warn] i{background:var(--w)}.lab-grade[data-g=fail] i{background:var(--d)}\n.lab-ref{color:var(--m);font-size:14px;min-width:120px}\n.lab-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}\n.lab-views figure{margin:0;min-width:0}.lab-views figcaption{margin:0 0 6px;color:var(--t2);font-size:15px}\n.lab-views canvas{display:block;width:100%;border-radius:10px;background:#0b141b}\n.lab-player [hidden]{display:none}\n.lab-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 0}\n.lab-controls button,.lab-watch,.lab-controls select{min-height:38px;padding:0 16px;border:1px solid var(--ls);border-radius:9px;background:var(--s2);color:var(--t);font:600 15px/1 inherit;font-family:inherit;cursor:pointer}\n.lab-controls button{min-width:84px}.lab-controls select{padding:0 8px}\n.lab-controls input{flex:1 1 180px;min-width:120px;height:28px;accent-color:var(--a)}\n.lab-controls output{color:var(--t2);font-variant-numeric:tabular-nums;font-size:14px}\n.lab-controls label{color:var(--m);font-size:14px}\n.lab-evidence{color:var(--t2)}\n.lab-player>.lab-evidence{min-height:1.55em;margin:10px 0 0}\n.lab-k{width:12px;height:12px;border-radius:50%;margin-right:3px}.lab-k.home{border:1.5px solid var(--t)}.lab-k.person{background:var(--w)}.lab-k.est{border:1.5px dashed #c9a7ff}\n.lab-causes{list-style:none;margin:0;padding:0}\n.lab-causes li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--l)}\n.lab-cause-n b{display:block;font-size:34px;line-height:1}\n.lab-causes h4{margin:0 0 4px;font-size:18px}.lab-causes p{margin:0 0 6px;max-width:75ch;color:var(--t2)}.lab-causes p b{color:var(--t)}\n.lab-watch{margin-top:6px}\n.lab-map{display:block;width:100%;max-width:760px;max-height:560px;border-radius:10px;background:#0b141b}\n.lab-map .w{fill:#8fa3b0}.lab-map .f{fill:#3a4a56}.lab-map .x{stroke:var(--d);fill:none}.lab-map .l{fill:none;stroke:var(--w);stroke-width:12}\n.lab-limits{margin:0;padding-left:20px}.lab-limits li{margin:0 0 6px}\n.lab-method details{margin:0 0 10px;padding:0}.lab-method summary{cursor:pointer;color:var(--a)}.lab-method ul{margin:8px 0 14px;padding-left:20px;color:var(--t2)}\n@media(max-width:720px){.lab-head{padding:20px 18px}.lab-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-setup{grid-template-columns:minmax(0,1fr)}\n.lab-grid thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}.lab-grid,.lab-grid tbody,.lab-grid tr,.lab-grid th,.lab-grid td{display:block;width:auto!important}.lab-grid tr{padding:12px 0;border-bottom:1px solid var(--l)}.lab-grid th,.lab-grid td{border:0;padding:3px 0}.lab-res small{display:inline;margin-left:8px}\n.lab-causes li{grid-template-columns:52px minmax(0,1fr);gap:10px}}\n@media print{.lab-report{--b:#fff;--s:#fff;--s2:#f2f2f2;--l:#ccc;--ls:#999;--t:#111;--t2:#333;--m:#555;--a:#0a5c78;--ok:#1f7a4c;--w:#8a5a16;--d:#b3261e}.lab-controls,.lab-watch{display:none}.lab-grade i{color:#fff}.lab-causes li,.lab-grid tr,.lab-views{break-inside:avoid}.lab-map,.lab-dot,.lab-grade i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}\n'
 const ROS_TOPICS: {
   cameraInfo: '/camera/camera_info'
   clock: '/clock'
@@ -1026,6 +1037,10 @@ const ROS_TYPES: {
 interface RecordedFlight
   episode: BenchEpisode
   log: FlightLog
+interface RenderOptions
+  canFly?: boolean
+  command?: string
+  guideUrl?: string
 interface RosBridgeOptions
   camera?: BridgeCameraOptions | false
   cameraEvery?: number
@@ -1199,6 +1214,7 @@ function buildingToJson(spec: BuildingSpec): BuildingJson
 function checkBuilding(plan: PlanRecord, opts?: { furniture?: boolean; }): BuildingCheck
 const conditionById: (id: string) => Condition | undefined
 const crashTestId: () => string
+function crashTestMarkdown(r: LabReport): string
 function createEnv(): Promise<ExplorerEnv>
 function createMissionRunner(mission: Mission, world: MissionWorld, source: LiveDetectionSource, options?: RunnerOptions): Promise<MissionRunner>
 function createPerceptionSource(world: MissionWorld, opts?: PerceptionOptions): LiveDetectionSource
@@ -1235,6 +1251,8 @@ function policyPilot(name: string, policy: (obs: Float32Array) => Float32Array, 
 function pwmToOutput(pwm: number, min?: number, max?: number): number
 function readFlightLog(bytes: Uint8Array): Promise<{ library: string; messages: FlightLogMessage[]; metadata: Record<string, Record<string, string>>; }>
 function recordBenchFlight(env: ExplorerEnv, task: BenchTask, run: BenchRun, pilot: BenchPilot, options?: { every?: number; metadata?: Record<string, string>; onFrame?: (frame: FlightLogFrame) => void; }): RecordedFlight
+function reportDocument(r: LabReport, o?: Omit<RenderOptions, 'canFly'>): string
+function reportHtml(r: LabReport, o?: RenderOptions): string
 function reportMarkdown(report: AutonomyReport): string
 function rosSeconds(time: RosTime): number
 function rosTime(t: number): RosTime
@@ -1246,6 +1264,7 @@ function trackRuns(track: HardTrack, split: 'dev' | 'test' | { base: number; cou
 function trackTasks(track: HardTrack): readonly BenchTask[]
 function twistToAction(twist: unknown, limits: { speedH: number; speedV: number; yawRate: number; }, out?: Float32Array<ArrayBuffer>): Float32Array
 function validateDrone(data: unknown): DroneValidation
+function verdictExitCode(v: VerdictId): 0 | 1
 function viewPilot(name: string, picker: (() => GoalPicker) | null, stairs?: boolean): BenchPilot
 function woodsSampleMission(seed: number): Mission
 function writeFlightLog(log: FlightLog, library?: string): Promise<Uint8Array>
@@ -1468,6 +1487,42 @@ command convert
   --in <value>
   --jsonl <value>
   --junit <value>
+command crash-test
+  --check <value>
+  --compare <value>
+  --depth <value>
+  --door-width <value>
+  --drone <value>
+  --format <value>
+  --jobs <n>
+  --out <value>
+  --pilot <value>
+  --replays <n>
+  --require <value>
+  --resolution <value>
+  --depth quick
+  --depth standard
+  --depth thorough
+  --format dxf
+  --format geojson
+  --format occupancy
+  --format plan
+  --pilot boustrophedon
+  --pilot heuristic
+  --pilot info-gain
+  --pilot learned-view
+  --pilot nbvp
+  --pilot planner
+  --pilot planner-momentum
+  --pilot planner-tracker
+  --pilot planner-view
+  --pilot random-walk
+  --pilot rapid-frontier
+  --pilot waypoint
+  --pilot yamauchi
+  --require limits
+  --require none
+  --require passed
 command doctor
   --json
 command drone
@@ -2244,7 +2299,7 @@ format scenario-pack
 
 ## GitHub Action (experimental)
 
-Defined in `action.yml, .github/workflows/gate.yml`.
+Defined in `action.yml, crash-test/action.yml, .github/workflows/gate.yml`.
 
 ```text
 action alexnieves-cs/frontier-fly (composite)
@@ -2267,6 +2322,22 @@ action alexnieves-cs/frontier-fly (composite)
   output score
   output baseline-score
   output diff
+  output report
+  output out
+action alexnieves-cs/frontier-fly/crash-test (composite)
+  input pilot (required)
+  input building
+  input drone
+  input depth default standard
+  input compare
+  input require default limits
+  input jobs
+  input working-directory default ${{ github.workspace }}
+  input upload-artifact default 'true'
+  input artifact-name default crash-test
+  output verdict
+  output crashed
+  output flights
   output report
   output out
 reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)

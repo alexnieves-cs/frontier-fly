@@ -145,11 +145,11 @@ function experimentalFormatLines(): string[] {
 }
 
 /**
- * The GitHub Action's interface (action.yml, docs/GATE.md): every input with its default, every output. Read
+ * A GitHub Action's interface (action.yml for docs/GATE.md, crash-test/action.yml for docs/CRASH_TEST.md): every input with its default, every output. Read
  * with a few lines instead of a YAML library: action.yml keeps to two-space keys under `inputs:` and `outputs:`.
  */
-function actionLines(): string[] {
-  const lines = readFileSync(join(ROOT, 'action.yml'), 'utf8').split('\n');
+function actionLines(file: string): string[] {
+  const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
   const out: string[] = [];
   let block: 'inputs' | 'outputs' | null = null;
   let current: { name: string; fields: Record<string, string> } | null = null;
@@ -178,7 +178,11 @@ function actionLines(): string[] {
     if (field && current) current.fields[field[1]!] = field[2]!.trim();
   }
   flush();
-  return ['action alexnieves-cs/frontier-fly (composite)', ...out.map((l) => `  ${l}`), 'reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)'];
+  return out.map((l) => `  ${l}`);
+}
+
+function actionsLines(): string[] {
+  return ['action alexnieves-cs/frontier-fly (composite)', ...actionLines('action.yml'), 'action alexnieves-cs/frontier-fly/crash-test (composite)', ...actionLines('crash-test/action.yml'), 'reusable workflow .github/workflows/gate.yml (inputs as the action, plus frontier-fly-ref, runs-on, timeout-minutes)'];
 }
 
 export function buildReport(): { text: string; errors: string[] } {
@@ -191,7 +195,7 @@ export function buildReport(): { text: string; errors: string[] } {
     { title: 'Python `frontierfly`', tier: 'experimental', source: 'python/frontierfly/', lines: py.experimental },
     { title: 'File formats', tier: 'stable', source: 'src/mission/*.schema.json, src/formats/, src/shared/constants.ts', lines: formatLines() },
     { title: 'File formats', tier: 'experimental', source: 'drones/drone.schema.json, src/formats/mcap.ts, src/sweep/experiment.schema.json, src/packs/pack.schema.json', lines: experimentalFormatLines() },
-    { title: 'GitHub Action', tier: 'experimental', source: 'action.yml, .github/workflows/gate.yml', lines: actionLines() },
+    { title: 'GitHub Action', tier: 'experimental', source: 'action.yml, crash-test/action.yml, .github/workflows/gate.yml', lines: actionsLines() },
   ];
   return { text: renderReport(sections), errors: ts.errors };
 }

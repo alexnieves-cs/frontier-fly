@@ -249,6 +249,7 @@
         },
         "cause": {
           "enum": [
+            "unseen",
             "blind",
             "lost",
             "person",
@@ -347,6 +348,9 @@
         },
         "crash": {
           "$ref": "#/$defs/crash"
+        },
+        "missed": {
+          "$ref": "#/$defs/miss"
         }
       }
     },
@@ -456,6 +460,27 @@
               "maximum": 10000000
             }
           }
+        }
+      }
+    },
+    "miss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "why",
+        "evidence"
+      ],
+      "properties": {
+        "why": {
+          "enum": [
+            "shut-in",
+            "wrong-place",
+            "still-out"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 400
         }
       }
     }
