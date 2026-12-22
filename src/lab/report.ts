@@ -10,6 +10,7 @@ import { validateJsonSchema, type JsonSchema } from '../mission/schemaValidate';
 import type { PlanRecord } from '../plans/types';
 import { planRecordIssues } from '../plans/validate';
 import { CONDITIONS, CRASH_TEST_SEED, crashTestId } from './conditions';
+import { readBreakingPoints, type BreakingPoint } from './breaking';
 import type { LabFlight, Trace } from './flight';
 import type { LabScene } from './scene';
 import { judge, type LabVerdict } from './verdict';
@@ -61,6 +62,8 @@ export interface LabReport {
   /** Another pilot on the same flights: is it the pilot, or the building? */
   reference?: { subject: LabSubject; flights: LabFlight[] };
   verdict: LabVerdict;
+  /** How much of a condition this pilot takes before it crashes, for the ones measured (breaking.ts). The verdict does not use it. */
+  breaking?: BreakingPoint[];
   scenes: LabScene[];
   replays: LabReplay[];
 }
@@ -85,6 +88,7 @@ export interface LabReportInput {
   date?: string;
   flown: readonly FlownFlight[];
   reference?: { subject: LabSubject; flights: readonly LabFlight[] };
+  breaking?: readonly BreakingPoint[];
   /** Failed flights to keep replays of; each is about 20 kB (default MAX_FAILURE_REPLAYS). */
   replays?: number;
 }
@@ -132,7 +136,7 @@ export function buildLabReport(input: LabReportInput): LabReport {
     seeds: { base: input.base ?? CRASH_TEST_SEED, count: input.count, ...(input.key ? { key: input.key } : {}) },
     flights,
     ...(input.reference ? { reference: { subject: input.reference.subject, flights: [...input.reference.flights].sort(byTest) } } : {}),
-    verdict: judge(flights), scenes: [...scenes.values()], replays,
+    verdict: judge(flights), ...(input.breaking?.length ? { breaking: [...input.breaking] } : {}), scenes: [...scenes.values()], replays,
   };
 }
 
@@ -192,9 +196,11 @@ export function readLabReport(data: unknown): LabReport {
     if (b.kind === 'brought') issues.push(...(b.plan ? planRecordIssues(b.plan).map((i) => `building.plan: ${i}`) : ['building.plan: Required.']));
     if (!issues.length) issues.push(...ruleIssues(raw as LabReport));
   }
+  const breaking = raw.breaking === undefined ? null : readBreakingPoints(raw.breaking);
+  if (breaking) issues.push(...breaking.issues);
   if (issues.length) throw new LabReportError(issues);
   const r = raw as LabReport;
-  return { ...r, verdict: judge(r.flights) };
+  return { ...r, verdict: judge(r.flights), ...(breaking ? { breaking: breaking.points } : {}) };
 }
 
 /** Parse and check a report file's text. */

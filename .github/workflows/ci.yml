@@ -9,6 +9,8 @@ name: ci
 # the default branch's runs, and pull request runs are not on it).
 on:
   pull_request:
+    # Closing replaces the run in this group and starts no job, so a merged pull request frees its runners for main.
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -17,13 +19,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   # A new push to a pull request replaces its run. On main a run finishes, or merges in a row leave main unchecked.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # The unit tests on the oldest and the newest Node.js release docs/SUPPORT.md promises.
   test:
+    if: github.event.action != 'closed'
     name: test (node ${{ matrix.node }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -50,6 +53,7 @@ jobs:
   # The same unit tests, instrumented (wall-clock budgets off); the summary goes on the run page.
   # Fails below the floor in vitest.config.ts (coverage.thresholds).
   coverage:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -72,6 +76,7 @@ jobs:
   # The Python package (python/): build the simulator bundle, install the package as a user
   # would (not editable), and run its tests, including bit-identical bench parity.
   python:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -101,6 +106,7 @@ jobs:
   # bench/results and tests/fixtures/platform-fingerprints.json bit for bit (scripts/determinism/check.ts,
   # docs/DETERMINISM.md). The step summary says which flight moved, and which Math function differs, if any.
   cross-platform:
+    if: github.event.action != 'closed'
     name: same flight (${{ matrix.os }}, node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -120,6 +126,7 @@ jobs:
       - run: npm run determinism
 
   lint:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -143,6 +150,7 @@ jobs:
   # a stable line that disappears or changes must be announced in CHANGELOG.md (### Breaking or ### API changes).
   # The step summary lists every API change, experimental ones included.
   api:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -164,6 +172,7 @@ jobs:
   # (tests/fixtures/v*/manifest.json) on this commit and require the same outputs, field for field, then read the
   # old result files with `convert`. tests/unit/upgrade.test.ts loads the rest of the golden files in `test`.
   upgrade:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -187,6 +196,7 @@ jobs:
   # checked by the official mcap CLI (pinned by checksum). The bundled CLI writes a sample log, which the mcap
   # CLI must pass too.
   formats:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -217,6 +227,7 @@ jobs:
           for f in "$out"/logs/*.mcap; do "$MCAP_CLI" doctor "$f"; "$MCAP_CLI" info "$f"; done
 
   sweep:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -234,6 +245,7 @@ jobs:
   # Scenario packs (docs/PACKS.md): the smoke pack passes the reference planner and fails a random walk, and
   # every shipped pack still matches the version it was published as.
   packs:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -260,6 +272,7 @@ jobs:
   # The CI gate other teams use (action.yml, docs/GATE.md), run end to end on the sample team repository in
   # tests/fixtures/gate-team: a change that flies the same passes, a change that flies worse fails.
   gate:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -320,6 +333,7 @@ jobs:
   # flies and is only reported on, and the sample team in tests/fixtures/crash-team brings a pilot.py with its own
   # requirements, a drone file and a floor plan, and gets the same flights when its report is flown again.
   crash-test:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -384,6 +398,7 @@ jobs:
           test -s "$REPORT"
 
   build:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -408,6 +423,7 @@ jobs:
   # examples/sdk/web, type-check both against the installed types, run the Node example, build the web example
   # with Vite and fly it in Chromium. Both flights must equal the committed scoreboard flight.
   sdk:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -429,6 +445,7 @@ jobs:
   # pip index, embed.js and the sample buildings come from this commit (the built site and the wheel built from
   # python/), not from the deployed site.
   tutorials:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -453,6 +470,7 @@ jobs:
       - run: npm run tutorials -- --site dist
 
   e2e:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -478,6 +496,7 @@ jobs:
   # an iPhone and an iPad (tests/e2e/browsers.spec.ts). Desktop Chromium runs the same file in e2e above,
   # with the "browser cannot run it" checks. One job per engine, so a slow engine holds up no other.
   e2e-browsers:
+    if: github.event.action != 'closed'
     # WebKit's system libraries (GStreamer, libvpx, ...) are only packaged for the Ubuntu releases this
     # Playwright version knows; ubuntu-latest images on a newer release cannot install them, so WebKit
     # (and Firefox, which needs xvfb) stay on 24.04 until Playwright adds the newer one.
@@ -520,6 +539,7 @@ jobs:
   # second against tests/perf/budgets/throughput.json. Tolerances are in the scripts; the tables go
   # on the run page.
   budgets:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -544,6 +564,7 @@ jobs:
   # FrontierBench entries: re-score every submitted pilot from its code (scripts/bench/verify.ts).
   # Runs for fork pull requests too: it needs no secrets, and the token here is read-only.
   bench-verify:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

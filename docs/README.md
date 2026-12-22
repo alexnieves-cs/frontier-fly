@@ -11,6 +11,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | Page | What it covers |
 | --- | --- |
 | [CRASH_TEST.md](CRASH_TEST.md) | The crash test: put your pilot, drone and building through ten conditions and get a report of where and why it fails |
+| [BREAKING_POINTS.md](BREAKING_POINTS.md) | Breaking points: how much wind, darkness, drift or motor loss a pilot takes before it starts to crash, and how sure that is |
 | [BLIND_TEST.md](BLIND_TEST.md) | The blind test: the crash test in buildings nobody had seen, how to enter a pilot, how well hidden the buildings are and what could still leak |
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |

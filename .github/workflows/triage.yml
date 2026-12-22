@@ -1,21 +1,23 @@
 name: triage
 
 # Labels for new issues and pull requests, from .github/triage.json (scripts/triage/triage.mjs):
-#   issues                needs-triage on a new issue from outside; it comes off when a maintainer labels,
-#                         assigns or closes it
-#   pull_request_target   an area label for each part of the repository a pull request touches, and a welcome
-#                         for a first-time contributor's first pull request
-#   push / Run workflow   create and update the labels the config lists
+#   issues          needs-triage on a new issue from outside; it comes off when a maintainer labels, assigns or
+#                   closes it
+#   schedule        every 30 minutes, each open pull request updated in the last few hours gets an area label for
+#                   each part of the repository it touches, and a first-time contributor gets a welcome
+#   push            create and update the labels the config lists
+#   Run workflow    both of the above
 #
-# pull_request_target runs with a token that can write labels even for a pull request from a fork. That is safe
-# here only because nothing from the pull request runs: the checkout is the base branch (the default for this
-# event), and the script reads the pull request's file list through the API. Never add a checkout of the
-# pull request's head, an npm install or a build to this workflow.
+# Pull requests are swept on a schedule instead of labelled on a pull request event. GitHub blocks
+# pull_request_target in public repositories by default since 2026-12-02 (every such run ended in startup_failure),
+# and a pull_request run from a fork gets a read-only token that cannot add labels. The scheduled run is main's
+# code with main's token; it reads each pull request's file list through the API and never checks out or runs a
+# pull request's code. Never add a checkout of a pull request's head, an npm install or a build to this workflow.
 on:
   issues:
     types: [opened, reopened, labeled, assigned, closed]
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+  schedule:
+    - cron: '7,37 * * * *'
   push:
     branches: [main]
     paths: [.github/triage.json]
@@ -25,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: triage-${{ github.event.issue.number || github.event.pull_request.number || github.ref }}
+  group: triage-${{ github.event.issue.number || github.event_name }}
   cancel-in-progress: false
 
 jobs:

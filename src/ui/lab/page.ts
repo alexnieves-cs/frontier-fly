@@ -3,18 +3,18 @@
 import { version } from '../../../package.json';
 import { DRONES, describeDrone, parseDrone, type DroneConfig } from '../../drone';
 import {
-  CONDITIONS, DEPTHS, buildLabReport, labUnits, parseLabReport, reportDocument, reportFromHash, reportHtml, reportText, reportToHash, REPORT_CSS, unitKey,
-  type Depth, type FlownFlight, type LabBuilding, type LabReport, type LabSubject, type LabUnit,
+  CONDITIONS, DEPTHS, DIALS, asLabUnits, breakingPoint, buildLabReport, dialById, landUnit, nextFlights, labUnits, parseLabReport, reportDocument, reportFromHash, reportHtml, reportText, reportToHash, REPORT_CSS, unitKey,
+  type BreakingPoint, type Depth, type FlownFlight, type LabFlight, type LabBuilding, type LabReport, type LabSubject, type LabUnit,
 } from '../../lab';
 import { mountReplays, type ReplayPlayer } from '../../lab/player';
 import { STARTER_PILOT } from '../../lab/pilotFile';
-import { CONDITION_LABELS, esc, outcomeOf } from '../../lab/render';
+import { CONDITION_LABELS, esc, levelWords, limitWords, limitsHtml, outcomeOf } from '../../lab/render';
 import type { PlanRecord } from '../../plans/types';
 import { loadMyBuilding } from '../build/stored';
 import { REPO_URL, siteFooter, siteHeader } from '../siteNav';
 import type { FlySetup, PilotSource } from './messages';
 import { LAB_PILOTS, REFERENCE_PILOT } from './pilots';
-import { FlightError, flyAll, type RunHandle } from './pool';
+import { FlightError, flyAll, poolSize, type RunHandle } from './pool';
 
 declare global {
   interface Window {
@@ -394,11 +394,98 @@ with:
     this.player = article.querySelector('[data-player]')
       ? mountReplays(article, r, CONDITION_LABELS, canFly ? { fly: (condition, seed) => this.refly(r, { condition, seed }) } : {})
       : null;
+    this.limitTools();
     // A report from a link carries no replays: fly the first failure again so there is something to watch.
     if (canFly && !r.replays.length && this.player) {
       const f = r.flights.find((x) => x.crashed) ?? r.flights.find((x) => !x.returned) ?? r.flights[0];
       if (f) void this.player.show(f.condition, f.seed);
     }
+  }
+
+  /** The controls that turn one condition up until the pilot crashes. */
+  private limitTools(): void {
+    const box = this.q('#lab-report').querySelector<HTMLElement>('[data-limit-tools]');
+    const r = this.report;
+    if (!box || !r) return;
+    box.className = 'lab-limit-tools';
+    if (r.frontierFly !== version) {
+      box.innerHTML = `<p>This report was made with frontier-fly ${esc(r.frontierFly)} and this is ${version}. Run the test again to find its limits here.</p>`;
+      return;
+    }
+    const known = new Set(r.breaking?.map((p) => p.id));
+    const first = (r.verdict.conditions.find((c) => c.grade !== 'pass' && dialById(c.id) && !known.has(c.id)) ?? DIALS.find((d) => !known.has(d.id)) ?? DIALS[0]!).id;
+    box.innerHTML = `<label>Turn up <select id="lab-dial">${DIALS.map((d) => `<option value="${d.id}"${d.id === first ? ' selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
+      <label>Flights at each strength <select id="lab-dial-flights"><option value="30">30, a first look</option><option value="100" selected>100, surer</option></select></label>
+      <button type="button" id="lab-dial-run">Find its limit</button><button type="button" id="lab-dial-stop" hidden>Stop</button>
+      <p id="lab-dial-status" role="status">Up to 800 flights on this computer, usually a few minutes. <a href="./docs/breaking_points.html">How it works, and the built-in pilots' limits</a></p>`;
+    this.q('#lab-dial-run').addEventListener('click', () => void this.findLimit());
+    this.q('#lab-dial-stop').addEventListener('click', () => {
+      this.stopped = true;
+      this.run?.stop();
+    });
+  }
+
+  private async findLimit(): Promise<void> {
+    const r = this.report;
+    const pilot = this.reportPilot;
+    if (!r || !pilot || this.run) return;
+    const dial = dialById(this.q<HTMLSelectElement>('#lab-dial').value)!;
+    const options = { flights: Number(this.q<HTMLSelectElement>('#lab-dial-flights').value) };
+    const status = this.q('#lab-dial-status');
+    const controls = [...this.root.querySelectorAll<HTMLButtonElement | HTMLSelectElement>('#lab-dial, #lab-dial-flights, #lab-dial-run, #lab-run, #lab-again')];
+    for (const c of controls) c.disabled = true;
+    this.q('#lab-dial-stop').hidden = false;
+    window.__lab!.running = true;
+    let said = '';
+    try {
+      const log = new Map<string, LabFlight>();
+      let batch = asLabUnits(nextFlights([dial], log, options));
+      let before = 0;
+      let t0 = performance.now();
+      status.textContent = 'Starting the simulator…';
+      this.run = flyAll(this.setupOf(r, pilot), batch, ({ flight }, landed, unit) => {
+        landUnit(log, unit, flight);
+        const done = landed - before;
+        const left = ((performance.now() - t0) / 1000 / done) * (batch.length - done);
+        status.textContent = batch.length < options.flights
+          ? `Looking for where it starts to crash: trying ${levelWords(dial, unit.level!)}.`
+          : `Measuring: ${done} of ${batch.length} flights.${done >= 10 && done < batch.length ? ` About ${left < 90 ? `${Math.max(1, Math.round(left))} s` : `${Math.round(left / 60)} min`} left.` : ''}`;
+      }, poolSize(options.flights), undefined, () => {
+        before += batch.length;
+        t0 = performance.now();
+        return (batch = asLabUnits(nextFlights([dial], log, options)));
+      });
+      await this.run.done;
+      const point = breakingPoint(dial, log, options);
+      if (this.report !== r) return;
+      if (!point) said = 'Stopped before there was an answer.';
+      else {
+        said = `${point.label}: ${limitWords(point)}.`;
+        await this.addLimit(r, point);
+      }
+    } catch (e) {
+      said = (e as Error).message;
+    } finally {
+      this.run = null;
+      this.stopped = false;
+      window.__lab!.running = false;
+      for (const c of controls) c.disabled = false;
+      const stop = this.root.querySelector<HTMLElement>('#lab-dial-stop');
+      if (stop) stop.hidden = true;
+      const line = this.root.querySelector('#lab-dial-status');
+      if (line && said) line.textContent = said;
+    }
+  }
+
+  /** Put a limit into the report on show, in the test's order, and redraw only that part of it. */
+  private async addLimit(r: LabReport, point: BreakingPoint): Promise<void> {
+    const points = DIALS.flatMap((d) => (d.id === point.id ? [point] : (r.breaking?.filter((p) => p.id === d.id) ?? [])));
+    this.report = { ...r, breaking: points };
+    window.__lab!.report = this.report;
+    this.q('#lab-report').querySelector('[data-limits]')!.innerHTML = limitsHtml(points, true);
+    this.limitTools();
+    const hash = await reportToHash(this.report);
+    if (hash) history.replaceState(null, '', `${location.pathname}${location.search}#${hash}`);
   }
 
   private async refly(r: LabReport, unit: LabUnit): Promise<Required<FlownFlight>> {
@@ -425,7 +512,7 @@ with:
       });
       await this.run.done;
       status.textContent = same === r.flights.length
-        ? `Checked: all ${same} flights came out exactly as the report says.`
+        ? `Checked: all ${same} flights came out exactly as the report says.${r.breaking?.length ? ' Its breaking points were not flown again.' : ''}`
         : `${r.flights.length - same} of ${r.flights.length} flights came out differently from the report.${r.frontierFly === version ? ' Do not rely on it.' : ` It was made with frontier-fly ${r.frontierFly}; this is ${version}.`}`;
     } catch (e) {
       status.textContent = (e as Error).message;

@@ -41,10 +41,11 @@ export function slimReport(r: LabReport): LabReport {
 
 /** The part of the address after `#`, or null when the report is too big for a link (send the file instead). */
 export async function reportToHash(r: LabReport): Promise<string | null> {
-  // The verdict is worked out again on opening, so it need not travel.
+  // The verdict and the limits are worked out again on opening, so they need not travel.
   const rest: Partial<LabReport> = slimReport(r);
   delete rest.verdict;
-  const bytes = await pump(new TextEncoder().encode(JSON.stringify(rest)), new CompressionStream('deflate-raw'));
+  const breaking = r.breaking?.map(({ id, levels }) => ({ id, levels }));
+  const bytes = await pump(new TextEncoder().encode(JSON.stringify({ ...rest, ...(breaking ? { breaking } : {}) })), new CompressionStream('deflate-raw'));
   let s = '';
   for (let i = 0; i < bytes.length; i += 4096) s += String.fromCharCode(...bytes.subarray(i, i + 4096));
   const text = btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');

@@ -13,7 +13,7 @@ import { installCanvas } from '../helpers/fakeDom';
 const exampleText = readFileSync('public/lab/example.json', 'utf8');
 const example = parseLabReport(exampleText);
 const canned = (u: LabUnit): Required<FlownFlight> => {
-  const crashed = u.condition === 'dark';
+  const crashed = u.level === undefined ? u.condition === 'dark' : u.level > 20;
   return {
     flight: {
       condition: u.condition, seed: u.seed, crashed, returned: !crashed, touched: crashed, seen: 0.9, seconds: 50, energyWh: 1, end: [1, 1, 1], homeM: 0.2,
@@ -90,6 +90,26 @@ describe('the crash-test page', () => {
     await vi.waitFor(() => expect($('#lab-tool-status').textContent).toMatch(/came out differently/));
   });
 
+  it('finds how much of a condition the pilot takes, and keeps it in the report and its link', async () => {
+    await open();
+    await vi.waitFor(() => expect($('#lab-dial-run')).not.toBeNull());
+    pick('#lab-dial', 'weak-motor');
+    pick('#lab-dial-flights', '30');
+    $('#lab-dial-run').click();
+    await vi.waitFor(() => expect(window.__lab!.report!.breaking).toHaveLength(1), 20_000);
+    await vi.waitFor(() => expect(window.__lab!.running).toBe(false));
+    const [p] = window.__lab!.report!.breaking!;
+    expect(p).toMatchObject({ id: 'weak-motor', status: 'limit' });
+    expect(p!.holdsTo!).toBeLessThanOrEqual(20);
+    expect(p!.breaksBy!).toBeGreaterThan(20);
+    expect($('[data-limits]').textContent).toContain('Weak motor: holds to about');
+    // The flights of the test itself, and so its verdict, stay as they were.
+    expect(window.__lab!.report!.verdict).toEqual(example.verdict);
+    await vi.waitFor(() => expect(location.hash).toMatch(/^#t=/));
+    await open();
+    expect(window.__lab!.report!.breaking).toEqual([p]);
+  });
+
   it('flies a pilot written on the page in the sample building', async () => {
     await open();
     pick('#lab-pilot', 'write');
@@ -131,6 +151,14 @@ describe('the flying pool', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('asks for more flights when all have landed, and ends when there are none', async () => {
+    const seen: number[] = [];
+    let rounds = 2;
+    const { done } = flyAll(setup, units.slice(0, 1), (_, __, u) => void seen.push(u.seed), 3, spawn, () => (rounds-- > 0 ? units.map((u) => ({ ...u, seed: u.seed + 10 * (rounds + 1) })) : []));
+    expect((await done).flown).toHaveLength(11);
+    expect(new Set(seen).size).toBe(11);
   });
 
   it('keeps what landed when it is stopped', async () => {

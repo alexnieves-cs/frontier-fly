@@ -7,17 +7,20 @@ name: crazyflie
 on:
   # Pull requests only: see ci.yml for why there is no push trigger.
   pull_request:
+    # Closing replaces the run in this group and starts no job, so a merged pull request frees its runners for main.
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: crazyflie-${{ github.ref }}
+  group: crazyflie-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   flight-stack:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

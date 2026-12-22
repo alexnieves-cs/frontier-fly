@@ -28,6 +28,11 @@ better than not ready, 1 when it is not, and 2 when nothing could be flown. The 
 A `pilot.py` runs in your own Python (3.10 or later) and needs `numpy`, `gymnasium` and whatever it imports. When
 that is a virtual environment, name it: `FRONTIER_FLY_PYTHON=.venv/bin/python npm run crash-test -- --pilot pilot.py`.
 
+**How much it takes.** The test flies each condition at one strength. Under a report, *Find its limit* turns one condition up
+until the pilot crashes, for example "Weak motor: holds to about 14%", and puts the answer in the report. From the command line, add
+`--breaking weak-motor,draught` or `--breaking all`. It does not change the verdict. [BREAKING_POINTS.md](BREAKING_POINTS.md) says how a
+limit is found and has the built-in pilots' limits.
+
 **From Python.** With the [Python package](../python/README.md#crash-test), which needs no clone and no separate Node.js:
 
 ```python
@@ -60,6 +65,8 @@ jobs:
 
 A Python pilot gets Python 3.12 with `numpy` and `gymnasium`. If it imports anything else, name the file that lists it
 with `requirements: autopilot/requirements.txt`.
+
+`breaking: weak-motor,draught` also reports [how much of a condition it takes](BREAKING_POINTS.md).
 
 `require` sets what passes: `limits` (the default, anything but not ready), `passed`, or `none` to only report. The
 outputs are `verdict`, `crashed`, `flights`, `report` and `out`. To compare a change with the commit before it, use

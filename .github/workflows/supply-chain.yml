@@ -13,6 +13,8 @@ name: supply-chain
 # docker.yml (image), pypi.yml (wheel), release.yml (CLI). See SECURITY.md.
 on:
   pull_request:
+    # Closing replaces the run in this group and starts no job, so a merged pull request frees its runners for main.
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
   workflow_dispatch:
@@ -21,12 +23,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: supply-chain-${{ github.ref }}
-  cancel-in-progress: true
+  group: supply-chain-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   dependency-review:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -52,6 +54,7 @@ jobs:
           license-check: false
 
   audit:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -72,6 +75,7 @@ jobs:
           pip-audit --path "$(/tmp/audit/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" --desc
 
   licenses:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

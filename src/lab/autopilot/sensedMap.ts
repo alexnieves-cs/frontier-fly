@@ -9,6 +9,7 @@
  */
 import { LIDAR_MAX } from '../../shared/constants';
 import * as fdlibm from '../../shared/fdlibm';
+import { RANGE_MARGIN } from '../../ros/messages';
 
 /** Metres per cell. */
 export const SENSED_CELL = 0.1;
@@ -52,12 +53,12 @@ export class SensedMap {
 
   /**
    * Add a scan taken at the drone's own idea of where it is. A beam with no return says nothing: a dead or
-   * dazzled ray reads the same as open space.
+   * dazzled ray reads the same as open space. The same goes for one that reads the full range but for noise.
    */
   integrate(pos: readonly [number, number, number], yaw: number, ranges: ArrayLike<number>, rangeMax = LIDAR_MAX): void {
     const n = ranges.length;
     const step = (2 * Math.PI) / n;
-    const back = (i: number) => (ranges[i % n]! < rangeMax - 1e-4 ? ranges[i % n]! : 0);
+    const back = (i: number) => (ranges[i % n]! < rangeMax - RANGE_MARGIN ? ranges[i % n]! : 0);
     let reach = 0;
     for (let i = 0; i < n; i++) reach = Math.max(reach, back(i));
     const g = this.layer(pos, reach + 2 * SENSED_CELL);

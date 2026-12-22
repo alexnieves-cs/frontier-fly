@@ -5,8 +5,8 @@ import { basename, join } from 'node:path';
 import { BASELINES } from '../../src/bench/baselines';
 import { DEFAULT_DRONE, type DroneConfig } from '../../src/drone';
 import {
-  CONDITIONS, DEPTHS, buildLabReport, buildingSeconds, labUnits, parseLabReport, reportDocument, reportMarkdown, reportText, unitKey, verdictExitCode, LabReportError,
-  type Depth, type LabBuilding, type LabReport, type LabSubject,
+  CONDITIONS, DEPTHS, DIALS, asLabUnits, breakingPoint, buildLabReport, dialById, landUnit, nextFlights, buildingSeconds, labUnits, parseLabReport, reportDocument, reportMarkdown, reportText, unitKey, verdictExitCode, LabReportError,
+  type BreakingPoint, type Depth, type Dial, type LabBuilding, type LabFlight, type LabReport, type LabSubject,
 } from '../../src/lab';
 import { checkBuilding, type ImportedBuilding } from '../../src/plans/import';
 import { type OptionKind, type ParsedArgs, UsageError } from '../cli/args';
@@ -15,7 +15,7 @@ import { PilotError } from '../bench/sandbox';
 import { flyUnits, LabRunError, type LabRun } from './run';
 
 export const CRASH_TEST_OPTIONS: Record<string, OptionKind> = {
-  pilot: 'value', drone: 'value', depth: 'value', compare: 'value', out: 'value', jobs: 'int', replays: 'int', require: 'value', check: 'value', format: 'value', resolution: 'value', 'door-width': 'value',
+  pilot: 'value', drone: 'value', depth: 'value', compare: 'value', out: 'value', jobs: 'int', replays: 'int', breaking: 'value', 'breaking-flights': 'int', require: 'value', check: 'value', format: 'value', resolution: 'value', 'door-width': 'value',
 };
 export const REQUIRE = ['limits', 'passed', 'none'] as const;
 
@@ -27,6 +27,10 @@ export const CRASH_TEST_HELP = `  crash-test  Fly a pilot through ${CONDITIONS.l
             --drone <drone>   a built-in id or a drone file (default ${DEFAULT_DRONE.id})
             --depth <depth>   ${Object.entries(DEPTHS).map(([d, n]) => `${d} (${n * CONDITIONS.length} flights)`).join(', ')}; default standard
             --compare <pilot> fly this pilot on the same flights too, and show both
+            --breaking <ids>  also turn these conditions up until it crashes, and report how much it takes:
+                              all, or some of ${DIALS.map((d) => d.id).join(',')}
+                              (up to 800 flights each; docs/BREAKING_POINTS.md)
+            --breaking-flights <n>  flights at each strength, 30 to 899 (default 100)
             --out <dir>       write report.html, report.json and summary.md here (default crash-test-report)
             --require <v>     what exits 0: limits (default: anything but not ready), passed, or none (always)
             --replays <n>     failed flights to keep replays of (default 24)
@@ -83,11 +87,29 @@ async function check(args: ParsedArgs, host: CommandHost, path: string): Promise
   const wrong = run.flown.filter((f) => want.get(unitKey(f.flight)) !== JSON.stringify(f.flight));
   if (run.stopped) return EXIT.failure;
   if (!wrong.length) {
-    host.out(`All ${r.flights.length} flights match the report. Verdict: ${r.verdict.title}.`);
+    host.out(`All ${r.flights.length} flights match the report. Verdict: ${r.verdict.title}.${r.breaking?.length ? ' Its breaking points were not flown again.' : ''}`);
     return EXIT.ok;
   }
   host.out(`${wrong.length} of ${r.flights.length} flights do not match the report, first ${unitKey(wrong[0]!.flight)}.${r.frontierFly === host.version ? '' : ` It was made with frontier-fly ${r.frontierFly}; this is ${host.version}.`}`);
   return EXIT.failure;
+}
+
+function dialsNamed(list: string): readonly Dial[] {
+  if (list === 'all') return DIALS;
+  return [...new Set(list.split(',').map((id) => id.trim()))].map((id) => {
+    const dial = dialById(id);
+    if (!dial) throw new UsageError(`--breaking has no condition "${id}"; known: all, ${DIALS.map((d) => d.id).join(', ')}`);
+    return dial;
+  });
+}
+
+/** Turn conditions up until the pilot crashes. A search stopped early gives the limits that were finished. */
+async function limits(dials: readonly Dial[], flights: number, setup: Parameters<typeof flyUnits>[0], jobs: number | undefined, host: CommandHost): Promise<BreakingPoint[]> {
+  const log = new Map<string, LabFlight>();
+  const next = () => asLabUnits(nextFlights(dials, log, { flights }));
+  host.progress(`Finding how much it takes before it crashes: ${dials.map((d) => d.label.toLowerCase()).join(', ')}.`);
+  await flying(flyUnits(setup, next(), { jobs, log: host.progress, onFlight: (unit, flight) => landUnit(log, unit, flight), more: next }));
+  return dials.flatMap((d) => breakingPoint(d, log, { flights }) ?? []);
 }
 
 export async function crashTest(args: ParsedArgs, host: CommandHost): Promise<number> {
@@ -108,6 +130,11 @@ export async function crashTest(args: ParsedArgs, host: CommandHost): Promise<nu
   const replays = args.int('replays');
   if (replays !== undefined && (replays < 0 || replays > 100)) throw new UsageError('--replays must be from 0 to 100');
   const drone = args.string('drone') === undefined ? DEFAULT_DRONE : host.loadDrone(args.string('drone')!);
+
+  const dials = args.string('breaking') === undefined ? [] : dialsNamed(args.string('breaking')!);
+  const perLevel = args.int('breaking-flights') ?? 100;
+  if (perLevel < 30 || perLevel > 899) throw new UsageError('--breaking-flights must be from 30 to 899');
+  if (args.int('breaking-flights') !== undefined && !dials.length) throw new UsageError('--breaking-flights goes with --breaking');
 
   let building: LabBuilding = { kind: 'generated' };
   let seconds = 120;
@@ -132,13 +159,15 @@ export async function crashTest(args: ParsedArgs, host: CommandHost): Promise<nu
     other = await flying(flyUnits({ ...setup, pilot: compare }, units, { jobs, log: host.progress }));
   }
   if (!main.flown.length) throw new CliError('failure', 'stopped before any flight finished.', 'Run it again, or try --depth quick.');
+  const breaking = dials.length && !main.stopped && !other?.stopped ? await limits(dials, perLevel, { ...setup, pilot }, jobs, host) : [];
   const report = buildLabReport({
     frontierFly: host.version, subject: pilotSubject(pilot, main.pilotName), drone, building, seconds, count, flown: main.flown, date: new Date().toISOString().slice(0, 10),
+    breaking,
     ...(replays !== undefined ? { replays } : {}),
     ...(other?.flown.length ? { reference: { subject: pilotSubject(compare!, other.pilotName), flights: other.flown.map((f) => f.flight) } } : {}),
   });
   const markdown = reportMarkdown(report);
-  const command = ['frontier-fly crash-test', ...args.positional, '--pilot', pilot, ...(args.string('drone') ? ['--drone', args.string('drone')!] : []), '--depth', depth].join(' ');
+  const command = ['frontier-fly crash-test', ...args.positional, '--pilot', pilot, ...(args.string('drone') ? ['--drone', args.string('drone')!] : []), '--depth', depth, ...(dials.length ? ['--breaking', args.string('breaking')!] : [])].join(' ');
   host.write(join(dir, 'report.json'), JSON.stringify(report));
   host.write(join(dir, 'report.html'), reportDocument(report, { command }));
   host.write(join(dir, 'summary.md'), markdown);

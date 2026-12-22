@@ -25,6 +25,13 @@ test('a crash test of a pilot and a building someone brings, from the choice to 
   await expect(page.locator('#lab-report')).toContainText('not a safety certificate');
   await expect(page.locator('#lab-report canvas').first()).toBeVisible();
 
+  // How much of a condition it takes goes into the same report. This pilot crashes with nothing wrong at all.
+  await page.locator('#lab-dial').selectOption('weak-motor');
+  await page.locator('#lab-dial-flights').selectOption('30');
+  await page.locator('#lab-dial-run').click();
+  await expect(page.locator('#lab-dial-status')).toContainText('Weak motor: crashes too often without it', { timeout: 120_000 });
+  await expect(page.locator('.lab-breaking')).toContainText('30 of 30 flights crashed');
+
   // The downloaded report is one file that works on its own.
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#lab-html').click()]);
   const path = testInfo.outputPath('report.html');
@@ -35,6 +42,7 @@ test('a crash test of a pilot and a building someone brings, from the choice to 
   await alone.goto(pathToFileURL(path).href);
   await expect(alone.locator('canvas').first()).toBeVisible();
   await alone.locator('[data-play]').click();
+  await expect(alone.locator('.lab-breaking')).toContainText('Weak motor');
 
   // The address is the report's link, and the file opens in the page again.
   const link = page.url();
@@ -43,6 +51,7 @@ test('a crash test of a pilot and a building someone brings, from the choice to 
   await other.goto(link);
   await expect(other.locator('#lab-source')).toContainText('from a link', { timeout: 30_000 });
   expect(await lab(other, (l) => l.report!.verdict.crashed)).toBe(30);
+  await expect(other.locator('.lab-breaking')).toContainText('Weak motor');
   await other.locator('#lab-open').setInputFiles(path);
   await expect(other.locator('#lab-source')).not.toContainText('from a link');
   expect(errors).toEqual([]);

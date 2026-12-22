@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path';
 import type { MessagePort } from 'node:worker_threads';
 import { BASELINES } from '../../src/bench/baselines';
 import type { DroneConfig } from '../../src/drone';
-import { conditionById, flyLabFlight, type FlownFlight, type LabUnit } from '../../src/lab';
+import { flyLabUnit, type FlownFlight, type LabUnit } from '../../src/lab';
 import { loadPilotFile, type LoadedPilot } from '../../src/lab/pilotFile';
 import type { PlanRecord } from '../../src/plans/types';
 import { createEnv } from '../../src/sim/env';
@@ -24,7 +24,7 @@ export interface LabWorkerData {
   root?: string;
 }
 
-export type LabWorkerMessage = { type: 'ready'; name: string } | { type: 'flown'; flown: Required<FlownFlight> } | { type: 'error'; message: string; unit?: LabUnit; setup?: boolean };
+export type LabWorkerMessage = { type: 'ready'; name: string } | { type: 'flown'; unit: LabUnit; flown: Required<FlownFlight> } | { type: 'error'; message: string; unit?: LabUnit; setup?: boolean };
 
 /** A file a pilot imports by relative path, with the endings TypeScript lets it leave out. */
 function relative(path: string, from: string): { name: string; code: string } | null {
@@ -53,7 +53,7 @@ export async function serve(port: MessagePort, setup: LabWorkerData): Promise<vo
     const pilot = await openPilot(setup.pilot);
     port.on('message', async (unit: LabUnit) => {
       try {
-        post({ type: 'flown', flown: flyLabFlight(env, conditionById(unit.condition)!, unit.seed, await pilot.make(), setup) });
+        post({ type: 'flown', unit, flown: flyLabUnit(env, unit, await pilot.make(), setup) });
       } catch (e) {
         post({ type: 'error', message: e instanceof Error ? e.message : String(e), unit });
       }

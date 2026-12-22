@@ -2,6 +2,7 @@
  * The report as a page: one set of HTML for the site, for the file people download and send around, and for the
  * command line. Pure text in and out; everything from the report is escaped, so a report from anyone can be shown.
  */
+import type { BreakingPoint } from './breaking';
 import { describeDrone } from '../drone';
 import { CONDITIONS } from './conditions';
 import type { LabFlight } from './flight';
@@ -36,6 +37,41 @@ function dot(f: LabFlight | undefined, id: string, n: number, canPlay: boolean):
   return canPlay
     ? `<button type="button" class="lab-dot" data-r="${r}" data-flight="${esc(id)}:${esc(f.seed)}" title="${text}" aria-label="${text}. Watch it"></button>`
     : `<span class="lab-dot" data-r="${r}" role="img" title="${text}" aria-label="${text}"></span>`;
+}
+
+/** A strength with its unit, e.g. 14.2%, 2.8 m/s. */
+export const levelWords = (p: Pick<BreakingPoint, 'unit'>, v: number): string => `${Number(v.toFixed(1))}${p.unit === '%' || p.unit === 'x' ? '' : ' '}${p.unit}`;
+
+/** One condition's limit in a few words, to go after its name. */
+export function limitWords(p: BreakingPoint): string {
+  if (p.status === 'already') return 'crashes too often without it';
+  if (p.status === 'limit') return `holds to about ${levelWords(p, p.estimate!)}`;
+  if (p.status === 'no-limit') return `no limit found up to ${levelWords(p, p.max)}`;
+  if (p.status === 'unproven') return 'too few flights to say';
+  return p.holdsTo !== null ? `holds at ${levelWords(p, p.holdsTo)}, limit not found` : `breaks by ${levelWords(p, p.breaksBy!)}`;
+}
+
+function limitItem(p: BreakingPoint): string {
+  const x = (v: number): number => Math.round((1000 * Math.min(v, p.max)) / p.max);
+  const holds = p.status === 'already' ? 0 : x(p.holdsTo ?? 0);
+  const breaks = p.breaksBy === null ? 1000 : x(p.breaksBy);
+  const said = `${p.label}: ${limitWords(p)}`;
+  const rows = p.levels.map((l) => `<tr><th scope="row">${esc(levelWords(p, l.level))}</th><td>${l.crashed} of ${l.flights}</td><td>${l.lost}</td><td>${pct(l.seen)}</td></tr>`);
+  return `<li><h4>${esc(said)}</h4>
+    <svg class="lab-limit" viewBox="0 0 1000 24" preserveAspectRatio="none" role="img" aria-label="${esc(said)}. The crash test flies it at ${esc(levelWords(p, p.standard))}">
+      <rect class="u" width="1000" height="24"/>${holds ? `<rect class="h" width="${holds}" height="24"/>` : ''}${breaks < 1000 || p.breaksBy !== null ? `<rect class="b" x="${breaks}" width="${Math.max(6, 1000 - breaks)}" height="24"/>` : ''}<path class="e" d="M${x(p.standard)} 0V24"/><path d="M${x(p.standard)} 0V24"/></svg>
+    <p class="lab-ends"><span>0</span><span>${esc(p.quantity)}</span><span>${esc(levelWords(p, p.max))}</span></p>
+    <p>${esc(p.summary)} The crash test flies it at ${esc(levelWords(p, p.standard))}.</p>
+    <details><summary>Every strength flown</summary><table class="lab-levels"><thead><tr><th scope="col">Strength</th><th scope="col">Crashed</th><th scope="col">Did not come back</th><th scope="col">Building seen</th></tr></thead><tbody>${rows.join('')}</tbody></table></details></li>`;
+}
+
+/** The inside of the section on limits. The page puts its controls in `[data-limit-tools]`. */
+export function limitsHtml(points: readonly BreakingPoint[], canFly = false): string {
+  return `<h3>How much it takes before it crashes</h3>
+    <p>The test above flies each condition at one strength. Here a condition is turned up until more than ${pct(CRASH_SHARE)} of flights crash. It is extra detail and does not change the verdict.</p>
+    ${points.length ? `<ul class="lab-breaking">${points.map(limitItem).join('')}</ul>
+    <p class="lab-key"><span><i class="lab-z h"></i> shown to hold</span><span><i class="lab-z u"></i> not certain</span><span><i class="lab-z b"></i> shown to break</span><span><i class="lab-z s"></i> the crash test's strength</span></p>` : ''}
+    ${canFly ? '<div data-limit-tools></div>' : ''}`;
 }
 
 function subjectLine(s: LabSubject): string {
@@ -149,6 +185,8 @@ export function reportHtml(r: LabReport, o: RenderOptions = {}): string {
     ${r.building.kind === 'brought' && r.scenes[0] ? crashMap(r.scenes[0], r.flights) : ''}
     ${v.verdict === 'limits' ? `<section class="lab-sec"><h3>What an operator would have to respect</h3><ul class="lab-limits">${v.limits.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></section>` : ''}
 
+    ${r.breaking?.length || o.canFly ? `<section class="lab-sec" data-limits>${limitsHtml(r.breaking ?? [], o.canFly)}</section>` : ''}
+
     <section class="lab-sec lab-method"><h3>How far to trust it</h3>
       <p>${esc(RATES_NOTE)}</p>
       <p>${esc(fidelityLine())} <a href="${esc((o.guideUrl ?? GUIDE).replace(/crash_test\.html$/, 'fidelity.html'))}">See the comparison</a></p>
@@ -239,12 +277,19 @@ button.lab-dot{cursor:pointer}button.lab-dot:hover{background:var(--s2)}
 .lab-watch{margin-top:6px}
 .lab-map{display:block;width:100%;max-width:760px;max-height:560px;border-radius:10px;background:#0b141b}
 .lab-map .w{fill:#8fa3b0}.lab-map .f{fill:#3a4a56}.lab-map .x{stroke:var(--d);fill:none}.lab-map .l{fill:none;stroke:var(--w);stroke-width:12}
+.lab-breaking{list-style:none;margin:0;padding:0}.lab-breaking li{padding:16px 0;border-top:1px solid var(--l)}
+.lab-breaking h4{margin:0 0 10px;font-size:18px}.lab-breaking p{margin:0 0 6px;max-width:75ch;color:var(--t2)}
+.lab-limit{display:block;width:100%;height:20px;border-radius:5px}.lab-limit .u{fill:var(--ls)}.lab-limit .h{fill:var(--ok)}.lab-limit .b{fill:var(--d)}
+.lab-limit path{stroke:var(--t);stroke-width:3;vector-effect:non-scaling-stroke}.lab-limit .e{stroke:var(--b);stroke-width:9}
+.lab-breaking .lab-ends{display:flex;justify-content:space-between;gap:12px;max-width:none;margin:4px 0 8px;color:var(--m);font-size:14px}
+.lab-breaking summary{cursor:pointer;color:var(--a)}.lab-levels{margin:8px 0 0;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}.lab-levels th,.lab-levels td{padding:4px 18px 4px 0;text-align:left;font-weight:400}.lab-levels thead th{color:var(--m);font-size:14px}
+.lab-z{width:18px;height:10px;border-radius:3px;margin-right:3px}.lab-z.h{background:var(--ok)}.lab-z.u{background:var(--ls)}.lab-z.b{background:var(--d)}.lab-z.s{width:3px;height:16px;border-radius:0;background:var(--t);margin-left:6px}
 .lab-limits{margin:0;padding-left:20px}.lab-limits li{margin:0 0 6px}
 .lab-method details{margin:0 0 10px;padding:0}.lab-method summary{cursor:pointer;color:var(--a)}.lab-method ul{margin:8px 0 14px;padding-left:20px;color:var(--t2)}
 @media(max-width:720px){.lab-head{padding:20px 18px}.lab-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-setup{grid-template-columns:minmax(0,1fr)}
 .lab-grid thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}.lab-grid,.lab-grid tbody,.lab-grid tr,.lab-grid th,.lab-grid td{display:block;width:auto!important}.lab-grid tr{padding:12px 0;border-bottom:1px solid var(--l)}.lab-grid th,.lab-grid td{border:0;padding:3px 0}.lab-res small{display:inline;margin-left:8px}
 .lab-causes li{grid-template-columns:52px minmax(0,1fr);gap:10px}}
-@media print{.lab-report{--b:#fff;--s:#fff;--s2:#f2f2f2;--l:#ccc;--ls:#999;--t:#111;--t2:#333;--m:#555;--a:#0a5c78;--ok:#1f7a4c;--w:#8a5a16;--d:#b3261e}.lab-controls,.lab-watch{display:none}.lab-grade i{color:#fff}.lab-causes li,.lab-grid tr,.lab-views{break-inside:avoid}.lab-map,.lab-dot,.lab-grade i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{.lab-report{--b:#fff;--s:#fff;--s2:#f2f2f2;--l:#ccc;--ls:#999;--t:#111;--t2:#333;--m:#555;--a:#0a5c78;--ok:#1f7a4c;--w:#8a5a16;--d:#b3261e}.lab-controls,.lab-watch{display:none}.lab-grade i{color:#fff}.lab-causes li,.lab-grid tr,.lab-views{break-inside:avoid}.lab-map,.lab-dot,.lab-limit,.lab-z,.lab-grade i{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 `;
 
 /** The id of the element that holds the report itself in a downloaded file, so the file can be opened again. */

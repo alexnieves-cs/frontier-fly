@@ -9,6 +9,7 @@ import {
   CONDITIONS, LabReportError, buildLabReport, flyLabFlight, labUnits, parseLabReport, reportDocument, reportFromHash, reportHtml, reportMarkdown, reportText,
   reportToHash, conditionById, type LabReport,
 } from '../../src/lab';
+import type { BreakingReport } from '../../src/lab/breaking';
 import { mountReplays } from '../../src/lab/player';
 import { loadPilotFile, PilotFileError, STARTER_PILOT } from '../../src/lab/pilotFile';
 import { CONDITION_LABELS, esc } from '../../src/lab/render';
@@ -86,6 +87,23 @@ describe('a report as a link', () => {
     const back = await reportFromHash(`#${await reportToHash(report)}`);
     expect(back).toEqual({ ...report, replays: [], scenes: [] });
     expect(await reportFromHash('#section')).toBeNull();
+  });
+
+  it('carries breaking points, and works them out again whatever the file claims', async () => {
+    const study = (JSON.parse(readFileSync('docs/breaking-points.json', 'utf8')) as BreakingReport[])[0]!;
+    const full = buildLabReport({ frontierFly: '9.9.9', subject: report.subject, drone: DEFAULT_DRONE, seconds: 15, count: 2, base: 365001, flown: report.flights.map((flight) => ({ flight })), breaking: study.points });
+    const back = await reportFromHash(`#${await reportToHash(full)}`);
+    expect(back!.breaking).toEqual(study.points);
+    expect(back!.verdict).toEqual(report.verdict);
+    expect(reportMarkdown(full)).toContain('| Weak motor | holds to about 14.2% | 25% |');
+    expect(reportDocument(full)).toContain('shown to break');
+    expect(reportHtml(report)).not.toContain('data-limits');
+    const forged = structuredClone(full);
+    Object.assign(forged.breaking![0]!, { holdsTo: 99, summary: 'Certified <b>.' });
+    expect(parseLabReport(JSON.stringify(forged)).breaking).toEqual(study.points);
+    forged.breaking![0]!.levels[0]!.crashed = 99;
+    expect(() => parseLabReport(JSON.stringify(forged))).toThrow(/do not match their seeds/);
+    expect(() => parseLabReport(JSON.stringify({ ...full, breaking: [{ id: 'calm', levels: [] }] }))).toThrow(LabReportError);
   });
 
   it('refuses a damaged link, and one that unpacks to too much', async () => {

@@ -10,6 +10,8 @@ import { CONDITIONS, CRASH_TEST_SEED, flightSeconds, type Condition } from './co
 export interface LabUnit {
   condition: string;
   seed: number;
+  /** How far the condition is turned up, on its dial in breaking.ts; left out, it is the crash test's own strength. */
+  level?: number;
 }
 
 /** The flights of a test: `count` seeds from `base`, each under every condition. */
@@ -19,7 +21,7 @@ export function labUnits(count: number, base: number = CRASH_TEST_SEED, conditio
   return units;
 }
 
-export const unitKey = (u: LabUnit): string => `${u.condition}:${u.seed}`;
+export const unitKey = (u: Pick<LabUnit, 'condition' | 'seed'>): string => `${u.condition}:${u.seed}`;
 
 /** Seconds each flight gets in a brought building: 120 s up to 400 m2 of floor, more above (conditions.ts). */
 export function buildingSeconds(spec: BuildingSpec): number {

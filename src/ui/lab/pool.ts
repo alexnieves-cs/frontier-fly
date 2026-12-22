@@ -31,7 +31,11 @@ export function poolSize(units: number): number {
 
 const makeWorker = (): Worker => new Worker(new URL('./fly.worker.ts', import.meta.url), { type: 'module' });
 
-export function flyAll(setup: FlySetup, units: readonly LabUnit[], onFlight: (f: Required<FlownFlight>, landed: number) => void = () => {}, size = poolSize(units.length), spawn: () => Worker = makeWorker): RunHandle {
+/** `more` is asked for further flights whenever every one so far has landed; the run ends when it has none. */
+export function flyAll(setup: FlySetup, units: readonly LabUnit[], onFlight: (f: Required<FlownFlight>, landed: number, unit: LabUnit) => void = () => {}, size = poolSize(units.length), spawn: () => Worker = makeWorker, more: () => readonly LabUnit[] = () => []): RunHandle {
+  const queue = [...units];
+  const idle: Worker[] = [];
+  let landed = 0;
   const flown: Required<FlownFlight>[] = [];
   const workers: Worker[] = [];
   const timers = new Map<Worker, ReturnType<typeof setTimeout>>();
@@ -59,8 +63,9 @@ export function flyAll(setup: FlySetup, units: readonly LabUnit[], onFlight: (f:
   };
   const dispatch = (w: Worker) => {
     clearTimeout(timers.get(w));
-    const unit = units[next++];
-    if (!unit) return;
+    const unit = queue[next];
+    if (!unit) return void idle.push(w);
+    next++;
     watch(w, FLIGHT_LIMIT_MS, `One flight took longer than ${FLIGHT_LIMIT_MS / 1000} s, so the test was stopped. The pilot is probably in an endless loop.`, unit);
     w.postMessage({ type: 'fly', unit } satisfies ToWorker);
   };
@@ -76,10 +81,16 @@ export function flyAll(setup: FlySetup, units: readonly LabUnit[], onFlight: (f:
         pilotName = m.pilotName;
         seconds = m.seconds;
       } else {
-        flown.push(m.flown);
-        onFlight(m.flown, flown.length);
+        landed++;
+        // Breaking points fly hundreds of flights and keep only their counts, so their replays are not held on to.
+        if (m.unit.level === undefined) flown.push(m.flown);
+        onFlight(m.flown, landed, m.unit);
         if (over) return; // onFlight may stop the run
-        if (flown.length === units.length) return close();
+        if (landed === queue.length) {
+          queue.push(...more());
+          if (landed === queue.length) return close();
+          for (const waiting of idle.splice(0)) dispatch(waiting);
+        }
       }
       dispatch(w);
     };
