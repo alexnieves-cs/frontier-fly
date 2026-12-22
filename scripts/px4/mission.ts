@@ -21,7 +21,7 @@
  * (true pose, PX4's estimate, attitude, motors, flight mode) for the replay page.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -317,7 +317,8 @@ async function main(): Promise<void> {
   await link.waitPhase(PHASE.LISTENING, 60, drain);
 
   const work = mkdtempSync(join(tmpdir(), 'px4-'));
-  const px4: ChildProcess = spawn(join(px4Build!, 'bin/px4'), ['-i', String(instance), '-d', join(px4Build!, 'etc')], {
+  copyFileSync(join(HERE, 'startup.sh'), join(work, 'startup.sh'));
+  const px4: ChildProcess = spawn(join(px4Build!, 'bin/px4'), ['-i', String(instance), '-d', join(px4Build!, 'etc'), '-s', 'startup.sh'], {
     cwd: work,
     env: { ...process.env, PX4_SYS_AUTOSTART: '10016', PX4_SIM_SPEED_FACTOR: String(speed), PX4_HOME_LAT: '473977420', PX4_HOME_LON: '85455940' },
     stdio: ['ignore', 'pipe', 'pipe'],

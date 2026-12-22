@@ -15,6 +15,7 @@ switch and an API reference for TypeScript and Python generated from the code (s
 | [PILOTS.md](PILOTS.md) | The pilot interface, version 1: the one contract a TypeScript or Python pilot implements, how either is scored and sandboxed, and the Python wire format |
 | [DRONES.md](DRONES.md) | Bring your own drone: the drone file (airframe, battery, limits, sensors, faults, world), and flying it from the CLI, Python and TypeScript |
 | [BUILDINGS.md](BUILDINGS.md) | Bring your own building: import a floor plan from GeoJSON, DXF or a robot's ROS occupancy map (or draw one), check it, and fly it on the site, from the CLI and from Python |
+| [CRASH_TEST_AUTOPILOTS.md](CRASH_TEST_AUTOPILOTS.md) | Crash-test PX4, ArduPilot or a ROS 2 node, in simulation: the same ten conditions and the same report as every other pilot |
 | [AUTOPILOTS.md](AUTOPILOTS.md) | PX4 and ArduPilot in the loop, in simulation: `frontier-fly autopilot` as either one's simulator, the flight checks CI runs on every exported plan, and their results |
 | [ROS2.md](ROS2.md) | The ROS 2 bridge, in simulation: lidar, odometry, TF, camera and the floor plan out, `/cmd_vel` and a reset in, on the sim clock, tested against ROS 2 Jazzy in CI |
 | [FIDELITY.md](FIDELITY.md) | The simulator against public logs of real flights: what matches, what is off and by how much, and what no data covers |

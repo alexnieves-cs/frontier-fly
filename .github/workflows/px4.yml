@@ -199,6 +199,42 @@ jobs:
           path: test-results/ardupilot
           retention-days: 14
 
+  # The crash test with a real autopilot in the drone (docs/CRASH_TEST_AUTOPILOTS.md): part of the test, to
+  # prove the link and the report. A Not ready verdict (exit status 1) is a result, not a failure of this job.
+  crash-test:
+    needs: [build-px4, build-ardupilot]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [px4, ardupilot]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ matrix.firmware }}-sitl
+      - run: mkdir -p sitl && tar -C sitl -xzf ${{ matrix.firmware }}-sitl.tar.gz
+      - if: matrix.firmware == 'px4'
+        run: sudo setcap cap_sys_nice+ep sitl/bin/px4
+      - name: Crash-test ${{ matrix.firmware }}
+        run: |
+          npm run -s crash-test:autopilot -- ${{ matrix.firmware }} --build sitl --depth quick --only calm,draught,weak-motor --out test-results/crash-test || [ $? -eq 1 ]
+          cat test-results/crash-test/summary.md >> "$GITHUB_STEP_SUMMARY"
+          # Nine flights, each of which really flew.
+          jq -e '(.flights | length) == 9 and all(.flights[]; .seen > 0.2)' test-results/crash-test/report.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crash-test-${{ matrix.firmware }}
+          path: test-results/crash-test
+          retention-days: 14
+
   browser:
     needs: build-px4
     runs-on: ubuntu-24.04
