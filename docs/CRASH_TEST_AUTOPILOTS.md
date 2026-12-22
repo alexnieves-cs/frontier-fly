@@ -68,7 +68,7 @@ default tuning, which the drone file's mass, inertia and motors set.
 
 `PX4_BUILD` and `ARDUPILOT_BUILD` work instead of `--build`. PX4 needs its work queues to run on time: on Linux as
 an ordinary user, `sudo setcap cap_sys_nice+ep <build>/bin/px4` once. `--jobs` sets how many fly at once (default:
-half the processor cores).
+half the processor cores); every run takes simulator ports of its own, so two can run side by side.
 
 Two runs of the same build differ a little: an autopilot is a separate program with threads of its own, so a flight
 is not repeated to the last digit the way the built-in pilots' flights are. Judge a change on `standard` depth or more.

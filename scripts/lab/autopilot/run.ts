@@ -26,7 +26,7 @@ import type { PlanRecord } from '../../../src/plans/types';
 import { type OptionKind, parseArgs, UsageError } from '../../cli/args';
 import { classify, CliError, EXIT, formatError, wantsJsonErrors, writeError } from '../../cli/errors';
 import type { AutopilotTest, FromFlyer, LandedFlight } from './flight';
-import { checkBuild, FIRMWARE_NAME, SitlError } from './build';
+import { checkBuild, claimInstances, FIRMWARE_NAME, SitlError } from './build';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
@@ -190,7 +190,7 @@ export async function planRun(argv: readonly string[]): Promise<RunPlan> {
     if (speed < 1 || speed > 20) throw new UsageError('--speed must be from 1 to 20');
     test.speed = speed;
   }
-  const jobs = args.int('jobs') ?? Math.max(1, Math.floor(cpus().length / 2));
+  const jobs = args.int('jobs') ?? Math.min(16, Math.max(1, Math.floor(cpus().length / 2)));
   if (jobs < 1 || jobs > 50) throw new UsageError('--jobs must be from 1 to 50');
   out.jobs = Math.min(jobs, out.units.length);
   return out;
@@ -231,7 +231,7 @@ export function subjectOf(p: RunPlan, landed: readonly LandedFlight[]): LabSubje
  * stopped test (Ctrl-C, an error) cannot ask it to clean up: each has a process group of its own, which is
  * killed whole, autopilot included. The same goes for the groups of the nodes it started, and its scratch files.
  */
-function flyAll(p: RunPlan, units: readonly LabUnit[], land: (l: LandedFlight) => void): Promise<{ stopped: boolean }> {
+function flyAll(p: RunPlan, units: readonly LabUnit[], instances: readonly number[], land: (l: LandedFlight) => void): Promise<{ stopped: boolean }> {
   return new Promise((done, fail) => {
     const flyers: ChildProcess[] = [];
     const nodes = new Map<ChildProcess, number>();
@@ -292,7 +292,7 @@ function flyAll(p: RunPlan, units: readonly LabUnit[], land: (l: LandedFlight) =
       });
       f.on('error', (e) => end(e));
       f.on('exit', (code) => end(new CliError('failure', `a flight process stopped (exit code ${code}).`, 'The flights that ended are saved; the same command carries on from there.')));
-      f.send({ type: 'test', test: p.test, instance: i });
+      f.send({ type: 'test', test: p.test, instance: instances[i] ?? 0 });
     }
   });
 }
@@ -332,14 +332,17 @@ export async function main(argv: readonly string[]): Promise<number> {
   let flew = 0;
   if (todo.length) {
     note(`${p.units.length} flights of ${p.test.seconds} s, ${p.jobs} at a time`);
-    const { stopped } = await flyAll(p, todo, (l) => {
+    const ports = p.test.system === 'ros2' ? null : await claimInstances(p.test.system, Math.min(p.jobs, todo.length)).catch((e: Error) => {
+      throw new CliError('failure', `${e.message}.`, 'The flights that ended are saved; the same command carries on from there.');
+    });
+    const { stopped } = await flyAll(p, todo, ports?.instances ?? [], (l) => {
       const f = l.flown.flight;
       landed.set(unitKey(f), l);
       appendFileSync(journal, `${JSON.stringify(l)}\n`);
       flew++;
       const left = ((performance.now() - t0) / flew) * (todo.length - flew);
       note(`${landed.size}/${p.units.length} ${f.condition}, building ${f.seed}: ${f.crashed ? `crashed, hit ${f.crash?.hit ?? 'something'}` : f.returned ? 'came back' : 'did not come back'}, saw ${Math.round(100 * f.seen)}%${flew < todo.length ? ` (about ${Math.max(1, Math.round(left / 60000))} min left)` : ''}`);
-    });
+    }).finally(() => ports?.release());
     if (stopped) {
       note(`stopped with ${landed.size} of ${p.units.length} flights flown; the same command carries on.`);
       return EXIT.failure;

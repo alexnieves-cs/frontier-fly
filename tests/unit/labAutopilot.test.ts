@@ -22,7 +22,7 @@ import { createEnv } from '../../src/sim/env';
 import { initPhysics } from '../../src/sim/world';
 import { UsageError } from '../../scripts/cli/args';
 import { CliError } from '../../scripts/cli/errors';
-import { parseVersion } from '../../scripts/lab/autopilot/build';
+import { claimInstances, parseVersion } from '../../scripts/lab/autopilot/build';
 import type { LandedFlight } from '../../scripts/lab/autopilot/flight';
 import { rosPilot, RosPilotError } from '../../scripts/lab/autopilot/rosPilot';
 import { planRun, subjectOf } from '../../scripts/lab/autopilot/run';
@@ -207,6 +207,15 @@ describe('a ROS 2 node as the pilot', () => {
 });
 
 describe('the command line', () => {
+  it('gives two tests on one computer simulator ports of their own', async () => {
+    const a = await claimInstances('px4', 2);
+    const b = await claimInstances('px4', 2);
+    expect(new Set([...a.instances, ...b.instances]).size).toBe(4);
+    a.release();
+    b.release();
+    await expect(claimInstances('px4', 99)).rejects.toThrow(/no free simulator ports/);
+  });
+
   it.runIf(process.platform !== 'win32')('leaves no autopilot running and no scratch files when it is stopped mid-flight', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'lab-stop-'));
     const tmp = join(dir, 'tmp');
