@@ -74,10 +74,9 @@ function architecture() {
   const edges = new Map();
   for (const file of files) {
     const mod = moduleOf(file);
-    const info = modules.get(mod) ?? { files: 0, lines: 0, external: new Set(), workers: [] };
+    const info = modules.get(mod) ?? { files: 0, external: new Set(), workers: [] };
     const text = readFileSync(file, 'utf8');
     info.files += 1;
-    info.lines += text.split('\n').length;
     if (/\.worker\.ts$/.test(file)) info.workers.push(relative(ROOT, file));
     for (const match of text.matchAll(/(?:import|export)[^'"]*?from\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)|new URL\(\s*['"]([^'"]+\.ts)['"]/g)) {
       const spec = match[1] ?? match[2] ?? match[3];
@@ -112,14 +111,13 @@ function architecture() {
   ].join('\n');
 
   const moduleTable = table(
-    ['Module', 'Files', 'Lines', 'Imports from', 'Libraries', 'Workers'],
+    ['Module', 'Files', 'Imports from', 'Libraries', 'Workers'],
     names.map((m) => {
       const info = modules.get(m);
       const deps = [...edges.keys()].filter((k) => k.startsWith(`${m}→`)).map((k) => `\`${k.split('→')[1]}\``);
       return [
         `\`src/${m === 'app' ? '' : m}\``,
         String(info.files),
-        fmt(info.lines),
         deps.sort().join(', ') || '—',
         [...info.external].sort().join(', ') || '—',
         info.workers.map((w) => `\`${w}\``).join(', ') || '—',
@@ -149,7 +147,6 @@ function architecture() {
     HEADLESS_TABLE: table(['Module', 'Rendering imports'], headlessRows),
     ENTRY_POINTS: table(['Page', 'Entry', 'Module'], pages),
     FILE_COUNT: String(files.length),
-    LINE_COUNT: fmt([...modules.values()].reduce((s, m) => s + m.lines, 0)),
   };
 }
 
