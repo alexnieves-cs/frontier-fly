@@ -1,7 +1,7 @@
 // Floor plans: plan and home records with a field broken, dropped or blown up. Each set is refused with a
 // reason or every plan in it converts to a building (or to null, "does not convert"), quickly.
 import { readFileSync } from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parsePlanSet, PLAN_SET_PATH, planToBuilding, type PlanRecord } from '../../src/plans';
 import { HOME_SET_PATH, homeToBuilding, parseHomeSet } from '../../src/plans/homes';

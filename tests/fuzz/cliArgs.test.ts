@@ -1,6 +1,6 @@
 // CLI options: any argument list either parses into known options or fails with a UsageError (exit code 2),
 // never another exception, and whole-number options come back as safe integers.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseArgs, UsageError, type OptionKind } from '../../scripts/cli/args';
 import { budget, edgyText } from './budget';

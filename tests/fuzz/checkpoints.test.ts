@@ -1,7 +1,7 @@
 // Checkpoints: the sim page loads any file a person picks, JSON or binary. A file is refused with an
 // "invalid checkpoint" message, or it yields a policy that flies (finite actions on any observation).
 import { readFileSync } from 'node:fs';
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseCheckpoint, serializeCheckpoint, serializeCheckpointBinary, SHIPPED_CHECKPOINT_PATH, type Checkpoint } from '../../src/rl/checkpoint';
 import { InferPolicy } from '../../src/rl/infer';
