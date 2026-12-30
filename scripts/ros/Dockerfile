@@ -6,7 +6,7 @@
 #   npx vite-node scripts/cli/bin.ts ros                    # or: docker run --rm --network host ghcr.io/alexnieves-cs/frontier-fly ros
 #
 # Simulation only. The base image is pinned by digest; Dependabot proposes updates.
-FROM ros:jazzy-ros-base@sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb
+FROM ros:jazzy-ros-base@sha256:87607f86c5b50042f4f0c966554e0e0b8ebf31b95834b7fd37855a81995be363
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ros-jazzy-rosbridge-server \
   && rm -rf /var/lib/apt/lists/*
